@@ -2880,7 +2880,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   });
   iosButton.addEventListener('click', openHelp);
   // Only show download buttons when actual release assets exist.
-  fetch('https://api.github.com/repos/ATAYI-jo/AfriFlow-Feuille-de-Route/releases/tags/v0.1.0-beta', {
+  fetch('https://api.github.com/repos/ATAYI-jo/AfriFlow-Feuille-de-Route/releases/latest', {
     headers: { Accept: 'application/vnd.github+json' }
   }).then(function (response) {
     if (!response.ok) throw new Error('No published release');
