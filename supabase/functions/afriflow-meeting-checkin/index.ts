@@ -23,8 +23,8 @@ Deno.serve(async(req:Request)=>{
   const {data:auth,error:authErr}=await service.auth.getUser(token),user=auth.user;
   if(authErr||!user?.id||!user.email||!user.email_confirmed_at)return reply(req,{error:"Session invalide"},401);
   const payload=await req.json().catch(()=>({}));
-  const url=Deno.env.get("LIVEKIT_URL")||"", key=Deno.env.get("LIVEKIT_API_KEY"), secret=Deno.env.get("LIVEKIT_API_SECRET");
-  const ready=!!(key&&secret&&/^wss:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(url));
+  const url=Deno.env.get("LIVEKIT_URL")?.trim()||"", key=Deno.env.get("LIVEKIT_API_KEY")?.trim(), secret=Deno.env.get("LIVEKIT_API_SECRET")?.trim();
+  const ready=!!(key&&secret&&/^wss:\/\/[a-z0-9-]+\.livekit\.cloud\/?$/i.test(url));
   const isModerator=async()=>{
     const {data:cfg}=await service.from("afriflow_state").select("value").eq("key","pub:meetcfg").maybeSingle();
     return !!cfg?.value?.censeurs?.some((email:string)=>email.trim().toLowerCase()===user.email!.toLowerCase());
@@ -79,5 +79,5 @@ Deno.serve(async(req:Request)=>{
     data.visio={url,token:await access.toJwt(),moderator};
   }
   return reply(req,data);
- }catch(e){console.error("afriflow-meeting-checkin",e instanceof Error?e.message:"error");return reply(req,{error:"Pointage indisponible"},503);}
+ }catch(e){console.error("afriflow-meeting-checkin",e instanceof Error?e.name:"error");return reply(req,{error:"Pointage indisponible"},503);}
 });
