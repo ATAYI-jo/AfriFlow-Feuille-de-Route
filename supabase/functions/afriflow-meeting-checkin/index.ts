@@ -57,10 +57,11 @@ Deno.serve(async(req:Request)=>{
   if(!data?.ok||!data.record)throw new Error("Réponse de pointage incomplète");
   if(internal){
     if(data.meeting.mode!==meeting.mode)return reply(req,{error:"Réunion modifiée, réessayez."},409);
-    const access=new AccessToken(key!,secret!,{identity:user.id,name:String(user.user_metadata?.full_name||"Membre").slice(0,80),ttl:120});
-    access.addGrant({room,roomJoin:true,canPublish:true,canSubscribe:true,canPublishData:true,
+    const moderator=await isModerator();
+    const access=new AccessToken(key!,secret!,{identity:user.id,metadata:JSON.stringify({moderator}),name:String(user.user_metadata?.full_name||"Membre").slice(0,80),ttl:120});
+    access.addGrant({room,roomJoin:true,canPublish:true,canSubscribe:true,canPublishData:true,canUpdateOwnMetadata:false,
       ...(meeting.mode==="audio"?{canPublishSources:[TrackSource.MICROPHONE]}:{})});
-    data.visio={url,token:await access.toJwt(),moderator:await isModerator()};
+    data.visio={url,token:await access.toJwt(),moderator};
   }
   return reply(req,data);
  }catch(e){console.error("afriflow-meeting-checkin",e instanceof Error?e.message:"error");return reply(req,{error:"Pointage indisponible"},503);}
