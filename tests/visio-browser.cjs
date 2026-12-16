@@ -7,6 +7,7 @@ const assert=require("node:assert/strict");
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route("https://test.invalid/**",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"}));
+ await page.route("https://test.invalid/logo.svg*",route=>route.fulfill({path:"logo.svg",contentType:"image/svg+xml"}));
  await page.goto("https://test.invalid/");
  await page.evaluate(()=>{
    window.loggedUserEmail="test";
@@ -24,6 +25,7 @@ const assert=require("node:assert/strict");
  });
  await page.addScriptTag({path:"modules/collaboration/visio.js"});
  await page.evaluate(moderator=>window.AfriVisio.open({meeting:{mode:"visio",start:Date.now(),dur:60,title:"Comité de direction · Suivi des activités"},serverNow:Date.now(),visio:{token:"dummy",moderator}},"test"),moderator);
+ await page.locator("header img").evaluate(img=>img.decode());
  assert.equal(await page.locator("article").count(),3);
  assert.equal(await page.locator("#vote").isVisible(),moderator);
  await page.click("#hand");assert.match(await page.locator("article").first().innerText(),/Main levée/);
