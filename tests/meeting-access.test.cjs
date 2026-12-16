@@ -128,7 +128,7 @@ test('browser confirms in AfriFlow and navigates only to the server-confirmed Te
   assert.equal(h.invocations[0].payload.body.meetingId, ID);
   h.invocations[0].resolve(reply());
   assert.equal((await joined).ok, true);
-  assert.deepEqual(h.statuses,['Vous êtes connecté']);
+  assert.deepEqual(h.statuses,['Pointage enregistré']);
   assert.deepEqual(h.assigned, [SERVER_LINK]);
 });
 
@@ -317,7 +317,7 @@ test('mobile web check-in stays inside AfriFlow until Teams opens',async()=>{
     assert.deepEqual(h.assigned,[]);
     h.invocations[0].resolve(reply());
     assert.equal((await joined).ok,true);
-    assert.deepEqual(h.statuses,['Vous êtes connecté']);
+    assert.deepEqual(h.statuses,['Pointage enregistré']);
     assert.deepEqual(h.assigned,[SERVER_LINK]);
   }
 });
