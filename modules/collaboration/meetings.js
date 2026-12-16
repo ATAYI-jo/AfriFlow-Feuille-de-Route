@@ -48,7 +48,7 @@ function inviteeCard(u){
     +'<small style="font-size:.79rem;color:#456152;overflow-wrap:anywhere">'+esc(role)+'</small></span></label>';
 }
 function toast(m){(window.toast||alert)(m)}
-var modes={visio:"AfriFlow Visio",audio:"AfriFlow Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
+var modes={visio:"AfriMeet",audio:"AfriMeet Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
 function okUrl(u,mode){
   if(["visio","audio","onsite"].includes(mode))return !u;
   if(typeof u!=="string"||/[\s\\\x00-\x1f]/.test(u))return false;
