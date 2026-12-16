@@ -456,7 +456,11 @@ async function render(){
   if(!canSchedule)createButton.disabled=true;
   updateMode();
   if(canSchedule)SB().functions.invoke("afriflow-meeting-checkin",{body:{action:"capabilities"}}).then(function(r){
-    if(select!==$("csMode")||!r.data||!r.data.visio)return;
+    if(select!==$("csMode"))return;
+    if(!r.data||!r.data.visio){
+      if(r.data?.reason!=="configuration")$("csModeHelp").textContent="AfriMeet est indisponible. Actualisez la page ou choisissez un autre mode.";
+      return;
+    }
     select.options[0].disabled=select.options[1].disabled=false;
     if(!changed&&!link.value)select.value="visio";
     updateMode();
