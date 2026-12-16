@@ -62,19 +62,20 @@ async function open({meeting,visio,serverNow},account){
   [hidden]{display:none!important}
   #poll{border-radius:16px;background:#fff;padding:12px;max-height:30dvh;overflow:auto}
   #poll button{margin:4px;font-size:14px}#poll p{overflow-wrap:anywhere}
+  @media(min-width:1000px){section:has(article:nth-child(3)):not(:has(article:nth-child(5))){grid-template-columns:repeat(2,1fr)}article:first-child:nth-last-child(3){grid-row:span 2}}
   @media(max-width:680px){
     header{padding:6px 10px;gap:7px}header img{width:32px;height:32px}header b{font-size:14px}
     header strong{order:6;flex:0 0 100%;padding:0;border:0;font-size:13px}
     #count{margin-left:auto}#leave{font-size:13px}
     section{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(145px,1fr)}
-    article:only-child,article:first-child:nth-last-child(2),article:nth-child(2):last-child{grid-column:1/-1}
+    article:first-child:nth-last-child(odd),article:first-child:nth-last-child(2),article:nth-child(2):last-child{grid-column:1/-1}
     article div{left:6px;bottom:6px;gap:3px;font-size:12px}article button{font-size:11px;padding:4px}
     footer{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
     footer button{font-size:12px;justify-content:center;line-height:1.15;padding:6px;min-height:42px}
     #time{display:none}aside{max-height:28dvh}main{padding-inline:8px}
   }
   </style>
-  <main><header><img src="./logo.png" alt=""><b></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
+  <main><header><img src="./logo.svg?v=2" alt=""><b></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
   <section></section><div id="poll" hidden aria-live="polite"></div><aside hidden><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside>
   <output role="status">Connexion…</output><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
