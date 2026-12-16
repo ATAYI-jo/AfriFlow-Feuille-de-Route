@@ -1,0 +1,46 @@
+const {chromium}=require('playwright');
+const assert=require("node:assert/strict");
+(async()=>{
+ const browser=await chromium.launch({channel:"chrome",headless:true});
+ try{
+ for(const [width,height,moderator] of [[390,844,true],[1366,768,false],[320,640,true]]){
+ const page=await browser.newPage({viewport:{width,height}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route("https://test.invalid/**",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"}));
+ await page.goto("https://test.invalid/");
+ await page.evaluate(()=>{
+   window.loggedUserEmail="test";
+   const participant=(name,sid)=>({name,sid,identity:sid,trackPublications:new Map()});
+   class Room{
+     localParticipant=participant("Joël Atayi","a");
+     remoteParticipants=new Map([["b",participant("Marie K.","b")],["c",participant("Pierre D.","c")]]);
+     canPlaybackAudio=true;
+     constructor(){this.localParticipant.publishData=async()=>{}}
+     on(e,cb){window.events[e]=cb}
+     connect(){} disconnect(){}
+   }
+   window.events={};
+   window.LivekitClient={Room,RoomEvent:new Proxy({},{get:(t,k)=>k}),Track:{Source:{},Kind:{}}};
+ });
+ await page.addScriptTag({path:"modules/collaboration/visio.js"});
+ await page.evaluate(moderator=>window.AfriVisio.open({meeting:{mode:"visio",start:Date.now(),dur:60,title:"Comité de direction · Suivi des activités"},serverNow:Date.now(),visio:{token:"dummy",moderator}},"test"),moderator);
+ assert.equal(await page.locator("article").count(),3);
+ assert.equal(await page.locator("#vote").isVisible(),moderator);
+ await page.click("#hand");assert.match(await page.locator("article").first().innerText(),/Main levée/);
+ await page.click("#chat");await page.fill("aside input","Bonjour");await page.click("aside button");assert.match(await page.locator("aside").innerText(),/Bonjour/);await page.click("#chat");
+ await page.evaluate(()=>window.events.DataReceived(new TextEncoder().encode(JSON.stringify({id:"x",question:"Faux"})),{identity:"b",metadata:"{}"},0,"af-visio"));
+ assert.equal(await page.locator("#poll").isVisible(),false);
+ if(moderator){
+ await page.click("#vote");await page.fill("#poll input","Valider le calendrier ?");await page.getByText("Lancer",{exact:true}).click();
+ await page.getByText("Oui · 0").click();await page.getByText("Oui · 1").waitFor();
+ await page.getByText("Clôturer").click();await page.getByText("Masquer").click();
+ }
+ const overflow=await page.locator("main,header,footer,section").evaluateAll(els=>els.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.tagName));
+ console.log(width,overflow,errors);
+ await page.screenshot({path:"screen"+width+".png"});
+ await page.click("#leave");assert.equal(await page.locator("dialog").count(),0);
+ assert.deepEqual(errors,[]);assert.deepEqual(overflow,[]);
+ await page.close();
+ }
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
