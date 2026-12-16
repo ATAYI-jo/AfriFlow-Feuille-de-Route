@@ -78,7 +78,7 @@
     close.appendChild(callActionIcon('close'));
     element('div',{id:'af-meet-incoming',text:'Réunion à rejoindre'},panel);
     element('img',{src:'./logo.svg?v=2',alt:'AfriFlow',width:'96',height:'96'},panel);
-    element('p',{id:'af-meet-source',text:'AfriFlow · Microsoft Teams'},panel);
+    element('p',{id:'af-meet-source',text:'AfriFlow · Réunion'},panel);
     element('h2',{id:'af-meet-title',text:'Réunion en ligne'},panel);
     element('p',{id:'af-meet-info',text:'Retrouvez les participants dans votre espace de réunion.'},panel);
     element('p',{id:'af-meet-time'},panel);
@@ -89,7 +89,7 @@
     decline.appendChild(callActionIcon('later')); element('span',{text:'Plus tard'},decline);
     var accept=element('button',{type:'button',id:'af-meet-accept'},actions);
     accept.appendChild(callActionIcon('join')); element('span',{id:'af-meet-join-label',text:'Accepter'},accept);
-    element('small',{text:'Acceptez pour ouvrir la réunion dans Teams.'},panel);
+    element('small',{text:'Acceptez pour ouvrir la réunion.'},panel);
     decline.addEventListener('click',endCall);
     close.addEventListener('click',endCall);
     accept.addEventListener('click',joinMeeting);
@@ -165,7 +165,7 @@
     if(Number(window.AfriFlowNative.meetingInvitationsVersion)<1){
       // An older desktop wrapper does not understand meeting identifiers.
       // Keep its existing generic notification useful until it is updated.
-      if(!seen('native_meet_'+m.id+'_'+m.start))notifyNative('AfriFlow · Réunion à rejoindre',m.title||'Ouvrez AfriFlow pour rejoindre Teams.');
+      if(!seen('native_meet_'+m.id+'_'+m.start))notifyNative('AfriFlow · Réunion à rejoindre',m.title||'Ouvrez AfriFlow pour rejoindre la réunion.');
       return false;
     }
     try {
@@ -275,7 +275,7 @@
     document.getElementById('af-meet-title').textContent=String(m.title||'Réunion AfriFlow').slice(0,160);
     document.getElementById('af-meet-time').textContent=new Date(start).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
     document.getElementById('af-meet-duration').textContent='Durée prévue : '+duration+' min';
-    document.getElementById('af-meet-info').textContent=start>now?'Votre réunion est programmée. Retrouvez ici son accès Teams.':'Votre réunion peut être rejointe dans Microsoft Teams.';
+    document.getElementById('af-meet-info').textContent=start>now?'Votre réunion est programmée. Retrouvez ici son accès.':'Votre réunion peut être rejointe.';
     joinState(false,'');
     ring.hidden=false;
     if(options.automatic)seen(seenKey);
@@ -283,11 +283,11 @@
     expiryTimer=setTimeout(function(){if(activeMeeting===record)endCall();},Math.min(expires-now,2147483647));
     if(options.automatic&&start<=now){
       if(audio&&audio.state!=='running')unlockAudio();
-      if(!tone('call'))document.getElementById('af-meet-info').textContent='Touchez l’écran pour activer le son, ou acceptez pour rejoindre Teams.';
+      if(!tone('call'))document.getElementById('af-meet-info').textContent='Touchez l’écran pour activer le son, ou acceptez pour rejoindre la réunion.';
       ringTimer=setInterval(function(){
         if(activeMeeting!==record||record.owner!==currentAccount()||meetingNow(record)>=record.expiresAt){endCall();return;}
         if(document.hidden)return;
-        if(tone('call'))document.getElementById('af-meet-info').textContent='Votre réunion peut être rejointe dans Microsoft Teams.';
+        if(tone('call'))document.getElementById('af-meet-info').textContent='Votre réunion peut être rejointe.';
       },2400);
     }
     return true;
@@ -378,7 +378,8 @@
         var delta=n-(+m.start);
         if(delta<0)nextStart=Math.min(nextStart,+m.start);
         if(delta>=0&&delta<=120000) {
-          if(/^https:\/\//i.test(m.link||conf.link||''))callMeeting(m);
+          if(m.mode==="onsite")return;
+          if(["audio","visio"].includes(m.mode)||/^https:\/\//i.test(m.link||conf.link||''))callMeeting(m);
         }
         else if(delta<0&&delta>=-900000 && enabled&&!seen('soon_'+m.id+'_'+m.start)) {
           notice('Réunion bientôt', (m.title||'Réunion')+' commence dans moins de 15 minutes.','af-meet-soon-'+m.id);
