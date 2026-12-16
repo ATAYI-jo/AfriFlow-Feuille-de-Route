@@ -48,7 +48,18 @@ function inviteeCard(u){
     +'<small style="font-size:.79rem;color:#456152;overflow-wrap:anywhere">'+esc(role)+'</small></span></label>';
 }
 function toast(m){(window.toast||alert)(m)}
-function okUrl(u){try{var url=new URL(u);return url.protocol==="https:"&&!url.username&&!url.password&&["teams.microsoft.com","teams.live.com","teams.microsoft.us"].indexOf(url.hostname)>-1}catch(e){return false}}
+var modes={visio:"AfriFlow Visio",audio:"AfriFlow Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
+function okUrl(u,mode){
+  if(["visio","audio","onsite"].includes(mode))return !u;
+  if(!u||/[\s\\]/.test(u))return false;
+  try{
+    var url=new URL(u);
+    if(url.protocol!=="https:"||url.username||url.password||url.port||!u.startsWith(url.origin+"/"))return false;
+    if(mode==="meet")return url.hostname==="meet.google.com"&&/^\/[a-zA-Z0-9_-]+/.test(url.pathname);
+    if(mode==="zoom")return /^([a-z0-9-]+\.)*zoom\.(us|com)$/.test(url.hostname)&&/^\/(j|my|wc|s)\/.+/.test(url.pathname);
+    return (!mode||mode==="teams")&&["teams.microsoft.com","teams.live.com","teams.microsoft.us"].includes(url.hostname);
+  }catch(e){return false}
+}
 function validId(id){return /^m[a-z0-9]{5,35}$/.test(String(id||""))}
 function uid(){return "m"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
 function fdt(ms){return new Date(ms).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}
@@ -151,14 +162,14 @@ function drawCard(){
     if(p.live){
       cardDeadline=start+p.m.dur*60000;
       sub='<span class="mt-dot"></span>En cours : '+esc(p.m.title)+' · '+fh(start)+' – '+fh(cardDeadline)+(atts[ATT+p.m.id+":"+me()]?' · pointage enregistré':'');
-      action='<a class="mt-btn" id="meetGo" data-meeting="'+esc(p.m.id)+'" href="?meeting='+encodeURIComponent(p.m.id)+'">Rejoindre</a>';
+      action='<a class="mt-btn" id="meetGo" data-meeting="'+esc(p.m.id)+'" href="?meeting='+encodeURIComponent(p.m.id)+'">'+(p.m.mode==="onsite"?"Pointer":"Rejoindre")+'</a>';
     }else{
       cardDeadline=countdownStart=start;
       sub='Prochaine réunion : '+esc(p.m.title)+' · '+fdt(start);
       action=countdownMarkup(start);
     }
   }
-  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'">'+ICON+'<span class="mt-txt"><b>Réunion en ligne</b><small>'+sub+'</small></span>'+action+'</div>';
+  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'">'+'<img src="./logo.png" alt="" width="48" height="48" style="object-fit:contain">'+'<span class="mt-txt"><b>'+esc(p?modes[p.m.mode]||modes.teams:"Réunions")+'</b><small>'+sub+'</small></span>'+action+'</div>';
 }
 // Every AfriFlow entry point uses the same authenticated, server-timed join.
 // Opening an invitation never creates an attendance record.
@@ -197,7 +208,8 @@ async function joinMeeting(id,options){
     if(account!==me())throw new Error("La session a changé. Reconnectez-vous avant de rejoindre la réunion.");
     drawCard();
     var target=result.meeting&&result.meeting.link;
-    if(!okUrl(target))throw new Error("Le lien Teams de cette réunion est indisponible.");
+    var mode=result.meeting.mode||"teams";
+    if(!okUrl(target,mode))throw new Error("Accès à la réunion indisponible.");
     screen.querySelector("p").textContent="Vous êtes connecté";
     paintPointageAvatar(screen,account);
     var at=new Date(result.record.at),time=screen.querySelector("time");
@@ -209,11 +221,15 @@ async function joinMeeting(id,options){
     screen.classList.add("confirmed");
     await new Promise(function(resolve){setTimeout(resolve,2100)});
     if(account!==me())throw new Error("La session a changé. Reconnectez-vous avant de rejoindre la réunion.");
-    if(nativeOpen){
+    if(mode==="visio"||mode==="audio"){
+      await window.AfriVisio.open(result,account);
+    }else if(mode==="onsite"){
+      toast("Pointage enregistré à "+fh(result.record.at));
+    }else if(nativeOpen&&mode==="teams"){
       var opened=await window.AfriFlowNative.openTeams(target);
       if(!opened||!opened.ok)throw new Error("Pointage conservé, mais Teams n’a pas pu s’ouvrir. Réessayez.");
     }else{window.location.assign(target);}
-    toast("Pointage enregistré à "+fh(result.record.at)+". La participation à Teams reste à vérifier séparément.");
+
     return {ok:true,record:result.record};
   }catch(error){
     return {ok:false,error:error.message||"Pointage indisponible. Réessayez."};
@@ -248,7 +264,7 @@ async function resolveMeeting(id){
   if(!m||m.id!==id)throw new Error("Cette réunion est indisponible ou votre compte n’est pas invité.");
   var result=Object.assign({},m,{serverNow:Number(response.data.serverNow)});
   if(email!==me())throw new Error("La session a changé.");
-  if(!okUrl(result.link))throw new Error("Le lien Teams de cette réunion n’a pas été configuré.");
+  if(!okUrl(result.link,result.mode))throw new Error("L’accès à cette réunion n’a pas été configuré.");
   return result;
 }
 async function previewMeeting(id,options){
@@ -392,7 +408,8 @@ async function render(){
    +'<label>Date<input type="date" id="csD" min="'+dd+'" value="'+dd+'"></label><label>Heure de début<input type="time" id="csH" value="'+startHour+'"></label>'
    +'<label>Durée (min)<input type="number" id="csU" value="60" min="5" max="600"></label>'
    +'<label>Tolérance de pointage (min)<input type="number" id="csG" value="5" min="0" max="120"></label>'
-   +'<label class="full">Lien propre à cette réunion (facultatif, sinon lien général)<input id="csL" placeholder="https://…" autocomplete="off"></label>'
+   +'<label class="full">Mode de réunion<select id="csMode">'+Object.entries(modes).map(function(pair){return '<option value="'+pair[0]+'" '+(["audio","visio"].includes(pair[0])?"disabled":"")+'>'+pair[1]+'</option>'}).join("")+'</select><small id="csModeHelp"></small></label>'
+   +'<label class="full" id="csLinkLabel">Lien de la réunion<input id="csL" placeholder="https://…" autocomplete="off"></label>'
    +'<label class="full">Destinataires<select id="csAudience"><option value="all">Tous les membres du Journal de Bord</option><option value="selected">Membres sélectionnés uniquement</option></select></label>'
    +'<div class="full" id="csPeople" hidden><p>Cocher les personnes à inviter. Seuls leurs comptes pourront pointer leur présence. <strong id="csInviteCount" role="status" aria-live="polite">0 personne sélectionnée</strong>.</p>'
    +'<div class="mt-grid" style="max-height:300px;overflow:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;padding:4px">'+U.filter(function(u){return u&&u.email}).map(inviteeCard).join("")+'</div></div></div>'
@@ -410,7 +427,7 @@ async function render(){
     var rows=Object.keys(emails).sort().map(function(em){var rec=atts[ATT+m.id+":"+em],s=statut(m,rec,em);return {em:em,nm:emails[em],rec:rec,s:s}});
     var c={present:0,late:0,excused:0,absent:0,wait:0};rows.forEach(function(r){var category=r.s.unavailable?"wait":r.s.category||"wait";c[category]=(c[category]||0)+1;});
     var summary=[[c.present,"ok",c.present>1?"présents":"présent"],[c.late,"late",c.late>1?"retards":"retard"],[c.excused,"ok",c.excused>1?"excusés":"excusé"],[c.absent,"abs",c.absent>1?"absents":"absent"],[c.wait,"wait","en attente"]].filter(function(x){return x[0]>0}).map(function(x){return '<span class="mt-pill mt-'+x[1]+'">'+x[0]+' '+x[2]+'</span>'}).join("");
-    return '<details class="mt-m"><summary><b>'+esc(m.title)+'</b><small>'+fdt(m.start)+' · '+m.dur+' min</small>'
+    return '<details class="mt-m"><summary><b>'+esc(m.title)+'</b><small>'+esc(modes[m.mode]||modes.teams)+' · '+fdt(m.start)+' · '+m.dur+' min</small>'
      +'<span class="mt-sum">'+summary+'</span></summary>'
      +'<div class="mt-body"><p class="af-att-note">Tolérance : '+(Number.isFinite(Number(m.grace))?Number(m.grace):5)+' min · Horaires locaux : '+esc(zone)+'. Les statuts tiennent compte du pointage et des décisions du censeur.</p>'
      +(!Array.isArray(m.invitees)?'<p class="af-att-note">Liste des invités non conservée pour cette ancienne réunion. Seuls les pointages et dossiers connus sont affichés.</p>':'')
@@ -429,6 +446,25 @@ async function render(){
   host.oninput=function(event){if(event.target.closest(".mt-box"))host.dataset.meetingDraft="yes";};
   delete host.dataset.meetingDraft;
   var createButton=$("csGo");if(createButton&&memberLoadError)createButton.disabled=true;
+  var select=$("csMode"),link=$("csL"),canSchedule=cfg.censeurs.includes(me()),changed=false;
+  select.value="teams";
+  function updateMode(){
+    var external=["teams","meet","zoom"].includes(select.value);
+    $("csLinkLabel").style.display=external?"":"none";
+    link.disabled=!external;
+    link.placeholder=select.value==="teams"&&cfg.link?"Lien Teams général par défaut":"https://…";
+    $("csModeHelp").textContent=!canSchedule?"Choix réservé aux Censeurs désignés.":select.options[0].disabled?"Visio et audio internes en attente de configuration.":"";
+  }
+  select.onchange=function(){changed=true;link.value="";updateMode()};
+  select.disabled=!canSchedule;
+  if(!canSchedule)createButton.disabled=true;
+  updateMode();
+  if(canSchedule)SB().functions.invoke("afriflow-meeting-checkin",{body:{action:"capabilities"}}).then(function(r){
+    if(select!==$("csMode")||!r.data||!r.data.visio)return;
+    select.options[0].disabled=select.options[1].disabled=false;
+    if(!changed&&!link.value)select.value="visio";
+    updateMode();
+  }).catch(function(){});
   var audience=$("csAudience"),people=$("csPeople");
   function updateInviteCount(){
      if(!people)return;
@@ -449,7 +485,9 @@ async function onClick(e){
       if(!t||!d||!hh){er.textContent="Indiquez l'intitulé, la date et l'heure.";return}
       if(!(Number.isInteger(du)&&du>=5&&du<=600)){er.textContent="Indiquez une durée entre 5 et 600 minutes.";return}
       if(!(Number.isInteger(g)&&g>=0&&g<=120)){er.textContent="Indiquez une tolérance entre 0 et 120 minutes.";return}
-      if(l&&!okUrl(l)){er.textContent="Indiquez un lien de réunion Teams valide (https).";return}
+      var mode=$("csMode").value;
+      if(!cfg.censeurs.includes(me())||$("csMode").selectedOptions[0].disabled)return;
+      if(!okUrl(l||(mode==="teams"?cfg.link:""),mode)){er.textContent="Indiquez un lien "+modes[mode]+" valide.";return}
       var st=new Date(d+"T"+hh).getTime();if(isNaN(st)){er.textContent="Date ou heure invalide.";return}
       if(!isFutureMeetingStart(st,Date.now())){er.textContent="Choisissez une heure de début au moins 2 minutes dans le futur. La sélection d’invités ne déclenche pas d’appel immédiat.";return}
       er.textContent="";
@@ -458,7 +496,8 @@ async function onClick(e){
       if(selected&&!invitees.length){er.textContent="Sélectionnez au moins une personne invitée.";return}
       if(!invitees.length){er.textContent="Aucun membre vérifié à inviter. Actualisez les comptes.";return}
       b.disabled=true;
-      var m={id:uid(),title:t,start:st,dur:du,grace:g,link:l,invitees:invitees,by:me(),created:Date.now(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone};
+      if(!invitees.includes(me()))invitees.push(me());
+      var m={id:uid(),mode:mode,title:t,start:st,dur:du,grace:g,link:l,invitees:invitees,by:me(),created:Date.now(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone};
       var r=await SB().from(TB()).upsert({key:PRE+m.id,value:m,updated_at:new Date().toISOString()});
       b.disabled=false;
       if(r.error){er.textContent="Enregistrement impossible : "+(r.error.message||r.error);return}
