@@ -51,14 +51,10 @@ function toast(m){(window.toast||alert)(m)}
 var modes={visio:"AfriFlow Visio",audio:"AfriFlow Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
 function okUrl(u,mode){
   if(["visio","audio","onsite"].includes(mode))return !u;
-  if(!u||/[\s\\]/.test(u))return false;
-  try{
-    var url=new URL(u);
-    if(url.protocol!=="https:"||url.username||url.password||url.port||!u.startsWith(url.origin+"/"))return false;
-    if(mode==="meet")return url.hostname==="meet.google.com"&&/^\/[a-zA-Z0-9_-]+/.test(url.pathname);
-    if(mode==="zoom")return /^([a-z0-9-]+\.)*zoom\.(us|com)$/.test(url.hostname)&&/^\/(j|my|wc|s)\/.+/.test(url.pathname);
-    return (!mode||mode==="teams")&&["teams.microsoft.com","teams.live.com","teams.microsoft.us"].includes(url.hostname);
-  }catch(e){return false}
+  if(typeof u!=="string"||/[\s\\\x00-\x1f]/.test(u))return false;
+  if(mode==="meet")return /^https:\/\/meet\.google\.com\/[a-zA-Z0-9_-]+/.test(u);
+  if(mode==="zoom")return /^https:\/\/([a-z0-9-]+\.)*zoom\.(us|com)\/(j|my|wc|s)\/.+/.test(u);
+  return (!mode||mode==="teams")&&/^https:\/\/teams\.(microsoft\.com|live\.com|microsoft\.us)\//.test(u);
 }
 function validId(id){return /^m[a-z0-9]{5,35}$/.test(String(id||""))}
 function uid(){return "m"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
@@ -210,7 +206,7 @@ async function joinMeeting(id,options){
     var target=result.meeting&&result.meeting.link;
     var mode=result.meeting.mode||"teams";
     if(!okUrl(target,mode))throw new Error("Accès à la réunion indisponible.");
-    screen.querySelector("p").textContent="Vous êtes connecté";
+    screen.querySelector("p").textContent="Pointage enregistré";
     paintPointageAvatar(screen,account);
     var at=new Date(result.record.at),time=screen.querySelector("time");
     if(Number.isFinite(at.getTime())){
