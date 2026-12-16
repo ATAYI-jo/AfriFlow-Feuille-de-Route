@@ -322,12 +322,21 @@ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",fu
 function injectAdmin(){
   var ad=$("adOn");if(!isAdmin()||!ad||$("mtAdmin"))return;
   var b=document.createElement("div");b.id="mtAdmin";b.className="mt-adm";
-  b.innerHTML='<h3>Réunion en ligne (Teams)</h3>'
-   +'<div class="mt-grid" style="grid-template-columns:1fr"><label>Lien de la réunion (https://…)<input id="mtLink" placeholder="https://teams.microsoft.com/l/meetup-join/…" autocomplete="off"></label>'
+  b.innerHTML='<h3>Réunions</h3><button type="button" id="amHealth">Vérifier la connexion AfriMeet</button><p id="amService" role="status"></p>'
+   +'<div class="mt-grid" style="grid-template-columns:1fr"><label>Lien Teams par défaut<input id="mtLink" placeholder="https://teams.microsoft.com/l/meetup-join/…" autocomplete="off"></label>'
    +'<label>Censeur(s) — adresses email séparées par des virgules<input id="mtCens" placeholder="prenom@exemple.com, autre@exemple.com" autocomplete="off"></label></div>'
    +'<div class="mt-err" id="mtAErr" role="alert"></div><button type="button" class="p" id="mtASave">Enregistrer</button>';
   ad.before(b);
   $("mtLink").value=cfg.link||"";$("mtCens").value=(cfg.censeurs||[]).join(", ");
+  $("amHealth").onclick=async function(){
+    var label=$("amService");this.disabled=true;
+    label.textContent="Vérification de LiveKit en cours…";
+    try{
+      var response=await SB().functions.invoke("afriflow-meeting-checkin",{body:{action:"capabilities"}});
+      label.textContent=response.error?"Vérification impossible. Vérifiez la session administrateur.":response.data?.visio?"AfriMeet · Connexion à LiveKit vérifiée.":response.data?.reason==="configuration"?"AfriMeet · Paramètres LiveKit absents ou au mauvais format.":"AfriMeet · Échec de la connexion à LiveKit.";
+    }catch{label.textContent="Connexion indisponible."}
+    finally{this.disabled=false}
+  };
   $("mtASave").onclick=async function(){
     var l=$("mtLink").value.trim(),c=$("mtCens").value.split(/[,;\s]+/).map(function(x){return x.trim().toLowerCase()}).filter(Boolean),er=$("mtAErr");
     if(l&&!okUrl(l)){er.textContent="Le lien doit commencer par https://";return}
