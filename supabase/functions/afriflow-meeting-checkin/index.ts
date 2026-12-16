@@ -38,17 +38,29 @@ Deno.serve(async(req:Request)=>{
     }
     if(!ready)return reply(req,{visio:false,reason:"configuration"});
     // Probe a reserved name without creating a room or exposing room metadata.
-    let timeout:number|undefined;
     try{
-      const client=new RoomServiceClient(url.replace(/^wss:/,"https:"),key!,secret!);
-      await Promise.race([
-        client.listRooms(["afrimeet-readiness"]),
-        new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("timeout")),5000)})
-      ]);
-      return reply(req,{visio:true});
+      const probe=new AccessToken(key!,secret!,{ttl:60});
+      probe.addGrant({roomList:true});
+      const endpoint=new URL("/twirp/livekit.RoomService/ListRooms",url.replace(/^wss:/,"https:"));
+      const response=await fetch(endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(7000),
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+await probe.toJwt()},
+        body:JSON.stringify({names:["afrimeet-readiness"]})});
+      if(!response.ok){
+        // Ne pas journaliser la réponse, qui peut contenir un identifiant.
+        const detail=await response.text();
+        const reason=/invalid signature|signature|cryptographic/i.test(detail)?"signature":
+          /unknown api key|api key.{0,80}(not found|invalid)|invalid api key|invalid token issuer/i.test(detail)?"key":
+          /expired|not valid yet|not yet valid/i.test(detail)?"clock":
+          response.status===401?"credentials":response.status===403?"permission":"unavailable";
+        console.warn("AfriMeet readiness",response.status,reason);
+        return reply(req,{visio:false,reason});
+      }
+      const result=await response.json();
+      return reply(req,{visio:!!result&&typeof result==="object"&&!result.error});
     }catch{
+      console.warn("AfriMeet readiness network");
       return reply(req,{visio:false,reason:"unavailable"});
-    }finally{clearTimeout(timeout)}
+    }
   }
   const meetingId=String(payload.meetingId||"");
   if(!/^m[a-z0-9]{5,35}$/.test(meetingId))return reply(req,{error:"Réunion invalide"},400);
