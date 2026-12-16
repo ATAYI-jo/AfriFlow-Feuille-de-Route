@@ -1,3 +1,4 @@
+import { AccessToken, RoomServiceClient, TrackSource } from "npm:livekit-server-sdk@2.13.3";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const origins=new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
@@ -22,8 +23,29 @@ Deno.serve(async(req:Request)=>{
   const {data:auth,error:authErr}=await service.auth.getUser(token),user=auth.user;
   if(authErr||!user?.id||!user.email||!user.email_confirmed_at)return reply(req,{error:"Session invalide"},401);
   const payload=await req.json().catch(()=>({}));
+  const url=Deno.env.get("LIVEKIT_URL")||"", key=Deno.env.get("LIVEKIT_API_KEY"), secret=Deno.env.get("LIVEKIT_API_SECRET");
+  const ready=!!(key&&secret&&/^wss:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(url));
+  if(payload.action==="capabilities")return reply(req,{visio:ready});
   const meetingId=String(payload.meetingId||"");
   if(!/^m[a-z0-9]{5,35}$/.test(meetingId))return reply(req,{error:"Réunion invalide"},400);
+  const {data:row,error:readError}=await service.from("afriflow_state").select("value").eq("key","meet:"+meetingId).maybeSingle();
+  if(readError||!row)return reply(req,{error:"Réunion indisponible"},404);
+  const meeting=row.value, room="af-"+meetingId;
+  const internal=["visio","audio"].includes(meeting.mode);
+  if(internal&&!ready)return reply(req,{error:"Visio non configurée"},503);
+  const isModerator=async()=>{
+    const {data:cfg}=await service.from("afriflow_state").select("value").eq("key","pub:meetcfg").maybeSingle();
+    return !!cfg?.value?.censeurs?.some((email:string)=>email.trim().toLowerCase()===user.email!.toLowerCase());
+  };
+  if(payload.action==="mute"||payload.action==="remove"){
+    if(!internal||!await isModerator()||!meeting.invitees?.includes(user.email.toLowerCase())||
+       Date.now()<Number(meeting.start)-900000||Date.now()>Number(meeting.start)+meeting.dur*60000)
+      return reply(req,{error:"Modération interdite"},403);
+    const client=new RoomServiceClient(url.replace(/^wss:/,"https:"),key!,secret!);
+    if(payload.action==="mute")await client.mutePublishedTrack(room,payload.identity,payload.sid,true);
+    else await client.removeParticipant(room,payload.identity);
+    return reply(req,{ok:true});
+  }
   const {data,error}=await service.rpc("af_meeting_checkin_write",{
     p_meeting_id:meetingId,p_user_id:user.id,p_received_at:receivedAt,
     p_source:String(payload.source||"home")
@@ -33,6 +55,13 @@ Deno.serve(async(req:Request)=>{
     return reply(req,{error:status===503?"Pointage indisponible. Réessayez sans fermer cette invitation.":error.message},status);
   }
   if(!data?.ok||!data.record)throw new Error("Réponse de pointage incomplète");
+  if(internal){
+    if(data.meeting.mode!==meeting.mode)return reply(req,{error:"Réunion modifiée, réessayez."},409);
+    const access=new AccessToken(key!,secret!,{identity:user.id,name:String(user.user_metadata?.full_name||"Membre").slice(0,80),ttl:120});
+    access.addGrant({room,roomJoin:true,canPublish:true,canSubscribe:true,canPublishData:true,
+      ...(meeting.mode==="audio"?{canPublishSources:[TrackSource.MICROPHONE]}:{})});
+    data.visio={url,token:await access.toJwt(),moderator:await isModerator()};
+  }
   return reply(req,data);
  }catch(e){console.error("afriflow-meeting-checkin",e instanceof Error?e.message:"error");return reply(req,{error:"Pointage indisponible"},503);}
 });
