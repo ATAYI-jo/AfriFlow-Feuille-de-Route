@@ -25,7 +25,26 @@ Deno.serve(async(req:Request)=>{
   const payload=await req.json().catch(()=>({}));
   const url=Deno.env.get("LIVEKIT_URL")||"", key=Deno.env.get("LIVEKIT_API_KEY"), secret=Deno.env.get("LIVEKIT_API_SECRET");
   const ready=!!(key&&secret&&/^wss:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(url));
-  if(payload.action==="capabilities")return reply(req,{visio:ready});
+  const isModerator=async()=>{
+    const {data:cfg}=await service.from("afriflow_state").select("value").eq("key","pub:meetcfg").maybeSingle();
+    return !!cfg?.value?.censeurs?.some((email:string)=>email.trim().toLowerCase()===user.email!.toLowerCase());
+  };
+  if(payload.action==="capabilities"){
+    if(!await isModerator())return reply(req,{visio:false},403);
+    if(!ready)return reply(req,{visio:false,reason:"configuration"});
+    // Probe a reserved name without creating a room or exposing room metadata.
+    let timeout:number|undefined;
+    try{
+      const client=new RoomServiceClient(url.replace(/^wss:/,"https:"),key!,secret!);
+      await Promise.race([
+        client.listRooms(["afrimeet-readiness"]),
+        new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("timeout")),5000)})
+      ]);
+      return reply(req,{visio:true});
+    }catch{
+      return reply(req,{visio:false,reason:"unavailable"});
+    }finally{clearTimeout(timeout)}
+  }
   const meetingId=String(payload.meetingId||"");
   if(!/^m[a-z0-9]{5,35}$/.test(meetingId))return reply(req,{error:"Réunion invalide"},400);
   const {data:row,error:readError}=await service.from("afriflow_state").select("value").eq("key","meet:"+meetingId).maybeSingle();
@@ -33,10 +52,6 @@ Deno.serve(async(req:Request)=>{
   const meeting=row.value, room="af-"+meetingId;
   const internal=["visio","audio"].includes(meeting.mode);
   if(internal&&!ready)return reply(req,{error:"Visio non configurée"},503);
-  const isModerator=async()=>{
-    const {data:cfg}=await service.from("afriflow_state").select("value").eq("key","pub:meetcfg").maybeSingle();
-    return !!cfg?.value?.censeurs?.some((email:string)=>email.trim().toLowerCase()===user.email!.toLowerCase());
-  };
   if(payload.action==="mute"||payload.action==="remove"){
     if(!internal||!await isModerator()||!meeting.invitees?.includes(user.email.toLowerCase())||
        Date.now()<Number(meeting.start)-900000||Date.now()>Number(meeting.start)+meeting.dur*60000)
