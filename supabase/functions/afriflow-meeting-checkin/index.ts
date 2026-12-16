@@ -30,7 +30,12 @@ Deno.serve(async(req:Request)=>{
     return !!cfg?.value?.censeurs?.some((email:string)=>email.trim().toLowerCase()===user.email!.toLowerCase());
   };
   if(payload.action==="capabilities"){
-    if(!await isModerator())return reply(req,{visio:false},403);
+    if(!await isModerator()){
+      // L’administrateur peut vérifier le service, sans programmer de réunion.
+      const {data:admin,error:denied}=await service.from("afriflow_admins")
+        .select("email").eq("email",user.email.toLowerCase()).maybeSingle();
+      if(denied||!admin)return reply(req,{visio:false},403);
+    }
     if(!ready)return reply(req,{visio:false,reason:"configuration"});
     // Probe a reserved name without creating a room or exposing room metadata.
     let timeout:number|undefined;
