@@ -74,13 +74,20 @@ async function open({meeting,visio,serverNow},account){
     footer button{font-size:12px;justify-content:center;line-height:1.15;padding:6px;min-height:42px}
     #time{display:none}aside{max-height:28dvh}main{padding-inline:8px}
   }
+  header .am-globe{display:block;width:60px;height:36px;overflow:hidden;flex-shrink:0}
+  header .am-globe img{width:100%;height:auto;display:block}
+  header .am-name{font-size:20px;line-height:1;color:#246d25;font-weight:800;letter-spacing:-.6px}
+  .am-name i{font-style:normal;color:#e76e00}
+  .am-name small{display:block;font-size:10px;font-weight:600;letter-spacing:0;text-align:right;margin-top:3px}
+  @media(prefers-reduced-motion:reduce){header .am-globe img{height:100%;object-fit:contain}}
+  @media(max-width:680px){header .am-globe{width:44px;height:26px}header .am-name{font-size:16px}header .am-name small{font-size:9px}}
   </style>
-  <main><header><img src="./logo.svg?v=2" alt=""><b></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
+  <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
   <section></section><div id="poll" hidden aria-live="polite"></div><aside hidden><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside>
   <output role="status">Connexion…</output><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
   q("strong").textContent=meeting.title;
-  q("b").textContent=meeting.mode==="audio"?"AfriFlow Audio":"AfriFlow Visio";
+  if(meeting.mode==="audio")q(".am-name small").textContent="Audio · by AfriFlow";
   q("#camera").hidden=meeting.mode==="audio";
   q("#share").hidden=meeting.mode==="audio"||!navigator.mediaDevices?.getDisplayMedia;
   const hands=new Set(),deadline=performance.now()+meeting.start*1+meeting.dur*60000-serverNow;
