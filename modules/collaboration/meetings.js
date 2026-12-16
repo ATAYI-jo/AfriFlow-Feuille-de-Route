@@ -333,7 +333,7 @@ function injectAdmin(){
     label.textContent="Vérification de LiveKit en cours…";
     try{
       var response=await SB().functions.invoke("afriflow-meeting-checkin",{body:{action:"capabilities"}});
-      label.textContent=response.error?"Vérification impossible. Vérifiez la session administrateur.":response.data?.visio?"AfriMeet · Connexion à LiveKit vérifiée.":response.data?.reason==="configuration"?"AfriMeet · Paramètres LiveKit absents ou au mauvais format.":"AfriMeet · Échec de la connexion à LiveKit.";
+      label.textContent=response.error?"Vérification impossible. Vérifiez la session administrateur.":response.data?.visio?"AfriMeet · Connexion à LiveKit vérifiée.":response.data?.reason==="configuration"?"AfriMeet · Paramètres LiveKit absents ou au mauvais format." : ({signature:"AfriMeet · Signature refusée. Vérifiez le secret associé à la clé LiveKit.",key:"AfriMeet · Clé API inconnue pour ce projet LiveKit.",credentials:"AfriMeet · Identifiants refusés par LiveKit. Vérifiez la paire clé et secret.",permission:"AfriMeet · Droits LiveKit insuffisants.",clock:"AfriMeet · Horodatage refusé par LiveKit."}[response.data?.reason]||"AfriMeet · Échec de la connexion à LiveKit.");
     }catch{label.textContent="Connexion indisponible."}
     finally{this.disabled=false}
   };
