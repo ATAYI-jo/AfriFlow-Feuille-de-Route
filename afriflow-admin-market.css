@@ -456,3 +456,47 @@ body.afm-open{overflow:hidden}
   .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) .afm-editorial-pack > .afm-card > h3 { font-size:15px; line-height:1.25rem; }
   .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) .afm-editorial-pack > .afm-card > .afm-price { font-size:18px; line-height:1.25rem; }
 }
+
+/* AfriFlow : motif original inspiré du wax, décoratif et sans texte superposé. */
+.afm.afm-wax {
+  --af-wax:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22128%22%20height%3D%2248%22%20viewBox%3D%220%200%20128%2048%22%3E%3Cpath%20fill%3D%22%23183b3a%22%20d%3D%22M0%200h128v48H0z%22%2F%3E%3Cpath%20fill%3D%22%23bc5939%22%20d%3D%22M0%2024%2024%200l24%2024-24%2024zm80%200%2024-24%2024%2024-24%2024z%22%2F%3E%3Cpath%20fill%3D%22%23e2ad55%22%20d%3D%22m8%2024%2016-16%2016%2016-16%2016zm80%200%2016-16%2016%2016-16%2016z%22%2F%3E%3Cpath%20fill%3D%22%23213855%22%20d%3D%22m14%2024%2010-10%2010%2010-10%2010zm80%200%2010-10%2010%2010-10%2010z%22%2F%3E%3Cpath%20d%3D%22m24%2019%205%205-5%205-5-5zm80%200%205%205-5%205-5-5z%22%20fill%3D%22%23f3e5c4%22%2F%3E%3Cpath%20d%3D%22M55%200v48m18-48v48%22%20stroke%3D%22%23f3e5c4%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%222%203%22%20opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22m64%205%206%207-6%207-6-7zm0%2024%206%207-6%207-6-7z%22%20fill%3D%22%23e2ad55%22%2F%3E%3Cpath%20d%3D%22M0%201h128M0%2047h128%22%20stroke%3D%22%23f3e5c4%22%20stroke-width%3D%222%22%20opacity%3D%22.6%22%2F%3E%3C%2Fsvg%3E");
+  --af-bg:#f8f2e7; --af-panel:#fffaf0; --af-ink:#182d27;
+  --af-muted:#43534a; --af-line:#ddccab; --af-focus:#994225;
+  background:var(--af-bg);
+  color:var(--af-ink);
+}
+.afm.afm-wax.afm-night {
+  --af-bg:#142722; --af-panel:#233b32; --af-ink:#fff5e0;
+  --af-muted:#e4d7bd; --af-line:#647369; --af-focus:#ffd07a;
+}
+.afm-wax .afm-head { background:var(--af-bg); border-bottom:1px solid var(--af-line); }
+.afm-wax .afm-logo span { color:var(--af-focus); }
+.afm-wax .afm-topnav { background:#173930; border:1px solid #244c40; box-shadow:none; }
+.afm-wax .afm-topnav-main button.afm-topnav-active { background:#f2c578; color:#173028; }
+.afm-wax .afm-hero { position:relative; padding-bottom:clamp(34px,4vw,50px); border:1px solid var(--af-line); background:var(--af-panel); color:var(--af-ink); }
+.afm-wax .afm-hero::before { content:none; }
+.afm-wax .afm-hero::after { height:22px; background:#183b3a var(--af-wax) 0 center / 96px 36px repeat-x; opacity:1; }
+.afm-wax .afm-hero-img { background:#e6d2ac; object-position:50% 50%; }
+.afm-wax .afm-hero h2 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.75rem,4vw,3rem); line-height:1.12; color:var(--af-ink); letter-spacing:-.02em; }
+.afm-wax .afm-hero p { color:var(--af-muted); margin:0 0 12px; line-height:1.45; }
+.afm-wax .afm-hero p.afm-wax-kicker { color:var(--af-focus); font-size:.75rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.afm-wax .afm-welcome,.afm-wax .afm-grid .afm-card,.afm-wax .afm-alaune,.afm-wax .afm-regards,.afm-wax .afm-steps {
+  background:var(--af-panel); border:1px solid var(--af-line); color:var(--af-ink);
+  box-shadow:0 3px 14px rgba(34,29,18,.07);
+}
+.afm-wax .afm-sec::before { content:""; display:inline-block; width:24px; height:12px; margin-right:8px; border-radius:3px; background:var(--af-wax) center / 48px 18px; }
+.afm-wax .afm-cats .afm-cat span { background:#fff8e9; color:#20392e; }
+.afm-wax .afm-cats .afm-cat-on { outline-color:var(--af-focus); }
+.afm-wax .afm-origin { color:var(--af-muted); opacity:1; }
+.afm-wax .afm-grid .afm-editorial-pack { background:#ece3cd; }
+.afm-wax.afm-night .afm-grid .afm-editorial-pack { background:#38483a; }
+.afm-wax .afm-frise { background:#183b3a var(--af-wax) 0 center / 128px 48px repeat-x; height:30px; opacity:1; }
+.afm-wax .afm-foot { background:#173930; color:#fff5e0; padding:24px 20px; border-radius:18px; }
+.afm-wax :is(button,input,a):focus-visible { outline:2px solid var(--af-focus); outline-offset:3px; }
+.afm-wax .afm-foot a:focus-visible { outline-color:#ffd07a; }
+@media(max-width:700px) {
+  .afm-wax .afm-hero::after { height:17px; }
+  .afm-wax .afm-frise { height:24px; }
+}
+
+.afm-wax .afm-hero .afm-login-open { margin-block-start:8px; }
