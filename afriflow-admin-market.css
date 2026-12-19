@@ -695,3 +695,23 @@ body.afm-open{overflow:hidden}
 .afm-sourcing.afm-night .afm-grid > .afm-card > .afm-notify { color:var(--af-ink); background:var(--af-surface); }
 body > .afm-sourcing-bottom.afm-night { background:#171b17; }
 @media(max-width:700px) { .afm-sourcing .afm-intro-actions { justify-content:flex-start; } }
+
+/* Miniatures éditoriales : image et libellé séparés pour conserver la traduction. */
+.afm-sourcing .afm-cats .afm-cat {
+  display:flex; align-items:center; gap:7px; padding:4px 10px 4px 4px;
+  min-height:50px; border-radius:9px;
+}
+.afm-sourcing .afm-cat > :is(.afm-cat-thumb,.afm-cat-label) {
+  position:static; inset:auto; padding:0; border-radius:0; background:none;
+  color:inherit; backdrop-filter:none; font-size:12px;
+}
+.afm-sourcing .afm-cat > .afm-cat-thumb {
+  display:block; flex:none; position:relative; width:45px; height:40px;
+  border-radius:6px; overflow:hidden; background:#e9dfc9;
+}
+.afm-sourcing .afm-cat-thumb > img { display:block; width:100%; height:100%; object-fit:cover; }
+.afm-sourcing .afm-cat-on > .afm-cat-label { color:inherit; }
+@media(max-width:700px) {
+  .afm-sourcing .afm-cat > .afm-cat-thumb { width:37px; height:34px; }
+  .afm-sourcing .afm-cats .afm-cat { min-height:44px; }
+}
