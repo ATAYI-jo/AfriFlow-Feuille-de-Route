@@ -41,41 +41,26 @@ jobs:
       - name: Test critical anonymous application shell
         run: node --test tests/browser-smoke.cjs
 
-  compress:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/refactor/afriflow-validation-dec19'
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Verify published homepage
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 7
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Produce lightweight animated WebP files
+      - name: Check public headers and versioned assets after Pages publication
         run: |
           set -eu
-          python3 -m pip install --quiet Pillow==11.3.0
-          python3 - <<'PY'
-          from PIL import Image,ImageSequence
-          import pathlib
-          for name in ['afriflow-accueil-mobile-fluide.webp','afriflow-accueil-anime.webp']:
-              path=pathlib.Path(name)
-              with Image.open(path) as src:
-                  frames=[]; durations=[]
-                  for i,frame in enumerate(ImageSequence.Iterator(src)):
-                      frame.load()
-                      if i%max(1,(src.n_frames+27)//28)==0:
-                          im=frame.convert('RGBA')
-                          im.thumbnail((400,400))
-                          frames.append(im);durations.append(0)
-                      durations[-1]+=frame.info.get('duration',80)
-                  loop=src.info.get('loop',0)
-              for size in (384,320,260,240,220,200,180,144,128,112):
-                  for im in frames: im.thumbnail((size,size))
-                  frames[0].save(path,save_all=True,append_images=frames[1:],duration=durations,loop=loop,quality=63,method=4)
-                  if path.stat().st_size<=300000: break
-              print(name,size,path.stat().st_size,Image.open(path).n_frames,sum(durations))
-              assert path.stat().st_size<=300000 and Image.open(path).n_frames>1
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add afriflow-accueil-mobile-fluide.webp afriflow-accueil-anime.webp
-          git commit -m 'Compress optional homepage animations for mobile networks'
-          git push origin HEAD:refs/heads/refactor/afriflow-validation-dec19
+          for i in {1..20}; do
+            if curl -fsS --max-time 10 -D response.headers "https://afriflow.pages.dev/?release=$GITHUB_SHA" -o home.html &&
+               grep -qi '^content-security-policy:.*frame-ancestors .none.' response.headers &&
+               grep -qi '^strict-transport-security:' response.headers &&
+               grep -qi '^x-frame-options: DENY' response.headers &&
+               grep -q 'af-integrity.js' home.html &&
+               curl -fsS --max-time 10 "https://afriflow.pages.dev/af-integrity.js?v=1" | grep -q 'window.afPin'; then
+              echo 'Published security headers and asset loader verified'
+              exit 0
+            fi
+            sleep 12
+          done
+          echo '::error::Check the Cloudflare Pages build and production branch.'
+          exit 1

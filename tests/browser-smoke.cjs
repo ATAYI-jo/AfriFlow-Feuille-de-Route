@@ -45,7 +45,7 @@ test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 9000
     });
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForTimeout(2000);
-    assert.equal(await page.title(), 'AfriFlow – Accueil');
+    assert.equal(await page.title(), 'AfriFlow – Produits africains et demandes de devis');
     assert.equal(await page.locator('#introVideo').count(), 1);
     assert.equal(await page.locator('#auth-screen').count(), 1);
     assert.equal(await page.locator('#market-view').count(), 1);
@@ -269,7 +269,9 @@ test('Account recovery accepts an AF login and returns to the email field', asyn
     ])));
     await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
     await page.evaluate(()=>window.AfriMarket.openPublic());
+    await page.waitForFunction(() => document.querySelector('#afMarketCart b')?.innerText === '2', null, {timeout: 10000});
     assert.equal(await page.locator('#afMarketCart b').innerText(),'2');
+    assert.equal(await page.locator('.af-buyer-guide').count(),1);
     await page.evaluate(()=>window.AfriMarket.openAuth('login'));
     await page.locator('#authNext').evaluate(button=>button.click());
     await page.locator('#authEmailInput').fill('AF-000001');
