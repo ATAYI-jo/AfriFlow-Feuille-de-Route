@@ -513,3 +513,13 @@ body.af-admin-v2 .afv2-mc-backfields .afv2-mc-value{white-space:normal;overflow-
 body.af-admin-v2 .afv2-mc-name,body.af-admin-v2 .afv2-mc-poste,body.af-admin-v2 .afv2-mc-poste small,
 body.af-admin-v2 .afv3-id h4,body.af-admin-v2 .afv3-role,body.af-admin-v2 .afv3-id p{overflow-wrap:anywhere;white-space:normal}
 body.af-admin-v2 .afv2-face,body.af-admin-v2 .afv-mini-card3{overflow:hidden}
+/* v13 : le blanc intérieur suit le contour arrondi (Ayikoe : « le blanc
+   à l'intérieur est carré »). Toutes les couches clippées aux coins. */
+body.af-admin-v2 .afv2-card-inner{border-radius:clamp(20px,5.2cqw,36px)}
+body.af-admin-v2 .afv2-face{border-radius:clamp(20px,5.2cqw,36px);
+  clip-path:inset(0 round clamp(20px,5.2cqw,36px))}
+body.af-admin-v2 .afv-mini-card3{border-radius:7cqw;clip-path:inset(0 round 7cqw)}
+body.af-admin-v2 .afv2-face::before,body.af-admin-v2 .afv-mini-card3::before,
+body.af-admin-v2 .afv-motif,body.af-admin-v2 .afv-frise{border-radius:inherit}
+body.af-admin-v2 .afv2-face .afv-motif,body.af-admin-v2 .afv2-face .afv-frise{border-radius:clamp(20px,5.2cqw,36px)}
+body.af-admin-v2 .afv-mini-card3 .afv-motif,body.af-admin-v2 .afv-mini-card3 .afv-frise{border-radius:7cqw}
