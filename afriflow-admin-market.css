@@ -342,7 +342,7 @@ body.afm-open{overflow:hidden}
 /* Cadrage des cartes produit : grille admin sur ordinateur uniquement. */
 @media (min-width:1024px) {
   .afm .afm-grid { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
-  .afm .afm-grid > .afm-card {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card {
     display:grid;
     min-inline-size:0;
     grid-template-columns:minmax(0,1fr);
@@ -351,15 +351,15 @@ body.afm-open{overflow:hidden}
     gap:4px;
     align-items:start;
   }
-  .afm .afm-grid > .afm-card > .afm-img {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > .afm-img {
     grid-area:photo;
     inline-size:100%;
     block-size:auto;
     aspect-ratio:1 / 1;
     overflow:hidden;
   }
-  .afm .afm-grid > .afm-card > .afm-img > span { max-inline-size:92%; text-align:center; overflow-wrap:anywhere; }
-  .afm .afm-grid > .afm-card > :is(h3,.afm-origin,.afm-ship,.afm-desc) {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > .afm-img > span { max-inline-size:92%; text-align:center; overflow-wrap:anywhere; }
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > :is(h3,.afm-origin,.afm-ship,.afm-desc) {
     display:-webkit-box;
     -webkit-box-orient:vertical;
     -webkit-line-clamp:2;
@@ -367,21 +367,21 @@ body.afm-open{overflow:hidden}
     overflow-wrap:anywhere;
     margin:0;
   }
-  .afm .afm-grid > .afm-card > h3 { grid-area:title; line-height:1.3rem; }
-  .afm .afm-grid > .afm-card > .afm-origin { grid-area:origin; line-height:1rem; }
-  .afm .afm-grid > .afm-card > .afm-price {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > h3 { grid-area:title; line-height:1.3rem; }
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > .afm-origin { grid-area:origin; line-height:1rem; }
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > .afm-price {
     grid-area:price;
     margin:0;
     font-variant-numeric:tabular-nums;
     line-height:1.4rem;
     overflow-wrap:anywhere;
   }
-  .afm .afm-grid > .afm-card > :is(.afm-ship,.afm-desc) {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > :is(.afm-ship,.afm-desc) {
     grid-area:detail;
     line-height:1rem;
     font-size:12px;
   }
-  .afm .afm-grid > .afm-card > :is(.afm-add,.afm-notify) {
+  .afm :is(.afm-grid,.afm-mosaic) > .afm-card > :is(.afm-add,.afm-notify) {
     grid-area:action;
     margin:0;
     align-self:stretch;
@@ -390,8 +390,8 @@ body.afm-open{overflow:hidden}
 }
 
 /* Catalogue admin : couleurs conservées ; les statuts et actions restent inchangés. */
-.afm .afm-grid > .afm-card.afm-out { filter:none; opacity:1; }
-.afm .afm-grid > .afm-card.afm-out .afm-photo { filter:none; }
+.afm :is(.afm-grid,.afm-mosaic) > .afm-card.afm-out { filter:none; opacity:1; }
+.afm :is(.afm-grid,.afm-mosaic) > .afm-card.afm-out .afm-photo { filter:none; }
 .afm .afm-mango-views {
   position:absolute; inset:auto 4px 4px; z-index:3; display:none;
   justify-content:center; gap:3px; text-shadow:none;
@@ -409,3 +409,28 @@ body.afm-open{overflow:hidden}
 .afm .afm-grid .afm-badge-out { background:#7b3b0d; color:#fff; }
 .afm .afm-grid .afm-badge-unlisted { background:#34465d; color:#fff; }
 .afm .afm-grid .afm-badge-available { background:#174628; color:#fff; animation:none; }
+
+/* Mosaïque de quatre produits d’aperçu, uniquement dans la grille admin complète. */
+.afm .afm-mosaic { display:contents; }
+@media (min-width:1024px) {
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic {
+    display:grid; grid-column:1 / span 2; grid-row:1;
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:6px; min-inline-size:0; padding:6px; border-radius:18px; background:#e9f2eb;
+  }
+  .afm.afm-night .afm-mosaic { background:#294439; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card {
+    grid-template-areas:"photo" "title" "origin" "price" "action";
+    grid-template-rows:minmax(3.2rem,1fr) 1.95rem 1rem 1.2rem 1.9rem;
+    padding:6px; gap:2px; min-inline-size:0; min-height:0;
+  }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > .afm-img { aspect-ratio:auto; height:100%; min-height:0; border-radius:10px; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > .afm-img > span { font-size:14px; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card .afm-badge { top:3px; left:3px; padding:2px 5px; font-size:10px; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > h3 { font-size:12px; line-height:.97rem; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > .afm-origin { font-size:10px; -webkit-line-clamp:1; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > .afm-price { font-size:14px; line-height:1.2rem; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > .afm-price small { font-size:10px; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > :is(.afm-ship,.afm-desc) { display:none; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) > .afm-mosaic > .afm-card > :is(.afm-add,.afm-notify) { padding:3px; font-size:11px; }
+}
