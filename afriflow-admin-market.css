@@ -388,3 +388,24 @@ body.afm-open{overflow:hidden}
     box-sizing:border-box;
   }
 }
+
+/* Catalogue admin : couleurs conservées ; les statuts et actions restent inchangés. */
+.afm .afm-grid > .afm-card.afm-out { filter:none; opacity:1; }
+.afm .afm-grid > .afm-card.afm-out .afm-photo { filter:none; }
+.afm .afm-mango-views {
+  position:absolute; inset:auto 4px 4px; z-index:3; display:none;
+  justify-content:center; gap:3px; text-shadow:none;
+}
+.afm .afm-img:has(.afm-loaded) > .afm-mango-views { display:flex; }
+.afm .afm-mango-views button {
+  min-height:32px; border:1px solid #fff; border-radius:999px; padding:3px 6px;
+  color:#fff; background:#174628; font:600 11px/1 system-ui,sans-serif; cursor:pointer;
+}
+.afm .afm-mango-views button[aria-pressed="true"] { color:#174628; background:#fff; }
+.afm .afm-mango-views button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.afm .afm-img[data-mango-view="1"] > .afm-photo { transform:scale(1.3); }
+.afm .afm-img[data-mango-view="2"] > .afm-photo { transform:scale(1.65); transform-origin:65% 48%; }
+
+.afm .afm-grid .afm-badge-out { background:#7b3b0d; color:#fff; }
+.afm .afm-grid .afm-badge-unlisted { background:#34465d; color:#fff; }
+.afm .afm-grid .afm-badge-available { background:#174628; color:#fff; animation:none; }

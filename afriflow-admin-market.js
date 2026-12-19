@@ -1,5 +1,5 @@
 /* Marketplace validée 2026-12-19 — administrateurs d'abord.
-   Mangue séchée seule disponible ; autres produits rupture honnête, prix indicatifs.
+   Mangue séchée seule disponible ; autres produits indisponibles, prix indicatifs.
    SasPay : aperçu seulement, aucun paiement réel, aucune clé. */
 (function(){
 "use strict";
@@ -34,8 +34,9 @@ function open(){
  var root=el('<section class="afm'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
   return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
-  (p.ok?'<b class="afm-badge">−30 %</b>':'<b class="afm-badge afm-badge-out">Rupture de stock</b>')+'</div>'+
-  '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p><p class="afm-ship">'+(p.ok?'Expédié par AfriFlow · Retours accompagnés':'Bientôt · Me prévenir à l’arrivée')+'</p>'+
+  (p.ok?'<b class="afm-badge afm-badge-available">Disponible</b>':'<b class="afm-badge afm-badge-out afm-badge-unlisted">Indisponible</b>')+
+  (p.img==="mango"?'<div class="afm-mango-views" role="group" aria-label="Cadrages de la mangue séchée"><button type="button" data-afm-mango-view="0" aria-pressed="true">Vue</button><button type="button" data-afm-mango-view="1" aria-pressed="false">Zoom</button><button type="button" data-afm-mango-view="2" aria-pressed="false">Détail</button></div>':"")+'</div>'+
+  '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p><p class="afm-ship">'+(p.ok?'Expédié par AfriFlow · Retours accompagnés':'Me prévenir si le produit devient disponible')+'</p>'+
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small>prix indicatif</small>')+'</p>'+
   (p.ok?'<button class="afm-add" data-add="'+i+'">Ajouter au panier</button>'
        :'<button class="afm-notify" data-notify="'+i+'">Me prévenir</button>')+'</article>'}).join("");
@@ -60,10 +61,19 @@ function open(){
  '</div><p class="afm-credits">Photos documentaires : auteur et licence sur Wikimedia Commons.</p></section>'+
  '<section class="afm-steps"><h3>Commander, c’est simple</h3><ol><li>Choisissez ou demandez un devis</li><li>Confirmez le total</li><li>Recevez et vérifiez</li></ol></section>'+
  '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Paiement mobile money et carte via SasPay (aperçu, aucun paiement réel) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
- '<div class="afm-frise" aria-hidden="true"></div><footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde · Produits africains vers le monde, origine affichée.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur — mangue séchée seule disponible, autres produits en rupture de stock, prix indicatifs.</p></footer>'+
+ '<div class="afm-frise" aria-hidden="true"></div><footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde · Produits africains vers le monde, origine affichée.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur — mangue séchée seule disponible, autres produits présentés à titre indicatif.</p></footer>'+
  '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="afmPack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c9624"/><stop offset="1" stop-color="#17551c"/></linearGradient><linearGradient id="afmRibbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ef6501"/></linearGradient></defs><ellipse cx="50" cy="92" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 26 C34 8 14 14 20 26 C25 36 42 32 50 28 C58 32 75 36 80 26 C86 14 66 8 50 26Z" fill="url(#afmRibbon)" stroke="#c24e00"/><rect x="14" y="34" width="72" height="14" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="18" y="48" width="64" height="42" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="43" y="34" width="14" height="56" fill="url(#afmRibbon)"/><path d="M18 62h64M18 76h64" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="50" cy="28" r="6" fill="#f8c206" stroke="#c24e00"/></svg></span><b>−30 %</b></button>'+
  '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
  document.body.appendChild(root);document.body.classList.add("afm-open");
+ root.querySelectorAll("[data-afm-mango-view]").forEach(function(button){
+  button.addEventListener("click",function(){
+   var group=button.parentElement;
+   group.parentElement.dataset.mangoView=button.dataset.afmMangoView;
+   group.querySelectorAll("button").forEach(function(other){
+    other.setAttribute("aria-pressed",other===button?"true":"false");
+   });
+  });
+ });
  var cd=root.querySelector(".afm-countdown");
  (function tick(){var n=new Date(),end=new Date(n);end.setHours(24,0,0,0);var s=Math.max(0,Math.floor((end-n)/1000));
   cd.textContent="se termine dans "+String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
