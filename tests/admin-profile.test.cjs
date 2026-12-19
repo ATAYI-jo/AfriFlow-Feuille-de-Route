@@ -20,7 +20,7 @@ test("Profil administrateur : garde admin stricte, aucun effet non-admin", () =>
 test("Aucun chiffre d'exemple, registre réel uniquement", () => {
   assert.doesNotMatch(js, /\b120 parts\b|(?<![\d,])2,4 %|Aperçu pour validation|Avec\/Sans/);
   assert.match(js, /12 parts/);
-  assert.match(js, /32,4 %/);
+  assert.match(js, /32,4/);
   assert.match(js, /En cours de formalisation/);
 });
 
@@ -42,7 +42,7 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v10/);
+  assert.match(index, /admin-profile-v11/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
@@ -54,7 +54,7 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(css, /\.afv-frise\{/);
   assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
-  assert.match(index, /admin-profile-v10/);
+  assert.match(index, /admin-profile-v11/);
 });
 
 test("Mini-carte menu : vraie carte paysage verre de glace", () => {
@@ -64,7 +64,7 @@ test("Mini-carte menu : vraie carte paysage verre de glace", () => {
   assert.match(css, /\.afv-mini-card3\{[^}]*aspect-ratio:1\.586/);
   assert.match(css, /\.afv-mini-card3\{[^}]*backdrop-filter:blur/);
   assert.match(css, /\.afv3-approved\{[^}]*background:#1f5d3a/);
-  assert.match(index, /admin-profile-v10/);
+  assert.match(index, /admin-profile-v11/);
 });
 
 test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
@@ -73,10 +73,23 @@ test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
   assert.match(css, /bottom left\/100% max\(4px,1\.15cqw\) no-repeat/);
   assert.match(css, /top left\/max\(4px,1\.15cqw\) 100% no-repeat/);
   assert.match(css, /top right\/max\(4px,1\.15cqw\) 100% no-repeat/);
-  assert.match(index, /admin-profile-v10/);
+  assert.match(index, /admin-profile-v11/);
 });
 
 test("Bordure pagne opacité très faible (v10)", () => {
   assert.match(css, /\.afv-frise\{opacity:\.16/);
-  assert.match(index, /admin-profile-v10/);
+  assert.match(index, /admin-profile-v11/);
+});
+
+test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
+  const card = js.slice(js.indexOf("function miniCardHTML"), js.indexOf("function tilesHTML"));
+  assert.doesNotMatch(card, /12 parts|32,4|Capital souscrit|360 000|Administrateur approuvé/);
+  assert.match(card, /Poste/);
+  assert.match(js, /Responsable du marché togolais/);
+  assert.match(js, /Directeur Général/);
+  assert.match(js, /Règlement Général des Associés/);
+  assert.match(js, /function memberPoste/);
+  // Les parts restent dans le profil, hors carte
+  assert.match(js, /Mes parts/);
+  assert.match(index, /admin-profile-v11/);
 });

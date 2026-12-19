@@ -170,6 +170,35 @@
        pour un autre administrateur. */
     return isAyikoe() ? "ATAYI-AGBOBLY Ayikoé Joël" : memberName();
   }
+  /* Postes des associés : source Dropbox « /AfriFlow/A lire et à signer/
+     AFRIFLOW - Règlement Général des Associés et du Personnel (RGA & RGP).docx »,
+     Partie IV « Signatures et qualités des associés » (adopté 04/07/2026,
+     consolidé 31/10/2026, signatures 22–27/11/2026), lu le 19/12/2026.
+     Automatisation : correspondance par fragment de nom normalisé
+     (sans accents, minuscules) sur le nom affiché / l'e-mail connecté.
+     Pour ajouter un membre : une ligne ci-dessous, poste copié du document
+     source, jamais inventé. Postes laissés en blanc dans le RGA (Adama,
+     Fadel, Samira) : absents de la table, libellé honnête affiché. */
+  var POSTES = [
+    ["atayi", "Responsable du marché togolais",
+     "Chargé de la communication · Marketing · Développeur web & application"],
+    ["seni", "Directeur Général", ""],
+    ["saouadogo", "Directeur Général Adjoint", "RH · Censeur"],
+    ["saquadogo", "Directeur Général Adjoint", "RH · Censeur"],
+    ["quenum", "Responsable marketing", "Chargée du marché béninois"],
+    ["brice", "Responsable commercial", "Responsable du marché français"],
+    ["anselme", "Analyste financier", ""],
+    ["irvin", "Gestionnaire des risques", "Responsable du marché sénégalais"]
+  ];
+  function memberPoste() {
+    var s = (displayName() + " " + memberName() + " " +
+      String(window.loggedUserEmail || ""))
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    for (var i = 0; i < POSTES.length; i++)
+      if (s.indexOf(POSTES[i][0]) >= 0)
+        return { poste: POSTES[i][1], detail: POSTES[i][2] };
+    return null;
+  }
   /* Motifs pagne vivants fondus dans le verre de glace : hibiscus, oiseau,
      soleil et vagues wax, en filigrane aux bords, jamais sur les textes. */
   function motifHTML() {
@@ -206,16 +235,15 @@
      verre de glace et même composition que le recto du profil, réduite par
      container queries (unités cqw). Jamais un bloc carré empilé. */
   function miniCardHTML() {
-    var mine = isAyikoe(), name = esc(displayName());
+    var poste = memberPoste(), name = esc(displayName());
     return motifHTML() +
       '<div class="afv3-head"><span class="afv3-logo"><img src="logo.svg" alt="AfriFlow"></span>' +
       '<span class="afv3-brand"><b>AfriFlow</b><small>CARTE DE MEMBRE</small></span>' +
       '<span class="afv3-approved"><i></i>Approuvé</span></div>' +
       '<div class="afv3-body"><span class="afv3-photo">' + avatarHTML("afv3-img") + '</span>' +
       '<div class="afv3-id"><h4 class="' + (name.length > 16 ? "long" : "") + '">' + name + '</h4>' +
-      '<span class="afv3-role">Administrateur</span>' +
-      (mine ? '<p><strong>12 parts</strong> · 32,4 % du capital</p>'
-            : "<p>Participation en cours de formalisation</p>") +
+      '<span class="afv3-role">' + esc(poste ? poste.poste : "Membre AfriFlow") + '</span>' +
+      (poste && poste.detail ? "<p>" + esc(poste.detail) + "</p>" : "") +
       "</div></div>" +
       '<div class="afv3-foot"><span>Du terroire africain vers le monde</span></div>';
   }
@@ -233,28 +261,22 @@
     ["parametres", "Paramètres", "gear"]
   ];
   function cardFrontHTML() {
-    var mine = isAyikoe(), name = esc(displayName());
-    var partsRow = mine
-      ? '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">12 parts · 32,4 %</div></div>'
-      : '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">En formalisation</div></div>';
+    var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
       '<div class="afv2-mc-body"><span class="afv2-mc-photo">' + avatarHTML("afv2-mc-img") + '</span>' +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Statut</span><div class="afv2-mc-value"><i class="afv2-mc-dot"></i>Administrateur approuvé</div></div>' +
-      '<div class="afv2-mc-grid">' + partsRow +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Capital souscrit</span><div class="afv2-mc-value">' +
-      (mine ? "360 000 FCFA" : "En formalisation") + '</div></div></div>' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-poste">' +
+      esc(poste ? poste.poste : "Membre AfriFlow") +
+      (poste && poste.detail ? '<small>' + esc(poste.detail) + '</small>' : '') +
+      '</div></div>' +
       '</div></div>' +
       '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>';
   }
   function memberCardHTML() {
-    var mine = isAyikoe(), name = esc(displayName());
-    var partsRow = mine
-      ? '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">12 parts · 32,4 %</div></div>'
-      : '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">En formalisation</div></div>';
+    var poste = memberPoste(), name = esc(displayName());
     return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
       '<div class="afv2-cardwrap"><div class="afv2-card" id="afvCard" role="button" tabindex="0" aria-pressed="false" ' +
       'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso avec le QR code">' +
@@ -270,9 +292,8 @@
       '<b>Vérification</b><small>Attestation officielle dans l’onglet Attestation QR</small></div>' +
       '<div class="afv2-mc-backfields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Titulaire</span><div class="afv2-mc-value">' + name + '</div></div>' +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Statut</span><div class="afv2-mc-value"><i class="afv2-mc-dot"></i>Administrateur approuvé</div></div>' +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">' +
-      (mine ? "12 parts · 32,4 %" : "En formalisation") + '</div></div>' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-value">' +
+      esc(poste ? poste.poste : "Membre AfriFlow") + '</div></div>' +
       '</div></div>' +
       '<div class="afv2-mc-mentions"><p>Cette carte atteste du statut de membre enregistré dans AfriFlow. ' +
       '<strong>Elle ne constitue pas un titre de propriété.</strong> Carte personnelle et incessible. En cas de perte, contacter AfriFlow.</p>' +
