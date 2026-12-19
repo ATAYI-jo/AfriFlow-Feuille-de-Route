@@ -603,3 +603,26 @@ body.af-admin-v2 .afv-crop-actions{display:flex;gap:10px;margin-top:16px}
 body.af-admin-v2 .afv-crop-actions button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;
   border:1px solid rgba(31,93,58,.35);background:#fff;color:#10231a}
 body.af-admin-v2 .afv-crop-actions button.primary{background:linear-gradient(135deg,#308723,#206e1f);color:#f4fff8;border:0}
+
+/* v18 — photo fondue dans la carte : aucun bord senti, on ne sait pas
+   où la photo commence ni où elle se termine. Masque progressif sur
+   l'image, pas de cadre dur ni de bordure grise visible. */
+body.af-admin-v2 .afv-photo-btn{background:transparent!important;border:0!important;
+  box-shadow:none!important;padding:0!important;overflow:visible}
+body.af-admin-v2 .afv2-mc-photo img,body.af-admin-v2 .afv3-photo img{
+  border-radius:0;
+  -webkit-mask-image:radial-gradient(ellipse 88% 88% at 50% 46%,#000 58%,transparent 97%);
+  mask-image:radial-gradient(ellipse 88% 88% at 50% 46%,#000 58%,transparent 97%)}
+body.af-admin-v2 .afv-photo-label{left:50%;right:auto;transform:translateX(-50%);bottom:-.4cqw;
+  width:max-content;max-width:118%;border-radius:999px;padding:1cqw 2.2cqw;
+  background:rgba(52,58,55,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.af-admin-v2 .afv3-photo .afv-photo-label{padding:1.2cqw 2.6cqw}
+/* v18 — verso différent du recto : QR en grand, identifiant, mentions */
+body.af-admin-v2 .afv2-mc-backbody{align-items:center;gap:5cqw;padding-top:2.4cqw}
+body.af-admin-v2 .afv2-mc-qr{width:30cqw;padding:2cqw;border-radius:2.4cqw;
+  box-shadow:0 10px 28px rgba(16,52,30,.16)}
+body.af-admin-v2 .afv2-mc-qr .afv-ic svg{width:19cqw;height:19cqw}
+body.af-admin-v2 .afv2-mc-qr b{font-size:2.6cqw}
+body.af-admin-v2 .afv2-mc-qr small{font-size:2.1cqw}
+body.af-admin-v2 .afv2-mc-id{font-weight:900;letter-spacing:.06em;color:#14532f}
+body.af-admin-v2 .afv2-mc-backnote{margin:0;font-size:2.7cqw;line-height:1.5;color:#33523f;font-weight:650}

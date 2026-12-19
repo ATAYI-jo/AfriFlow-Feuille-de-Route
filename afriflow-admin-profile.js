@@ -292,6 +292,46 @@
       '</div></div>' +
       '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>';
   }
+
+  /* v18 — verso différent du recto : QR en grand, identifiant membre et
+     « Membre depuis » seulement si les données réelles sont disponibles
+     (afriflow_member_ids.login_id, date de création du compte Auth).
+     Aucune donnée inventée, plus de titulaire/poste répétés. */
+  var backInfo = { loginId: "", since: "" }, backInfoTried = false;
+  function backFieldsHTML() {
+    var rows = "";
+    if (backInfo.loginId)
+      rows += '<div class="afv2-mc-row"><span class="afv2-mc-label">Identifiant</span>' +
+        '<div class="afv2-mc-value afv2-mc-id">' + esc(backInfo.loginId) + "</div></div>";
+    if (backInfo.since)
+      rows += '<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span>' +
+        '<div class="afv2-mc-value">' + esc(backInfo.since) + "</div></div>";
+    if (!rows)
+      rows = '<p class="afv2-mc-backnote">Scannez le QR de l’attestation officielle ' +
+        'pour vérifier le statut du membre dans AfriFlow.</p>';
+    return rows;
+  }
+  function loadBackInfo() {
+    if (backInfoTried || !window.__sb || !window.loggedUserEmail) return;
+    backInfoTried = true;
+    window.__sb.auth.getUser().then(function (u) {
+      var user = u && u.data && u.data.user;
+      if (!user) return;
+      if (user.created_at) {
+        var d = new Date(user.created_at);
+        if (isFinite(d.getTime()))
+          backInfo.since = d.toLocaleDateString("fr-FR",
+            { day: "numeric", month: "long", year: "numeric" });
+      }
+      return window.__sb.from("afriflow_member_ids")
+        .select("login_id").eq("user_id", user.id).maybeSingle();
+    }).then(function (q) {
+      if (q && q.data && q.data.login_id) backInfo.loginId = String(q.data.login_id);
+      document.querySelectorAll("[data-afv-backfields]").forEach(function (el) {
+        el.innerHTML = backFieldsHTML();
+      });
+    }).catch(function () { /* verso sans identifiant, rien d'inventé */ });
+  }
   function memberCardHTML() {
     var poste = memberPoste(), name = esc(displayName());
     return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
@@ -304,16 +344,13 @@
       '<div class="afv2-face afv2-back">' + motifHTML() +
       '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
       '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
-      '<div class="afv2-mc-backhead"><b>AfriFlow <span>· Carte de membre — Administrateur</span></b></div>' +
-      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr">' + icon("qr", 72) +
+      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr">' + icon("qr", 120) +
       '<b>Vérification</b><small>Attestation officielle dans l’onglet Attestation QR</small></div>' +
-      '<div class="afv2-mc-backfields">' +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Titulaire</span><div class="afv2-mc-value">' + name + '</div></div>' +
-      '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-value">' +
-      esc(poste ? poste.poste : "Membre AfriFlow") + '</div></div>' +
+      '<div class="afv2-mc-backfields" data-afv-backfields>' + backFieldsHTML() +
       '</div></div>' +
-      '<div class="afv2-mc-mentions"><p>Cette carte atteste du statut de membre enregistré dans AfriFlow. ' +
-      '<strong>Elle ne constitue pas un titre de propriété.</strong> Carte personnelle et incessible. En cas de perte, contacter AfriFlow.</p>' +
+      '<div class="afv2-mc-mentions"><p>Carte personnelle et incessible. ' +
+      '<strong>Elle ne constitue pas un titre de propriété.</strong> ' +
+      'En cas de perte, contacter AfriFlow.</p>' +
       '<p class="afv2-mc-mentionfoot">Du terroire africain vers le monde</p></div>' +
       '</div>' +
       '</div></div></div>' +
@@ -598,8 +635,8 @@
       f.innerHTML = cardFrontHTML();
       if (hand) f.appendChild(hand);
     });
-    document.querySelectorAll("#afvCard .afv2-back .afv2-mc-backfields .afv2-mc-value").forEach(function (v, i) {
-      if (i === 0) v.textContent = displayName();
+    document.querySelectorAll("[data-afv-backfields]").forEach(function (el) {
+      el.innerHTML = backFieldsHTML();
     });
   }
   var photoInput = null;
@@ -721,7 +758,7 @@
     applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
-      decorateNav(); injectProfile(); ensureSideAvatar(); refreshIdentity();
+      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     setInterval(applyTheme, 60000);
