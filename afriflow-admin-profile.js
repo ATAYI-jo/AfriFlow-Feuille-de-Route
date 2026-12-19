@@ -63,6 +63,12 @@
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
     archive: P("M3 4h18v5H3zM5 9v11h14V9M10 13h4"),
     curve: P("M3 20h18M4 16c4-1 5-9 9-9 3 0 4 4 7 4"),
+    chevron: P("M9 5l7 7-7 7"),
+    grid: P("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"),
+    gear: P("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"),
+    link: P("M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"),
+    clipboard: P("M6 4h12v17H6zM9 4a3 3 0 0 1 6 0M9 11h6M9 15h4"),
+    calculator: P("M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"),
     badge: '<circle cx="12" cy="10" r="6"/>' + P("M9.5 10l2 2 3.5-3.5M8.5 15L7 21l5-2.5L17 21l-1.5-6")
   };
   var FALLBACK = ["layers", "flag", "target", "archive", "curve", "badge", "compass"];
@@ -172,65 +178,257 @@
       '<div class="afv-card-band">Du terroire africain vers le monde</div>' +
       (mini ? "" : '<span class="afv-hand" aria-hidden="true">' + icon("hand", 26) + "</span>");
   }
-  function tile(iconId, label, value, note, dark) {
-    return '<div class="afv-tile' + (dark ? " dark" : "") + '">' +
-      '<span class="afv-tile-head">' + icon(iconId, 18) + "<small>" + label + "</small></span>" +
-      "<b>" + value + "</b><small>" + note + "</small></div>";
+  /* ----- Profil : refonte fidèle à l'aperçu validé -----
+     Carte de membre centrée, layout sous-navigation + contenu, rubriques
+     Vue d'ensemble / Mes parts / Dividendes / Assemblées / Documents /
+     Rapports / Attestation QR / Mes infos / Paramètres. Le formulaire et
+     l'attestation d'origine sont déplacés tels quels dans leurs panneaux :
+     aucune fonctionnalité du site n'est perdue. */
+  var SUBS = [
+    ["overview", "Vue d’ensemble", "grid"], ["parts", "Mes parts", "bars"],
+    ["dividendes", "Dividendes", "coin"], ["assemblees", "Assemblées", "ballot"],
+    ["documents", "Documents", "archive"], ["rapports", "Rapports", "report"],
+    ["attestation", "Attestation QR", "qr"], ["infos", "Mes infos", "pencil"],
+    ["parametres", "Paramètres", "gear"]
+  ];
+  function memberCardHTML() {
+    var mine = isAyikoe(), name = esc(memberName());
+    var partsRow = mine
+      ? '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">12 parts · 32,4 %</div></div>'
+      : '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">En formalisation</div></div>';
+    return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
+      '<div class="afv2-cardwrap"><div class="afv2-card" id="afvCard" role="button" tabindex="0" aria-pressed="false" ' +
+      'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso avec le QR code">' +
+      '<div class="afv2-card-inner">' +
+      '<div class="afv2-face afv2-front">' +
+      '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
+      '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
+      '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
+      '<div class="afv2-mc-body"><span class="afv2-mc-photo">' + avatarHTML("afv2-mc-img") + '</span>' +
+      '<div class="afv2-mc-fields">' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name">' + name + '</div></div>' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Statut</span><div class="afv2-mc-value"><i class="afv2-mc-dot"></i>Administrateur approuvé</div></div>' +
+      '<div class="afv2-mc-grid">' + partsRow +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Capital souscrit</span><div class="afv2-mc-value">' +
+      (mine ? "360 000 FCFA" : "En formalisation") + '</div></div></div>' +
+      '</div></div>' +
+      '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>' +
+      '<span class="afv2-hand" aria-hidden="true">' + icon("hand", 30) + '</span>' +
+      '</div>' +
+      '<div class="afv2-face afv2-back">' +
+      '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
+      '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
+      '<div class="afv2-mc-backhead"><b>AfriFlow <span>· Carte de membre — Administrateur</span></b></div>' +
+      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr">' + icon("qr", 72) +
+      '<b>Vérification</b><small>Attestation officielle dans l’onglet Attestation QR</small></div>' +
+      '<div class="afv2-mc-backfields">' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Titulaire</span><div class="afv2-mc-value">' + name + '</div></div>' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Statut</span><div class="afv2-mc-value"><i class="afv2-mc-dot"></i>Administrateur approuvé</div></div>' +
+      '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">' +
+      (mine ? "12 parts · 32,4 %" : "En formalisation") + '</div></div>' +
+      '</div></div>' +
+      '<div class="afv2-mc-mentions"><p>Cette carte atteste du statut de membre enregistré dans AfriFlow. ' +
+      '<strong>Elle ne constitue pas un titre de propriété.</strong> Carte personnelle et incessible. En cas de perte, contacter AfriFlow.</p>' +
+      '<p class="afv2-mc-mentionfoot">Du terroire africain vers le monde</p></div>' +
+      '</div>' +
+      '</div></div></div>' +
+      '<div class="afv2-cardactions">' +
+      '<button type="button" class="primary" data-afv-goto="attestation">Voir mon attestation</button>' +
+      '<button type="button" data-afv-goto="infos">Modifier mes informations</button></div>' +
+      '<p class="afv2-cardnote">Touche la carte pour la retourner. Le QR code officiel se trouve dans l’onglet Attestation QR.</p>' +
+      '</section>';
   }
-  function participationHTML() {
+  function tilesHTML() {
     var mine = isAyikoe();
-    var tiles = mine
-      ? tile("bars", "Mes parts", "12 parts", "360 000 FCFA souscrits", true) +
-        tile("pie", "Part du capital", "32,4 %", "12 sur 37 parts au registre")
-      : tile("bars", "Mes parts", "En cours de formalisation",
-             "Le nombre de parts sera affiché dès son enregistrement officiel.", true);
-    tiles +=
-      tile("coin", "Dividendes", "En cours de formalisation", "Aucun dividende n’a encore été décidé ni versé.") +
-      tile("ballot", "Assemblées et votes", "En cours de formalisation", "Les convocations et votes apparaîtront ici.") +
-      tile("report", "Rapports", "En cours de formalisation", "Les rapports publiés apparaîtront ici.");
-    return '<section class="profile-card afv-participation" id="afvParticipation">' +
-      "<h3>Ma participation AfriFlow</h3>" +
-      '<div class="afv-flip" id="afvFlip" role="button" tabindex="0" aria-label="Carte de membre, toucher pour retourner">' +
-      '<div class="afv-flip-inner">' +
-      '<div class="afv-face front">' + cardFront(false) + "</div>" +
-      '<div class="afv-face back"><div class="afv-card-top"><img class="afv-card-logo" src="logo.svg" alt="AfriFlow">' +
-      '<span class="afv-approved">Approuvé</span></div>' +
-      '<div class="afv-back-mid"><span class="afv-qr">' + icon("qr", 64) + "</span>" +
-      "<p><strong>" + esc(memberName()) + "</strong><br>Carte de membre AfriFlow</p>" +
-      "<p><small>Votre attestation officielle avec QR code se trouve plus bas dans ce profil. " +
-      "Cette carte ne constitue pas un titre de propriété.</small></p></div>" +
-      '<div class="afv-card-band">Du terroire africain vers le monde</div></div>' +
-      "</div></div>" +
-      '<div class="afv-tiles">' + tiles + "</div>" +
-      '<div class="afv-theme-row"><span class="afv-theme-label">Apparence</span>' +
+    return '<div class="afv2-tiles" aria-label="Ma participation en un coup d’œil">' +
+      '<div class="afv2-tile hero"><span class="t-label">Mes parts</span><span class="t-value">' +
+      (mine ? "12" : "—") + '</span><span class="t-sub">' +
+      (mine ? "<b>32,4&nbsp;%</b> du capital<br>360 000 FCFA souscrits"
+            : "En cours de formalisation") + '</span></div>' +
+      '<div class="afv2-tile"><span class="t-label">Statut</span>' +
+      '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
+      '<span class="t-sub">Administrateur approuvé dans AfriFlow.</span></div>' +
+      '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
+      '<span class="t-value">37 parts</span>' +
+      '<span class="t-sub">1 110 000 FCFA souscrits au registre.</span></div>' +
+      '<div class="afv2-tile"><span class="t-label">Prochain dividende · Assemblée</span>' +
+      '<span class="t-value long"><span class="afv2-dot amber"></span>En formalisation</span>' +
+      '<span class="t-sub">Aucune date décidée pour le moment.</span></div></div>';
+  }
+  function rowHTML(goto, iconId, title, desc, pill) {
+    return '<button type="button" class="afv2-row" data-afv-goto="' + goto + '">' +
+      '<span class="r-ic">' + icon(iconId, 22) + '</span>' +
+      '<span class="r-main"><b>' + title + '</b><small>' + desc + '</small></span>' +
+      (pill ? '<span class="afv2-pill"><i></i>' + pill + '</span>' : '') +
+      '<span class="r-chev" aria-hidden="true">' + icon("chevron", 20) + '</span></button>';
+  }
+  function headHTML(title, desc) {
+    return '<div class="afv2-head"><div><h3>' + title + '</h3><p class="afv2-desc">' + desc + '</p></div></div>';
+  }
+  function emptyHTML(title, text, items) {
+    return '<div class="afv2-empty"><b>' + title + '</b><p>' + text + '</p><ul>' +
+      items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + '</ul></div>';
+  }
+  function formalCard(title, desc, emptyTitle, emptyText, items) {
+    return '<section class="afv2-card2">' + headHTML(title, desc) +
+      '<span class="afv2-pill"><i></i>En cours de formalisation</span>' +
+      emptyHTML(emptyTitle, emptyText, items) + '</section>';
+  }
+  function panelHTML(id) {
+    var mine = isAyikoe();
+    if (id === "overview") return tilesHTML() +
+      '<section class="afv2-card2">' + headHTML("Ma participation AfriFlow",
+        "Tout ce qui concerne ta place d’actionnaire, au même endroit, dans ton Profil uniquement.") +
+      '<div class="afv2-rows">' +
+      rowHTML("parts", "pie", "Mes parts", "Nombre de parts et part du capital, au registre officiel.", "") +
+      rowHTML("dividendes", "coin", "Dividendes", "Montants décidés et versements, quand ils existeront.", "En formalisation") +
+      rowHTML("assemblees", "ballot", "Assemblées et votes", "Convocations, ordre du jour et votes.", "En formalisation") +
+      rowHTML("documents", "archive", "Documents officiels", "Statuts, pacte et procès-verbaux des actionnaires.", "En formalisation") +
+      rowHTML("rapports", "curve", "Rapports", "Rapports publiés pour les actionnaires.", "En formalisation") +
+      rowHTML("attestation", "badge", "Mon attestation QR", "Attestation de statut avec QR code de vérification.", "") +
+      '</div></section>';
+    if (id === "parts") return '<section class="afv2-card2">' + headHTML("Mes parts",
+        "Ta participation au capital d’AfriFlow, d’après le registre des parts.") +
+      (mine
+        ? '<div class="afv2-big"><span class="n">12</span><span class="pct">parts · 32,4&nbsp;% du capital</span></div>' +
+          '<div class="afv2-bar" role="img" aria-label="32,4 pour cent du capital"><i style="width:32.4%"></i></div>' +
+          '<p class="afv2-desc">Registre : 37 parts de 30 000 FCFA, soit 1 110 000 FCFA souscrits.</p>' +
+          '<dl class="afv2-dl"><div><dt>Nombre de parts</dt><dd>12 parts</dd></div>' +
+          '<div><dt>Part du capital</dt><dd>32,4&nbsp;%</dd></div>' +
+          '<div><dt>Montant souscrit</dt><dd>360 000 FCFA</dd></div>' +
+          '<div><dt>Statut</dt><dd>Administrateur approuvé</dd></div></dl>'
+        : '<span class="afv2-pill"><i></i>En cours de formalisation</span>' +
+          emptyHTML("Parts en cours d’enregistrement",
+            "Le nombre de parts et le pourcentage s’afficheront dès leur enregistrement officiel au registre.",
+            ["Nombre de parts détenues ;", "Part du capital en pourcentage ;", "Montant souscrit."])) +
+      '</section>';
+    if (id === "dividendes") return formalCard("Dividendes",
+      "Les dividendes décidés pour les actionnaires apparaîtront ici, avec leur montant et leur statut de versement.",
+      "Aucun dividende pour le moment",
+      "Aucun dividende n’a encore été décidé ni versé. Rien n’est promis ni affiché tant qu’une décision officielle n’existe pas.",
+      ["Le montant décidé, par part et au total ;", "La date de décision et la date de versement ;",
+       "Le statut : décidé, en cours de versement, versé."]);
+    if (id === "assemblees") return formalCard("Assemblées et votes",
+      "Convocations aux assemblées, documents à lire avant le vote, et résultats.",
+      "Aucune assemblée convoquée",
+      "Aucune convocation ni aucun vote n’est ouvert pour le moment.",
+      ["La date, le lieu ou le lien de l’assemblée ;", "L’ordre du jour et les documents associés ;",
+       "Ton vote et le résultat une fois le scrutin clos."]);
+    if (id === "documents") return '<section class="afv2-card2">' + headHTML("Documents officiels",
+        "Les documents destinés aux actionnaires, au fur et à mesure de leur formalisation.") +
+      '<div class="afv2-rows">' +
+      [["docs", "Statuts d’AfriFlow", "Le document fondateur de la société."],
+       ["link", "Pacte d’actionnaires", "Les règles entre actionnaires."],
+       ["clipboard", "Procès-verbaux d’assemblées", "Les décisions votées en assemblée."]]
+        .map(function (r) {
+          return '<div class="afv2-row"><span class="r-ic">' + icon(r[0], 22) + '</span>' +
+            '<span class="r-main"><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' +
+            '<span class="afv2-pill"><i></i>En formalisation</span></div>';
+        }).join("") + '</div></section>';
+    if (id === "rapports") return '<section class="afv2-card2">' + headHTML("Rapports",
+        "Les rapports publiés pour les actionnaires.") +
+      '<div class="afv2-rows">' +
+      [["curve", "Rapport d’activité", "L’avancement d’AfriFlow, période par période."],
+       ["calculator", "Rapport financier", "Les chiffres présentés aux actionnaires."]]
+        .map(function (r) {
+          return '<div class="afv2-row"><span class="r-ic">' + icon(r[0], 22) + '</span>' +
+            '<span class="r-main"><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' +
+            '<span class="afv2-pill"><i></i>En formalisation</span></div>';
+        }).join("") + '</div></section>';
+    if (id === "attestation") return '<section class="afv2-card2">' + headHTML("Mon attestation AfriFlow",
+        "Document généré automatiquement à partir de ton profil et de ton statut actuel, avec QR code de vérification.") +
+      '<div data-afv-slot="attestation"></div>' +
+      '<p class="afv2-desc" style="margin-top:14px">Cette attestation reflète le statut enregistré dans AfriFlow. ' +
+      '<strong>Elle ne constitue pas un titre de propriété.</strong></p></section>';
+    if (id === "infos") return '<div data-afv-slot="infos"></div>';
+    if (id === "parametres") return '<section class="afv2-card2">' + headHTML("Paramètres",
+        "Tes réglages personnels dans AfriFlow.") +
+      '<div class="afv2-param"><div class="p-main"><b>Apparence</b>' +
+      '<small>Auto : verre vert nuit de 19h à 7h, le fond village reste inchangé.</small></div>' +
       '<div class="afv-theme" role="group" aria-label="Thème jour nuit">' +
-      '<button type="button" data-afv-theme="light">' + icon("sun", 16) + "Jour</button>" +
-      '<button type="button" data-afv-theme="dark">' + icon("moon", 16) + "Nuit</button>" +
-      '<button type="button" data-afv-theme="auto">' + icon("auto", 16) + "Auto</button></div></div>" +
-      '<p class="profile-note">Auto : verre vert nuit de 19h à 7h, le fond village reste inchangé.</p></section>';
+      '<button type="button" data-afv-theme="light">' + icon("sun", 16) + 'Jour</button>' +
+      '<button type="button" data-afv-theme="dark">' + icon("moon", 16) + 'Nuit</button>' +
+      '<button type="button" data-afv-theme="auto">' + icon("auto", 16) + 'Auto</button></div></div>' +
+      '<div class="afv2-param"><div class="p-main"><b>Langue de l’interface</b>' +
+      '<small>La langue affichée dans ton espace.</small></div>' +
+      '<span class="afv2-pill"><i></i>Français</span></div>' +
+      '<div class="afv2-param"><div class="p-main"><b>Alertes assemblées et dividendes</b>' +
+      '<small>Être prévenu quand une convocation ou un dividende est publié.</small></div>' +
+      '<span class="afv2-pill"><i></i>En formalisation</span></div>' +
+      '<div class="afv2-param"><div class="p-main"><b>Confidentialité</b>' +
+      '<small>Ton téléphone, ton e-mail et ton adresse restent privés : seuls le nom, la fonction, ' +
+      'la ville, le pays et l’avatar sont visibles dans l’annuaire.</small></div></div>' +
+      '</section>';
+    return "";
+  }
+  function showSub(main, id) {
+    main.querySelectorAll(".afv2-subnav button").forEach(function (b) {
+      var on = b.dataset.afvSub === id;
+      b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false");
+    });
+    main.querySelectorAll(".afv2-panel").forEach(function (p) {
+      p.hidden = p.dataset.afvPanel !== id;
+    });
   }
   function injectProfile() {
     hideEmojis(document.getElementById("profilePanel"));
     var main = document.getElementById("profileMain");
-    if (!main || document.getElementById("afvParticipation")) return;
-    if (!main.querySelector(".profile-grid")) return; // attendre le vrai profil
+    if (!main) return;
+    if (main.querySelector(".afv2-layout")) return; // déjà transformé
+    var grid = main.querySelector(".profile-grid");
+    if (!grid) { main.classList.add("afv-main"); return; } // annuaire / chargement
     var tabs = main.querySelector(".profile-tabs");
-    if (tabs) tabs.insertAdjacentHTML("afterend", participationHTML());
-    else main.insertAdjacentHTML("afterbegin", participationHTML());
-    var flip = document.getElementById("afvFlip");
-    if (flip) {
-      var toggle = function () { flip.classList.toggle("flipped"); };
-      flip.addEventListener("click", toggle);
-      flip.addEventListener("keydown", function (e) {
+    var certs = grid.querySelector("#pfCertificates");
+    main.classList.add("afv-main");
+    var shell = document.createElement("div");
+    shell.className = "afv2-shell";
+    shell.innerHTML = memberCardHTML() +
+      '<div class="afv2-layout"><nav class="afv2-subnav" aria-label="Sections du profil">' +
+      SUBS.map(function (x) {
+        return '<button type="button" data-afv-sub="' + x[0] + '" aria-current="false">' +
+          icon(x[2], 20) + '<span>' + x[1] + '</span></button>';
+      }).join("") + '</nav><div class="afv2-content">' +
+      SUBS.map(function (x) {
+        return '<div class="afv2-panel" data-afv-panel="' + x[0] + '" hidden>' + panelHTML(x[0]) + '</div>';
+      }).join("") + '</div></div>';
+    /* Rebrancher l'existant : formulaire complet dans Mes infos,
+       attestation officielle dans Attestation QR. */
+    var infosSlot = shell.querySelector('[data-afv-slot="infos"]');
+    if (infosSlot) infosSlot.appendChild(grid);
+    var attestSlot = shell.querySelector('[data-afv-slot="attestation"]');
+    if (attestSlot && certs) attestSlot.appendChild(certs);
+    main.innerHTML = "";
+    if (tabs) main.appendChild(tabs);
+    main.appendChild(shell);
+    hideEmojis(main);
+    var card = shell.querySelector("#afvCard");
+    if (card) {
+      var toggle = function () {
+        card.classList.toggle("flipped");
+        card.setAttribute("aria-pressed", card.classList.contains("flipped") ? "true" : "false");
+      };
+      card.addEventListener("click", toggle);
+      card.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
       });
     }
-    document.querySelectorAll(".afv-theme button").forEach(function (b) {
+    shell.querySelectorAll("[data-afv-sub]").forEach(function (b) {
+      b.addEventListener("click", function () { showSub(main, b.dataset.afvSub); });
+    });
+    shell.querySelectorAll("[data-afv-goto]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        showSub(main, b.dataset.afvGoto);
+        var panel = document.getElementById("profilePanel");
+        if (panel) panel.scrollTop = 0;
+      });
+    });
+    shell.querySelectorAll(".afv-theme button").forEach(function (b) {
       b.addEventListener("click", function () {
         try { localStorage.setItem(THEME_KEY, b.dataset.afvTheme); } catch (e) {}
         applyTheme();
       });
     });
+    showSub(main, "overview");
     applyTheme();
   }
   function injectSidePromo() {
@@ -286,7 +484,7 @@
     active = false;
     if (observer) observer.disconnect();
     document.body.classList.remove("af-admin-v2", "afv-night");
-    var p = document.getElementById("afvParticipation"); if (p) p.remove();
+    var sh = document.querySelector(".afv2-shell"); if (sh) sh.remove();
     var s = document.getElementById("afvSidePromo"); if (s) s.remove();
     document.querySelectorAll("#navList .afv-ic").forEach(function (i) { i.remove(); });
   }

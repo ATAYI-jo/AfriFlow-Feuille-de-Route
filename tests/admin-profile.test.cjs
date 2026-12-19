@@ -33,8 +33,16 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.doesNotMatch(js, /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
   assert.match(js, /afv-emoji/); // émojis hérités masqués pour l'admin
   assert.match(css, /\.afv-emoji\{display:none/);
-  // Participation après les onglets, pas avant
-  assert.match(js, /tabs\.insertAdjacentHTML\("afterend"/);
+  // Refonte fidèle à l'aperçu : carte format carte, layout 232px, rubriques
+  assert.match(js, /afv2-cardzone/);
+  assert.match(js, /afv2-layout/);
+  assert.match(js, /data-afv-sub/);
+  assert.match(css, /grid-template-columns:232px/);
+  assert.match(css, /max-width:700px/);
+  assert.match(css, /aspect-ratio:1\.586/);
+  // La feuille admin est chargée en dernier pour ne pas être écrasée
+  assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
+  assert.match(index, /admin-profile-v4/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
