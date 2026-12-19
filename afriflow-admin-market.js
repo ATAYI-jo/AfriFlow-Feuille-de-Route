@@ -430,3 +430,75 @@ window.AfriAdminMarketOpen=function(){origOpen();
    mo.observe(document.body,{childList:true});}
  };
 })();
+
+/* v39 — PC/web : tout en haut, rien en bas (Ayikoe 2026-12-20).
+   Comme Alibaba/AliExpress web : navigation complète en haut
+   (Tout le marché, Catégories, Producteurs vérifiés, Dropshipping,
+   Vendre, Devis, À propos, Aide, Favoris, Compte, Panier),
+   aucune barre horizontale en bas sur desktop.
+   Mobile <=700px : barre basse pilule fixe + cadeau flottant conservés. */
+(function(){
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();
+  var root=document.querySelector(".afm");if(!root)return;
+  function info(txt){var n=root.querySelector(".afm-topnav-info");
+   if(!n){n=document.createElement("div");n.className="afm-topnav-info";
+    var nav=root.querySelector(".afm-topnav");if(nav)nav.after(n)}
+   n.textContent=txt;n.hidden=false;
+   clearTimeout(n._t);n._t=setTimeout(function(){n.hidden=true},6000)}
+  function go(sel){var t=root.querySelector(sel);if(t)t.scrollIntoView({behavior:"smooth"})}
+  function buildTop(){
+   if(root.querySelector(".afm-topnav"))return;
+   var nav=document.createElement("nav");nav.className="afm-topnav";
+   nav.setAttribute("aria-label","Navigation Marketplace");
+   nav.innerHTML=
+    '<div class="afm-topnav-main">'+
+    '<button data-top="all" class="afm-topnav-active">Tout le marché</button>'+
+    '<button data-top="cats">Catégories</button>'+
+    '<button data-top="verified">Producteurs vérifiés</button>'+
+    '<button data-top="drop">Dropshipping</button>'+
+    '<button data-top="sell">Vendre sur AfriFlow</button>'+
+    '<button data-top="quote">Demander un devis</button>'+
+    '<button data-top="about">À propos</button>'+
+    '<button data-top="help">Aide</button>'+
+    '<span class="afm-topnav-spacer"></span>'+
+    '<button data-top="fav">Favoris</button>'+
+    '<button data-top="account">Compte</button>'+
+    '<button data-top="cart">Panier <b class="afm-count">0</b></button></div>'+
+    '<div class="afm-topnav-sub"><span>Produits africains vers le monde</span>'+
+    '<span>Origine et producteur affichés</span><span>Paiement accompagné</span>'+
+    '<span>Livraison et retours accompagnés</span></div>';
+   var head=root.querySelector(".afm-head");
+   if(head)head.after(nav);else root.prepend(nav);
+   nav.addEventListener("click",function(e){
+    var b=e.target.closest("[data-top]");if(!b)return;
+    nav.querySelectorAll("[data-top]").forEach(function(o){o.classList.remove("afm-topnav-active")});
+    b.classList.add("afm-topnav-active");
+    var k=b.getAttribute("data-top");
+    if(k==="all")root.scrollTo({top:0,behavior:"smooth"});
+    if(k==="cats")go(".afm-cats");
+    if(k==="verified"){go(".afm-trust");info("Producteurs vérifiés : origine et producteur affichés sur chaque produit. Vérification complète en cours de mise en place.")}
+    if(k==="drop")info("Dropshipping AfriFlow : bientôt. Les vendeurs validés pourront expédier directement aux clients, avec approbation AfriFlow.");
+    if(k==="sell"){var s=root.querySelector(".afm-sell");if(s)s.click();else go(".afm-welcome")}
+    if(k==="quote")info("Demander un devis : choisissez un produit ou contactez AfriFlow, le total est confirmé avant paiement.");
+    if(k==="about")go(".afm-foot");
+    if(k==="help")go(".afm-steps");
+    if(k==="fav")info("Favoris : vos produits favoris apparaîtront ici.");
+    if(k==="account"){var l=root.querySelector(".afm-login-open");if(l)l.click()}
+    if(k==="cart"){var c=root.querySelector(".afm-cart");if(c)c.click()}
+   });
+  }
+  function apply(){
+   if(window.innerWidth>700){
+    document.querySelectorAll("body>.afm-bottom,.afm .afm-bottom").forEach(function(x){x.remove()});
+    buildTop();
+   }else{
+    var nav=root.querySelector(".afm-topnav");if(nav)nav.remove();
+    var inf=root.querySelector(".afm-topnav-info");if(inf)inf.remove();
+   }
+  }
+  apply();
+  function onResize(){if(!document.body.contains(root)){window.removeEventListener("resize",onResize);return}apply()}
+  window.addEventListener("resize",onResize);
+ };
+})();

@@ -304,3 +304,27 @@ body.afm-open{overflow:hidden}
 @media(max-width:700px){
  .afm .afm-gift{right:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
+
+/* v39 — PC/web : navigation complète en haut, rien en bas.
+   Mobile : barre basse pilule fixe conservée, pas de navigation haute. */
+.afm-topnav{position:sticky;top:0;z-index:8;margin:0 auto;max-width:1280px;
+ background:rgba(16,52,34,.92);backdrop-filter:blur(14px);color:#fff;
+ border-radius:0 0 18px 18px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.afm-night .afm-topnav{background:rgba(6,26,17,.94)}
+.afm-topnav-main{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:8px 12px 4px}
+.afm-topnav-main button{background:none;border:0;color:#fff;font-weight:700;font-size:14px;
+ padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.afm-topnav-main button:hover{background:rgba(255,255,255,.16)}
+.afm-topnav-main button.afm-topnav-active{background:#f7a102;color:#173326}
+.afm-topnav-spacer{flex:1}
+.afm-topnav-sub{display:flex;gap:18px;flex-wrap:wrap;padding:2px 16px 9px;
+ font-size:12px;color:rgba(255,255,255,.78)}
+.afm-topnav-info{max-width:1280px;margin:10px auto 0;padding:12px 16px;border-radius:14px;
+ background:rgba(255,255,255,.88);color:#173326;font-size:14px}
+@media(min-width:701px){
+ body>.afm-bottom,.afm .afm-bottom{display:none!important}
+ .afm{padding-bottom:24px!important}
+}
+@media(max-width:700px){
+ .afm-topnav,.afm-topnav-info{display:none!important}
+}
