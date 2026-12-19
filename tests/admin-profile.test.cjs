@@ -42,7 +42,7 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v7/);
+  assert.match(index, /admin-profile-v8/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
@@ -54,5 +54,15 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(css, /\.afv-frise\{/);
   assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
-  assert.match(index, /admin-profile-v7/);
+  assert.match(index, /admin-profile-v8/);
+});
+
+test("Mini-carte menu : vraie carte paysage verre de glace", () => {
+  assert.match(js, /miniCardHTML/);
+  assert.match(js, /afv-mini-card3/);
+  assert.doesNotMatch(js, /cardFront\(true\)/);
+  assert.match(css, /\.afv-mini-card3\{[^}]*aspect-ratio:1\.586/);
+  assert.match(css, /\.afv-mini-card3\{[^}]*backdrop-filter:blur/);
+  assert.match(css, /\.afv3-approved\{[^}]*background:#1f5d3a/);
+  assert.match(index, /admin-profile-v8/);
 });

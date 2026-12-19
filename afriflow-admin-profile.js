@@ -202,18 +202,22 @@
       .join("").slice(0, 2).toUpperCase();
     return '<span class="' + cls + ' afv-initials" aria-hidden="true">' + esc(initials) + "</span>";
   }
-  function cardFront(mini) {
-    var mine = isAyikoe();
-    return motifHTML() + '<div class="afv-card-top"><img class="afv-card-logo" src="logo.svg" alt="AfriFlow">' +
-      '<span class="afv-approved">Approuvé</span></div>' +
-      '<div class="afv-card-mid">' + avatarHTML("afv-card-avatar") +
-      '<div class="afv-card-id"><h4>' + esc(displayName()) + '</h4>' +
-      '<span class="afv-badge">Administrateur</span>' +
+  /* Mini-carte du menu : VRAIE carte paysage (ratio 1.586), même matière
+     verre de glace et même composition que le recto du profil, réduite par
+     container queries (unités cqw). Jamais un bloc carré empilé. */
+  function miniCardHTML() {
+    var mine = isAyikoe(), name = esc(displayName());
+    return motifHTML() +
+      '<div class="afv3-head"><span class="afv3-logo"><img src="logo.svg" alt="AfriFlow"></span>' +
+      '<span class="afv3-brand"><b>AfriFlow</b><small>CARTE DE MEMBRE</small></span>' +
+      '<span class="afv3-approved"><i></i>Approuvé</span></div>' +
+      '<div class="afv3-body"><span class="afv3-photo">' + avatarHTML("afv3-img") + '</span>' +
+      '<div class="afv3-id"><h4 class="' + (name.length > 16 ? "long" : "") + '">' + name + '</h4>' +
+      '<span class="afv3-role">Administrateur</span>' +
       (mine ? '<p><strong>12 parts</strong> · 32,4 % du capital</p>'
             : "<p>Participation en cours de formalisation</p>") +
       "</div></div>" +
-      '<div class="afv-card-band">Du terroire africain vers le monde</div>' +
-      (mini ? "" : '<span class="afv-hand" aria-hidden="true">' + icon("hand", 26) + "</span>");
+      '<div class="afv3-foot"><span>Du terroire africain vers le monde</span></div>';
   }
   /* ----- Profil : refonte fidèle à l'aperçu validé -----
      Carte de membre centrée, layout sous-navigation + contenu, rubriques
@@ -481,7 +485,7 @@
     promo.id = "afvSidePromo"; promo.className = "afv-side-promo";
     promo.setAttribute("role", "button"); promo.setAttribute("aria-label", "Ouvrir mon profil");
     promo.innerHTML =
-      '<div class="afv-promo-slide on"><div class="afv-mini-card">' + cardFront(true) + "</div></div>" +
+      '<div class="afv-promo-slide on"><div class="afv-mini-wrap"><div class="afv-mini-card3">' + miniCardHTML() + "</div></div></div>" +
       '<div class="afv-promo-slide afv-promo-mango">' + icon("market", 30) +
       "<div><strong>Mangue séchée</strong><br><small>Le produit disponible sur la Marketplace</small></div></div>" +
       '<div class="afv-promo-dots"><i class="on"></i><i></i></div>';
@@ -518,8 +522,8 @@
     /* Avatar/nom arrivés après coup : carte recto, verso et mini-carte à
        jour, jamais l'initiale « A » ni « Administrateur » à la place du nom.
        On re-rend aussi si le DOM affiche encore un ancien nom. */
-    document.querySelectorAll(".afv-mini-card").forEach(function (f) {
-      f.innerHTML = cardFront(true);
+    document.querySelectorAll(".afv-mini-card3").forEach(function (f) {
+      f.innerHTML = miniCardHTML();
     });
     document.querySelectorAll("#afvCard .afv2-front").forEach(function (f) {
       var hand = f.querySelector(".afv2-hand");
