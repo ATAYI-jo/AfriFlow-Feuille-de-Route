@@ -151,3 +151,12 @@ body.afm-open{overflow:hidden}
 .afm-replay{padding:11px 14px;border-radius:999px;border:2px dashed #ef6501;background:rgba(255,255,255,.75);color:#173326;font-weight:800;cursor:pointer;white-space:nowrap}
 .afm-night .afm-replay{background:rgba(255,255,255,.14);color:#f4fff8}
 @media(prefers-reduced-motion:reduce){.afm-ticker-track,.afm-hero-img{animation:none!important}}
+
+/* v34 — barre basse pilule flottante identique aperçu : 5 entrées icônes + libellés. */
+.afm-bottom{z-index:99999;bottom:calc(14px + env(safe-area-inset-bottom));padding:8px 10px;gap:2px;
+ background:rgba(16,36,26,.78);border:1px solid rgba(255,255,255,.28)}
+.afm-night .afm-bottom{background:rgba(8,30,20,.86)}
+.afm-bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 13px;font-size:11px;line-height:1.1;border-radius:999px}
+.afm-bottom button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.afm-bottom button.afm-bottom-active{background:rgba(255,255,255,.34);color:#fff}
+@media(max-width:560px){.afm-bottom{left:10px;right:10px;transform:none;justify-content:space-between}.afm-bottom button{padding:7px 8px}}

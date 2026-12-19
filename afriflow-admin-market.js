@@ -134,7 +134,7 @@ var lastPromo="",socialI=0;
 function loadImg(root){
  function apply(){if(!window.AFM_IMG)return;root.querySelectorAll("[data-img]").forEach(function(im){var v=window.AFM_IMG[im.getAttribute("data-img")];if(v){im.src=v;im.classList.add("afm-loaded")}})}
  if(window.AFM_IMG){apply();return}
- var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v33";sc.onload=apply;document.head.appendChild(sc);
+ var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v34";sc.onload=apply;document.head.appendChild(sc);
 }
 function greet(root){
  var t=root.querySelector(".afm-welcome-word");if(!t)return;
@@ -361,5 +361,31 @@ window.AfriAdminMarketOpen=function(){origOpen();
     root.querySelectorAll(".afm-wheel-wrap,.afm-promo").forEach(function(x){x.remove()});
     entry(root,true)};}
   entry(root,false);
+ };
+})();
+
+/* v34 — barre basse 5 entrées icônes modernes, actif pilule claire. */
+(function(){
+ var ICONS={
+  "Accueil":'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+  "Catégories":'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  "Panier":'<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.4 18h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg>',
+  "Favoris":'<svg viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 9 2.8C21 15 12 20.5 12 20.5z"/></svg>',
+  "Compte":'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>'};
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();
+  var root=document.querySelector(".afm");if(!root||root.dataset.v34)return;root.dataset.v34="1";
+  var bar=root.querySelector(".afm-bottom");if(!bar)return;
+  bar.querySelectorAll("button").forEach(function(b,i){
+   var label=(b.textContent||"").replace(/\d+/g,"").trim();
+   var count=b.querySelector(".afm-count");
+   b.innerHTML=(ICONS[label]||"")+"<span>"+label+(count?' <b class="afm-count">'+count.textContent+"</b>":"")+"</span>";
+   if(i===0)b.classList.add("afm-bottom-active");
+   b.onclick=function(){bar.querySelectorAll("button").forEach(function(o){o.classList.remove("afm-bottom-active")});
+    b.classList.add("afm-bottom-active");
+    if(label==="Accueil")root.scrollTo({top:0,behavior:"smooth"});
+    if(label==="Catégories"){var c=root.querySelector(".afm-cats");if(c)c.scrollIntoView({behavior:"smooth"})}
+    if(label==="Panier"){var cart=root.querySelector(".afm-cart");if(cart)cart.click()}};
+  });
  };
 })();
