@@ -290,19 +290,26 @@
      l'annuaire ni de Mes infos. Aucun champ serveur dédié n'existe :
      persistance locale navigateur, clé dédiée à la carte uniquement. */
   var PHOTO_KEY = "afriflow_admin_card_photo_v1";
-  var customPhoto = "";
-  try { customPhoto = localStorage.getItem(PHOTO_KEY) || ""; } catch (e) {}
+  var PHOTO_CUT_KEY = "afriflow_admin_card_photo_cut_v1";
+  var customPhoto = "", customPhotoCut = false;
+  try {
+    customPhoto = localStorage.getItem(PHOTO_KEY) || "";
+    customPhotoCut = localStorage.getItem(PHOTO_CUT_KEY) === "1";
+  } catch (e) {}
   if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(customPhoto)) customPhoto = "";
   /* v20 — BUG corrigé : applyCardPhoto était appelée à la validation du
      rognage mais n'existait pas (ReferenceError silencieuse, photo jamais
      affichée ni enregistrée). Elle applique la photo à la carte uniquement
      (recto + mini-carte), persiste en local, et signale tout échec. */
-  function applyCardPhoto(dataUrl) {
+  function applyCardPhoto(dataUrl, cutout) {
     if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(dataUrl || ""))
       throw new Error("photo-invalide");
-    customPhoto = dataUrl;
+    customPhoto = dataUrl; customPhotoCut = !!cutout;
     var saved = true;
-    try { localStorage.setItem(PHOTO_KEY, dataUrl); }
+    try {
+      localStorage.setItem(PHOTO_KEY, dataUrl);
+      localStorage.setItem(PHOTO_CUT_KEY, customPhotoCut ? "1" : "0");
+    }
     catch (e) { saved = false; }
     identitySig = "";
     refreshIdentity();
@@ -314,7 +321,7 @@
     return saved;
   }
   function photoBtnHTML(cls, imgCls) {
-    return '<button type="button" class="' + cls + ' afv-photo-btn" data-afv-photo ' +
+    return '<button type="button" class="' + cls + ' afv-photo-btn' + (customPhotoCut ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
       'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
       avatarHTML(imgCls) +
       '<span class="afv-photo-label">Charger votre photo professionnelle</span></button>';
@@ -739,6 +746,66 @@
   /* v17 — rogner la photo professionnelle au chargement : cadre au
      ratio de la zone photo de la carte (3/3,85), déplacer au doigt ou
      à la souris, zoomer, Valider / Annuler. Carte uniquement. */
+
+  /* v23 — effet remove BG local : segmentation du personnage dans le
+     navigateur (MediaPipe Selfie Segmentation, version épinglée sur
+     jsDelivr, déjà autorisé par la CSP). La photo n'est JAMAIS envoyée
+     à un service tiers : seul le modèle est téléchargé. Échec ou
+     dépassement de délai -> null, repli fondu radial de la carte. */
+  var segPromise = null;
+  function loadSegmenter() {
+    if (segPromise) return segPromise;
+    segPromise = new Promise(function (resolve, reject) {
+      var base = "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
+      var sc = document.createElement("script");
+      sc.src = base + "selfie_segmentation.js";
+      sc.onload = function () {
+        try {
+          var seg = new window.SelfieSegmentation({
+            locateFile: function (f) { return base + f; } });
+          seg.setOptions({ modelSelection: 0 });
+          resolve(seg);
+        } catch (e) { reject(e); }
+      };
+      sc.onerror = reject;
+      document.head.appendChild(sc);
+    });
+    return segPromise;
+  }
+  function cutoutPerson(src) {
+    return Promise.race([
+      loadSegmenter().then(function (seg) {
+        return new Promise(function (resolve) {
+          seg.onResults(function (res) {
+            try {
+              var w = src.width, h = src.height;
+              var mask = document.createElement("canvas");
+              mask.width = w; mask.height = h;
+              var mctx = mask.getContext("2d");
+              mctx.filter = "blur(3px)";
+              mctx.drawImage(res.segmentationMask, 0, 0, w, h);
+              var out = document.createElement("canvas");
+              out.width = w; out.height = h;
+              var octx = out.getContext("2d");
+              octx.drawImage(src, 0, 0);
+              octx.globalCompositeOperation = "destination-in";
+              octx.drawImage(mask, 0, 0);
+              /* Fondu très large en bas : le personnage se perd dans la
+                 glace, on ne sait pas où il se termine. */
+              octx.globalCompositeOperation = "destination-out";
+              var grad = octx.createLinearGradient(0, h * 0.82, 0, h);
+              grad.addColorStop(0, "rgba(0,0,0,0)");
+              grad.addColorStop(1, "rgba(0,0,0,1)");
+              octx.fillStyle = grad; octx.fillRect(0, h * 0.82, w, h * 0.18);
+              resolve(out);
+            } catch (e) { resolve(null); }
+          });
+          seg.send({ image: src }).catch(function () { resolve(null); });
+        });
+      }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 15000); })
+    ]).catch(function () { return null; });
+  }
   function openCropper(file) {
     var r = new FileReader();
     r.onload = function () {
@@ -761,6 +828,7 @@
       '<p>Déplacez la photo et zoomez pour la cadrer comme sur la carte.</p>' +
       '<div class="afv-crop-frame"><img alt=""></div>' +
       '<label class="afv-crop-zoom">Zoom<input type="range" min="1" max="3" step="0.01" value="1"></label>' +
+      '<label class="afv-crop-cut"><input type="checkbox" checked> Détourer le personnage (effet remove BG, fond fondu dans la carte, traitement local dans votre navigateur, photo jamais envoyée)</label>' +
       '<div class="afv-crop-actions"><button type="button" data-afv-crop="cancel">Annuler</button>' +
       '<button type="button" class="primary" data-afv-crop="ok">Valider</button></div></div>';
     document.body.appendChild(box);
@@ -808,22 +876,34 @@
       var b = e.target.closest("[data-afv-crop]");
       if (e.target === box || (b && b.dataset.afvCrop === "cancel")) closeCropper();
       if (b && b.dataset.afvCrop === "ok") {
-        try {
-          var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
-              c = document.createElement("canvas");
-          c.width = outW; c.height = outH;
-          var k = outW / g.fw;
-          c.getContext("2d").drawImage(im,
-            (g.fw / 2 - g.w / 2 + st.x) * k, (g.fh / 2 - g.h / 2 + st.y) * k,
-            g.w * k, g.h * k);
-          var saved = applyCardPhoto(c.toDataURL("image/jpeg", 0.88));
-          closeCropper();
-          if (window.toast) toast(saved
-            ? "Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé."
-            : "Photo affichée sur votre carte, mais le navigateur n'a pas pu l'enregistrer (stockage plein ou bloqué) : elle disparaîtra au rechargement.");
-        } catch (err) {
-          if (window.toast) toast("La photo n'a pas pu être appliquée à la carte. Réessayez avec une autre photo.");
-        }
+        var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
+            c = document.createElement("canvas");
+        c.width = outW; c.height = outH;
+        var k = outW / g.fw;
+        c.getContext("2d").drawImage(im,
+          (g.fw / 2 - g.w / 2 + st.x) * k, (g.fh / 2 - g.h / 2 + st.y) * k,
+          g.w * k, g.h * k);
+        var wantCut = box.querySelector(".afv-crop-cut input").checked;
+        b.disabled = true; b.textContent = wantCut ? "Détourage…" : "Validation…";
+        (wantCut ? cutoutPerson(c) : Promise.resolve(null)).then(function (cut) {
+          try {
+            var url = cut ? (cut.toDataURL("image/webp", 0.88).indexOf("data:image/webp") === 0
+                    ? cut.toDataURL("image/webp", 0.88) : cut.toDataURL("image/png"))
+                  : c.toDataURL("image/jpeg", 0.88);
+            var saved = applyCardPhoto(url, !!cut);
+            closeCropper();
+            if (window.toast) toast(!saved
+              ? "Photo affichée sur votre carte, mais le navigateur n'a pas pu l'enregistrer (stockage plein ou bloqué) : elle disparaîtra au rechargement."
+              : cut
+              ? "Personnage détouré (traitement local) et enregistré sur votre carte uniquement. Votre avatar reste inchangé."
+              : wantCut
+              ? "Détourage indisponible ici : photo enregistrée avec fondu doux sur votre carte uniquement. Votre avatar reste inchangé."
+              : "Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
+          } catch (err) {
+            b.disabled = false; b.textContent = "Valider";
+            if (window.toast) toast("La photo n'a pas pu être appliquée à la carte. Réessayez avec une autre photo.");
+          }
+        });
       }
     });
   }

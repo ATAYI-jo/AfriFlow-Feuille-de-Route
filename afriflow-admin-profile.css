@@ -683,3 +683,14 @@ body.af-admin-v2 .afv3-photo .afv-photo-label{font-size:2.3cqw;padding:0!importa
 body.af-admin-v2 .afv-photo-btn:hover .afv-photo-label,
 body.af-admin-v2 .afv-photo-btn:focus-visible .afv-photo-label{
   background:transparent!important;color:#0d3d22!important}
+
+/* v23-remove-bg — personnage détouré localement : plus de masque radial
+   qui mange les épaules, le fond a déjà disparu dans la glace. */
+body.af-admin-v2 .afv-photo-cut img{
+  transform:scale(1.08);
+  -webkit-mask-image:none!important;mask-image:none!important;
+  filter:drop-shadow(0 1.2cqw 2.4cqw rgba(16,52,30,.18))}
+body.af-admin-v2 .afv-crop-cut{display:flex;gap:10px;align-items:flex-start;
+  margin-top:12px;font-size:.9rem;line-height:1.4;color:#33523f;cursor:pointer}
+body.af-admin-v2 .afv-crop-cut input{margin-top:3px;accent-color:#1f5d3a;
+  width:18px;height:18px;flex:none}
