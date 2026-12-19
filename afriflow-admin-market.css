@@ -675,3 +675,23 @@ body.afm-open{overflow:hidden}
   .afm-sourcing .afm-grid > .afm-card > .afm-price { font-size:18px; }
   .afm-sourcing .afm-grid > .afm-card > :is(.afm-add,.afm-notify) { min-height:36px; }
 }
+
+/* Thème de la marketplace administrateur, indépendant du reste d’AfriFlow. */
+.afm-sourcing { color-scheme:light; }
+.afm.afm-sourcing.afm-night {
+  color-scheme:dark;
+  --af-bg:#111211; --af-panel:#1d211e; --af-surface:#1d211e;
+  --af-ink:#f7f5eb; --af-muted:#c6cdc4; --af-line:#414840; --af-focus:#f1c47b;
+}
+.afm-sourcing.afm-night .afm-logo { color:var(--af-ink); }
+.afm-sourcing.afm-night .afm-logo img { background:#fbf5e5; border-radius:9px; }
+.afm-sourcing .afm-intro-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; }
+.afm-sourcing .afm-theme-control { display:inline-flex; gap:3px; padding:3px; background:var(--af-surface); border:1px solid var(--af-line); border-radius:8px; }
+.afm-sourcing .afm-theme-control button { border:0; border-radius:5px; background:transparent; color:var(--af-ink); padding:7px 9px; min-height:32px; font-size:12px; font-weight:700; cursor:pointer; }
+.afm-sourcing .afm-theme-control button[aria-pressed="true"] { background:#173930; color:#fff9eb; }
+.afm-sourcing.afm-night .afm-theme-control button[aria-pressed="true"] { background:#edbd6c; color:#173028; }
+.afm-sourcing.afm-night .afm-cats .afm-cat-on { background:#edbd6c; color:#173028; border-color:#edbd6c; }
+.afm-sourcing.afm-night .afm-grid > .afm-card > .afm-add { background:#3d8738; color:#fff; }
+.afm-sourcing.afm-night .afm-grid > .afm-card > .afm-notify { color:var(--af-ink); background:var(--af-surface); }
+body > .afm-sourcing-bottom.afm-night { background:#171b17; }
+@media(max-width:700px) { .afm-sourcing .afm-intro-actions { justify-content:flex-start; } }

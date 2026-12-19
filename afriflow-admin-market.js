@@ -70,6 +70,19 @@ function afmInitLayout(root){
    filter();
   });
  });
+
+ function applyTheme(theme,persist){
+  var dark=theme==="dark";
+  root.classList.toggle("afm-night",dark);
+  root.querySelectorAll("[data-afm-theme]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.afmTheme===theme?"true":"false")});
+  var mobileNav=document.querySelector("body>.afm-sourcing-bottom");
+  if(mobileNav)mobileNav.classList.toggle("afm-night",dark);
+  if(persist)try{localStorage.setItem("afm_admin_theme",theme)}catch(_){}
+ }
+ applyTheme(root.classList.contains("afm-night")?"dark":"light",false);
+ root.querySelectorAll("[data-afm-theme]").forEach(function(b){
+  b.addEventListener("click",function(){applyTheme(b.dataset.afmTheme,true)});
+ });
  root.querySelector(".afm-quote-trigger").addEventListener("click",function(){quote.showModal()});
  quote.querySelector(".afm-quote-close").addEventListener("click",function(){quote.close()});
  form.addEventListener("submit",function(e){
@@ -111,7 +124,8 @@ function afmInitLayout(root){
 
 function open(){
  if(!admin())return;var old=document.querySelector(".afm");if(old)old.remove();
- var night=new Date().getHours()>=19||new Date().getHours()<7;
+ var savedTheme="";try{savedTheme=localStorage.getItem("afm_admin_theme")||""}catch(_){}
+ var night=savedTheme==="dark"||(savedTheme!=="light"&&(new Date().getHours()>=19||new Date().getHours()<7));
  var root=el('<section class="afm afm-wax afm-sourcing'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
   return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" data-afm-offer-id="'+i+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
@@ -149,7 +163,7 @@ function open(){
  '<form class="afm-searchform" role="search"><input class="afm-search" type="search" autocomplete="off"><button type="submit" data-en="Search">Rechercher</button></form>'+
  '<div class="afm-head-actions"><div class="afm-languages" role="group" aria-label="Langue du catalogue"><button type="button" data-afm-lang="fr">FR</button><button type="button" data-afm-lang="en">EN</button></div><button type="button" class="afm-cart"><span data-en="Cart">Panier</span> <b class="afm-count">0</b></button></div></header>'+
  '<aside class="afm-welcome afm-welcome-strip"><img class="afm-mascotte" data-img="mascotte" alt=""><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p data-en="Welcome to the marketplace, wherever you are.">Bienvenue sur la Marketplace, où que vous soyez.</p></div><button type="button" class="afm-add afm-sell" data-en="Sell on AfriFlow">Vendre sur AfriFlow</button></aside>'+
- '<section class="afm-market-intro"><div><p class="afm-wax-kicker" data-en="AFRIFLOW · ADMIN PREVIEW">AFRIFLOW · APERÇU ADMIN</p><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2><p data-en="Compare products by origin. For a bulk enquiry, prepare a quote request.">Compare les produits par origine. Pour un achat en volume, prépare une demande de devis.</p></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></section>'+
+ '<section class="afm-market-intro"><div><p class="afm-wax-kicker" data-en="AFRIFLOW · ADMIN PREVIEW">AFRIFLOW · APERÇU ADMIN</p><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2><p data-en="Compare products by origin. For a bulk enquiry, prepare a quote request.">Compare les produits par origine. Pour un achat en volume, prépare une demande de devis.</p></div><div class="afm-intro-actions"><div class="afm-theme-control" role="group" aria-label="Thème / Theme"><button type="button" data-afm-theme="light" data-en="Light">Clair</button><button type="button" data-afm-theme="dark" data-en="Dark">Sombre</button></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></div></section>'+
  '<nav aria-label="Catégories du catalogue" class="afm-cats">'+[["Tout le marché","All products"],["Fruits séchés","Dried fruit"],["Épicerie","Pantry"],["Beauté naturelle","Natural beauty"],["Boissons","Drinks"],["Artisanat","Crafts"],["Textile wax","Wax textiles"]].map(function(c,i){return '<button type="button" class="afm-cat'+(i===0?' afm-cat-on':'')+'" data-catbtn="'+c[0]+'" data-en="'+c[1]+'" aria-pressed="'+(i===0)+'">'+c[0]+'</button>'}).join("")+'</nav>'+
  '<section id="afm-offers" class="afm-offers-heading"><div><h3 data-en="Browse offers">Découvrir les offres</h3><p data-en="Availability and indicative prices are shown on each card.">La disponibilité et les prix indicatifs sont affichés sur chaque fiche.</p></div><label><span data-en="Country of origin">Pays d’origine</span> <select class="afm-origin-filter"><option value="" data-en="All origins">Toutes les origines</option>'+Array.from(new Set(PRODUCTS.map(function(p){return p.o}))).sort().map(function(o){return '<option value="'+o+'" data-en="'+(AFM_ORIGINS_EN[o]||o)+'">'+o+'</option>'}).join("")+'</select></label></section>'+
  '<p class="afm-empty" role="status" hidden data-en="No offers match these filters.">Aucune offre ne correspond à ces filtres.</p>'+
@@ -530,6 +544,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
   document.querySelectorAll("body>.afm-bottom").forEach(function(x){x.remove()});
   var bar=root.querySelector(".afm-bottom");if(!bar)return;
   if(root.classList.contains("afm-night"))bar.classList.add("afm-night");
+  if(root.classList.contains("afm-sourcing"))bar.classList.add("afm-sourcing-bottom");
   bar.setAttribute("aria-label","Navigation Marketplace");
   document.body.appendChild(bar);
   function cleanup(){bar.remove();document.removeEventListener("focusin",onFocus,true);document.removeEventListener("focusout",onBlur,true)}
