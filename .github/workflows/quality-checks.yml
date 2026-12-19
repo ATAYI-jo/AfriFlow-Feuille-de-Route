@@ -64,3 +64,18 @@ jobs:
           done
           echo '::error::Check the Cloudflare Pages build and production branch.'
           exit 1
+
+  secrets:
+    name: Detect committed secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Scan tracked source without disclosing matches
+        run: |
+          set -eu
+          git ls-files | grep -vE '^(supabase|tests|desktop|android|docs|tools|.github)/' | sed 's/^/asset: /'
+          go install github.com/zricethezav/gitleaks/v8@v8.24.3
+          "$(go env GOPATH)/bin/gitleaks" dir --redact=100 --no-banner --max-target-megabytes=2 .
