@@ -42,7 +42,7 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
@@ -54,7 +54,7 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(css, /\.afv-frise\{/);
   assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Mini-carte menu : vraie carte paysage verre de glace", () => {
@@ -64,7 +64,7 @@ test("Mini-carte menu : vraie carte paysage verre de glace", () => {
   assert.match(css, /\.afv-mini-card3\{[^}]*aspect-ratio:1\.586/);
   assert.match(css, /\.afv-mini-card3\{[^}]*backdrop-filter:blur/);
   assert.match(css, /\.afv3-approved\{[^}]*background:#1f5d3a/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
@@ -73,12 +73,12 @@ test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
   assert.match(css, /bottom left\/100% max\(4px,1\.15cqw\) no-repeat/);
   assert.match(css, /top left\/max\(4px,1\.15cqw\) 100% no-repeat/);
   assert.match(css, /top right\/max\(4px,1\.15cqw\) 100% no-repeat/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Bordure pagne opacité très faible (v10)", () => {
   assert.match(css, /\.afv-frise\{opacity:\.16/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
@@ -91,18 +91,18 @@ test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
   assert.match(js, /function memberPoste/);
   // Les parts restent dans le profil, hors carte
   assert.match(js, /Mes parts/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Aucun texte coupé sur la carte, nom verso contenu (v12)", () => {
   assert.match(css, /afv2-mc-backfields \.afv2-mc-value\{white-space:normal;overflow-wrap:anywhere/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Blanc intérieur suit les coins arrondis (v13)", () => {
   assert.match(css, /\.afv2-face\{border-radius:clamp\(20px,5\.2cqw,36px\);\s*clip-path:inset\(0 round clamp/);
   assert.match(css, /\.afv-mini-card3\{border-radius:7cqw;clip-path:inset\(0 round 7cqw\)\}/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
 test("Aucun chevauchement détail poste / slogan (v14)", () => {
@@ -112,16 +112,17 @@ test("Aucun chevauchement détail poste / slogan (v14)", () => {
   assert.match(css, /\.afv2-mc-poste small\{font-size:2\.45cqw/);
   assert.match(css, /\.afv3-foot\{flex:none/);
   assert.match(css, /\.afv3-body\{padding:2\.4cqw 5\.5cqw 0;gap:4cqw;overflow:hidden\}/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });
 
-test("Photo professionnelle grise, charger au clic (v15)", () => {
+test("Photo professionnelle carte uniquement, avatar intact (v16)", () => {
   assert.match(js, /Charger votre photo professionnelle/);
   assert.match(js, /data-afv-photo/);
-  assert.match(js, /afriflow_member_directory/);
-  assert.match(js, /avatar_kind: "photo"/);
+  assert.match(js, /afriflow_admin_card_photo_v1/);
+  assert.doesNotMatch(js, /avatar_kind|avatar_value|pf_photo/);
+  assert.doesNotMatch(js, /#sideAvatar img"\)[^}]*\.src\s*=/);
   assert.match(js, /stopPropagation/);
   assert.match(css, /\.afv-photo-btn\{[^}]*linear-gradient\(160deg,#eef0ef,#dde1df\)/);
   assert.match(css, /\.afv-photo-label\{/);
-  assert.match(index, /admin-profile-v15/);
+  assert.match(index, /admin-profile-v16/);
 });

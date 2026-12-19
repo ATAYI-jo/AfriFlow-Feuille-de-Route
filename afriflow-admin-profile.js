@@ -224,11 +224,12 @@
       '<path d="M-20 424c60-26 110 18 170-6s110 18 170-6 110 18 170-6 110 18 170-6 60 10 90 0" stroke="#f58200" stroke-width="7"/>' +
       '</g></svg><span class="afv-frise" aria-hidden="true"></span>';
   }
-  /* Photo professionnelle de la carte (v15) : zone légèrement grise,
+  /* Photo professionnelle de la carte (v16) : zone légèrement grise,
      libellé « Charger votre photo professionnelle », clic = choisir une
-     photo. Aperçu immédiat, enregistrement dans le mécanisme existant
-     (afriflow_member_directory.avatar_kind/avatar_value, comme le
-     formulaire Mes infos) ; repli localStorage honnête si échec. */
+     photo. Elle ne change QUE la carte de membre (recto profil +
+     mini-carte du menu) : jamais l'avatar du compte, du menu, de
+     l'annuaire ni de Mes infos. Aucun champ serveur dédié n'existe :
+     persistance locale navigateur, clé dédiée à la carte uniquement. */
   var PHOTO_KEY = "afriflow_admin_card_photo_v1";
   var customPhoto = "";
   try { customPhoto = localStorage.getItem(PHOTO_KEY) || ""; } catch (e) {}
@@ -608,40 +609,17 @@
     });
   }
   function applyCardPhoto(data) {
+    /* Carte uniquement : on ne touche ni à #sideAvatar, ni à Mes infos,
+       ni à l'annuaire. refreshIdentity() ne re-rend que la carte profil
+       et la mini-carte du menu. */
     customPhoto = data;
     try { localStorage.setItem(PHOTO_KEY, data); } catch (e) {}
-    var side = document.querySelector("#sideAvatar img");
-    if (side) side.src = data;
     identitySig = ""; refreshIdentity();
-  }
-  function persistCardPhoto(data, file) {
-    /* Synchroniser le formulaire Mes infos existant pour qu'un futur
-       « Enregistrer mon profil » ne réécrase pas la photo. */
-    try {
-      var pf = document.getElementById("pf_photo");
-      if (pf && file && window.DataTransfer) {
-        var dt = new DataTransfer(); dt.items.add(file);
-        pf.files = dt.files;
-        pf.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    } catch (e) {}
-    if (!window.__sb || !window.__sb.auth) return Promise.resolve(false);
-    return window.__sb.auth.getUser().then(function (u) {
-      if (u.error || !u.data || !u.data.user) return false;
-      return window.__sb.from("afriflow_member_directory")
-        .update({ avatar_kind: "photo", avatar_value: data, updated_at: new Date().toISOString() })
-        .eq("user_id", u.data.user.id).select("user_id")
-        .then(function (res) { return !res.error && res.data && res.data.length > 0; });
-    }).catch(function () { return false; });
   }
   function loadCardPhoto(file) {
     compressPhoto(file).then(function (data) {
       applyCardPhoto(data);
-      return persistCardPhoto(data, file);
-    }).then(function (saved) {
-      if (window.toast) toast(saved
-        ? "Photo professionnelle enregistrée sur votre carte."
-        : "Photo affichée sur cet appareil. Enregistrez votre profil (Mes infos) pour la publier partout.");
+      if (window.toast) toast("Photo professionnelle enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
     }).catch(function (e) {
       if (window.toast) toast(e.message || "Photo impossible à charger.");
     });
