@@ -160,3 +160,39 @@ body.afm-open{overflow:hidden}
 .afm-bottom button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .afm-bottom button.afm-bottom-active{background:rgba(255,255,255,.34);color:#fff}
 @media(max-width:560px){.afm-bottom{left:10px;right:10px;transform:none;justify-content:space-between}.afm-bottom button{padding:7px 8px}}
+
+/* v35 — coffre/pack réalistes, catalogue complet, desktop proportionné,
+   patterns marketplace (densité, prix, badges, rails) identité AfriFlow. */
+.afm>*{max-width:1240px;margin-left:auto;margin-right:auto}
+.afm>.afm-ticker{max-width:none;margin-left:-14px;margin-right:-14px}
+.afm>.afm-bottom,.afm>.afm-gift,.afm>.afm-promo,.afm>.afm-wheel-wrap,.afm>.afm-pay,.afm>.afm-login,.afm>.afm-addform,.afm>.afm-social{max-width:none}
+.afm-head{flex-wrap:wrap}
+.afm-hero{min-height:280px}
+.afm-hero-img{height:100%;min-height:230px}
+.afm-grid{grid-template-columns:repeat(4,1fr);gap:16px}
+.afm-card{display:flex;flex-direction:column}
+.afm-card .afm-add,.afm-card .afm-notify{margin-top:auto}
+.afm-img{height:170px}
+.afm-price{font-size:22px}
+.afm-ship{margin:2px 0 8px;font-size:12px;font-weight:700;color:#277924}
+.afm-night .afm-ship{color:#a7e8b0}
+.afm-cat-on{outline:3px solid #f7a102;outline-offset:2px}
+.afm-cats{scroll-snap-type:x mandatory}.afm-cat{scroll-snap-align:start;flex:0 0 168px;height:104px}
+.afm-bottom{width:min(560px,calc(100vw - 32px));justify-content:space-between}
+.afm-bottom button{flex:1}
+.afm-gift{right:max(18px,calc(50vw - 640px));bottom:112px}
+.afm-gift-box{width:72px;height:72px;background:none;box-shadow:none}
+.afm-gift-box svg{width:100%;height:100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
+.afm-gift b{display:block;background:#c21807;color:#fff;border-radius:999px;padding:3px 10px;margin-top:-8px;position:relative}
+.afm-chest{width:min(300px,86vw);height:auto;background:none;box-shadow:none;border-radius:0;margin:8px auto}
+.afm-chest:before,.afm-chest:after{content:none}
+.afm-chest svg{width:100%;height:auto;overflow:visible}
+.afm-chest .afm-lid{transform-origin:28px 88px;transition:transform .8s cubic-bezier(.2,1.5,.4,1)}
+.afm-chest-open .afm-lid{transform:rotate(-52deg)}
+.afm-chest .afm-coins,.afm-chest .afm-chest-glow{opacity:0;transform:translateY(16px);transition:all .7s ease .15s}
+.afm-chest-open .afm-coins,.afm-chest-open .afm-chest-glow{opacity:1;transform:none}
+.afm-chest-open .afm-lock{transform:translateY(6px) rotate(-8deg)}
+.afm-chest .afm-lock{transition:transform .5s}
+@media(min-width:1400px){.afm-grid{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:900px){.afm-grid{grid-template-columns:repeat(2,1fr)}.afm-img{height:140px}}
+@media(max-width:560px){.afm-bottom{width:calc(100vw - 20px)}.afm-gift{right:12px}}

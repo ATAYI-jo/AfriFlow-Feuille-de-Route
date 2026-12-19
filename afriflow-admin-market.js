@@ -34,7 +34,7 @@ function open(){
  var cards=PRODUCTS.map(function(p,i){
   return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
   (p.ok?'<b class="afm-badge">−30 %</b>':'<b class="afm-badge afm-badge-out">Rupture de stock</b>')+'</div>'+
-  '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p>'+
+  '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p><p class="afm-ship">'+(p.ok?'Expédié par AfriFlow · Retours accompagnés':'Bientôt · Me prévenir à l’arrivée')+'</p>'+
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small>prix indicatif</small>')+'</p>'+
   (p.ok?'<button class="afm-add" data-add="'+i+'">Ajouter au panier</button>'
        :'<button class="afm-notify" data-notify="'+i+'">Me prévenir</button>')+'</article>'}).join("");
@@ -47,7 +47,7 @@ function open(){
  '<div class="afm-frise" aria-hidden="true"></div>'+
  '<div class="afm-hero"><img class="afm-hero-img" data-img="hero" alt="Produits africains"><div><h2>De l’Afrique vers le monde</h2><p>Aperçu administrateur, catalogue en cours d’ouverture. Seule la mangue séchée est disponible aujourd’hui.</p><button class="afm-add afm-hero-cta">Voir les produits</button> <button class="afm-notify afm-login-open">J’achète / Je vends</button></div></div>'+
  '<aside class="afm-welcome"><img class="afm-mascotte" data-img="mascotte" alt="L’ambassadrice AfriFlow vous accueille"><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p>Bienvenue sur la Marketplace, où que vous soyez.</p></div><button class="afm-add afm-sell">Vendre sur AfriFlow</button></aside>'+
- '<h3 class="afm-sec">Explorez par catégorie</h3><div class="afm-cats">'+[["Fruits séchés","mango"],["Épicerie","cacao"],["Beauté naturelle","karite"],["Boissons","hibiscus"],["Artisanat","panier"],["Textile wax","wax"]].map(function(c){return '<button class="afm-cat" data-catbtn="'+c[0]+'"><img data-img="'+c[1]+'" alt=""><span>'+c[0]+'</span></button>'}).join("")+'</div>'+
+ '<h3 class="afm-sec">Explorez par catégorie</h3><div class="afm-cats">'+[["Tout le marché","hero"],["Fruits séchés","mango"],["Épicerie","cacao"],["Beauté naturelle","karite"],["Boissons","hibiscus"],["Artisanat","panier"],["Textile wax","wax"]].map(function(c){return '<button class="afm-cat" data-catbtn="'+c[0]+'"><img data-img="'+c[1]+'" alt=""><span>'+c[0]+'</span></button>'}).join("")+'</div>'+
  '<div class="afm-flash"><strong>Ventes flash</strong><span class="afm-countdown"></span><span class="afm-stock">Mangue séchée : stock limité (exemple d’aperçu)</span></div>'+
  '<main class="afm-grid">'+cards+'</main>'+
  '<section class="afm-alaune"><h3>À la une · Cadeaux</h3><img data-img="cadeau" alt="Paquet cadeau vert aux rubans dorés"><p>Offrir les saveurs et savoir-faire d’Afrique.</p><small>Photo : <a href="https://www.pexels.com/photo/elegant-gift-box-with-green-and-gold-ribbons-31496295/" target="_blank" rel="noopener noreferrer">Grzegorz Lewandowski / Pexels</a></small></section>'+
@@ -60,7 +60,7 @@ function open(){
  '<section class="afm-steps"><h3>Commander, c’est simple</h3><ol><li>Choisissez ou demandez un devis</li><li>Confirmez le total</li><li>Recevez et vérifiez</li></ol></section>'+
  '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Paiement mobile money et carte via SasPay (aperçu, aucun paiement réel) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
  '<div class="afm-frise" aria-hidden="true"></div><footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde · Produits africains vers le monde, origine affichée.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur — mangue séchée seule disponible, autres produits en rupture de stock, prix indicatifs.</p></footer>'+
- '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"></span><b>−30 %</b></button>'+
+ '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="afmPack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c9624"/><stop offset="1" stop-color="#17551c"/></linearGradient><linearGradient id="afmRibbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ef6501"/></linearGradient></defs><ellipse cx="50" cy="92" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 26 C34 8 14 14 20 26 C25 36 42 32 50 28 C58 32 75 36 80 26 C86 14 66 8 50 26Z" fill="url(#afmRibbon)" stroke="#c24e00"/><rect x="14" y="34" width="72" height="14" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="18" y="48" width="64" height="42" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="43" y="34" width="14" height="56" fill="url(#afmRibbon)"/><path d="M18 62h64M18 76h64" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="50" cy="28" r="6" fill="#f8c206" stroke="#c24e00"/></svg></span><b>−30 %</b></button>'+
  '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
  document.body.appendChild(root);document.body.classList.add("afm-open");
  var cd=root.querySelector(".afm-countdown");
@@ -162,7 +162,7 @@ function promo(root,kind){
  if(root.querySelector(".afm-promo"))return;
  var box=document.createElement("div");box.className="afm-promo";
  if(kind==="coffre"){
-  box.innerHTML='<div class="afm-promo-box"><button class="afm-x" aria-label="Fermer">×</button><div class="afm-chest" aria-hidden="true"><i></i></div><h3>Coffre surprise</h3><p class="afm-promo-txt">Le coffre tremble…</p><div class="afm-promo-win" hidden><p><strong>Livraison offerte</strong> (gain d’exemple de l’aperçu)</p><img data-img="mango" alt="Mangue séchée"><button class="afm-add afm-glow">Ajouter la mangue au panier</button></div></div>';
+  box.innerHTML='<div class="afm-promo-box"><button class="afm-x" aria-label="Fermer">×</button><div class="afm-chest" aria-hidden="true"><svg viewBox="0 0 240 190" role="img" aria-label="Coffre au trésor"><defs><linearGradient id="afmWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9743c"/><stop offset=".5" stop-color="#7c4f22"/><stop offset="1" stop-color="#5d3a17"/></linearGradient><linearGradient id="afmWoodLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c08a4a"/><stop offset="1" stop-color="#7c4f22"/></linearGradient><linearGradient id="afmIron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6068"/><stop offset=".5" stop-color="#2e3238"/><stop offset="1" stop-color="#454b53"/></linearGradient><linearGradient id="afmGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e8a812"/></linearGradient><radialGradient id="afmGlow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs><ellipse cx="120" cy="176" rx="96" ry="10" fill="rgba(0,0,0,.28)"/><g class="afm-chest-glow"><ellipse cx="120" cy="78" rx="92" ry="52" fill="url(#afmGlow)"/></g><g class="afm-coins"><circle cx="82" cy="72" r="11" fill="url(#afmGold)" stroke="#b97e0a"/><circle cx="112" cy="62" r="13" fill="url(#afmGold)" stroke="#b97e0a"/><circle cx="144" cy="70" r="11" fill="url(#afmGold)" stroke="#b97e0a"/><circle cx="166" cy="80" r="9" fill="url(#afmGold)" stroke="#b97e0a"/><circle cx="62" cy="82" r="9" fill="url(#afmGold)" stroke="#b97e0a"/><text x="112" y="68" text-anchor="middle" font-size="13" font-weight="900" fill="#8a5c05">€</text></g><rect x="28" y="86" width="184" height="82" rx="10" fill="url(#afmWood)"/><path d="M28 108h184M28 132h184M28 154h184" stroke="rgba(40,20,5,.45)" stroke-width="3"/><path d="M44 96q30 6 62 0M130 120q34 6 66 0M48 144q40 6 78 0" stroke="rgba(255,220,170,.35)" fill="none" stroke-width="2"/><rect x="28" y="86" width="184" height="14" fill="url(#afmIron)"/><rect x="28" y="154" width="184" height="14" fill="url(#afmIron)"/><rect x="52" y="86" width="16" height="82" fill="url(#afmIron)"/><rect x="172" y="86" width="16" height="82" fill="url(#afmIron)"/><g fill="#cfd6de"><circle cx="60" cy="98" r="3.2"/><circle cx="60" cy="156" r="3.2"/><circle cx="180" cy="98" r="3.2"/><circle cx="180" cy="156" r="3.2"/><circle cx="38" cy="93" r="3"/><circle cx="202" cy="93" r="3"/><circle cx="38" cy="161" r="3"/><circle cx="202" cy="161" r="3"/></g><g class="afm-lid"><path d="M28 88 Q28 30 120 26 Q212 30 212 88 Z" fill="url(#afmWoodLid)"/><path d="M34 66 Q120 44 206 66M44 46 Q120 30 196 46" stroke="rgba(40,20,5,.4)" fill="none" stroke-width="3"/><path d="M52 88 Q54 40 74 30 L88 34 Q70 46 68 88Z" fill="url(#afmIron)"/><path d="M188 88 Q186 40 166 30 L152 34 Q170 46 172 88Z" fill="url(#afmIron)"/><rect x="28" y="78" width="184" height="12" fill="url(#afmIron)"/><g fill="#cfd6de"><circle cx="60" cy="84" r="3"/><circle cx="180" cy="84" r="3"/><circle cx="38" cy="84" r="3"/><circle cx="202" cy="84" r="3"/></g></g><g class="afm-lock"><rect x="102" y="82" width="36" height="42" rx="7" fill="url(#afmGold)" stroke="#9a6a08" stroke-width="2.5"/><circle cx="120" cy="100" r="7" fill="#5d3a17"/><path d="M116 104h8l3 13h-14z" fill="#5d3a17"/></g></svg></div><h3>Coffre surprise</h3><p class="afm-promo-txt">Le coffre tremble…</p><div class="afm-promo-win" hidden><p><strong>Livraison offerte</strong> (gain d’exemple de l’aperçu)</p><img data-img="mango" alt="Mangue séchée"><button class="afm-add afm-glow">Ajouter la mangue au panier</button></div></div>';
  }else{
   box.innerHTML='<div class="afm-promo-box"><button class="afm-x" aria-label="Fermer">×</button><h3>Carte à gratter</h3><p>Grattez avec le doigt ou la souris (exemple).</p><div class="afm-scratch"><div class="afm-scratch-win">−15 %<small>gain d’exemple</small></div><canvas width="300" height="150"></canvas></div><button class="afm-notify afm-promo-no">Non merci</button></div>';
  }
@@ -196,15 +196,15 @@ function login(root){
 var origOpen=window.AfriAdminMarketOpen;
 window.AfriAdminMarketOpen=function(){origOpen();
  var root=document.querySelector(".afm");if(!root||root.dataset.v30)return;root.dataset.v30="1";
- loadImg(root);greet(root);
+ loadImg(root);greet(root);root.addEventListener("afm-entry-promo",function(e){promo(root,e.detail||"coffre")});
  var lastY=0,head=root.querySelector(".afm-head");
  root.addEventListener("scroll",function(){var y=root.scrollTop;
   head.classList.toggle("afm-head-hide",y>220&&y>lastY);lastY=y},{passive:true});
  root.addEventListener("click",function(e){
   var cat=e.target.closest("[data-catbtn]");
   if(cat){var c=cat.getAttribute("data-catbtn");
-   root.querySelectorAll(".afm-card").forEach(function(card){card.style.display=card.getAttribute("data-cat")===c?"":"none"});
-   promo(root,Math.random()<.5?"coffre":"scratch")}
+   root.querySelectorAll(".afm-card").forEach(function(card){card.style.display=(c==="Tout le marché"||card.getAttribute("data-cat")===c)?"":"none"});
+   root.querySelectorAll("[data-catbtn]").forEach(function(b){b.classList.toggle("afm-cat-on",b===cat)})}
   if(e.target.closest(".afm-hero-cta")){var g=root.querySelector(".afm-grid");if(g)g.scrollIntoView({behavior:"smooth"})}
   if(e.target.closest(".afm-login-open,.afm-sell"))login(root);
   var add=e.target.closest("[data-add]");if(add)fly(root,add);
@@ -338,10 +338,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
    var kind=seq%2?"coffre":"scratch";
    setTimeout(function(){
     if(!document.body.contains(root)||root.querySelector(".afm-wheel-wrap,.afm-promo"))return;
-    var cat=root.querySelector("[data-catbtn]");/* déclenche promo via le relais existant */
-    var ev=new CustomEvent("afm-entry-promo",{detail:kind});root.dispatchEvent(ev);
-    /* Repli direct : cliquer une catégorie déclenche coffre/grattage dans le code v30. */
-    if(cat&&!root.querySelector(".afm-promo"))cat.click();
+    root.dispatchEvent(new CustomEvent("afm-entry-promo",{detail:kind}));
    },1600);
   }
  }
