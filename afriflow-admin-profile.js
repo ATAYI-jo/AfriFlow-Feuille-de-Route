@@ -132,7 +132,11 @@
     document.querySelectorAll("#navList .nv").forEach(function (b, idx) {
       var row = b.closest(".nvr");
       if (row) row.style.order = ORDER[labelIcon(b, idx)] || 50;
-      if (b.dataset.id === "market") return; // rotateur d'origine conservé
+      if (b.dataset.id === "market") {
+        if (!b.querySelector(":scope > .afv-ic"))
+          b.insertAdjacentHTML("afterbegin", icon("market", 20));
+        return;
+      }
       if (!b.querySelector(":scope > .afv-ic"))
         b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, idx)));
     });
@@ -149,8 +153,11 @@
   }
   function memberName() {
     var g = document.getElementById("sideGreeting");
+    var greet = g ? g.textContent.replace(/^Hey\s*/i, "").trim() : "";
     var name = String(window.USER_NAME || "").trim();
-    if (!name && g) name = g.textContent.replace(/^Hey\s*/i, "").trim();
+    /* USER_NAME vaut parfois « Administrateur » : le salut porte le vrai prénom. */
+    if (greet && greet.length > 1) return greet;
+    if (name && !/^(administrateur|membre)/i.test(name)) return name;
     return name || "Membre AfriFlow";
   }
   function isAyikoe() {
@@ -191,17 +198,12 @@
     ["attestation", "Attestation QR", "qr"], ["infos", "Mes infos", "pencil"],
     ["parametres", "Paramètres", "gear"]
   ];
-  function memberCardHTML() {
+  function cardFrontHTML() {
     var mine = isAyikoe(), name = esc(memberName());
     var partsRow = mine
       ? '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">12 parts · 32,4 %</div></div>'
       : '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">En formalisation</div></div>';
-    return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
-      '<div class="afv2-cardwrap"><div class="afv2-card" id="afvCard" role="button" tabindex="0" aria-pressed="false" ' +
-      'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso avec le QR code">' +
-      '<div class="afv2-card-inner">' +
-      '<div class="afv2-face afv2-front">' +
-      '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
+    return '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
       '<div class="afv2-mc-body"><span class="afv2-mc-photo">' + avatarHTML("afv2-mc-img") + '</span>' +
@@ -212,7 +214,18 @@
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Capital souscrit</span><div class="afv2-mc-value">' +
       (mine ? "360 000 FCFA" : "En formalisation") + '</div></div></div>' +
       '</div></div>' +
-      '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>' +
+      '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>';
+  }
+  function memberCardHTML() {
+    var mine = isAyikoe(), name = esc(memberName());
+    var partsRow = mine
+      ? '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">12 parts · 32,4 %</div></div>'
+      : '<div class="afv2-mc-row"><span class="afv2-mc-label">Parts</span><div class="afv2-mc-value">En formalisation</div></div>';
+    return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
+      '<div class="afv2-cardwrap"><div class="afv2-card" id="afvCard" role="button" tabindex="0" aria-pressed="false" ' +
+      'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso avec le QR code">' +
+      '<div class="afv2-card-inner">' +
+      '<div class="afv2-face afv2-front">' + cardFrontHTML() +
       '<span class="afv2-hand" aria-hidden="true">' + icon("hand", 30) + '</span>' +
       '</div>' +
       '<div class="afv2-face afv2-back">' +
@@ -466,6 +479,24 @@
       if (toggle) toggle.hidden = true;
     }
   }
+  var identitySig = "";
+  function refreshIdentity() {
+    var img = document.querySelector("#sideAvatar img");
+    var sig = memberName() + "|" + (img ? img.src : "");
+    if (!identitySig) { identitySig = sig; return; }
+    if (sig === identitySig) return;
+    identitySig = sig;
+    /* Avatar/nom arrivés après coup : mini-carte et carte profil à jour,
+       jamais l'initiale « A » ni « Administrateur » à la place du nom. */
+    document.querySelectorAll(".afv-mini-card2 .afv2-front").forEach(function (f) {
+      f.innerHTML = cardFrontHTML();
+    });
+    document.querySelectorAll("#afvCard .afv2-front").forEach(function (f) {
+      var hand = f.querySelector(".afv2-hand");
+      f.innerHTML = cardFrontHTML();
+      if (hand) f.appendChild(hand);
+    });
+  }
   var active = false, observer = null;
   function activate() {
     if (active || !isAdmin()) return;
@@ -474,7 +505,7 @@
     applyTheme(); decorateNav(); injectSidePromo(); upgradeLogo(); injectProfile();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
-      decorateNav(); injectProfile();
+      decorateNav(); injectProfile(); refreshIdentity();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     setInterval(applyTheme, 60000);

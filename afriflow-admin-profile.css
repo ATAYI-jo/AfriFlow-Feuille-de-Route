@@ -383,3 +383,20 @@ body.af-admin-v2.afv-night #profilePanel{
   background:linear-gradient(180deg,rgba(10,42,24,.72),rgba(12,52,30,.62) 34%,rgba(10,42,24,.78))!important;
 }
 body.af-admin-v2 #profilePanel .profile-top{position:sticky;top:0;z-index:6}
+/* Menu bas : mini-carte identique au recto profil, pub en verre, icône Marketplace */
+body.af-admin-v2 .afv-side-promo{margin:10px 2px 8px;background:transparent;border:0;box-shadow:none;overflow:visible}
+body.af-admin-v2 .afv-mini-wrap{width:100%}
+body.af-admin-v2 .afv-mini-card2{cursor:pointer}
+body.af-admin-v2 .afv-side-promo .afv-promo-mango{
+  background:linear-gradient(135deg,rgba(255,202,77,.55),rgba(244,154,34,.45))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+  border:1px solid rgba(255,255,255,.75);border-radius:18px;color:#173326;
+  padding:16px;box-shadow:0 12px 30px rgba(18,55,34,.16);
+}
+body.af-admin-v2.afv-night .afv-side-promo .afv-promo-mango{
+  background:linear-gradient(135deg,rgba(244,154,34,.42),rgba(228,92,57,.34))!important;color:#fff7e8;
+  border-color:rgba(255,217,138,.45);
+}
+body.af-admin-v2 .afv-promo-dots{padding:7px 0 2px}
+body.af-admin-v2 #side #navList .nv[data-id="market"]{gap:9px}
+body.af-admin-v2 #side #navList .nv[data-id="market"] .afv-ic{color:#173326}
