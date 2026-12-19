@@ -134,7 +134,7 @@ var lastPromo="",socialI=0;
 function loadImg(root){
  function apply(){if(!window.AFM_IMG)return;root.querySelectorAll("[data-img]").forEach(function(im){var v=window.AFM_IMG[im.getAttribute("data-img")];if(v){im.src=v;im.classList.add("afm-loaded")}})}
  if(window.AFM_IMG){apply();return}
- var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v31";sc.onload=apply;document.head.appendChild(sc);
+ var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v32";sc.onload=apply;document.head.appendChild(sc);
 }
 function greet(root){
  var t=root.querySelector(".afm-welcome-word");if(!t)return;
@@ -243,4 +243,81 @@ window.AfriAdminMarketOpen=function(){origOpen();
   if(v&&v.offsetParent!==null&&v.textContent.trim().length>20){replaced=true;hideOld();openNew()}}
  if(window.MutationObserver){new MutationObserver(check).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]})}
  setTimeout(check,1500);
+})();
+
+/* v32 — Ajouter un produit avec photo, depuis la nouvelle Marketplace admin.
+   Enregistrement via la fonction existante afriflow-market-admin (upload_original),
+   repli local honnête si le serveur refuse. */
+(function(){
+ function esc(t){return String(t||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function money(v){return Number(v||0).toFixed(2).replace(".",",")+" €"}
+ function cardHTML(pr){
+  return '<article class="afm-card'+(pr.ok?"":" afm-out")+'" data-cat="'+esc(pr.cat)+'"><div class="afm-img" style="background:linear-gradient(140deg,#68b91c,#206e1f)">'+
+  (pr.photo?'<img class="afm-photo afm-loaded" src="'+pr.photo+'" alt="'+esc(pr.n)+'">':'<span>'+esc(pr.n)+'</span>')+
+  (pr.ok?'<b class="afm-badge">Nouveau</b>':'<b class="afm-badge afm-badge-out">Rupture de stock</b>')+'</div>'+
+  '<h3>'+esc(pr.n)+'</h3><p class="afm-origin">'+esc(pr.o||"")+' · Certifié AfriFlow</p>'+
+  '<p class="afm-price">'+money(pr.p)+(pr.ok?"":' <small>prix indicatif</small>')+'</p>'+
+  (pr.desc?'<p class="afm-desc">'+esc(pr.desc)+'</p>':"")+
+  (pr.ok?'<button class="afm-add" data-add="local">Ajouter au panier</button>':'<button class="afm-notify" data-notify="local">Me prévenir</button>')+'</article>'}
+ function localProducts(){try{return JSON.parse(localStorage.getItem("afm_local_products")||"[]")}catch(e){return[]}}
+ function saveLocal(pr){var a=localProducts();a.unshift(pr);try{localStorage.setItem("afm_local_products",JSON.stringify(a.slice(0,24)))}catch(e){}}
+ function inject(root){
+  if(root.dataset.v32)return;root.dataset.v32="1";
+  var grid=root.querySelector(".afm-grid");
+  localProducts().slice().reverse().forEach(function(pr){if(grid)grid.insertAdjacentHTML("afterbegin",cardHTML(pr))});
+  var head=root.querySelector(".afm-head");
+  var btn=document.createElement("button");btn.className="afm-add-product";btn.type="button";btn.textContent="+ Ajouter un produit";
+  if(head)head.appendChild(btn);
+  btn.onclick=function(){form(root)};
+ }
+ function form(root){
+  if(root.querySelector(".afm-addform"))return;
+  var m=document.createElement("div");m.className="afm-addform";
+  m.innerHTML='<div class="afm-pay-box afm-addbox"><button class="afm-x" aria-label="Fermer">×</button>'+
+  '<h3>Ajouter un produit</h3><p class="afm-warn">Photo, nom, prix : le produit apparaît tout de suite dans la grille.</p>'+
+  '<label>Photo du produit<input type="file" class="afm-f-photo" accept="image/png,image/jpeg,image/webp"></label>'+
+  '<div class="afm-f-preview" hidden><img alt="Aperçu de la photo du produit"><label>Zoom<input type="range" class="afm-f-zoom" min="100" max="220" value="100"></label><label>Position verticale<input type="range" class="afm-f-pos" min="0" max="100" value="50"></label></div>'+
+  '<label>Nom du produit<input class="afm-f-name" placeholder="Ex. Mangue séchée — sachet 100 g"></label>'+
+  '<label>Catégorie<select class="afm-f-cat"><option>Fruits séchés</option><option>Épicerie</option><option>Beauté naturelle</option><option>Boissons</option><option>Artisanat</option><option>Textile wax</option><option>Autre</option></select></label>'+
+  '<label>Prix (€)<input class="afm-f-price" type="number" min="0" step="0.01" placeholder="0,53"></label>'+
+  '<label>Origine<input class="afm-f-origin" placeholder="Ex. Burkina Faso"></label>'+
+  '<label>Stock<select class="afm-f-stock"><option value="1">Disponible</option><option value="0">Rupture de stock</option></select></label>'+
+  '<label>Description<textarea class="afm-f-desc" rows="3" placeholder="Origine, producteur, goût, usage…"></textarea></label>'+
+  '<button class="afm-add afm-f-go" type="button">Publier le produit</button><p class="afm-f-msg" role="status"></p></div>';
+  root.appendChild(m);
+  m.querySelector(".afm-x").onclick=function(){m.remove()};
+  var photoData="",file=null;
+  var input=m.querySelector(".afm-f-photo"),prev=m.querySelector(".afm-f-preview"),img=prev.querySelector("img");
+  function applyCrop(){img.style.transform="scale("+m.querySelector(".afm-f-zoom").value/100+")";img.style.objectPosition="50% "+m.querySelector(".afm-f-pos").value+"%"}
+  m.querySelector(".afm-f-zoom").oninput=applyCrop;m.querySelector(".afm-f-pos").oninput=applyCrop;
+  input.onchange=function(){file=input.files&&input.files[0];if(!file)return;
+   var r=new FileReader();r.onload=function(){photoData=String(r.result);img.src=photoData;prev.hidden=false;applyCrop()};r.readAsDataURL(file)};
+  function cropped(cb){if(!photoData)return cb("");
+   var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=640;var x=c.getContext("2d");
+    var z=m.querySelector(".afm-f-zoom").value/100,pos=m.querySelector(".afm-f-pos").value/100;
+    var side=Math.min(im.width,im.height)/z,sx=(im.width-side)/2,sy=(im.height-side)*pos;
+    x.drawImage(im,sx,sy,side,side,0,0,640,640);cb(c.toDataURL("image/jpeg",.85))};im.src=photoData}
+  m.querySelector(".afm-f-go").onclick=function(){
+   var msg=m.querySelector(".afm-f-msg");
+   var pr={n:m.querySelector(".afm-f-name").value.trim(),cat:m.querySelector(".afm-f-cat").value,
+    p:parseFloat(m.querySelector(".afm-f-price").value)||0,o:m.querySelector(".afm-f-origin").value.trim(),
+    ok:m.querySelector(".afm-f-stock").value==="1",desc:m.querySelector(".afm-f-desc").value.trim(),photo:""};
+   if(!pr.n){msg.textContent="Donnez un nom au produit.";return}
+   if(!file){msg.textContent="Choisissez une photo du produit.";return}
+   msg.textContent="Enregistrement…";
+   cropped(function(data){pr.photo=data;
+    function done(text){var grid=root.querySelector(".afm-grid");if(grid)grid.insertAdjacentHTML("afterbegin",cardHTML(pr));
+     msg.textContent=text;setTimeout(function(){m.remove();root.scrollTo({top:0,behavior:"smooth"})},1400)}
+    var sb=window.__sb;
+    if(sb&&sb.functions){sb.functions.invoke("afriflow-market-admin",{body:{action:"upload_original",
+      product:{listingType:"product",name:pr.n,category:pr.cat,price:String(pr.p),currency:"EUR",originCountry:pr.o,description:pr.desc},
+      data:data.split(",")[1],mime:"image/jpeg"}}).then(function(r){
+       if(r.error||(r.data&&r.data.error))throw new Error((r.data&&r.data.error)||r.error.message);
+       done("Produit enregistré sur AfriFlow et visible dans la grille.")}).catch(function(e){
+       saveLocal(pr);done("Serveur indisponible ("+(e.message||e)+") : produit gardé sur cet appareil et visible dans la grille.")})}
+    else{saveLocal(pr);done("Produit gardé sur cet appareil et visible dans la grille.")}
+   })};
+ }
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();var root=document.querySelector(".afm");if(root)inject(root)};
 })();
