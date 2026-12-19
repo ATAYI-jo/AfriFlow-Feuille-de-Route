@@ -191,6 +191,7 @@
     ["irvin", "Gestionnaire des risques", "Responsable du marché sénégalais"]
   ];
   function memberPoste() {
+    var live = livePoste(); if (live) return live;
     var s = (displayName() + " " + memberName() + " " +
       String(window.loggedUserEmail || ""))
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -198,6 +199,64 @@
       if (s.indexOf(POSTES[i][0]) >= 0)
         return { poste: POSTES[i][1], detail: POSTES[i][2] };
     return null;
+  }
+  /* Registre vivant Dropbox (validé par Ayikoe le 19/12/2026) : la
+     fonction serveur afriflow-dropbox-admin (action "registry", admin
+     uniquement) lit directement le RGA et l'état financier sur Dropbox.
+     En cas d'échec, repli silencieux sur les valeurs recopiées ci-dessus. */
+  var LIVE = { postes: null, parts: null, totalParts: 37, totalAmount: 1110000, syncedAt: null };
+  function normName(x) {
+    return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function identityNorm() {
+    return normName(displayName() + " " + memberName() + " " +
+      String(window.loggedUserEmail || "").replace(/[@._-]/g, " "));
+  }
+  function matchLive(list) {
+    if (!list) return null;
+    var id = identityNorm(), best = null, bestScore = 0;
+    list.forEach(function (e) {
+      var tokens = normName(e.name).split(" ").filter(function (t) { return t.length > 2; });
+      var score = tokens.filter(function (t) { return id.indexOf(t) >= 0; }).length;
+      if (score > bestScore) { bestScore = score; best = e; }
+    });
+    return bestScore >= 1 ? best : null;
+  }
+  function livePoste() {
+    var e = matchLive(LIVE.postes);
+    if (!e) return null;
+    var bits = String(e.poste).split(";").map(function (x) { return x.trim(); }).filter(Boolean);
+    return { poste: bits[0] || e.poste, detail: bits.slice(1).join(" · ") };
+  }
+  function myParts() {
+    var e = matchLive(LIVE.parts);
+    if (e) return { parts: e.parts, amount: e.amount,
+      pct: LIVE.totalParts ? e.parts / LIVE.totalParts * 100 : 0 };
+    if (isAyikoe()) return { parts: 12, amount: 360000, pct: 12 / 37 * 100 };
+    return null;
+  }
+  function fmtFCFA(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function fmtPct(n) { return n.toFixed(1).replace(".", ","); }
+  var registrySyncStarted = false;
+  function syncRegistry() {
+    if (registrySyncStarted || !isAdmin() || !window.__sb) return;
+    registrySyncStarted = true;
+    window.__sb.functions.invoke("afriflow-dropbox-admin", { body: { action: "registry" } })
+      .then(function (r) {
+        if (r.error || !r.data || r.data.error || !r.data.postes) return;
+        LIVE.postes = r.data.postes; LIVE.parts = r.data.parts;
+        LIVE.totalParts = r.data.totalParts || LIVE.totalParts;
+        LIVE.totalAmount = r.data.totalAmount || LIVE.totalAmount;
+        LIVE.syncedAt = r.data.syncedAt || null;
+        identitySig = ""; refreshIdentity();
+        document.querySelectorAll(".afv2-tiles").forEach(function (el) {
+          el.outerHTML = tilesHTML();
+        });
+        document.querySelectorAll('[data-afv-panel="parts"]').forEach(function (el) {
+          el.innerHTML = panelHTML("parts");
+        });
+      }).catch(function () { /* repli : valeurs recopiées */ });
   }
   /* Motifs pagne vivants fondus dans le verre de glace : hibiscus, oiseau,
      soleil et vagues wax, en filigrane aux bords, jamais sur les textes. */
@@ -381,18 +440,19 @@
       '</section>';
   }
   function tilesHTML() {
-    var mine = isAyikoe();
+    var mine = myParts();
     return '<div class="afv2-tiles" aria-label="Ma participation en un coup d’œil">' +
       '<div class="afv2-tile hero"><span class="t-label">Mes parts</span><span class="t-value">' +
-      (mine ? "12" : "—") + '</span><span class="t-sub">' +
-      (mine ? "<b>32,4&nbsp;%</b> du capital<br>360 000 FCFA souscrits"
+      (mine ? mine.parts : "—") + '</span><span class="t-sub">' +
+      (mine ? "<b>" + fmtPct(mine.pct) + "&nbsp;%</b> du capital<br>" + fmtFCFA(mine.amount) + " FCFA souscrits"
             : "En cours de formalisation") + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Statut</span>' +
       '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
       '<span class="t-sub">Administrateur approuvé dans AfriFlow.</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
-      '<span class="t-value">37 parts</span>' +
-      '<span class="t-sub">1 110 000 FCFA souscrits au registre.</span></div>' +
+      '<span class="t-value">' + LIVE.totalParts + ' parts</span>' +
+      '<span class="t-sub">' + fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits au registre' +
+      (LIVE.syncedAt ? ' (Dropbox, synchronisé)' : '') + '.</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Prochain dividende · Assemblée</span>' +
       '<span class="t-value long"><span class="afv2-dot amber"></span>En formalisation</span>' +
       '<span class="t-sub">Aucune date décidée pour le moment.</span></div></div>';
@@ -417,7 +477,7 @@
       emptyHTML(emptyTitle, emptyText, items) + '</section>';
   }
   function panelHTML(id) {
-    var mine = isAyikoe();
+    var mine = myParts();
     if (id === "overview") return tilesHTML() +
       '<section class="afv2-card2">' + headHTML("Ma participation AfriFlow",
         "Tout ce qui concerne ta place d’actionnaire, au même endroit, dans ton Profil uniquement.") +
@@ -432,12 +492,13 @@
     if (id === "parts") return '<section class="afv2-card2">' + headHTML("Mes parts",
         "Ta participation au capital d’AfriFlow, d’après le registre des parts.") +
       (mine
-        ? '<div class="afv2-big"><span class="n">12</span><span class="pct">parts · 32,4&nbsp;% du capital</span></div>' +
-          '<div class="afv2-bar" role="img" aria-label="32,4 pour cent du capital"><i style="width:32.4%"></i></div>' +
-          '<p class="afv2-desc">Registre : 37 parts de 30 000 FCFA, soit 1 110 000 FCFA souscrits.</p>' +
-          '<dl class="afv2-dl"><div><dt>Nombre de parts</dt><dd>12 parts</dd></div>' +
-          '<div><dt>Part du capital</dt><dd>32,4&nbsp;%</dd></div>' +
-          '<div><dt>Montant souscrit</dt><dd>360 000 FCFA</dd></div>' +
+        ? '<div class="afv2-big"><span class="n">' + mine.parts + '</span><span class="pct">parts · ' + fmtPct(mine.pct) + '&nbsp;% du capital</span></div>' +
+          '<div class="afv2-bar" role="img" aria-label="' + fmtPct(mine.pct) + ' pour cent du capital"><i style="width:' + mine.pct.toFixed(1) + '%"></i></div>' +
+          '<p class="afv2-desc">Registre : ' + LIVE.totalParts + ' parts, soit ' + fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits' +
+          (LIVE.syncedAt ? ', lu en direct sur Dropbox.' : '.') + '</p>' +
+          '<dl class="afv2-dl"><div><dt>Nombre de parts</dt><dd>' + mine.parts + ' parts</dd></div>' +
+          '<div><dt>Part du capital</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
+          '<div><dt>Montant souscrit</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
           '<div><dt>Statut</dt><dd>Administrateur approuvé</dd></div></dl>'
         : '<span class="afv2-pill"><i></i>En cours de formalisation</span>' +
           emptyHTML("Parts en cours d’enregistrement",
@@ -784,7 +845,7 @@
     applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
-      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity();
+      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     setInterval(applyTheme, 60000);

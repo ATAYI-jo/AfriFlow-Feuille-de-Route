@@ -1,10 +1,83 @@
 import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { unzipSync, strFromU8 } from "npm:fflate@0.8.2";
 const originSet=new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
 const root=(Deno.env.get("DROPBOX_ROOT")||"").replace(/\/+$/,"");
 function cors(req:Request){const o=req.headers.get("origin")||"";return {"Access-Control-Allow-Origin":originSet.has(o)?o:"https://afriflow.pages.dev","Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"}}
 function out(req:Request,data:unknown,status=200){return new Response(JSON.stringify(data),{status,headers:cors(req)})}
 function safePath(input:unknown){const p=String(input||"");if(!p.startsWith("/")||p.includes("\\")||p.split("/").includes("..")||p.split("/").includes("."))throw Error("Chemin Dropbox invalide");if(root&&p.toLowerCase()!==root.toLowerCase()&&!p.toLowerCase().startsWith(root.toLowerCase()+"/"))throw Error("Chemin hors du dossier autorisé");return p}
+
+/* --- Registre vivant Dropbox (validé par Ayikoe le 19/12/2026) ---
+   Lit directement, côté serveur uniquement, les deux fichiers sources :
+   le Règlement Général des Associés (postes) et l'état financier
+   (parts). Aucun secret ne quitte le serveur ; le client admin ne reçoit
+   que les postes et les parts parsés. Cache mémoire 5 minutes. */
+let registryCache:{at:number,data:unknown}|null=null;
+function xmlText(x:string){return x.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").trim()}
+function docxLines(bytes:Uint8Array):string[]{
+  const files=unzipSync(bytes);const lines:string[]=[];
+  const doc=files["word/document.xml"];
+  if(doc){const xml=strFromU8(doc);
+    for(const para of xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g)||[]){
+      const t=[...para.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>xmlText(m[1])).join("").trim();
+      if(t)lines.push(t);}}
+  if(lines.length<5&&files["word/afchunk.mht"]){
+    let mht=strFromU8(files["word/afchunk.mht"]);
+    const htmlPart=mht.split(/Content-Type:\s*text\/html/i)[1]||"";
+    let body=htmlPart.split(/\r?\n\r?\n/).slice(1).join("\n").split(/------=/)[0];
+    body=body.replace(/=\r?\n/g,"").replace(/=([0-9A-Fa-f]{2})/g,(_m,h)=>String.fromCharCode(parseInt(h,16)));
+    try{body=decodeURIComponent(escape(body))}catch(_e){/* déjà utf-8 */}
+    body=body.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi,"")
+      .replace(/<\/(p|tr|div|h\d|li)>/gi,"\n").replace(/<\/t[dh]>/gi," | ")
+      .replace(/<[^>]+>/g,"")
+      .replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+    for(const l of body.split(/\n/)){const t=l.replace(/\s+/g," ").trim().replace(/^\||\|$/g,"").trim();if(t)lines.push(t)}}
+  return lines;
+}
+function parsePostes(lines:string[]){
+  const out:{name:string,poste:string}[]=[];
+  for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(/^(?:M\.|Mme\.?|Mlle\.?)\s+(.+)$/);
+    if(!m)continue;
+    let name=m[1].trim(),poste="";
+    const inline=name.split(/Poste\s*\/\s*Qualité\s*:/i);
+    if(inline.length>1){name=inline[0].trim();poste=inline[1].trim()}
+    else for(let j=i+1;j<Math.min(i+3,lines.length);j++){
+      const pm=lines[j].match(/Poste\s*\/\s*Qualité\s*:\s*(.*)$/i);
+      if(pm){poste=pm[1].trim();break}}
+    poste=poste.replace(/_+/g,"").replace(/\s+/g," ").trim();
+    if(name&&poste&&!out.some(o=>o.name===name))out.push({name,poste});
+  }
+  return out;
+}
+function parseParts(bytes:Uint8Array){
+  const files=unzipSync(bytes);
+  const ss=files["xl/sharedStrings.xml"]?strFromU8(files["xl/sharedStrings.xml"]):"";
+  const strings=[...(ss.match(/<si>[\s\S]*?<\/si>/g)||[])].map(x=>xmlText(x));
+  const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k))||"";
+  const sheet=sheetName?strFromU8(files[sheetName]):"";
+  const out:{name:string,parts:number,amount:number}[]=[];
+  for(const row of sheet.match(/<row[^>]*>[\s\S]*?<\/row>/g)||[]){
+    const cells:Record<string,string>={};
+    for(const c of row.matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
+      const v=(c[3].match(/<v>([\s\S]*?)<\/v>/)||[])[1]||"";
+      cells[c[1]]=/t="s"/.test(c[2])&&v!==""?(strings[Number(v)]||""):xmlText(v);
+    }
+    const name=(cells.B||"").replace(/^\d+\.\s*/,"").replace(/\s+/g," ").trim();
+    const partsText=cells.C||"";
+    if(!name||!/part/i.test(partsText))continue;
+    const parts=[...partsText.matchAll(/(\d+)\s*parts?/gi)].reduce((a,m)=>a+Number(m[1]),0);
+    const amount=Number(String(cells.D||"").replace(/[^\d]/g,""))||0;
+    if(parts>0)out.push({name,parts,amount});
+  }
+  return out;
+}
+async function dropboxDownload(token:string,path:string){
+  const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",
+    headers:{Authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path})}});
+  if(!r.ok)throw Error("Dropbox download "+r.status+" "+path);
+  return new Uint8Array(await r.arrayBuffer());
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors(req)});
  if(req.method!=="POST")return out(req,{error:"Méthode interdite"},405);
@@ -22,8 +95,27 @@ Deno.serve(async(req:Request)=>{
   const action=String(body.action||"status");
   const appKey=Deno.env.get("DROPBOX_APP_KEY")||"",refresh=Deno.env.get("DROPBOX_REFRESH_TOKEN")||"";
   if(action==="status")return out(req,{connected:Boolean(appKey&&refresh),mode:"server",root:root||"/"});
-  if(action!=="upload")return out(req,{error:"Action non reconnue"},400);
+  if(action!=="upload"&&action!=="registry")return out(req,{error:"Action non reconnue"},400);
   if(!appKey||!refresh)return out(req,{error:"Connexion Dropbox serveur non configurée"},503);
+  const params0=new URLSearchParams({grant_type:"refresh_token",refresh_token:refresh,client_id:appKey});
+  const secret0=Deno.env.get("DROPBOX_APP_SECRET");if(secret0)params0.set("client_secret",secret0);
+  const tokenResponse0=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:params0});
+  const token0=await tokenResponse0.json();
+  if(!tokenResponse0.ok||!token0.access_token)return out(req,{error:"Dropbox serveur : reconnexion administrateur nécessaire"},503);
+  if(action==="registry"){
+    if(registryCache&&Date.now()-registryCache.at<300000)return out(req,registryCache.data);
+    const base=(root&&root!=="/"?root:"/AfriFlow").replace(/\/+$/,"");
+    const rgaPath=base+"/A lire et à signer/AFRIFLOW - Règlement Général des Associés et du Personnel (RGA & RGP).docx";
+    const etatPath=base+"/Trésorerie/Etat financier/Afriflow_Etat_Financier.xlsx";
+    const [rgaBytes,etatBytes]=await Promise.all([dropboxDownload(token0.access_token,rgaPath),dropboxDownload(token0.access_token,etatPath)]);
+    const postes=parsePostes(docxLines(rgaBytes));
+    const parts=parseParts(etatBytes);
+    if(!postes.length||!parts.length)return out(req,{error:"Registre Dropbox illisible (postes ou parts introuvables)"},502);
+    const data={success:true,source:"dropbox-live",syncedAt:new Date().toISOString(),postes,parts,
+      totalParts:parts.reduce((a,p)=>a+p.parts,0),totalAmount:parts.reduce((a,p)=>a+p.amount,0)};
+    registryCache={at:Date.now(),data};
+    return out(req,data);
+  }
   const dest=safePath(body.path);
   if(!/\.(pdf|txt|png|jpe?g|docx|xlsx|csv|json|zip|webp)$/i.test(dest))return out(req,{error:"Format de fichier non autorisé"},400);
   const b64=String(body.data||"");
