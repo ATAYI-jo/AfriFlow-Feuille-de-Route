@@ -78,6 +78,16 @@ async function dropboxDownload(token:string,path:string){
   if(!r.ok)throw Error("Dropbox download "+r.status+" "+path);
   return new Uint8Array(await r.arrayBuffer());
 }
+
+/* Recherche plein texte Dropbox (admin uniquement, validée 19/12/2026) */
+function docType(path:string){const x=path.toLowerCase();
+  if(/statut/.test(x))return "statuts";
+  if(/pacte/.test(x))return "pacte";
+  if(/proc[eè]s[- ]verbal|\bpv\b|assembl/.test(x))return "pv";
+  if(/r[eè]glement|rga|rgp/.test(x))return "reglement";
+  if(/rapport|compte rendu|tr[eé]sorerie|[eé]tat financier/.test(x))return "rapports";
+  return "autres"}
+function b64(bytes:Uint8Array){let o="";for(let i=0;i<bytes.length;i+=32768)o+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(o)}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors(req)});
  if(req.method!=="POST")return out(req,{error:"Méthode interdite"},405);
@@ -95,7 +105,7 @@ Deno.serve(async(req:Request)=>{
   const action=String(body.action||"status");
   const appKey=Deno.env.get("DROPBOX_APP_KEY")||"",refresh=Deno.env.get("DROPBOX_REFRESH_TOKEN")||"";
   if(action==="status")return out(req,{connected:Boolean(appKey&&refresh),mode:"server",root:root||"/"});
-  if(action!=="upload"&&action!=="registry")return out(req,{error:"Action non reconnue"},400);
+  if(action!=="upload"&&action!=="registry"&&action!=="search"&&action!=="preview")return out(req,{error:"Action non reconnue"},400);
   if(!appKey||!refresh)return out(req,{error:"Connexion Dropbox serveur non configurée"},503);
   const params0=new URLSearchParams({grant_type:"refresh_token",refresh_token:refresh,client_id:appKey});
   const secret0=Deno.env.get("DROPBOX_APP_SECRET");if(secret0)params0.set("client_secret",secret0);
@@ -115,6 +125,31 @@ Deno.serve(async(req:Request)=>{
       totalParts:parts.reduce((a,p)=>a+p.parts,0),totalAmount:parts.reduce((a,p)=>a+p.amount,0)};
     registryCache={at:Date.now(),data};
     return out(req,data);
+  }
+  if(action==="search"||action==="preview"){
+    const base=(root&&root!=="/"?root:"/AfriFlow").replace(/\/+$/,"");
+    if(action==="preview"){
+      const path=safePath(body.path);
+      if(!path.toLowerCase().startsWith(base.toLowerCase()+"/"))return out(req,{error:"Chemin hors du dossier autorisé"},403);
+      const bytes=await dropboxDownload(token0.access_token,path);
+      if(bytes.byteLength>8*1024*1024)return out(req,{error:"Document trop volumineux pour l'aperçu (8 Mo max), utilisez Télécharger"},413);
+      const ext=(path.split(".").pop()||"").toLowerCase();
+      const mime:Record<string,string>={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",txt:"text/plain",csv:"text/csv",json:"application/json",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+      let text="";
+      if(ext==="docx")text=docxLines(bytes).join("\n").slice(0,60000);
+      else if(["txt","csv","json"].includes(ext))text=strFromU8(bytes).slice(0,60000);
+      return out(req,{success:true,name:path.split("/").pop(),path,mime:mime[ext]||"application/octet-stream",text,data:text?"":b64(bytes)});
+    }
+    const query=String(body.query||"").trim().slice(0,120);
+    if(query.length<2)return out(req,{error:"Recherche trop courte (2 caractères minimum)"},400);
+    const sr=await fetch("https://api.dropboxapi.com/2/files/search_v2",{method:"POST",
+      headers:{Authorization:"Bearer "+token0.access_token,"Content-Type":"application/json"},
+      body:JSON.stringify({query,options:{path:base,max_results:50,file_status:"active",filename_only:false}})});
+    const sj=await sr.json();
+    if(!sr.ok)return out(req,{error:"Recherche Dropbox refusée ("+sr.status+")"},502);
+    const results=(sj.matches||[]).map((m:any)=>m.metadata?.metadata||m.metadata||{}).filter((m:any)=>m[".tag"]==="file")
+      .map((m:any)=>({name:m.name,path:m.path_display||m.path_lower,size:m.size||0,modified:m.server_modified||null,type:docType(m.path_display||m.name||"")}));
+    return out(req,{success:true,query,count:results.length,results,searchedAt:new Date().toISOString()});
   }
   const dest=safePath(body.path);
   if(!/\.(pdf|txt|png|jpe?g|docx|xlsx|csv|json|zip|webp)$/i.test(dest))return out(req,{error:"Format de fichier non autorisé"},400);

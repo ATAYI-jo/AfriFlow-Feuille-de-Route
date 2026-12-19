@@ -533,16 +533,14 @@
       ["La date, le lieu ou le lien de l’assemblée ;", "L’ordre du jour et les documents associés ;",
        "Ton vote et le résultat une fois le scrutin clos."]);
     if (id === "documents") return '<section class="afv2-card2">' + headHTML("Documents officiels",
-        "Les documents destinés aux actionnaires, au fur et à mesure de leur formalisation.") +
-      '<div class="afv2-rows">' +
-      [["docs", "Statuts d’AfriFlow", "Le document fondateur de la société."],
-       ["link", "Pacte d’actionnaires", "Les règles entre actionnaires."],
-       ["clipboard", "Procès-verbaux d’assemblées", "Les décisions votées en assemblée."]]
-        .map(function (r) {
-          return '<div class="afv2-row"><span class="r-ic">' + icon(r[0], 22) + '</span>' +
-            '<span class="r-main"><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' +
-            '<span class="afv2-pill"><i></i>En formalisation</span></div>';
-        }).join("") + '</div></section>';
+        "Recherche automatique dans la Dropbox AfriFlow (administrateurs uniquement) : statuts, pacte, procès-verbaux, règlement, rapports. Voir ouvre un aperçu, Télécharger est séparé.") +
+      '<form class="afv-docsearch" data-afv-docsearch>' +
+      '<input type="search" name="q" placeholder="Rechercher dans les documents… (ex. statuts, capital, assemblée)" aria-label="Rechercher dans les documents Dropbox" minlength="2">' +
+      '<select name="type" aria-label="Type de document">' +
+      [["","Tous types"],["statuts","Statuts"],["pacte","Pacte"],["pv","Procès-verbaux"],["reglement","Règlement"],["rapports","Rapports"],["autres","Autres"]]
+        .map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join("") + '</select>' +
+      '<button type="submit" class="primary">Rechercher</button></form>' +
+      '<div class="afv-docresults" data-afv-docresults><p class="afv2-desc">Tapez un mot : la recherche lit directement la Dropbox, à jour automatiquement. Aucun lien public, administrateurs uniquement.</p></div></section>';
     if (id === "rapports") return '<section class="afv2-card2">' + headHTML("Rapports",
         "Les rapports publiés pour les actionnaires.") +
       '<div class="afv2-rows">' +
@@ -1003,6 +1001,47 @@
     e.preventDefault(); e.stopPropagation();
     ensurePhotoInput().click();
   }, true);
+
+  function escH(x){return String(x||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  var docResults=[];
+  document.addEventListener("submit",function(e){
+    var f=e.target.closest&&e.target.closest("[data-afv-docsearch]"); if(!f||!isAdmin())return;
+    e.preventDefault();
+    var q=f.q.value.trim(), type=f.type.value, box=f.parentElement.querySelector("[data-afv-docresults]");
+    if(q.length<2||!window.__sb){box.innerHTML='<p class="afv2-desc">Recherche trop courte ou session indisponible.</p>';return}
+    box.innerHTML='<p class="afv2-desc">Recherche dans la Dropbox…</p>';
+    window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:"search",query:q}}).then(function(r){
+      if(r.error||!r.data||r.data.error){box.innerHTML='<p class="afv2-desc">Recherche indisponible : déployez la fonction Supabase afriflow-dropbox-admin mise à jour, puis réessayez.</p>';return}
+      docResults=(r.data.results||[]).filter(function(x){return !type||x.type===type});
+      if(!docResults.length){box.innerHTML='<p class="afv2-desc">Aucun document trouvé pour « '+escH(q)+' »'+(type?' dans ce type':'')+'.</p>';return}
+      box.innerHTML=docResults.map(function(x,i){
+        return '<div class="afv2-row"><span class="r-main"><b>'+escH(x.name)+'</b><small>'+escH(x.path)+'</small></span>'+
+        '<button type="button" data-afv-docview="'+i+'">Voir</button>'+
+        '<button type="button" data-afv-docdl="'+i+'">Télécharger</button></div>'}).join("");
+    }).catch(function(){box.innerHTML='<p class="afv2-desc">Recherche indisponible pour le moment.</p>'});
+  });
+  function fetchDoc(i){return window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:"preview",path:docResults[i].path}})}
+  document.addEventListener("click",function(e){
+    var v=e.target.closest&&e.target.closest("[data-afv-docview]"), d=e.target.closest&&e.target.closest("[data-afv-docdl]");
+    if((!v&&!d)||!isAdmin())return;
+    var i=Number((v||d).dataset.afvDocview||(v||d).dataset.afvDocdl);
+    fetchDoc(i).then(function(r){
+      if(r.error||!r.data||r.data.error){if(window.toast)toast("Document indisponible : fonction Supabase à déployer.");return}
+      var doc=r.data;
+      if(d){var a=document.createElement("a");
+        a.href=doc.text?"data:text/plain;charset=utf-8,"+encodeURIComponent(doc.text):"data:"+doc.mime+";base64,"+doc.data;
+        a.download=doc.name;document.body.appendChild(a);a.click();a.remove();return}
+      var old=document.getElementById("afvDocPreview");if(old)old.remove();
+      var box=document.createElement("div");box.id="afvDocPreview";box.className="afv-crop";
+      var inner=doc.text?'<pre class="afv-docpre">'+escH(doc.text)+'</pre>'
+        :doc.mime.indexOf("image/")===0?'<img class="afv-docimg" alt="" src="data:'+doc.mime+';base64,'+doc.data+'">'
+        :'<iframe class="afv-docframe" title="Aperçu document" src="data:'+doc.mime+';base64,'+doc.data+'"></iframe>';
+      box.innerHTML='<div class="afv-crop-card afv-doccard"><h3>'+escH(doc.name)+'</h3>'+inner+
+        '<div class="afv-crop-actions"><button type="button" data-afv-docclose>Fermer</button></div></div>';
+      document.body.appendChild(box);
+      box.addEventListener("click",function(ev){if(ev.target===box||ev.target.closest("[data-afv-docclose]"))box.remove()});
+    });
+  });
   var active = false, observer = null;
   function activate() {
     if (active || !isAdmin()) return;
@@ -1028,3 +1067,5 @@
   setInterval(function () { isAdmin() ? activate() : deactivate(); }, 800);
   activate();
 })();
+
+/* v27-recherche-documents */

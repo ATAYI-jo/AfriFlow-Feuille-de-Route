@@ -711,3 +711,15 @@ body.af-admin-v2 .afv-photo-cut img{
   -webkit-mask-image:radial-gradient(ellipse 80% 78% at 50% 40%,#000 58%,rgba(0,0,0,.86) 72%,rgba(0,0,0,.45) 85%,transparent 97%);
   mask-image:radial-gradient(ellipse 80% 78% at 50% 40%,#000 58%,rgba(0,0,0,.86) 72%,rgba(0,0,0,.45) 85%,transparent 97%)}
 body.af-admin-v2 .afv-photo-label{text-decoration:none!important}
+
+body.af-admin-v2 .afv-docsearch{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+body.af-admin-v2 .afv-docsearch input{flex:1 1 240px;padding:11px 14px;border-radius:14px;border:1px solid rgba(32,110,31,.35);font:inherit}
+body.af-admin-v2 .afv-docsearch select,.afv-docsearch button,.afv-docresults button{padding:11px 14px;border-radius:14px;border:1px solid rgba(32,110,31,.35);font:inherit;cursor:pointer;background:rgba(255,255,255,.75)}
+body.af-admin-v2 .afv-docsearch button.primary{background:#206e1f;color:#fff}
+body.af-admin-v2 .afv-docresults{display:grid;gap:10px}
+body.af-admin-v2 .afv-doccard{max-width:min(920px,94vw);width:100%}
+body.af-admin-v2 .afv-docframe{width:100%;height:65vh;border:0;border-radius:14px;background:#fff}
+body.af-admin-v2 .afv-docimg{max-width:100%;max-height:65vh;border-radius:14px}
+body.af-admin-v2 .afv-docpre{white-space:pre-wrap;max-height:65vh;overflow:auto;text-align:left;background:rgba(255,255,255,.8);padding:16px;border-radius:14px}
+
+/* v27-recherche-documents */

@@ -43,7 +43,7 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
@@ -55,7 +55,7 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(css, /\.afv-frise\{/);
   assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Mini-carte menu : vraie carte paysage verre de glace", () => {
@@ -65,7 +65,7 @@ test("Mini-carte menu : vraie carte paysage verre de glace", () => {
   assert.match(css, /\.afv-mini-card3\{[^}]*aspect-ratio:1\.586/);
   assert.match(css, /\.afv-mini-card3\{[^}]*backdrop-filter:blur/);
   assert.match(css, /\.afv3-approved\{[^}]*background:#1f5d3a/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
@@ -74,12 +74,12 @@ test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
   assert.match(css, /bottom left\/100% max\(4px,1\.15cqw\) no-repeat/);
   assert.match(css, /top left\/max\(4px,1\.15cqw\) 100% no-repeat/);
   assert.match(css, /top right\/max\(4px,1\.15cqw\) 100% no-repeat/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Bordure pagne opacité très faible (v10)", () => {
   assert.match(css, /\.afv-frise\{opacity:\.16/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
@@ -92,18 +92,18 @@ test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
   assert.match(js, /function memberPoste/);
   // Les parts restent dans le profil, hors carte
   assert.match(js, /Mes parts/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Aucun texte coupé sur la carte, nom verso contenu (v12)", () => {
   assert.match(css, /afv2-mc-backfields \.afv2-mc-value\{white-space:normal;overflow-wrap:anywhere/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Blanc intérieur suit les coins arrondis (v13)", () => {
   assert.match(css, /\.afv2-face\{border-radius:clamp\(20px,5\.2cqw,36px\);\s*clip-path:inset\(0 round clamp/);
   assert.match(css, /\.afv-mini-card3\{border-radius:7cqw;clip-path:inset\(0 round 7cqw\)\}/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Aucun chevauchement détail poste / slogan (v14)", () => {
@@ -113,7 +113,7 @@ test("Aucun chevauchement détail poste / slogan (v14)", () => {
   assert.match(css, /\.afv2-mc-poste small\{font-size:2\.45cqw/);
   assert.match(css, /\.afv3-foot\{flex:none/);
   assert.match(css, /\.afv3-body\{padding:2\.4cqw 5\.5cqw 0;gap:4cqw;overflow:hidden\}/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Photo professionnelle carte uniquement, avatar intact (v16)", () => {
@@ -125,7 +125,7 @@ test("Photo professionnelle carte uniquement, avatar intact (v16)", () => {
   assert.match(js, /stopPropagation/);
   assert.match(css, /\.afv-photo-btn\{[^}]*linear-gradient\(160deg,#eef0ef,#dde1df\)/);
   assert.match(css, /\.afv-photo-label\{/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Avatar menu visible + rogner photo pro (v17)", () => {
@@ -138,7 +138,7 @@ test("Avatar menu visible + rogner photo pro (v17)", () => {
   assert.match(js, /data-afv-crop="ok"/);
   assert.match(js, /pointerdown/);
   assert.doesNotMatch(js, /avatar_kind|avatar_value|pf_photo/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Photo fondue + verso différent du recto (v18)", () => {
@@ -151,7 +151,7 @@ test("Photo fondue + verso différent du recto (v18)", () => {
   assert.doesNotMatch(back, /Titulaire|Poste/);
   assert.match(back, /ne constitue pas un titre de propriété/);
   assert.match(back, /incessible/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Aucun cadre ne se touche, gouttières régulières (v19)", () => {
@@ -159,7 +159,7 @@ test("Aucun cadre ne se touche, gouttières régulières (v19)", () => {
   assert.match(css, /\.afv2-panel\[hidden\]\{display:none!important\}/);
   assert.match(css, /\.afv2-tiles\{gap:16px\}/);
   assert.match(css, /\.afv2-shell\{display:flex;flex-direction:column;gap:20px\}/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("v20 : applyCardPhoto existe, applique et persiste la photo carte", () => {
@@ -169,7 +169,7 @@ test("v20 : applyCardPhoto existe, applique et persiste la photo carte", () => {
   assert.match(js, /identitySig = "";\s*\n\s*refreshIdentity\(\)/);
   // Jamais d'échec silencieux à la validation du rognage
   assert.match(js, /catch \(err\) \{[^}]*n'a pas pu être appliquée/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("Registre vivant Dropbox : fonction serveur admin, aucun secret client", () => {
@@ -186,7 +186,7 @@ test("v22 : photo sans aucun cadre, libellé sans pastille", () => {
   assert.match(css, /\.afv2-mc-photo,body\.af-admin-v2 \.afv3-photo,[\s\S]*?background:transparent!important[\s\S]*?border:0!important;border-radius:0!important;box-shadow:none!important/);
   assert.match(css, /mask-image:radial-gradient\(ellipse 72% 70%/);
   assert.match(css, /\.afv-photo-label\{[\s\S]*?background:transparent!important/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("v23 : remove BG local, jamais d'envoi tiers, repli fondu", () => {
@@ -195,8 +195,8 @@ test("v23 : remove BG local, jamais d'envoi tiers, repli fondu", () => {
   assert.match(js, /destination-in/);
   assert.match(js, /Détourer le personnage/);
   assert.match(js, /Détourage indisponible ici/);
-  assert.match(css, /v25-bords-invisibles/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(css, /v27-recherche-documents/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
 
 test("v25 : bords invisibles, ancienne photo detouree automatiquement", () => {
@@ -205,8 +205,8 @@ test("v25 : bords invisibles, ancienne photo detouree automatiquement", () => {
   assert.match(js, /function upgradeStoredPhoto/);
   assert.match(js, /customPhotoCutKnown/);
   assert.match(js, /upgradeStoredPhoto\(\);/);
-  assert.match(css, /v25-bords-invisibles/);
+  assert.match(css, /v27-recherche-documents/);
   assert.match(css, /ellipse 60% 58%/);
   assert.match(css, /\.afv-photo-cut img\{[\s\S]*?filter:none!important/);
-  assert.match(index, /admin-profile-v25-bords-invisibles/);
+  assert.match(index, /admin-profile-v27-recherche-documents/);
 });
