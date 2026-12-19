@@ -58,7 +58,10 @@ jobs:
                grep -qi '^content-security-policy:.*frame-ancestors .none.' response.headers &&
                grep -qi '^strict-transport-security:' response.headers &&
                grep -qi '^x-frame-options: DENY' response.headers &&
-               grep -q 'af-integrity.js' home.html &&
+               grep -q 'af-inline-policy' home.html &&
+               grep -q 'modules/auth/admin-mfa.js' home.html &&
+               curl -fsS --max-time 10 "https://afriflow.pages.dev/modules/auth/admin-mfa.js?v=1" | grep -q 'AfriSecondFactor' &&
+               test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 'https://afriflow.pages.dev/af-private-check.txt')" = 404 &&
                curl -fsS --max-time 10 "https://afriflow.pages.dev/af-integrity.js?v=1" | grep -q 'window.afPin'; then
               echo 'Published security headers and asset loader verified'
               exit 0

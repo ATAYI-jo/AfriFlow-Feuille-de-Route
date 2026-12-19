@@ -5,22 +5,13 @@ useDefault = true
 [[allowlists]]
 description = "Dropbox OAuth client ID, not an access token"
 condition = "AND"
-paths = ['''(?m)^supabase/functions/afriflow-market-(admin|media)/index\.ts$''']
+paths = ['''^supabase/functions/afriflow-market-(admin|media)/index\.ts$''']
 regexTarget = "line"
-regexes = ['''(?m)^const DROPBOX_MARKET_APP_KEY = "fabkaj1klaccpeg";\s*]
+regexes = ['''(?m)^const DROPBOX_MARKET_APP_KEY = "fabkaj1klaccpeg";\s*$''']
 
 [[allowlists]]
 description = "Supabase browser publishable key"
 condition = "AND"
-paths = ['''(?m)^index\.html$''']
+paths = ['''^index\.html$''']
 regexTarget = "line"
-regexes = ['''(?m)^\s*var SUPABASE_ANON_KEY = 'sb_publishable_thG-VR-mBxbbYIUGw4x2rA_nnFgwyBo';$''']
-'']
-
-[[allowlists]]
-description = "Supabase browser publishable key"
-condition = "AND"
-paths = ['''(?m)^index\.html$''']
-regexTarget = "line"
-regexes = ['''(?m)^\s*var SUPABASE_ANON_KEY = 'sb_publishable_thG-VR-mBxbbYIUGw4x2rA_nnFgwyBo';\s*]
-'']
+regexes = ['''(?m)^\s*var SUPABASE_ANON_KEY = 'sb_publishable_thG-VR-mBxbbYIUGw4x2rA_nnFgwyBo';\s*$''']
