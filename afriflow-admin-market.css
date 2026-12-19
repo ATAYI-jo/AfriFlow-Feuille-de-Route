@@ -328,3 +328,13 @@ body.afm-open{overflow:hidden}
 @media(max-width:700px){
  .afm-topnav,.afm-topnav-info{display:none!important}
 }
+
+/* v40 — PC : environ six produits sur une seule ligne (Ayikoe). */
+@media(min-width:1024px){
+ .afm .afm-grid{grid-template-columns:repeat(6,1fr)!important;gap:14px}
+ .afm>*{max-width:1400px}
+ .afm-topnav{max-width:1400px}
+}
+@media(min-width:701px) and (max-width:1023px){
+ .afm .afm-grid{grid-template-columns:repeat(4,1fr)}
+}
