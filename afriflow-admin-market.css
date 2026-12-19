@@ -114,3 +114,40 @@ body.afm-open{overflow:hidden}
 .afm-f-preview{overflow:hidden;border-radius:18px;background:rgba(255,255,255,.6);padding:10px}
 .afm-f-preview img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
 .afm-desc{opacity:.85}
+
+/* v33 — animations visibles + motifs vrais pagnes points stratégiques.
+   Frise wax : hibiscus, soleil, vagues, pois — jamais sur boutons/cartes. */
+.afm-frise{height:26px;border-radius:8px;opacity:1;margin:4px 0 16px;
+ background-color:#206e1f;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'%3E%3Crect width='120' height='26' fill='%23206e1f'/%3E%3Cpath d='M0 20 Q15 8 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%23f8c206' stroke-width='2.4'/%3E%3Ccircle cx='15' cy='9' r='5' fill='%23ef6501'/%3E%3Ccircle cx='15' cy='9' r='2' fill='%23f8c206'/%3E%3Cpath d='M45 4 l2.4 4.6 5 .7 -3.6 3.5 .9 5 -4.7-2.5 -4.7 2.5 .9-5 -3.6-3.5 5-.7z' fill='%23f7a102'/%3E%3Ccircle cx='75' cy='9' r='5.5' fill='none' stroke='%2368b91c' stroke-width='2.4'/%3E%3Ccircle cx='75' cy='9' r='1.8' fill='%23fff'/%3E%3Cpath d='M98 15 q7-11 14 0 q-7 4-14 0z' fill='%23c2185b'/%3E%3Ccircle cx='30' cy='6' r='1.6' fill='%23fff'/%3E%3Ccircle cx='60' cy='6' r='1.6' fill='%23fff'/%3E%3Ccircle cx='90' cy='6' r='1.6' fill='%23fff'/%3E%3C/svg%3E");
+ background-repeat:repeat-x;background-size:120px 26px;
+ box-shadow:0 4px 14px rgba(32,110,31,.28)}
+.afm-hero{position:relative;overflow:hidden}
+.afm-hero:before,.afm-hero:after{content:"";position:absolute;left:0;right:0;height:18px;opacity:.92;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'%3E%3Crect width='120' height='26' fill='%23206e1f'/%3E%3Cpath d='M0 20 Q15 8 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%23f8c206' stroke-width='2.4'/%3E%3Ccircle cx='15' cy='9' r='5' fill='%23ef6501'/%3E%3Ccircle cx='15' cy='9' r='2' fill='%23f8c206'/%3E%3Cpath d='M45 4 l2.4 4.6 5 .7 -3.6 3.5 .9 5 -4.7-2.5 -4.7 2.5 .9-5 -3.6-3.5 5-.7z' fill='%23f7a102'/%3E%3Ccircle cx='75' cy='9' r='5.5' fill='none' stroke='%2368b91c' stroke-width='2.4'/%3E%3Ccircle cx='75' cy='9' r='1.8' fill='%23fff'/%3E%3Cpath d='M98 15 q7-11 14 0 q-7 4-14 0z' fill='%23c2185b'/%3E%3C/svg%3E");
+ background-repeat:repeat-x;background-size:84px 18px}
+.afm-hero:before{top:0}.afm-hero:after{bottom:0}
+.afm-flash{position:relative;overflow:hidden}
+.afm-flash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;opacity:.9;
+ background:repeating-linear-gradient(45deg,#f8c206 0 10px,#206e1f 10px 20px,#ef6501 20px 30px,#fff 30px 34px)}
+.afm-alaune,.afm-regards,.afm-steps,.afm-trust{position:relative}
+.afm-alaune:before,.afm-regards:before,.afm-steps:before,.afm-trust:before{content:"";position:absolute;top:0;left:18px;right:18px;height:7px;border-radius:0 0 6px 6px;opacity:.85;
+ background:repeating-linear-gradient(90deg,#206e1f 0 18px,#f8c206 18px 26px,#ef6501 26px 44px,#c2185b 44px 50px)}
+.afm-foot{border-top:0}
+/* Bandeau prix vraiment défilant */
+.afm-ticker{overflow:hidden}
+.afm-ticker-track{display:inline-block;white-space:nowrap;padding-left:0;animation:afm-marquee 22s linear infinite;will-change:transform}
+@keyframes afm-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* Cascade plus visible, badges, cadeau */
+.afm-card{animation:afm-in2 .85s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes afm-in2{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
+.afm-badge{animation:afm-pulse2 1.3s infinite}
+@keyframes afm-pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.16) rotate(-2deg)}}
+.afm-gift{animation:afm-wiggle2 1.6s infinite}
+.afm-gift-box{width:58px;height:50px}
+@keyframes afm-wiggle2{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(8deg) translateY(-9px)}}
+.afm-hero-img{animation:afm-kenburns 14s ease-in-out infinite alternate}
+@keyframes afm-kenburns{from{transform:scale(1)}to{transform:scale(1.09)}}
+.afm-replay{padding:11px 14px;border-radius:999px;border:2px dashed #ef6501;background:rgba(255,255,255,.75);color:#173326;font-weight:800;cursor:pointer;white-space:nowrap}
+.afm-night .afm-replay{background:rgba(255,255,255,.14);color:#f4fff8}
+@media(prefers-reduced-motion:reduce){.afm-ticker-track,.afm-hero-img{animation:none!important}}

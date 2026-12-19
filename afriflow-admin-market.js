@@ -134,7 +134,7 @@ var lastPromo="",socialI=0;
 function loadImg(root){
  function apply(){if(!window.AFM_IMG)return;root.querySelectorAll("[data-img]").forEach(function(im){var v=window.AFM_IMG[im.getAttribute("data-img")];if(v){im.src=v;im.classList.add("afm-loaded")}})}
  if(window.AFM_IMG){apply();return}
- var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v32";sc.onload=apply;document.head.appendChild(sc);
+ var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v33";sc.onload=apply;document.head.appendChild(sc);
 }
 function greet(root){
  var t=root.querySelector(".afm-welcome-word");if(!t)return;
@@ -320,4 +320,46 @@ window.AfriAdminMarketOpen=function(){origOpen();
  }
  var orig=window.AfriAdminMarketOpen;
  window.AfriAdminMarketOpen=function(){orig();var root=document.querySelector(".afm");if(root)inject(root)};
+})();
+
+/* v33 — animations visibles dès l'ouverture admin + bouton Rejouer.
+   Cause avant : roue mémorisée, promos à 35 s, bandeau statique. */
+(function(){
+ var seq=0;
+ function entry(root,force){
+  if(!root||root.querySelector(".afm-wheel-wrap,.afm-promo"))return;
+  var seen=false;try{seen=localStorage.getItem("afm_wheel_seen")==="1"}catch(e){}
+  seq++;
+  if(force||!seen){
+   /* Roue : première visite, ou rejeu admin explicite. */
+   var gift=root.querySelector(".afm-gift");if(gift)setTimeout(function(){if(document.body.contains(root))gift.click()},force?350:1200);
+  }else{
+   /* Roue déjà vue : coffre/grattage en rotation, visible vite, une vedette. */
+   var kind=seq%2?"coffre":"scratch";
+   setTimeout(function(){
+    if(!document.body.contains(root)||root.querySelector(".afm-wheel-wrap,.afm-promo"))return;
+    var cat=root.querySelector("[data-catbtn]");/* déclenche promo via le relais existant */
+    var ev=new CustomEvent("afm-entry-promo",{detail:kind});root.dispatchEvent(ev);
+    /* Repli direct : cliquer une catégorie déclenche coffre/grattage dans le code v30. */
+    if(cat&&!root.querySelector(".afm-promo"))cat.click();
+   },1600);
+  }
+ }
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();
+  var root=document.querySelector(".afm");if(!root||root.dataset.v33)return;root.dataset.v33="1";
+  /* Bandeau défilant : dupliquer le texte pour boucle continue. */
+  var tick=root.querySelector(".afm-ticker");
+  if(tick&&!tick.querySelector(".afm-ticker-track")){
+   var txt=tick.textContent;tick.innerHTML='<span class="afm-ticker-track">'+txt+' &nbsp;·&nbsp; '+txt+' &nbsp;·&nbsp; </span>';}
+  /* Bouton admin discret pour tester, sans harceler les futurs clients. */
+  var head=root.querySelector(".afm-head");
+  if(head&&!head.querySelector(".afm-replay")){
+   var b=document.createElement("button");b.className="afm-replay";b.type="button";
+   b.textContent="Rejouer les animations";head.appendChild(b);
+   b.onclick=function(){try{localStorage.removeItem("afm_wheel_seen")}catch(e){}
+    root.querySelectorAll(".afm-wheel-wrap,.afm-promo").forEach(function(x){x.remove()});
+    entry(root,true)};}
+  entry(root,false);
+ };
 })();
