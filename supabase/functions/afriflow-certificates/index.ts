@@ -221,7 +221,8 @@ Deno.serve(async(req:Request)=>{
   if(action==="profile_pdf"){
     const data=await liveProfile(db,user.id);
     const pdf=await profilePdf(data);
-    return new Response(pdf,{status:200,headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="AfriFlow-profil.pdf"',"Cache-Control":"no-store"}});
+    const disposition=body.disposition==="inline"?"inline":"attachment";
+    return new Response(pdf,{status:200,headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":disposition+'; filename="AfriFlow-profil.pdf"',"Cache-Control":"no-store"}});
   }
   if(action==="mine"){
    const {data, error}=await db.from("afriflow_certificates").select("*").eq("holder_user_id",user.id).order("issued_at",{ascending:false}).limit(20);
@@ -254,7 +255,8 @@ Deno.serve(async(req:Request)=>{
    if(row.holder_user_id!==user.id&&!isAdmin)return json({error:"Acces refuse"},403);
    if(row.status!=="active"||!(await eligibility(db,row)))return json({error:"Ce certificat n'est plus valide. Une reemission est necessaire."},409);
    const pdf=await certificatePdf(row);
-   return new Response(pdf,{status:200,headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="AfriFlow-certificat-'+row.id.slice(0,8)+'.pdf"',"Cache-Control":"no-store"}});
+   const disposition=body.disposition==="inline"?"inline":"attachment";
+   return new Response(pdf,{status:200,headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":disposition+'; filename="AfriFlow-certificat-'+row.id.slice(0,8)+'.pdf"',"Cache-Control":"no-store"}});
   }
   return json({error:"Action inconnue"},400);
  }catch(e){console.error("Certificate service error",e);return json({error:"Service certificats momentanement indisponible"},500);}

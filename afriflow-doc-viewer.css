@@ -1,0 +1,15 @@
+/* Aperçu intégré des documents — administrateurs d'abord. */
+.afdv-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(10,30,20,.55);backdrop-filter:blur(6px);display:flex;flex-direction:column;padding:14px;box-sizing:border-box}
+.afdv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(244,255,248,.92);color:#10231a;border-radius:16px 16px 0 0;padding:10px 14px}
+.afdv-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.afdv-actions{display:flex;gap:8px;flex:none}
+.afdv-btn{border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;background:#fff;color:#10231a}
+.afdv-dl{background:linear-gradient(180deg,#308723,#206e1f);color:#f4fff8}
+.afdv-body{flex:1;min-height:0;background:#eef4ef;border-radius:0 0 16px 16px;overflow:auto}
+.afdv-frame{width:100%;height:100%;border:0;display:block;background:#fff}
+.afdv-img{max-width:100%;height:auto;display:block;margin:auto}
+.afdv-page{background:#fff;color:#10231a;max-width:820px;margin:18px auto;padding:28px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow-wrap:anywhere}
+.afdv-table{border-collapse:collapse;width:100%}
+.afdv-table td{border:1px solid #c9d6cc;padding:6px 8px}
+.afdv-note{padding:28px;color:#10231a}
+@media(max-width:640px){.afdv-backdrop{padding:0}.afdv-head,.afdv-body{border-radius:0}.afdv-page{margin:0;border-radius:0;padding:18px}}
