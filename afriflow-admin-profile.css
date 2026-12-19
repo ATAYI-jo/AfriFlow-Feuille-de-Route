@@ -523,3 +523,44 @@ body.af-admin-v2 .afv2-face::before,body.af-admin-v2 .afv-mini-card3::before,
 body.af-admin-v2 .afv-motif,body.af-admin-v2 .afv-frise{border-radius:inherit}
 body.af-admin-v2 .afv2-face .afv-motif,body.af-admin-v2 .afv2-face .afv-frise{border-radius:clamp(20px,5.2cqw,36px)}
 body.af-admin-v2 .afv-mini-card3 .afv-motif,body.af-admin-v2 .afv-mini-card3 .afv-frise{border-radius:7cqw}
+/* v14 : aucun chevauchement détail du poste / slogan (photo Ayikoe
+   2026-12-19 22:56). Le contenu recto dépassait la hauteur de la carte
+   (ratio 1.586) et recouvrait le pied. Composition compactée avec
+   espace réservé : en-tête et pied fixes, corps contenu, tailles
+   adaptées aux noms/postes longs. Recto, verso, mini-carte. */
+body.af-admin-v2 .afv2-mc-head{flex:none;padding:1.6cqw 5cqw 1.2cqw}
+body.af-admin-v2 .afv2-mc-logo img{height:10cqw}
+body.af-admin-v2 .afv2-mc-brand b{font-size:4.7cqw}
+body.af-admin-v2 .afv2-mc-brand span{font-size:2.4cqw;margin-top:.4cqw}
+body.af-admin-v2 .afv2-mc-title b{font-size:3.1cqw}
+body.af-admin-v2 .afv2-mc-title span{font-size:2.7cqw}
+body.af-admin-v2 .afv2-mc-body{padding:2cqw 5cqw 0;gap:4cqw;overflow:hidden}
+body.af-admin-v2 .afv2-mc-photo{width:20cqw}
+body.af-admin-v2 .afv2-mc-fields{gap:1.2cqw;min-height:0}
+body.af-admin-v2 .afv2-mc-row{padding:.5cqw 0}
+body.af-admin-v2 .afv2-mc-row:first-child{padding-top:0}
+body.af-admin-v2 .afv2-mc-label{font-size:2.1cqw}
+body.af-admin-v2 .afv2-mc-name{font-size:5.2cqw;line-height:1.08}
+body.af-admin-v2 .afv2-mc-name.long{font-size:4.9cqw}
+body.af-admin-v2 .afv2-mc-poste{font-size:3.7cqw;line-height:1.15;margin-top:.4cqw}
+body.af-admin-v2 .afv2-mc-poste small{font-size:2.45cqw;line-height:1.3;margin-top:.7cqw}
+body.af-admin-v2 .afv2-mc-foot{flex:none;padding:1cqw 5cqw 1.8cqw;font-size:2.4cqw}
+body.af-admin-v2 .afv2-mc-stripe{flex:none;height:5.5cqw;margin-top:1.6cqw}
+body.af-admin-v2 .afv2-mc-backhead{flex:none;padding:1.4cqw 5cqw 0}
+body.af-admin-v2 .afv2-mc-backbody{padding:1.6cqw 5cqw 0;overflow:hidden}
+body.af-admin-v2 .afv2-mc-qr{width:20cqw;padding:1.2cqw}
+body.af-admin-v2 .afv2-mc-backfields .afv2-mc-row{padding:1cqw 0}
+body.af-admin-v2 .afv2-mc-backfields .afv2-mc-value{font-size:3cqw}
+body.af-admin-v2 .afv2-mc-mentions{flex:none;padding:1.4cqw 0 2cqw;font-size:2.05cqw;line-height:1.4}
+body.af-admin-v2 .afv3-head{flex:none;padding:3cqw 5.5cqw 0}
+body.af-admin-v2 .afv3-logo img{height:9.5cqw}
+body.af-admin-v2 .afv3-brand b{font-size:5.2cqw}
+body.af-admin-v2 .afv3-brand small{font-size:2.6cqw}
+body.af-admin-v2 .afv3-approved{font-size:3.1cqw;padding:1.4cqw 3cqw}
+body.af-admin-v2 .afv3-body{padding:2.4cqw 5.5cqw 0;gap:4cqw;overflow:hidden}
+body.af-admin-v2 .afv3-photo{width:20cqw}
+body.af-admin-v2 .afv3-id h4{font-size:5.4cqw}
+body.af-admin-v2 .afv3-id h4.long{font-size:4.7cqw;line-height:1.14}
+body.af-admin-v2 .afv3-role{font-size:3.6cqw;line-height:1.18;margin-top:.9cqw}
+body.af-admin-v2 .afv3-id p{font-size:2.9cqw;line-height:1.3;margin-top:1cqw}
+body.af-admin-v2 .afv3-foot{flex:none;padding:1.6cqw 5.5cqw 2.6cqw;font-size:2.9cqw}
