@@ -42,8 +42,17 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v6/);
+  assert.match(index, /admin-profile-v7/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
+});
+
+test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
+  assert.match(js, /motifHTML/);
+  assert.match(css, /\.afv-motif\{/);
+  assert.match(css, /\.afv-frise\{/);
+  assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
+  assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
+  assert.match(index, /admin-profile-v7/);
 });

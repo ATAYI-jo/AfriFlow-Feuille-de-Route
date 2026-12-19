@@ -400,3 +400,28 @@ body.af-admin-v2.afv-night .afv-side-promo .afv-promo-mango{
 body.af-admin-v2 .afv-promo-dots{padding:7px 0 2px}
 body.af-admin-v2 #side #navList .nv[data-id="market"]{gap:9px}
 body.af-admin-v2 #side #navList .nv[data-id="market"] .afv-ic{color:#173326}
+/* Motifs pagne subtils fondus dans le verre de glace de la carte
+   (demande d'Ayikoe 2026-12-19) : filigrane aux bords, frise fine en bas,
+   jamais sur les textes, carte claire jour et nuit. */
+body.af-admin-v2 .afv-motif{position:absolute!important;inset:0;width:100%;height:100%;
+  z-index:0!important;pointer-events:none;opacity:.34}
+body.af-admin-v2 .afv2-face .afv-motif{opacity:.30}
+body.af-admin-v2 .afv-frise{position:absolute!important;left:0;right:0;bottom:0;height:1.7cqw;min-height:5px;
+  z-index:2!important;pointer-events:none;opacity:.85;
+  background:repeating-linear-gradient(90deg,#206e1f 0 26px,#f8c206 26px 34px,#e45c39 34px 52px,#277924 52px 60px,#f58200 60px 78px)}
+body.af-admin-v2 .afv2-mc-foot{padding-bottom:3.6cqw}
+body.af-admin-v2 .afv2-mc-mentions{padding-bottom:3.8cqw}
+body.af-admin-v2 .afv2-mc-name.long{font-size:4.55cqw;line-height:1.14}
+body.af-admin-v2 .afv-mini-card{overflow:hidden}
+body.af-admin-v2 .afv-mini-card>*{position:relative;z-index:1}
+body.af-admin-v2 .afv-mini-card .afv-motif{opacity:.26}
+body.af-admin-v2 .afv-mini-card .afv-frise{height:5px}
+body.af-admin-v2 .afv-mini-card h4{overflow-wrap:anywhere}
+/* Bouton principal lisible jour et nuit (jamais blanc sur blanc) */
+body.af-admin-v2 .afv2-cardactions button.primary{
+  background:linear-gradient(135deg,#308723,#1f5d3a)!important;color:#fff!important;
+  border:1px solid #1f5d3a!important;box-shadow:0 10px 24px rgba(31,93,58,.32)}
+body.af-admin-v2 .afv2-cardactions button:not(.primary){
+  background:#fff!important;color:#10231a!important;border:1px solid rgba(16,35,26,.25)!important}
+body.af-admin-v2.afv-night .afv2-cardactions button:not(.primary){
+  background:rgba(12,52,30,.92)!important;color:#f4fff8!important;border-color:rgba(180,255,205,.4)!important}
