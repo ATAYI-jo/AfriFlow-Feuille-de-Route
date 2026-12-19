@@ -56,6 +56,7 @@ async function ensureMemberProfile(us){
 }
 async function finish(us,intent){
   var email=String(us.email).toLowerCase(),isA=false;
+  if(us.factors?.some(f=>f.factor_type==="totp" && f.status==="verified")) await window.AfriSecondFactor.check(SB(),us);
   var a=await SB().rpc("af_is_admin");
   if(a.error)throw new Error("Impossible de vérifier les autorisations du compte : "+fail(a.error));
   if(typeof a.data!=="boolean")throw new Error("Le serveur n’a pas confirmé les autorisations du compte. Réessayez.");

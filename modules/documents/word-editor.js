@@ -13,7 +13,7 @@ function lib(){
   return lp||(lp=new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,LIB);s.src=LIB;s.onload=ok;s.onerror=function(){lp=null;ko(new Error("Module Word indisponible (connexion ?)"))};document.head.appendChild(s)}));
 }
 function clean(html){
-  var t=document.createElement("template");t.innerHTML=html;
+  var t=document.createElement("template");t.innerHTML=window.afCleanRichText(html);
   t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base,svg,math,template,video,audio,source,input,button,textarea,noscript").forEach(function(n){n.remove()});
   t.content.querySelectorAll("*").forEach(function(el){
     Array.from(el.attributes).forEach(function(a){

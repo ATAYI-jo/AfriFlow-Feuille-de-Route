@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -50,6 +51,7 @@ Deno.serve(async (req:Request)=>{
     const userResult=await service.auth.getUser(accessToken);
     const user=userResult.data.user;
     if(userResult.error||!user?.email||!user.email_confirmed_at)return respond({error:"Session invalide"},401);
+  if (needsSecondFactor(user.factors, accessToken)) return respond({error:"Double authentification requise"},403);
     const email=user.email.toLowerCase();
     const [adminResult,listed]=await Promise.all([
       service.from("afriflow_admins").select("email").eq("email",email).maybeSingle(),

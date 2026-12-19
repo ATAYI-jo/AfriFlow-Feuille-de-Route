@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const bucketRoot=(Deno.env.get("DROPBOX_PARTNER_ROOT")||Deno.env.get("DROPBOX_ROOT")||"/AfriFlow").replace(/\/+$/,"");
@@ -81,7 +82,7 @@ async function archiveDispute(t:string,dispute:any,market:any,uid:string){
  await ensureFolders(t,root);
  const files=await service.from("afriflow_partner_dropbox_files").select("file_name,dropbox_path,content_type,file_size,created_at").eq("dispute_id",dispute.id);
  if(files.error)throw files.error;
- const data=new TextEncoder().encode(JSON.stringify({format:"AfriFlow partner case v1",exported_at:new Date().toISOString(),dispute:dispute,files:files.data||[]},null,2));
+ const data=new TextEncoder().encode(JSON.stringify({format:"AfriFloW partner case v1",exported_at:new Date().toISOString(),dispute:dispute,files:files.data||[]},null,2));
  await contentApi(t,"upload",{path:root+"/Dossier_Signalement.json",mode:"overwrite",autorename:false,mute:true},data);
  return root+"/Dossier_Signalement.json";
 }
@@ -93,6 +94,7 @@ Deno.serve(async(req:Request)=>{
   const jwt=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   const {data:{user},error:authError}=jwt?await service.auth.getUser(jwt):{data:{user:null},error:new Error("JWT missing")};
   if(authError||!user)return reply(req,{error:"Session invalide"},401);
+  if (needsSecondFactor(user.factors, jwt)) return reply(req,{error:"Double authentification requise"},403);
   const input=await req.json(),action=String(input.action||"");
   const disputeId=String(input.disputeId||"");
   if(!validUuid(disputeId))return reply(req,{error:"Identifiant de signalement invalide"},400);

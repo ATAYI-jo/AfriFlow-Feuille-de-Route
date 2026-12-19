@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta charset="utf-8"><meta id="af-inline-policy" http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'sha256-26EHi+TOlGmZYNkT9M9Esm52W/GF8SjIIdDSDQYtaRk=' 'sha256-5vX7QLfEDgwF+Tp0NrR6OGA4tCYqFGWQN2lmLrvyCAY=' 'sha256-JfJ2dYb/0w64UZITaGEYz1dfpsS3oljjiYRLXcumefg=' 'sha256-k0Bj5NEwBIdNDx5/dY7NvDDAolpW/2nMO4TeYEf1GPw=' 'sha256-o7ijfgsNT2AL+DblDVRV/WV6Cs0tba+iEZ0hSvo/chs=' 'sha256-B+OX12XwlRsJNsQ7mjATFmlpar9iK8fUmpTYwQ/S85M=' 'sha256-qCUfsitu9s5P4UeBJ3ulh+8C8NE/NrpBKeLARccjhMA=' 'sha256-ORUyp+QsPCT5pzzY8ZzJIUBVJ+V9qz/3A+2jMLt8g6w=' 'sha256-mK6u+NX6uc8dTivI0VxiTDC42uQDBSSfLCc3a1OFxtw=' 'sha256-mbuQDAb006wjiPFlM4UD83bnYgDfk5UDVtthkATEbX4=' 'sha256-Qdhi6oVwhtRmDUqR4gMQOtRMDf80Xe7zf+OCAbZFqgs=' 'sha256-JUj0UpYAiHVQJ5CJ1zXS1SLG/n9NEAfAXZUAkDJRXyM=' 'sha256-UnWrqYYWpAqOl/t/Ci63LFszYSa17zPvyx07hhglrmY=' 'sha256-BuiKnw9+MDH5GfnhOkFFiY1pc6Mu+iGBioP4JsdOmyg=' 'sha256-XkWnBGYBtVfoh1b7MtKazE834z34JqJupqvOiWBogLI=' 'sha256-5E215ys424qfMTHkrEGXW09ZDI77p+Mf4rd5WvuncDQ=' 'sha256-pilruH6qDbnkrDYmjbu+ofGGsx6RhXFqia6VKEq/hQQ=' 'sha256-BW32Qhrq9kGXT1L9I+VXpTleA6vc476dZY2KjnP289E=' 'sha256-Hfd+FCnwB6VDBlzJZKlPi3mOuhMJEXgZCHru4QvLjjI=' 'sha256-GteYNPXso4stby/eg0jFOfjEa3fejgfFhR4e1GikaQc=' 'sha256-RA4B3LJY0tffh4J8gGdKsDnRDLWEG6kuUk7T+18Zd/0=' 'sha256-U2z209XEI2lxIFcq3MF31LwcZb3EWWK9XmoOYE7IJog='; script-src-attr 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+
   <script id="af-canonical-host">
     // Legacy links from emails and bookmarks must use the official authentication origin.
     if (location.hostname === "atayi-jo.github.io") {
@@ -21,7 +23,7 @@
       window.__oauthQuery = location.search;
   </script>
 <!-- Web / Windows / Android : synchronisation des versions déployées, 2026-11-10. -->
-<meta charset="utf-8">
+
 <!-- Intro Three.js loads on admin preview only; ordinary visitors receive the standard video. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AfriFlow – Produits africains et demandes de devis</title>
@@ -223,7 +225,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 <div id="auth-screen" class="off" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-box">
     <button type="button" class="auth-close" id="authClose" aria-label="Fermer">×</button>
-    <img src="logo.svg?v=2" alt="AfriFlow" onerror="this.onerror=null;this.src='https://placehold.co/72x72/1f5d3a/ffffff?text=A'">
+    <img src="logo.svg?v=2" alt="AfriFlow">
     <h2 id="authTitle">Accès AfriFlow</h2>
     <div class="auth-tabs"><button type="button" id="tabLogin" class="on">Se connecter</button><button type="button" id="tabReg">S'inscrire</button></div>
     <p id="authProgress" class="auth-progress" aria-live="polite"></p>
@@ -277,7 +279,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
       <picture>
         <source media="not all" type="image/webp" id="afMobileLogo" srcset="afriflow-accueil-mobile-fluide.webp?v=2">
         <source media="not all" type="image/webp" srcset="afriflow-accueil-anime.webp?v=compact">
-        <img src="logo.svg?v=2" width="744" height="612" alt="AfriFlow" onerror="if(this.previousElementSibling){this.previousElementSibling.remove();this.src='logo.svg?v=2'}">
+        <img src="logo.svg?v=2" width="744" height="612" alt="AfriFlow">
       </picture>
       <button type="button" id="afLogoMotionToggle" hidden>Animer le logo</button>
     </span>
@@ -317,7 +319,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 
   <div class="road-container" id="roadContainer">
     <div id="sky" aria-hidden="true"><div id="stars"></div><div id="sun"></div><div id="moon"></div><div class="cloud" style="top:5%;--d:75s"></div><div class="cloud" style="top:13%;--d:100s;--dl:-40s"></div><svg id="mts" viewBox="0 0 1920 80" preserveAspectRatio="none"></svg></div><div id="scenery"></div><svg class="road-svg" id="roadSvg" aria-hidden="true"></svg>
-    <div id="car-marker" aria-hidden="true"><img src="logo.svg?v=2" alt="" onerror="this.onerror=null;this.src='https://placehold.co/34x34/1f5d3a/ffffff?text=A'"></div>
+    <div id="car-marker" aria-hidden="true"><img src="logo.svg?v=2" alt=""></div>
 
     <div class="road-node-special">
       <div class="start-pill" id="startBtn" role="button" tabindex="0">
@@ -411,6 +413,8 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
   </div>
 </div>
 
+<script src="./vendor/purify.min.js?v=3.5.1"></script>
+<script src="./modules/ui/safe-html.js?v=1"></script>
 <script src="./af-integrity.js?v=1"></script>
 <script src="./afriflow-core.js?v=20261126-startup-stability"></script>
 <script type="importmap">
@@ -537,6 +541,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) cloudLoad(); });
 })();
 </script>
+<script src="./modules/auth/admin-mfa.js?v=1"></script>
 <script src="./modules/auth/account-management.js?v=20261126-startup-stability"></script>
 
 <script src="./modules/messaging/app-link.js?v=20261124-app-first"></script>
@@ -1518,7 +1523,7 @@ var DEF=
 +'</tbody></table>';
 
 function cleanHtml(html){
-  var t=document.createElement("template");t.innerHTML=html;
+  var t=document.createElement("template");t.innerHTML=window.afCleanRichText(html);
   t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base").forEach(function(n){n.remove()});
   t.content.querySelectorAll("*").forEach(function(el){[].slice.call(el.attributes).forEach(function(a){if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)})});
   return t.innerHTML;
@@ -1980,7 +1985,7 @@ var SVG={
 };
 /* Image perso > dessin intégré > drapeau en ligne (flagcdn) */
 function one(c){
-  var v=ok(img[c])?'<img src="'+img[c]+'" alt="">':(SVG[c]||(/^[a-z]{2}$/.test(c)?'<img src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.style.visibility=\'hidden\'">':""));
+  var v=ok(img[c])?'<img src="'+img[c]+'" alt="">':(SVG[c]||(/^[a-z]{2}$/.test(c)?'<img src="https://flagcdn.com/w80/'+c+'.png" alt="">':""));
   return '<span class="bs-f">'+v+'<span>'+esc(NAME[c]||c)+'</span></span>';
 }
 /* Avion (vue de dessus) tourné à 45° : il monte vers le haut à droite, avec sa traînée */

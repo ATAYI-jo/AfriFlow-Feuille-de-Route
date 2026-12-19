@@ -130,7 +130,7 @@ function harness({ role = 'admin' } = {}) {
   });
   document.body = element('body');
   const host = element('section'); host.id = 'viewHost'; document.body.appendChild(host);
-  const window = Object.assign(target(), { document, loggedUserEmail: 'admin@example.test', USER_ROLE: role, toast() {}, getSelection() { return { rangeCount: 0 }; } });
+  const window = Object.assign(target(), { afCleanRichText: html => html, document, loggedUserEmail: 'admin@example.test', USER_ROLE: role, toast() {}, getSelection() { return { rangeCount: 0 }; } });
   window.__sb = { from() { return { select() { return this; }, eq(_, key) { this.key = key; return this; }, maybeSingle() {
     const key = this.key;
     return new Promise(resolve => requests.push({ key, resolve }));

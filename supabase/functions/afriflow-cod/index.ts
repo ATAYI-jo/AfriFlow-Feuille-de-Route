@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 const origins=new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
 const uuid=(s:unknown)=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -42,6 +43,7 @@ Deno.serve(async(req)=>{
  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
  const {data:{user},error:authError}=await db.auth.getUser(token);
  if(authError||!user?.email||!user.email_confirmed_at)return out({error:"Connexion avec adresse vérifiée requise."},401);
+  if (needsSecondFactor(user.factors, token)) return out({error:"Double authentification requise"},403);
  const body=await req.json();
  const adminResult=await db.from("afriflow_admins").select("email").eq("email",user.email.toLowerCase()).maybeSingle();
  if(adminResult.error)throw adminResult.error;

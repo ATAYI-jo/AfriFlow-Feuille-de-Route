@@ -284,3 +284,31 @@ test('Account recovery accepts an AF login and returns to the email field', asyn
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('Document formatting and second-factor challenge work with the production policy', async () => {
+  const server=http.createServer(serve);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    browser=await chromium.launch();
+    const page=await browser.newPage({viewport:{width:360,height:720}});
+    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
+    assert.equal(await page.evaluate(()=>window.afCleanRichText('<p><strong>AfriFlow</strong></p><form></form>')), '<p><strong>AfriFlow</strong></p>');
+    await page.evaluate(()=>{
+      let currentLevel='aal1';
+      const client={auth:{mfa:{
+        async getAuthenticatorAssuranceLevel(){return {data:{currentLevel}}},
+        async challengeAndVerify({factorId,code}){
+          if (factorId!=='fixture' || code!=='123456') return {error:true};
+          currentLevel='aal2'; return {data:{ok:true}};
+        }
+      }}};
+      window.fixtureDone=window.AfriSecondFactor.check(client,{factors:[{id:'fixture',factor_type:'totp',status:'verified'}]}).then(()=>true);
+    });
+    const dialog=page.locator('#afSecondFactor');
+    await dialog.locator('input').fill('123456',{timeout:5000});
+    await dialog.getByText('Confirmer',{exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.fixtureDone),true);
+    assert.equal(await dialog.count(),0);
+  } finally { if(browser) await browser.close(); await new Promise(resolve=>server.close(resolve)); }
+});

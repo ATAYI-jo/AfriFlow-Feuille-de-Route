@@ -1,3 +1,5 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
+
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const fallbackOrigins = new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
@@ -21,6 +23,7 @@ Deno.serve(async (req: Request) => {
     const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error: userError } = await service.auth.getUser(jwt);
     if (userError || !user?.email || !user.email_confirmed_at) return out(req, { error: "Session invalide" }, 401);
+  if (needsSecondFactor(user.factors, jwt)) return out(req, { error: "Double authentification requise" }, 403);
     const body = await req.json(), productId = clean(body.productId, 36), quantity = clean(body.qty, 60), message = clean(body.message, 1500);
     if (!uuid(productId)) return out(req, { error: "Produit invalide" }, 400);
     const product = await service.from("afriflow_market_products").select("id,name,is_active,is_in_stock").eq("id", productId).maybeSingle();
@@ -45,3 +48,4 @@ Deno.serve(async (req: Request) => {
     return out(req, { error: error instanceof Error ? error.message : "Envoi du devis indisponible" }, 500);
   }
 });
+

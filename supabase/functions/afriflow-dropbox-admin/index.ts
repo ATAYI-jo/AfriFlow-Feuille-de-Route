@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 const originSet=new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
 const root=(Deno.env.get("DROPBOX_ROOT")||"").replace(/\/+$/,"");
@@ -13,6 +14,7 @@ Deno.serve(async(req:Request)=>{
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error}=await supabase.auth.getUser(jwt);
   if(error||!user?.email||!user.email_confirmed_at)return out(req,{error:"Session invalide"},401);
+  if (needsSecondFactor(user.factors, jwt)) return out(req,{error:"Double authentification requise"},403);
   const email=user.email.toLowerCase();
   const check=await supabase.from("afriflow_admins").select("email").eq("email",email).maybeSingle();
   if(check.error||!check.data)return out(req,{error:"Accès réservé à l'administrateur"},403);

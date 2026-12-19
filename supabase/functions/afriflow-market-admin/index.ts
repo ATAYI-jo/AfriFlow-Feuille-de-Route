@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const fallbackOrigins = new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
@@ -218,6 +219,7 @@ Deno.serve(async (req: Request) => {
     const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error } = await service.auth.getUser(jwt);
     if (error || !user?.email || !user.email_confirmed_at) return out(req, { error: "Session invalide" }, 401);
+  if (needsSecondFactor(user.factors, jwt)) return out(req, { error: "Double authentification requise" }, 403);
     const admin = await service.from("afriflow_admins").select("email").eq("email", user.email.toLowerCase()).maybeSingle();
     if (admin.error || !admin.data) return out(req, { error: "Accès réservé à l'administrateur" }, 403);
     const body = await req.json(); const action = String(body.action || "status");
@@ -332,3 +334,4 @@ Deno.serve(async (req: Request) => {
     return out(req, { error: error instanceof Error ? error.message : "Opération Market indisponible" }, 500);
   }
 });
+

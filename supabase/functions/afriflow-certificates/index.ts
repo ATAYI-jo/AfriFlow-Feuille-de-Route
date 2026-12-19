@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 // Supabase Edge Function: certificate issuance, PDF, and public bearer-token verification.
 import { createClient } from "npm:@supabase/supabase-js@2.49.10";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
@@ -211,6 +212,7 @@ Deno.serve(async(req:Request)=>{
   if(!bearer)return json({error:"Authentification requise"},401);
   const {data:{user},error:userError}=await db.auth.getUser(bearer);
   if(userError||!user?.id||!user.email||!user.email_confirmed_at)return json({error:"Session invalide"},401);
+  if (needsSecondFactor(user.factors, bearer)) return json({error:"Double authentification requise"},403);
   const {data:admin}=await db.from("afriflow_admins").select("email").ilike("email",user.email).maybeSingle();
   const isAdmin=!!admin;
   if(action==="profile_summary"){
