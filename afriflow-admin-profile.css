@@ -643,3 +643,14 @@ body.af-admin-v2 .afv2-content{gap:20px}
   body.af-admin-v2 .afv2-tiles{gap:12px}
   body.af-admin-v2 .afv2-rows{gap:10px}
 }
+
+/* v21 — photo descendue + fondu encore plus doux (Ayikoe 23:16) :
+   on ne sent plus le cadre/rectangle, bords floutés, on ne sait pas
+   où la photo commence ni où elle se termine. */
+body.af-admin-v2 .afv2-mc-photo{transform:translateY(2.4cqw)}
+body.af-admin-v2 .afv3-photo{transform:translateY(1.8cqw)}
+body.af-admin-v2 .afv2-mc-photo img,body.af-admin-v2 .afv3-photo img{
+  -webkit-mask-image:radial-gradient(ellipse 96% 94% at 50% 47%,#000 36%,rgba(0,0,0,.82) 54%,rgba(0,0,0,.42) 71%,rgba(0,0,0,.14) 84%,transparent 97%);
+  mask-image:radial-gradient(ellipse 96% 94% at 50% 47%,#000 36%,rgba(0,0,0,.82) 54%,rgba(0,0,0,.42) 71%,rgba(0,0,0,.14) 84%,transparent 97%)}
+body.af-admin-v2 .afv-photo-label{background:rgba(52,58,55,.42);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
