@@ -15,7 +15,7 @@
     if (unwrap(await client.auth.mfa.getAuthenticatorAssuranceLevel()).currentLevel !== 'aal2')
       throw new Error('Seconde vérification requise.');
   }
-  function promptCode(client, factors, qr) {
+  function promptCode(client, factors, qr, manualKey) {
     return new Promise((resolve, reject) => {
       const dialog = document.createElement('dialog');
       dialog.id = 'afSecondFactor';
@@ -34,6 +34,27 @@
         image.alt = 'QR code personnel à garder confidentiel';
         image.width = 200;
         image.src = qr;
+        if (manualKey) {
+          const reveal = node('button','Afficher la clé de saisie manuelle');
+          reveal.type='button';
+          reveal.style.cssText='display:block;margin:10px 0;padding:10px';
+          const value=node('code','');
+          value.style.cssText='overflow-wrap:anywhere;user-select:all;-webkit-user-select:all';
+          node('small','Sur ce téléphone, ajoutez cette clé dans votre application d’authentification avec le mode basé sur le temps. Ne la communiquez à personne.');
+          function hideKey() {
+            value.textContent='';
+            reveal.setAttribute('aria-expanded','false');
+            reveal.textContent='Afficher la clé de saisie manuelle';
+          }
+          hideKey();
+          reveal.onclick=()=>{
+            if(value.textContent) return hideKey();
+            value.textContent=manualKey;
+            reveal.setAttribute('aria-expanded','true');
+            reveal.textContent='Masquer la clé';
+          };
+          dialog.addEventListener('close',hideKey,{once:true});
+        }
       }
       const select = node('select','');
       select.setAttribute('aria-label','Application d’authentification');
@@ -73,7 +94,12 @@
   window.AfriSecondFactor = { check };
   window.addEventListener('afriflow:verified-role', () => {
     const parent = document.querySelector('#editStatusIndicator')?.parentElement;
-    if (!parent || window.USER_ROLE !== 'admin' || document.getElementById('afEnableMfa')) return;
+    if (window.USER_ROLE !== 'admin') {
+      document.getElementById('afEnableMfa')?.remove();
+      document.querySelector('#afSecondFactor button:last-child')?.click();
+      return;
+    }
+    if (!parent || document.getElementById('afEnableMfa')) return;
     const button = document.createElement('button');
     button.id='afEnableMfa'; button.type='button'; button.textContent='Double authentification';
     parent.append(button);
@@ -86,7 +112,7 @@
         const existing=unwrap(await client.auth.mfa.listFactors()).totp || [];
         if (existing.some(f=>f.status==='verified')) { button.textContent='Double authentification active'; return; }
         enrolled=unwrap(await client.auth.mfa.enroll({factorType:'totp',issuer:'AfriFlow',friendlyName:'AfriFlow '+Date.now()}));
-        await promptCode(client,[enrolled],enrolled.totp.qr_code);
+        await promptCode(client,[enrolled],enrolled.totp.qr_code,enrolled.totp.secret);
         enrolled=null;
         button.textContent='Double authentification active';
       } catch {

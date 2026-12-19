@@ -312,3 +312,34 @@ test('Document formatting and second-factor challenge work with the production p
     assert.equal(await dialog.count(),0);
   } finally { if(browser) await browser.close(); await new Promise(resolve=>server.close(resolve)); }
 });
+
+test('Single-phone MFA setup keeps the manual key hidden until requested and clears it on close', async () => {
+  const browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:360,height:720}});
+    await page.setContent('<main><div id="editStatusIndicator"></div></main>');
+    await page.addScriptTag({path:path.join(root,'modules/auth/admin-mfa.js')});
+    await page.evaluate(()=>{
+      window.__sb={auth:{mfa:{
+        listFactors:async()=>({data:{totp:[],all:[]}}),
+        enroll:async()=>({data:{id:'local',totp:{qr_code:'data:,example',secret:'LOCAL EXAMPLE'}}}),
+        challengeAndVerify:async()=>({data:{ok:true}})
+      }}};
+      window.USER_ROLE='admin';
+      window.dispatchEvent(new CustomEvent('afriflow:verified-role'));
+    });
+    await page.locator('#afEnableMfa').click();
+    const modal=page.locator('#afSecondFactor');
+    assert.equal(await modal.locator('code').textContent(),'');
+    await modal.getByText('Afficher la clé de saisie manuelle').click();
+    assert.equal(await modal.locator('code').textContent(),'LOCAL EXAMPLE');
+    await modal.getByText('Masquer la clé').click();
+    assert.equal(await modal.locator('code').textContent(),'');
+    await modal.locator('input').fill('123456');
+    await modal.getByText('Confirmer',{exact:true}).click();
+    await modal.waitFor({state:'detached'});
+    assert.equal(await page.getByText('LOCAL EXAMPLE').count(),0);
+    await page.evaluate(()=>{window.USER_ROLE='reader';window.dispatchEvent(new CustomEvent('afriflow:verified-role'));});
+    assert.equal(await page.locator('#afEnableMfa').count(),0);
+  } finally {await browser.close();}
+});
