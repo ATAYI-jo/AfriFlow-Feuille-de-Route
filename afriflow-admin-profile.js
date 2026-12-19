@@ -551,6 +551,36 @@
       if (toggle) toggle.hidden = true;
     }
   }
+
+  /* v17 — avatar du menu disparu (signalé par Ayikoe après v15/v16).
+     Causes possibles : classe af-profile-open restée collée (menu en
+     visibility:hidden alors que le profil est fermé), image avatar
+     cassée/vide (la v15 avait écrit la photo pro dans l'avatar), ou
+     styles hérités qui écrasent la taille. On réaffiche sans toucher
+     aux données : jamais d'écriture avatar, repli initiales visible
+     si l'image est cassée. */
+  function ensureSideAvatar() {
+    var panel = document.getElementById("profilePanel");
+    if (document.body.classList.contains("af-profile-open") &&
+        (!panel || !panel.classList.contains("open")))
+      document.body.classList.remove("af-profile-open");
+    var a = document.getElementById("sideAvatar");
+    if (!a) return;
+    var img = a.querySelector("img");
+    if (img && !img.dataset.afvGuard) {
+      img.dataset.afvGuard = "1";
+      img.addEventListener("error", function () { avatarFallback(a); });
+      if (img.complete && img.src && !img.naturalWidth) avatarFallback(a);
+    }
+    if (!img && !a.querySelector("svg,.afv-avatar-fallback")) avatarFallback(a);
+  }
+  function avatarFallback(a) {
+    if (a.querySelector(".afv-avatar-fallback")) return;
+    var initials = memberName().split(/\s+/).map(function (w) { return w[0]; })
+      .join("").slice(0, 2).toUpperCase() || "A";
+    a.innerHTML = '<span class="afv-avatar-fallback" aria-hidden="true">' +
+      esc(initials) + "</span>";
+  }
   var identitySig = "";
   function refreshIdentity() {
     var img = document.querySelector("#sideAvatar img");
@@ -588,42 +618,95 @@
     });
     return photoInput;
   }
-  function compressPhoto(file) {
-    return new Promise(function (resolve, reject) {
-      var r = new FileReader();
-      r.onload = function () {
-        var im = new Image();
-        im.onload = function () {
-          var scale = Math.min(1, 480 / Math.max(im.width, im.height));
-          var c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round(im.width * scale));
-          c.height = Math.max(1, Math.round(im.height * scale));
-          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-          resolve(c.toDataURL("image/jpeg", 0.85));
-        };
-        im.onerror = function () { reject(new Error("Photo illisible.")); };
-        im.src = r.result;
-      };
-      r.onerror = function () { reject(new Error("Lecture de la photo impossible.")); };
-      r.readAsDataURL(file);
+  /* v17 — rogner la photo professionnelle au chargement : cadre au
+     ratio de la zone photo de la carte (3/3,85), déplacer au doigt ou
+     à la souris, zoomer, Valider / Annuler. Carte uniquement. */
+  function openCropper(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      var im = new Image();
+      im.onload = function () { showCropper(im); };
+      im.onerror = function () { if (window.toast) toast("Photo illisible."); };
+      im.src = r.result;
+    };
+    r.onerror = function () { if (window.toast) toast("Lecture de la photo impossible."); };
+    r.readAsDataURL(file);
+  }
+  function showCropper(im) {
+    closeCropper();
+    var box = document.createElement("div");
+    box.className = "afv-crop"; box.id = "afvCrop";
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Rogner votre photo professionnelle");
+    box.innerHTML =
+      '<div class="afv-crop-card"><h3>Rogner votre photo professionnelle</h3>' +
+      '<p>Déplacez la photo et zoomez pour la cadrer comme sur la carte.</p>' +
+      '<div class="afv-crop-frame"><img alt=""></div>' +
+      '<label class="afv-crop-zoom">Zoom<input type="range" min="1" max="3" step="0.01" value="1"></label>' +
+      '<div class="afv-crop-actions"><button type="button" data-afv-crop="cancel">Annuler</button>' +
+      '<button type="button" class="primary" data-afv-crop="ok">Valider</button></div></div>';
+    document.body.appendChild(box);
+    var frame = box.querySelector(".afv-crop-frame"),
+        img = frame.querySelector("img"),
+        range = box.querySelector("input[type=range]"),
+        st = { zoom: 1, x: 0, y: 0 };
+    img.src = im.src; img.draggable = false;
+    function geom() {
+      var fw = frame.clientWidth, fh = frame.clientHeight,
+          base = Math.max(fw / im.width, fh / im.height),
+          scale = base * st.zoom, w = im.width * scale, h = im.height * scale;
+      st.x = Math.max(-(w - fw) / 2, Math.min((w - fw) / 2, st.x));
+      st.y = Math.max(-(h - fh) / 2, Math.min((h - fh) / 2, st.y));
+      return { fw: fw, fh: fh, scale: scale, w: w, h: h };
+    }
+    function paint() {
+      var g = geom();
+      img.style.width = g.w + "px"; img.style.height = g.h + "px";
+      img.style.left = (g.fw / 2 - g.w / 2 + st.x) + "px";
+      img.style.top = (g.fh / 2 - g.h / 2 + st.y) + "px";
+    }
+    paint();
+    range.addEventListener("input", function () { st.zoom = parseFloat(range.value) || 1; paint(); });
+    var drag = null;
+    frame.addEventListener("pointerdown", function (e) {
+      drag = { px: e.clientX, py: e.clientY, x: st.x, y: st.y };
+      frame.setPointerCapture(e.pointerId);
+    });
+    frame.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      st.x = drag.x + e.clientX - drag.px;
+      st.y = drag.y + e.clientY - drag.py;
+      paint();
+    });
+    ["pointerup", "pointercancel"].forEach(function (ev) {
+      frame.addEventListener(ev, function () { drag = null; });
+    });
+    frame.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      st.zoom = Math.max(1, Math.min(3, st.zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
+      range.value = st.zoom; paint();
+    }, { passive: false });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-afv-crop]");
+      if (e.target === box || (b && b.dataset.afvCrop === "cancel")) closeCropper();
+      if (b && b.dataset.afvCrop === "ok") {
+        var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
+            c = document.createElement("canvas");
+        c.width = outW; c.height = outH;
+        var k = outW / g.fw;
+        c.getContext("2d").drawImage(im,
+          (g.fw / 2 - g.w / 2 + st.x) * k, (g.fh / 2 - g.h / 2 + st.y) * k,
+          g.w * k, g.h * k);
+        closeCropper();
+        applyCardPhoto(c.toDataURL("image/jpeg", 0.88));
+        if (window.toast) toast("Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
+      }
     });
   }
-  function applyCardPhoto(data) {
-    /* Carte uniquement : on ne touche ni à #sideAvatar, ni à Mes infos,
-       ni à l'annuaire. refreshIdentity() ne re-rend que la carte profil
-       et la mini-carte du menu. */
-    customPhoto = data;
-    try { localStorage.setItem(PHOTO_KEY, data); } catch (e) {}
-    identitySig = ""; refreshIdentity();
+  function closeCropper() {
+    var b = document.getElementById("afvCrop"); if (b) b.remove();
   }
-  function loadCardPhoto(file) {
-    compressPhoto(file).then(function (data) {
-      applyCardPhoto(data);
-      if (window.toast) toast("Photo professionnelle enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
-    }).catch(function (e) {
-      if (window.toast) toast(e.message || "Photo impossible à charger.");
-    });
-  }
+  function loadCardPhoto(file) { openCropper(file); }
   document.addEventListener("click", function (e) {
     var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
     if (!btn || !isAdmin()) return;
@@ -635,10 +718,10 @@
     if (active || !isAdmin()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); injectSidePromo(); upgradeLogo(); injectProfile();
+    applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
-      decorateNav(); injectProfile(); refreshIdentity();
+      decorateNav(); injectProfile(); ensureSideAvatar(); refreshIdentity();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     setInterval(applyTheme, 60000);

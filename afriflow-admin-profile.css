@@ -575,3 +575,31 @@ body.af-admin-v2 .afv-photo-label{position:absolute;left:0;right:0;bottom:0;z-in
   font-size:2.05cqw;line-height:1.25;font-weight:800;pointer-events:none}
 body.af-admin-v2 .afv3-photo .afv-photo-label{font-size:2.5cqw;padding:1.8cqw 1.2cqw}
 body.af-admin-v2 .afv-photo-btn:hover .afv-photo-label{background:rgba(31,93,58,.88)}
+
+/* v17 — avatar du menu toujours visible + rogner la photo pro */
+body.af-admin-v2 #side #profileOpen{flex:none!important;display:grid!important;place-items:center}
+body.af-admin-v2 #side #sideAvatar{display:grid!important;place-items:center;width:72px!important;height:72px!important;
+  visibility:visible!important;opacity:1!important;overflow:hidden;border-radius:50%}
+body.af-admin-v2 #side #sideAvatar .pf-avatar{display:grid!important;width:72px!important;height:72px!important}
+body.af-admin-v2 #side #sideAvatar img{display:block!important;width:100%!important;height:100%!important;
+  object-fit:cover;visibility:visible!important;opacity:1!important}
+body.af-admin-v2 .afv-avatar-fallback{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;
+  background:linear-gradient(135deg,#308723,#206e1f);color:#f4fff8;font-weight:850;font-size:1.5rem}
+body.af-admin-v2 .afv-crop{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;padding:18px;
+  background:rgba(10,32,20,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.af-admin-v2 .afv-crop-card{width:min(420px,100%);max-height:92dvh;overflow:auto;border-radius:24px;padding:20px;
+  background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(232,247,238,.92));color:#10231a;
+  border:1px solid rgba(255,255,255,.85);box-shadow:0 24px 60px rgba(10,40,22,.35)}
+body.af-admin-v2 .afv-crop-card h3{margin:0 0 6px;font-size:1.15rem}
+body.af-admin-v2 .afv-crop-card p{margin:0 0 14px;color:#33523f;font-size:.92rem;line-height:1.45}
+body.af-admin-v2 .afv-crop-frame{position:relative;width:min(300px,80vw);aspect-ratio:3/3.85;margin:0 auto;
+  overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#eef0ef,#dde1df);
+  border:2px solid rgba(120,128,124,.55);cursor:grab;touch-action:none}
+body.af-admin-v2 .afv-crop-frame:active{cursor:grabbing}
+body.af-admin-v2 .afv-crop-frame img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+body.af-admin-v2 .afv-crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 0 4px;font-weight:750}
+body.af-admin-v2 .afv-crop-zoom input{flex:1;accent-color:#1f5d3a}
+body.af-admin-v2 .afv-crop-actions{display:flex;gap:10px;margin-top:16px}
+body.af-admin-v2 .afv-crop-actions button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;
+  border:1px solid rgba(31,93,58,.35);background:#fff;color:#10231a}
+body.af-admin-v2 .afv-crop-actions button.primary{background:linear-gradient(135deg,#308723,#206e1f);color:#f4fff8;border:0}
