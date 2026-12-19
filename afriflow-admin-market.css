@@ -338,3 +338,53 @@ body.afm-open{overflow:hidden}
 @media(min-width:701px) and (max-width:1023px){
  .afm .afm-grid{grid-template-columns:repeat(4,1fr)}
 }
+
+/* Cadrage des cartes produit : grille admin sur ordinateur uniquement. */
+@media (min-width:1024px) {
+  .afm .afm-grid { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
+  .afm .afm-grid > .afm-card {
+    display:grid;
+    min-inline-size:0;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"photo" "title" "origin" "price" "detail" "action";
+    grid-template-rows:auto 2.6rem 2rem 3.25rem 2rem 3.25rem;
+    gap:4px;
+    align-items:start;
+  }
+  .afm .afm-grid > .afm-card > .afm-img {
+    grid-area:photo;
+    inline-size:100%;
+    block-size:auto;
+    aspect-ratio:1 / 1;
+    overflow:hidden;
+  }
+  .afm .afm-grid > .afm-card > .afm-img > span { max-inline-size:92%; text-align:center; overflow-wrap:anywhere; }
+  .afm .afm-grid > .afm-card > :is(h3,.afm-origin,.afm-ship,.afm-desc) {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    margin:0;
+  }
+  .afm .afm-grid > .afm-card > h3 { grid-area:title; line-height:1.3rem; }
+  .afm .afm-grid > .afm-card > .afm-origin { grid-area:origin; line-height:1rem; }
+  .afm .afm-grid > .afm-card > .afm-price {
+    grid-area:price;
+    margin:0;
+    font-variant-numeric:tabular-nums;
+    line-height:1.4rem;
+    overflow-wrap:anywhere;
+  }
+  .afm .afm-grid > .afm-card > :is(.afm-ship,.afm-desc) {
+    grid-area:detail;
+    line-height:1rem;
+    font-size:12px;
+  }
+  .afm .afm-grid > .afm-card > :is(.afm-add,.afm-notify) {
+    grid-area:action;
+    margin:0;
+    align-self:stretch;
+    box-sizing:border-box;
+  }
+}
