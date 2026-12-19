@@ -40,7 +40,13 @@ function open(){
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small>prix indicatif</small>')+'</p>'+
   (p.ok?'<button class="afm-add" data-add="'+i+'">Ajouter au panier</button>'
        :'<button class="afm-notify" data-notify="'+i+'">Me prévenir</button>')+'</article>'});
- var mosaic='<div class="afm-mosaic">'+cards.slice(1,5).join("")+'</div>';
+ function pack(indices){
+  return '<div class="afm-editorial-pack">'+indices.map(function(i){return cards[i]}).join("")+'</div>';
+ }
+ var editorial='<div class="afm-editorial-row afm-editorial-left">'+cards[0]+pack([1,2,3,4])+cards[5]+'</div>'+
+  '<div class="afm-editorial-row afm-editorial-mid">'+cards[6]+pack([7,8,9,10])+cards[11]+'</div>'+
+  '<h3 class="afm-editorial-repeat-label">À revoir dans l’aperçu</h3>'+
+  '<div class="afm-editorial-row afm-editorial-right afm-editorial-repeat">'+cards[1]+cards[4]+pack([2,3,5,7])+'</div>';
  root.innerHTML=
  '<div class="afm-ticker">Mangue séchée 0,53 € au lieu de 0,76 € · Karité 6,50 € indicatif · Café 8,90 € indicatif · Wax 14,00 € indicatif · Du territoire africain vers le monde · Livraison, paiement et retours accompagnés</div>'+
  '<header class="afm-head"><button class="afm-close" aria-label="Fermer la Marketplace">×</button>'+
@@ -52,7 +58,7 @@ function open(){
  '<aside class="afm-welcome"><img class="afm-mascotte" data-img="mascotte" alt="L’ambassadrice AfriFlow vous accueille"><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p>Bienvenue sur la Marketplace, où que vous soyez.</p></div><button class="afm-add afm-sell">Vendre sur AfriFlow</button></aside>'+
  '<h3 class="afm-sec">Explorez par catégorie</h3><div class="afm-cats">'+[["Tout le marché","hero"],["Fruits séchés","mango"],["Épicerie","cacao"],["Beauté naturelle","karite"],["Boissons","hibiscus"],["Artisanat","panier"],["Textile wax","wax"]].map(function(c){return '<button class="afm-cat" data-catbtn="'+c[0]+'"><img data-img="'+c[1]+'" alt=""><span>'+c[0]+'</span></button>'}).join("")+'</div>'+
  '<div class="afm-flash"><strong>Ventes flash</strong><span class="afm-countdown"></span><span class="afm-stock">Mangue séchée : stock limité (exemple d’aperçu)</span></div>'+
- '<main class="afm-grid">'+cards[0]+mosaic+cards.slice(5).join("")+'</main>'+
+ '<main class="afm-grid">'+editorial+'</main>'+
  '<section class="afm-alaune"><h3>À la une · Cadeaux</h3><img data-img="cadeau" alt="Paquet cadeau vert aux rubans dorés"><p>Offrir les saveurs et savoir-faire d’Afrique.</p><small>Photo : <a href="https://www.pexels.com/photo/elegant-gift-box-with-green-and-gold-ribbons-31496295/" target="_blank" rel="noopener noreferrer">Grzegorz Lewandowski / Pexels</a></small></section>'+
  '<section class="afm-regards"><h3>Regards d’Afrique · Les richesses de nos pays</h3><div class="afm-regards-grid">'+
  [["benin","Bénin · Patrimoine culturel","https://commons.wikimedia.org/wiki/File:Voodoo_Temple_(Ouidah,_Benin).jpg"],
