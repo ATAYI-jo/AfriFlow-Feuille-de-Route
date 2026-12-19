@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DROPBOX_MARKET_APP_KEY = "fabkaj1klaccpeg";
@@ -82,6 +83,7 @@ Deno.serve(async (req: Request) => {
         ? await service.auth.getUser(bearer)
         : { data: { user: null }, error: new Error("No login") };
       if (authError || !user) return json(req, { error: "Authentification requise" }, 401);
+  if (needsSecondFactor(user.factors, bearer)) return json(req, { error: "Double authentification requise" }, 403);
       const profile = await service.from("afriflow_market_profiles")
         .select("access_mode").eq("user_id", user.id).maybeSingle();
       const admin = user.email

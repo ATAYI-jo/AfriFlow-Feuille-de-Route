@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { AccessToken, RoomServiceClient, TrackSource } from "npm:livekit-server-sdk@2.13.3";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -22,6 +23,7 @@ Deno.serve(async(req:Request)=>{
   const service=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:auth,error:authErr}=await service.auth.getUser(token),user=auth.user;
   if(authErr||!user?.id||!user.email||!user.email_confirmed_at)return reply(req,{error:"Session invalide"},401);
+  if (needsSecondFactor(user.factors, token)) return reply(req,{error:"Double authentification requise"},403);
   const payload=await req.json().catch(()=>({}));
   const url=Deno.env.get("LIVEKIT_URL")?.trim()||"", key=Deno.env.get("LIVEKIT_API_KEY")?.trim(), secret=Deno.env.get("LIVEKIT_API_SECRET")?.trim();
   const ready=!!(key&&secret&&/^wss:\/\/[a-z0-9-]+\.livekit\.cloud\/?$/i.test(url));

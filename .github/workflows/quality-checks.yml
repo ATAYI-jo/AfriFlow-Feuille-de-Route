@@ -23,7 +23,9 @@ jobs:
         with:
           node-version: '22'
       - name: Validate JavaScript syntax and critical module wiring
-        run: node --test tests/*.test.cjs
+        run: |
+          node tools/inline-policy.cjs
+          node --test tests/*.test.cjs
 
   browser-smoke:
     name: Chromium anonymous mobile smoke
@@ -81,11 +83,3 @@ jobs:
             jq -r '.[] | [.File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/scan.json"
             exit 1
           }
-
-  graph:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - run: python -m pip install -r tools/requirements-graphify.txt
-      - run: graphify extract . --code-only
-      - run: graphify query "authentication and administrator access" --budget 500

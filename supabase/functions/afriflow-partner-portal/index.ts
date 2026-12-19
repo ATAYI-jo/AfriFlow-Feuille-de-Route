@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const origins = new Set(["https://afriflow.pages.dev","https://atayi-jo.github.io"]);
@@ -31,6 +32,7 @@ Deno.serve(async (req: Request) => {
     const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error: userError } = await service.auth.getUser(token);
     if (userError || !user?.id || !user.email || !user.email_confirmed_at) return reply(req, { error: "Session invalide" }, 401);
+  if (needsSecondFactor(user.factors, token)) return reply(req, { error: "Double authentification requise" }, 403);
     const body = await req.json(); const action = text(body.action, 40);
     const { data: adminRow } = await service.from("afriflow_admins").select("email").eq("email", user.email.toLowerCase()).maybeSingle();
     const isAdmin = Boolean(adminRow);

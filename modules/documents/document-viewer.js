@@ -24,7 +24,7 @@ function lib(n){
   })().catch(function(e){delete libs[n];throw e});
 }
 function clean(html){
-  var t=document.createElement("template");t.innerHTML=html;
+  var t=document.createElement("template");t.innerHTML=window.afCleanRichText(html);
   t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base,svg,math,template,video,audio,source,input,button,textarea,noscript").forEach(function(n){n.remove()});
   t.content.querySelectorAll("*").forEach(function(el){
     Array.from(el.attributes).forEach(function(a){

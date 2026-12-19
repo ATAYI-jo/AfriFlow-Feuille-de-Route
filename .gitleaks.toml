@@ -1,0 +1,17 @@
+[extend]
+useDefault = true
+
+# Only these exact public identifiers, scoped to their declarations.
+[[allowlists]]
+description = "Dropbox OAuth client ID, not an access token"
+condition = "AND"
+paths = ['''^supabase/functions/afriflow-market-(admin|media)/index\.ts$''']
+regexTarget = "line"
+regexes = ['''^const DROPBOX_MARKET_APP_KEY = "fabkaj1klaccpeg";$''']
+
+[[allowlists]]
+description = "Supabase browser publishable key"
+condition = "AND"
+paths = ['''^index\.html$''']
+regexTarget = "line"
+regexes = ['''^\s*var SUPABASE_ANON_KEY = 'sb_publishable_thG-VR-mBxbbYIUGw4x2rA_nnFgwyBo';$''']

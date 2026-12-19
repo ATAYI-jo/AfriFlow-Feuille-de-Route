@@ -1,3 +1,4 @@
+import { needsSecondFactor } from "../_shared/second-factor.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const projectUrl = "https://jgvwdpzevghfavmpjbqp.supabase.co";
@@ -39,6 +40,7 @@ async function authorize(req: Request, service: ReturnType<typeof createClient>)
   if (!token) return "";
   const { data: { user }, error } = await service.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at) return "";
+  if (needsSecondFactor(user.factors, token)) return "";
   const admin = await service.from("afriflow_admins").select("email").eq("email", user.email.toLowerCase()).maybeSingle();
   return admin.data ? "admin" : "";
 }
