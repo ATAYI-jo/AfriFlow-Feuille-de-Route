@@ -17,6 +17,8 @@ const publicRoutes = new Set([
   "/afriflow-contrast-fix.css",
   "/afriflow-core.css",
   "/afriflow-core.js",
+  "/afriflow-doc-viewer.css",
+  "/afriflow-doc-viewer.js",
   "/afriflow-countries.js",
   "/afriflow-first-use.css",
   "/afriflow-first-use.js",
