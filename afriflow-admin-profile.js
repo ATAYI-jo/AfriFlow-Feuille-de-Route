@@ -291,9 +291,15 @@
      persistance locale navigateur, clé dédiée à la carte uniquement. */
   var PHOTO_KEY = "afriflow_admin_card_photo_v1";
   var PHOTO_CUT_KEY = "afriflow_admin_card_photo_cut_v1";
-  var customPhoto = "", customPhotoCut = false;
+  var PHOTO_SOFT_KEY = "afriflow_admin_card_photo_soft_v25";
+  var customPhoto = "", customPhotoCut = false, customPhotoCutKnown = true;
   try {
     customPhoto = localStorage.getItem(PHOTO_KEY) || "";
+    /* v25 : clé absente = ancienne photo d'avant le détourage (v23) :
+       elle s'affichait avec le rectangle visible en haut/gauche/droite.
+       On la détourera automatiquement au chargement, sans rechargement
+       manuel. Clé "0" = choix explicite de ne pas détourer : respecté. */
+    customPhotoCutKnown = localStorage.getItem(PHOTO_CUT_KEY) !== null;
     customPhotoCut = localStorage.getItem(PHOTO_CUT_KEY) === "1";
   } catch (e) {}
   if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(customPhoto)) customPhoto = "";
@@ -309,6 +315,8 @@
     try {
       localStorage.setItem(PHOTO_KEY, dataUrl);
       localStorage.setItem(PHOTO_CUT_KEY, customPhotoCut ? "1" : "0");
+      localStorage.setItem(PHOTO_SOFT_KEY, "1");
+      customPhotoCutKnown = true;
     }
     catch (e) { saved = false; }
     identitySig = "";
@@ -772,6 +780,54 @@
     });
     return segPromise;
   }
+  /* v25 — bords invisibles : le masque MediaPipe brut laisse un contour
+     dur et une frange du fond clair (Ayikoe : « on sent vraiment les
+     bords », rectangle haut/gauche/droite sur l'ancienne photo).
+     Traitement : seuil doux (érosion légère + feather large), flou
+     alpha, décontamination des franges (retrait de la couleur du fond
+     estimée aux coins), fondu progressif bas/épaules et des quatre
+     côtés pour qu'aucun rectangle ne puisse subsister. */
+  function smoothstep(a, b, x) {
+    var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function softenCutout(src, maskCanvas) {
+    var w = src.width, h = src.height;
+    var out = document.createElement("canvas"); out.width = w; out.height = h;
+    var octx = out.getContext("2d");
+    octx.drawImage(src, 0, 0);
+    var img = octx.getImageData(0, 0, w, h), d = img.data;
+    var md = maskCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+    /* Couleur du fond estimée aux quatre coins (franges à retirer). */
+    var bg = [0, 0, 0], corners = [0, (w - 1) * 4, (h - 1) * w * 4,
+      ((h - 1) * w + w - 1) * 4];
+    corners.forEach(function (p) { bg[0] += d[p] / 4; bg[1] += d[p + 1] / 4; bg[2] += d[p + 2] / 4; });
+    for (var y = 0; y < h; y++) {
+      /* Fondu bas/épaules très progressif + sécurité haut/gauche/droite. */
+      var fy = 1 - smoothstep(h * 0.66, h * 0.99, y);
+      var ty = smoothstep(0, h * 0.05, y);
+      for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4;
+        var v = (md[i] / 255) * (md[i + 3] / 255);
+        var a = smoothstep(0.44, 0.80, v); /* érosion + feather large */
+        var fx = smoothstep(0, w * 0.06, x) * (1 - smoothstep(w * 0.94, w, x));
+        a *= fy * ty * fx;
+        if (a > 0.003 && a < 0.97) {
+          /* Décontamination : retirer la part du fond clair dans la frange. */
+          for (var c = 0; c < 3; c++)
+            d[i + c] = Math.max(0, Math.min(255, (d[i + c] - (1 - a) * bg[c]) / a));
+        }
+        d[i + 3] = Math.round(a * 255);
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    /* Flou alpha final large : aucun contour dur, aucun halo. */
+    var soft = document.createElement("canvas"); soft.width = w; soft.height = h;
+    var sctx = soft.getContext("2d");
+    try { sctx.filter = "blur(3px)"; } catch (e) {}
+    sctx.drawImage(out, 0, 0);
+    return soft;
+  }
   function cutoutPerson(src) {
     return Promise.race([
       loadSegmenter().then(function (seg) {
@@ -781,23 +837,8 @@
               var w = src.width, h = src.height;
               var mask = document.createElement("canvas");
               mask.width = w; mask.height = h;
-              var mctx = mask.getContext("2d");
-              mctx.filter = "blur(3px)";
-              mctx.drawImage(res.segmentationMask, 0, 0, w, h);
-              var out = document.createElement("canvas");
-              out.width = w; out.height = h;
-              var octx = out.getContext("2d");
-              octx.drawImage(src, 0, 0);
-              octx.globalCompositeOperation = "destination-in";
-              octx.drawImage(mask, 0, 0);
-              /* Fondu très large en bas : le personnage se perd dans la
-                 glace, on ne sait pas où il se termine. */
-              octx.globalCompositeOperation = "destination-out";
-              var grad = octx.createLinearGradient(0, h * 0.82, 0, h);
-              grad.addColorStop(0, "rgba(0,0,0,0)");
-              grad.addColorStop(1, "rgba(0,0,0,1)");
-              octx.fillStyle = grad; octx.fillRect(0, h * 0.82, w, h * 0.18);
-              resolve(out);
+              mask.getContext("2d").drawImage(res.segmentationMask, 0, 0, w, h);
+              resolve(softenCutout(src, mask));
             } catch (e) { resolve(null); }
           });
           seg.send({ image: src }).catch(function () { resolve(null); });
@@ -805,6 +846,51 @@
       }),
       new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 15000); })
     ]).catch(function () { return null; });
+  }
+  /* v25 — ancienne photo déjà stockée : détourage automatique local au
+     chargement du profil (clé détourage absente), ou adoucissement des
+     bords d'un détourage v23 déjà stocké. Sans obliger à recharger la
+     photo, jamais d'envoi tiers, avatar jamais touché, une seule fois. */
+  var storedPhotoTried = false;
+  function upgradeStoredPhoto() {
+    if (storedPhotoTried || !customPhoto) return;
+    var needCut = !customPhotoCutKnown && !customPhotoCut;
+    var needSoft = customPhotoCut &&
+      (function () { try { return localStorage.getItem(PHOTO_SOFT_KEY) !== "1"; } catch (e) { return false; } })();
+    if (!needCut && !needSoft) return;
+    storedPhotoTried = true;
+    var im = new Image();
+    im.onload = function () {
+      var scale = Math.min(1, 480 / im.width);
+      var c = document.createElement("canvas");
+      c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      var done = function (cut) {
+        if (!cut) {
+          try { localStorage.setItem(PHOTO_SOFT_KEY, "1"); } catch (e) {}
+          return;
+        }
+        try {
+          var url = cut.toDataURL("image/webp", 0.88);
+          if (url.indexOf("data:image/webp") !== 0) url = cut.toDataURL("image/png");
+          applyCardPhoto(url, true);
+          if (window.toast) toast("Votre photo de carte a été détourée automatiquement, bords fondus dans la carte. Votre avatar reste inchangé.");
+        } catch (e) {}
+      };
+      if (needCut) { cutoutPerson(c).then(done); return; }
+      /* Déjà détourée mais bords durs v23 : ré-adoucir l'alpha stocké. */
+      try {
+        var mask = document.createElement("canvas");
+        mask.width = c.width; mask.height = c.height;
+        var mctx = mask.getContext("2d");
+        mctx.fillStyle = "#fff"; mctx.fillRect(0, 0, c.width, c.height);
+        mctx.globalCompositeOperation = "destination-in";
+        mctx.drawImage(c, 0, 0);
+        done(softenCutout(c, mask));
+      } catch (e) { done(null); }
+    };
+    im.onerror = function () {};
+    im.src = customPhoto;
   }
   function openCropper(file) {
     var r = new FileReader();
@@ -922,7 +1008,7 @@
     if (active || !isAdmin()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile();
+    applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
       decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();

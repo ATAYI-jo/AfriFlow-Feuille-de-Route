@@ -694,3 +694,20 @@ body.af-admin-v2 .afv-crop-cut{display:flex;gap:10px;align-items:flex-start;
   margin-top:12px;font-size:.9rem;line-height:1.4;color:#33523f;cursor:pointer}
 body.af-admin-v2 .afv-crop-cut input{margin-top:3px;accent-color:#1f5d3a;
   width:18px;height:18px;flex:none}
+
+/* v25-bords-invisibles — Ayikoe 23:23, photo à l'appui : rectangle
+   visible en haut, à gauche et à droite (ancienne photo non détourée),
+   bas mieux fondu. Cible exacte haut/gauche/droite : masque radial
+   resserré et fondu long pour la photo non détourée (en attendant son
+   détourage automatique), plus aucun drop-shadow qui dessinait le
+   contour du personnage détouré, libellé sans soulignement. */
+body.af-admin-v2 .afv2-mc-photo img,body.af-admin-v2 .afv3-photo img{
+  transform:scale(1.28);
+  -webkit-mask-image:radial-gradient(ellipse 60% 58% at 50% 41%,#000 34%,rgba(0,0,0,.72) 50%,rgba(0,0,0,.34) 64%,rgba(0,0,0,.10) 76%,transparent 88%);
+  mask-image:radial-gradient(ellipse 60% 58% at 50% 41%,#000 34%,rgba(0,0,0,.72) 50%,rgba(0,0,0,.34) 64%,rgba(0,0,0,.10) 76%,transparent 88%)}
+body.af-admin-v2 .afv-photo-cut img{
+  transform:scale(1.10);
+  filter:none!important;
+  -webkit-mask-image:radial-gradient(ellipse 80% 78% at 50% 40%,#000 58%,rgba(0,0,0,.86) 72%,rgba(0,0,0,.45) 85%,transparent 97%);
+  mask-image:radial-gradient(ellipse 80% 78% at 50% 40%,#000 58%,rgba(0,0,0,.86) 72%,rgba(0,0,0,.45) 85%,transparent 97%)}
+body.af-admin-v2 .afv-photo-label{text-decoration:none!important}
