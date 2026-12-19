@@ -505,3 +505,11 @@ body.af-admin-v2 .afv2-mc-fields{display:flex;flex-direction:column;justify-cont
 body.af-admin-v2 .afv2-mc-poste{font-size:4.3cqw;font-weight:850;line-height:1.18;margin-top:.6cqw;color:#8f5208}
 body.af-admin-v2 .afv2-mc-poste small{display:block;margin-top:1cqw;font-size:2.9cqw;font-weight:700;line-height:1.35;color:#33523f}
 body.af-admin-v2 .afv3-id p{font-size:3.4cqw;line-height:1.35;color:#33523f}
+/* v12 : aucun texte coupé sur la carte (photo verso Ayikoe : nom débordant) */
+body.af-admin-v2 .afv2-mc-backfields{min-width:0}
+body.af-admin-v2 .afv2-mc-backfields .afv2-mc-row{align-items:flex-start}
+body.af-admin-v2 .afv2-mc-backfields .afv2-mc-label{width:17cqw}
+body.af-admin-v2 .afv2-mc-backfields .afv2-mc-value{white-space:normal;overflow-wrap:anywhere;line-height:1.25;min-width:0;flex:1}
+body.af-admin-v2 .afv2-mc-name,body.af-admin-v2 .afv2-mc-poste,body.af-admin-v2 .afv2-mc-poste small,
+body.af-admin-v2 .afv3-id h4,body.af-admin-v2 .afv3-role,body.af-admin-v2 .afv3-id p{overflow-wrap:anywhere;white-space:normal}
+body.af-admin-v2 .afv2-face,body.af-admin-v2 .afv-mini-card3{overflow:hidden}

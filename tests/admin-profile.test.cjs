@@ -42,7 +42,7 @@ test("Aucun émoji, icônes uniques, ordre du profil", () => {
   assert.match(css, /aspect-ratio:1\.586/);
   // La feuille admin est chargée en dernier pour ne pas être écrasée
   assert.ok(index.lastIndexOf("afriflow-admin-profile.css") > index.lastIndexOf("afriflow-glass-restore.css"));
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
   // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
   assert.match(js, /labelIcon/);
   assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
@@ -54,7 +54,7 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(css, /\.afv-frise\{/);
   assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
 });
 
 test("Mini-carte menu : vraie carte paysage verre de glace", () => {
@@ -64,7 +64,7 @@ test("Mini-carte menu : vraie carte paysage verre de glace", () => {
   assert.match(css, /\.afv-mini-card3\{[^}]*aspect-ratio:1\.586/);
   assert.match(css, /\.afv-mini-card3\{[^}]*backdrop-filter:blur/);
   assert.match(css, /\.afv3-approved\{[^}]*background:#1f5d3a/);
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
 });
 
 test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
@@ -73,12 +73,12 @@ test("Bordure pagne tout autour, légèrement en fond (v9)", () => {
   assert.match(css, /bottom left\/100% max\(4px,1\.15cqw\) no-repeat/);
   assert.match(css, /top left\/max\(4px,1\.15cqw\) 100% no-repeat/);
   assert.match(css, /top right\/max\(4px,1\.15cqw\) 100% no-repeat/);
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
 });
 
 test("Bordure pagne opacité très faible (v10)", () => {
   assert.match(css, /\.afv-frise\{opacity:\.16/);
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
 });
 
 test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
@@ -91,5 +91,10 @@ test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
   assert.match(js, /function memberPoste/);
   // Les parts restent dans le profil, hors carte
   assert.match(js, /Mes parts/);
-  assert.match(index, /admin-profile-v11/);
+  assert.match(index, /admin-profile-v12/);
+});
+
+test("Aucun texte coupé sur la carte, nom verso contenu (v12)", () => {
+  assert.match(css, /afv2-mc-backfields \.afv2-mc-value\{white-space:normal;overflow-wrap:anywhere/);
+  assert.match(index, /admin-profile-v12/);
 });
