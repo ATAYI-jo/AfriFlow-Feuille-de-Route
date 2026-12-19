@@ -1,0 +1,14 @@
+const fs=require("fs"),assert=require("assert");
+const js=fs.readFileSync("afriflow-admin-market.js","utf8");
+const css=fs.readFileSync("afriflow-admin-market.css","utf8");
+const idx=fs.readFileSync("index.html","utf8");
+assert(js.includes('window.USER_ROLE==="admin"'),"garde admin");
+assert(js.includes("Rupture de stock")&&js.includes("prix indicatif"),"rupture honnête");
+assert(js.includes("aucun paiement réel"),"SasPay aperçu");
+assert(!/sk_live|api[_-]?key/i.test(js),"aucune clé");
+assert(js.includes("afm_wheel_seen"),"roue une fois");
+assert(css.includes(".afm-bottom")&&css.includes("border-radius:999px"),"pilule basse");
+assert(idx.includes("market-v29"),"cache-busting v29");
+assert(idx.includes("admin-profile-v28"),"profil v28 intact");
+assert(idx.includes("doc-viewer-v26"),"visionneuse intacte");
+console.log("admin-market: OK");

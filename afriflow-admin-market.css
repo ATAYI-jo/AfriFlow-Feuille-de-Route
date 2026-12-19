@@ -1,0 +1,61 @@
+/* Marketplace admin v29 — verre glace, motifs pagne points stratégiques, jamais sur boutons/cartes. */
+body.afm-open{overflow:hidden}
+.afm{position:fixed;inset:0;z-index:99990;overflow:auto;padding:0 14px 120px;color:#10231a;
+ background:linear-gradient(180deg,rgba(244,255,248,.92),rgba(230,246,235,.94));backdrop-filter:blur(18px) saturate(170%);
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.afm-night{color:#f4fff8;background:linear-gradient(180deg,rgba(10,38,24,.94),rgba(7,28,18,.96))}
+.afm-ticker{margin:0 -14px;padding:8px 14px;background:linear-gradient(90deg,#206e1f,#3c9624,#f7a102);color:#fff;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden}
+.afm-head{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:12px 0;
+ background:inherit}
+.afm-close,.afm-x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:inherit;padding:4px 8px}
+.afm-logo{font-weight:800;font-size:22px;color:#206e1f}.afm-night .afm-logo{color:#a7e8b0}
+.afm-logo span{color:#ef6501}
+.afm-search{flex:1;min-width:0;padding:11px 16px;border-radius:999px;border:2px solid #f49a22;font-size:15px}
+.afm-cart{padding:11px 16px;border-radius:999px;border:0;background:linear-gradient(135deg,#ffca4d,#f49a22,#e45c39);font-weight:700;cursor:pointer;color:#173326}
+.afm-frise{height:10px;border-radius:5px;margin:2px 0 14px;opacity:.85;
+ background:repeating-linear-gradient(90deg,#206e1f 0 26px,#f8c206 26px 38px,#ef6501 38px 64px,#308723 64px 76px)}
+.afm-hero{border-radius:24px;padding:22px;background:linear-gradient(135deg,rgba(104,185,28,.28),rgba(247,161,2,.22));border:1px solid rgba(255,255,255,.65)}
+.afm-hero h2{margin:0 0 6px;font-size:30px}.afm-hero p{margin:0;max-width:640px}
+.afm-cats{display:flex;gap:10px;overflow:auto;padding:14px 2px}
+.afm-cat{flex:0 0 auto;padding:12px 18px;border-radius:18px;border:1px solid rgba(32,110,31,.25);background:rgba(255,255,255,.72);font-weight:700;cursor:pointer;color:#173326}
+.afm-flash{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-radius:18px;color:#fff;background:linear-gradient(90deg,#c21807,#ef6501,#f7a102);font-weight:700}
+.afm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px 0}
+@media(max-width:900px){.afm-grid{grid-template-columns:repeat(2,1fr)}}
+.afm-card{border-radius:20px;padding:12px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 24px rgba(16,35,26,.10);animation:afm-in .5s both}
+.afm-night .afm-card{background:rgba(255,255,255,.10);color:#f4fff8}
+@keyframes afm-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.afm-out{filter:grayscale(.55);opacity:.82}
+.afm-img{position:relative;height:120px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.afm-badge{position:absolute;top:8px;left:8px;background:#c21807;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;animation:afm-pulse 1.6s infinite}
+.afm-badge-out{background:#555;animation:none}
+@keyframes afm-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.afm-card h3{margin:10px 0 2px;font-size:15px}.afm-origin{margin:0;font-size:12px;opacity:.75}
+.afm-price{font-weight:800;color:#206e1f;font-size:18px}.afm-night .afm-price{color:#a7e8b0}
+.afm-price s{opacity:.55;font-size:13px}.afm-price small{font-size:11px;font-weight:600;opacity:.7}
+.afm-add{width:100%;padding:11px;border:0;border-radius:999px;background:linear-gradient(135deg,#308723,#206e1f);color:#f4fff8;font-weight:800;cursor:pointer}
+.afm-notify{width:100%;padding:11px;border-radius:999px;border:2px solid #308723;background:transparent;color:inherit;font-weight:700;cursor:pointer}
+.afm-glow{animation:afm-glow 1s infinite alternate}
+@keyframes afm-glow{from{box-shadow:0 0 0 rgba(247,161,2,0)}to{box-shadow:0 0 22px rgba(247,161,2,.95)}}
+.afm-trust,.afm-foot{padding:16px 4px}
+.afm-gift{position:fixed;right:18px;bottom:104px;z-index:6;background:none;border:0;cursor:pointer;color:#c21807;font-weight:900;animation:afm-wiggle 2.2s infinite}
+.afm-gift-box{display:block;width:46px;height:40px;margin:auto;border-radius:8px;background:linear-gradient(90deg,#ef6501 42%,#f8c206 42% 58%,#ef6501 58%),linear-gradient(#f7a102,#ef6501);box-shadow:0 8px 18px rgba(0,0,0,.25)}
+@keyframes afm-wiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg) translateY(-4px)}}
+.afm-bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:6;display:flex;gap:4px;padding:8px;border-radius:999px;
+ background:rgba(20,40,30,.72);backdrop-filter:blur(18px) saturate(170%);box-shadow:0 12px 32px rgba(0,0,0,.30)}
+.afm-bottom button{background:none;border:0;color:#fff;padding:9px 14px;border-radius:999px;font-weight:700;cursor:pointer}
+.afm-bottom button:first-child{background:rgba(255,255,255,.28)}
+.afm-wheel-wrap,.afm-pay{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(8,24,16,.55);padding:16px}
+.afm-wheel-box,.afm-pay-box{position:relative;width:min(430px,100%);max-height:92vh;overflow:auto;border-radius:28px;padding:24px;text-align:center;
+ background:linear-gradient(180deg,rgba(250,255,251,.97),rgba(232,247,237,.97));color:#10231a;border-top:10px solid #f7a102}
+.afm-wheel-box .afm-x,.afm-pay-box .afm-x{position:absolute;top:6px;right:10px}
+.afm-wheel{width:190px;height:190px;margin:6px auto;border-radius:50%;border:10px solid #206e1f;
+ background:conic-gradient(#68b91c 0 45deg,#f8c206 45deg 90deg,#ef6501 90deg 135deg,#308723 135deg 180deg,#f7a102 180deg 225deg,#c2185b 225deg 270deg,#3c9624 270deg 315deg,#ffd23f 315deg 360deg)}
+.afm-spinning{animation:afm-spin 2.6s cubic-bezier(.12,.8,.16,1) both}
+@keyframes afm-spin{from{transform:rotate(0)}to{transform:rotate(1440deg)}}
+.afm-wheel-product .afm-img{height:110px;margin:10px 0}
+.afm-confetti{position:absolute;inset:0;pointer-events:none}
+.afm-pay-box{text-align:left}.afm-pay-box label{display:block;margin:12px 0;font-weight:700}
+.afm-pay-box select,.afm-pay-box input{width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid #9db8a6;font-size:15px;box-sizing:border-box}
+.afm-warn{background:#fff3cd;border-radius:12px;padding:10px;font-weight:700}
+.afm-fees{font-size:13px;opacity:.8}.afm-pay-done{font-weight:800;color:#206e1f}
+@media(prefers-reduced-motion:reduce){.afm *{animation:none!important}}
