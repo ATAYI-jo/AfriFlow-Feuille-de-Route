@@ -34,7 +34,7 @@ function open(){
  var root=el('<section class="afm'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
   return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
-  (p.ok?'<b class="afm-badge afm-badge-available">Disponible</b>':'<b class="afm-badge afm-badge-out afm-badge-unlisted">Indisponible</b>')+
+  (p.ok?'<b class="afm-badge afm-badge-available">Disponible</b>':(i%2===1?'<b class="afm-badge afm-badge-out">Rupture de stock</b>':'<b class="afm-badge afm-badge-out afm-badge-unlisted">Indisponible</b>'))+
   (p.img==="mango"?'<div class="afm-mango-views" role="group" aria-label="Cadrages de la mangue séchée"><button type="button" data-afm-mango-view="0" aria-pressed="true">Vue</button><button type="button" data-afm-mango-view="1" aria-pressed="false">Zoom</button><button type="button" data-afm-mango-view="2" aria-pressed="false">Détail</button></div>':"")+'</div>'+
   '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p><p class="afm-ship">'+(p.ok?'Expédié par AfriFlow · Retours accompagnés':'Me prévenir si le produit devient disponible')+'</p>'+
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small>prix indicatif</small>')+'</p>'+
@@ -47,7 +47,7 @@ function open(){
  '<input class="afm-search" type="search" placeholder="Rechercher un produit africain…" aria-label="Rechercher">'+
  '<button class="afm-cart">Panier <b class="afm-count">0</b></button></header>'+
  '<div class="afm-frise" aria-hidden="true"></div>'+
- '<div class="afm-hero"><img class="afm-hero-img" data-img="hero" alt="Produits africains"><div><h2>De l’Afrique vers le monde</h2><p>Aperçu administrateur, catalogue en cours d’ouverture. Seule la mangue séchée est disponible aujourd’hui.</p><button class="afm-add afm-hero-cta">Voir les produits</button> <button class="afm-notify afm-login-open">J’achète / Je vends</button></div></div>'+
+ '<div class="afm-hero"><img class="afm-hero-img" data-img="hero" alt="Produits africains"><div><h2>De l’Afrique vers le monde</h2><p>Aperçu administrateur : statuts de démonstration. Seule la mangue séchée est achetable.</p><button class="afm-add afm-hero-cta">Voir les produits</button> <button class="afm-notify afm-login-open">J’achète / Je vends</button></div></div>'+
  '<aside class="afm-welcome"><img class="afm-mascotte" data-img="mascotte" alt="L’ambassadrice AfriFlow vous accueille"><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p>Bienvenue sur la Marketplace, où que vous soyez.</p></div><button class="afm-add afm-sell">Vendre sur AfriFlow</button></aside>'+
  '<h3 class="afm-sec">Explorez par catégorie</h3><div class="afm-cats">'+[["Tout le marché","hero"],["Fruits séchés","mango"],["Épicerie","cacao"],["Beauté naturelle","karite"],["Boissons","hibiscus"],["Artisanat","panier"],["Textile wax","wax"]].map(function(c){return '<button class="afm-cat" data-catbtn="'+c[0]+'"><img data-img="'+c[1]+'" alt=""><span>'+c[0]+'</span></button>'}).join("")+'</div>'+
  '<div class="afm-flash"><strong>Ventes flash</strong><span class="afm-countdown"></span><span class="afm-stock">Mangue séchée : stock limité (exemple d’aperçu)</span></div>'+
