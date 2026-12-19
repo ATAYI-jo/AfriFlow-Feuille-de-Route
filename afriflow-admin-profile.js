@@ -224,7 +224,23 @@
       '<path d="M-20 424c60-26 110 18 170-6s110 18 170-6 110 18 170-6 110 18 170-6 60 10 90 0" stroke="#f58200" stroke-width="7"/>' +
       '</g></svg><span class="afv-frise" aria-hidden="true"></span>';
   }
+  /* Photo professionnelle de la carte (v15) : zone légèrement grise,
+     libellé « Charger votre photo professionnelle », clic = choisir une
+     photo. Aperçu immédiat, enregistrement dans le mécanisme existant
+     (afriflow_member_directory.avatar_kind/avatar_value, comme le
+     formulaire Mes infos) ; repli localStorage honnête si échec. */
+  var PHOTO_KEY = "afriflow_admin_card_photo_v1";
+  var customPhoto = "";
+  try { customPhoto = localStorage.getItem(PHOTO_KEY) || ""; } catch (e) {}
+  if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(customPhoto)) customPhoto = "";
+  function photoBtnHTML(cls, imgCls) {
+    return '<button type="button" class="' + cls + ' afv-photo-btn" data-afv-photo ' +
+      'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
+      avatarHTML(imgCls) +
+      '<span class="afv-photo-label">Charger votre photo professionnelle</span></button>';
+  }
   function avatarHTML(cls) {
+    if (customPhoto) return '<img class="' + cls + '" src="' + esc(customPhoto) + '" alt="">';
     var img = document.querySelector("#sideAvatar img");
     if (img && img.src) return '<img class="' + cls + '" src="' + esc(img.src) + '" alt="">';
     var initials = memberName().split(/\s+/).map(function (w) { return w[0]; })
@@ -240,7 +256,7 @@
       '<div class="afv3-head"><span class="afv3-logo"><img src="logo.svg" alt="AfriFlow"></span>' +
       '<span class="afv3-brand"><b>AfriFlow</b><small>CARTE DE MEMBRE</small></span>' +
       '<span class="afv3-approved"><i></i>Approuvé</span></div>' +
-      '<div class="afv3-body"><span class="afv3-photo">' + avatarHTML("afv3-img") + '</span>' +
+      '<div class="afv3-body">' + photoBtnHTML("afv3-photo", "afv3-img") +
       '<div class="afv3-id"><h4 class="' + (name.length > 16 ? "long" : "") + '">' + name + '</h4>' +
       '<span class="afv3-role">' + esc(poste ? poste.poste : "Membre AfriFlow") + '</span>' +
       (poste && poste.detail ? "<p>" + esc(poste.detail) + "</p>" : "") +
@@ -265,7 +281,7 @@
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
-      '<div class="afv2-mc-body"><span class="afv2-mc-photo">' + avatarHTML("afv2-mc-img") + '</span>' +
+      '<div class="afv2-mc-body">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img") +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-poste">' +
@@ -537,7 +553,7 @@
   var identitySig = "";
   function refreshIdentity() {
     var img = document.querySelector("#sideAvatar img");
-    var sig = displayName() + "|" + (img ? img.src : "");
+    var sig = displayName() + "|" + (customPhoto || (img ? img.src : ""));
     if (sig === identitySig) return;
     identitySig = sig;
     /* Avatar/nom arrivés après coup : carte recto, verso et mini-carte à
@@ -555,6 +571,87 @@
       if (i === 0) v.textContent = displayName();
     });
   }
+  var photoInput = null;
+  function ensurePhotoInput() {
+    if (photoInput) return photoInput;
+    photoInput = document.createElement("input");
+    photoInput.type = "file";
+    photoInput.accept = "image/png,image/jpeg,image/webp";
+    photoInput.hidden = true;
+    photoInput.setAttribute("aria-label", "Charger votre photo professionnelle");
+    document.body.appendChild(photoInput);
+    photoInput.addEventListener("change", function () {
+      var f = photoInput.files && photoInput.files[0];
+      photoInput.value = "";
+      if (f) loadCardPhoto(f);
+    });
+    return photoInput;
+  }
+  function compressPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var scale = Math.min(1, 480 / Math.max(im.width, im.height));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * scale));
+          c.height = Math.max(1, Math.round(im.height * scale));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        };
+        im.onerror = function () { reject(new Error("Photo illisible.")); };
+        im.src = r.result;
+      };
+      r.onerror = function () { reject(new Error("Lecture de la photo impossible.")); };
+      r.readAsDataURL(file);
+    });
+  }
+  function applyCardPhoto(data) {
+    customPhoto = data;
+    try { localStorage.setItem(PHOTO_KEY, data); } catch (e) {}
+    var side = document.querySelector("#sideAvatar img");
+    if (side) side.src = data;
+    identitySig = ""; refreshIdentity();
+  }
+  function persistCardPhoto(data, file) {
+    /* Synchroniser le formulaire Mes infos existant pour qu'un futur
+       « Enregistrer mon profil » ne réécrase pas la photo. */
+    try {
+      var pf = document.getElementById("pf_photo");
+      if (pf && file && window.DataTransfer) {
+        var dt = new DataTransfer(); dt.items.add(file);
+        pf.files = dt.files;
+        pf.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    } catch (e) {}
+    if (!window.__sb || !window.__sb.auth) return Promise.resolve(false);
+    return window.__sb.auth.getUser().then(function (u) {
+      if (u.error || !u.data || !u.data.user) return false;
+      return window.__sb.from("afriflow_member_directory")
+        .update({ avatar_kind: "photo", avatar_value: data, updated_at: new Date().toISOString() })
+        .eq("user_id", u.data.user.id).select("user_id")
+        .then(function (res) { return !res.error && res.data && res.data.length > 0; });
+    }).catch(function () { return false; });
+  }
+  function loadCardPhoto(file) {
+    compressPhoto(file).then(function (data) {
+      applyCardPhoto(data);
+      return persistCardPhoto(data, file);
+    }).then(function (saved) {
+      if (window.toast) toast(saved
+        ? "Photo professionnelle enregistrée sur votre carte."
+        : "Photo affichée sur cet appareil. Enregistrez votre profil (Mes infos) pour la publier partout.");
+    }).catch(function (e) {
+      if (window.toast) toast(e.message || "Photo impossible à charger.");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
+    if (!btn || !isAdmin()) return;
+    e.preventDefault(); e.stopPropagation();
+    ensurePhotoInput().click();
+  }, true);
   var active = false, observer = null;
   function activate() {
     if (active || !isAdmin()) return;
