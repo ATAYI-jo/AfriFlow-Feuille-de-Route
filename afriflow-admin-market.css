@@ -442,3 +442,17 @@ body.afm-open{overflow:hidden}
 .afm .afm-demo-badge { background:#34465d; color:#fff; animation:none; }
 .afm .afm-demo-card .afm-price { font-size:16px; }
 .afm .afm-demo-source { grid-area:action; color:inherit; font-size:12px; align-self:center; text-decoration:underline; }
+
+/* Réduire uniquement les cartes des carrés 2 × 2, sans réduire la lisibilité. */
+@media (min-width:1024px) {
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) .afm-editorial-pack > .afm-card {
+    inline-size:86%;
+    justify-self:center;
+    align-self:start;
+    box-sizing:border-box;
+    padding:9px;
+    grid-template-rows:auto 2.5rem 2rem 2.55rem 2rem 2.75rem;
+  }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) .afm-editorial-pack > .afm-card > h3 { font-size:15px; line-height:1.25rem; }
+  .afm .afm-grid:not(:has(.afm-card[style*="display: none"])) .afm-editorial-pack > .afm-card > .afm-price { font-size:18px; line-height:1.25rem; }
+}
