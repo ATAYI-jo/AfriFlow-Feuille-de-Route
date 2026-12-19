@@ -370,3 +370,16 @@ body.af-admin-v2 #profileMain.afv-main .member-card b,body.af-admin-v2 #profileM
   body.af-admin-v2 .afv2-hand{animation:none}
   body.af-admin-v2 .afv2-card-inner{transition:none}
 }
+/* Aucun chevauchement : profil ouvert = menu et voile masqués, fond propre.
+   Le panneau d'origine est translucide et laissait voir le menu (avatar,
+   Hey Ayikoé, rectangle bleu) par-dessus l'en-tête du profil. */
+body.af-admin-v2.af-profile-open #side,
+body.af-admin-v2.af-profile-open #scrim{visibility:hidden!important;pointer-events:none!important}
+body.af-admin-v2 #profilePanel{
+  z-index:2000!important;
+  background:linear-gradient(180deg,rgba(90,169,230,.55),rgba(207,233,255,.45) 34%,rgba(124,192,106,.50) 34.1%,rgba(63,138,69,.60))!important;
+}
+body.af-admin-v2.afv-night #profilePanel{
+  background:linear-gradient(180deg,rgba(10,42,24,.72),rgba(12,52,30,.62) 34%,rgba(10,42,24,.78))!important;
+}
+body.af-admin-v2 #profilePanel .profile-top{position:sticky;top:0;z-index:6}
