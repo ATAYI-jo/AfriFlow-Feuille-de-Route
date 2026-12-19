@@ -132,8 +132,8 @@ test('Gestion des comptes et explorateur Dropbox chargés une fois', () => {
 test('Assistant IA et moteur mathématique chargés dans leur ordre initial', () => {
   const paths = ['modules/assistant/chat-ui.js', 'modules/assistant/math-rendering.js'];
   for (const filename of paths) {
-    const tag = '<script src="./' + filename + '?v=20261121-modularisation-4"></script>';
-    assert.equal(html.split(tag).length - 1, 1, filename + ' absent ou dupliqué');
+    const tags = html.match(new RegExp('<script src="\\./' + filename.replace(/\//g,'\\/') + '\\?v=[^"]+"></script>','g')) || [];
+    assert.equal(tags.length, 1, filename + ' absent ou dupliqué');
     assert.ok(fs.existsSync(path.join(root, filename)), filename + ' manquant');
   }
   assert.ok(html.indexOf('modules/assistant/chat-ui.js') <

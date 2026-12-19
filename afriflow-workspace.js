@@ -327,7 +327,7 @@ async function pdf(){
   var pv=new Date(first+"T00:00:00");pv.setDate(pv.getDate()-1);
   var prevIso=pv.getFullYear()+"-"+String(pv.getMonth()+1).padStart(2,"0")+"-"+String(pv.getDate()).padStart(2,"0");
   var open=Number(T.open)||0,bal=C.bal;
-  d.setTextColor(0).setDrawColor(0);
+  d.setProperties({title:"AfriFlow - Relevé de trésorerie interne",author:"AfriFlow",subject:"Document interne AfriFlow",keywords:"AfriFlow,trésorerie,relevé interne"}); d.setTextColor(18,89,51).setDrawColor(18,89,51);
   /* bloc gauche */
   d.setFont("helvetica","bold").setFontSize(12).text("INFORMATIONS DU COMPTE",L,56);
   d.setLineWidth(.6).line(L,58.5,100,58.5);
@@ -348,7 +348,7 @@ async function pdf(){
   d.autoTable({startY:104,margin:{top:50,bottom:26,left:L,right:14},theme:"grid",
     head:[["Date","Réf.","Nature de l'opération",{content:"Débit",styles:{halign:"right"}},{content:"Crédit",styles:{halign:"right"}}]],body:body,
     styles:{font:"helvetica",fontSize:8.5,cellPadding:1.8,lineColor:[110,110,110],lineWidth:.2,textColor:0,valign:"middle"},
-    headStyles:{fillColor:255,textColor:0,fontStyle:"bold",fontSize:9.5,lineWidth:0},
+    headStyles:{fillColor:[18,89,51],textColor:255,fontStyle:"bold",fontSize:9.5,lineWidth:0},
     columnStyles:{0:{cellWidth:26},1:{cellWidth:26},3:{cellWidth:30},4:{cellWidth:30}}});
   var tp=d.internal.getCurrentPageInfo().pageNumber,fy=d.lastAutoTable.finalY; y=fy+8;
   function note(t){
@@ -358,24 +358,24 @@ async function pdf(){
     d.setFont("helvetica","normal").setFontSize(8.5).setTextColor(0).text(ls,L+4,y); y+=ls.length*4+3;
   }
   note("Sur la période du "+fd(first)+" au "+fd(last)+", le total des sorties de fonds est de "+fmt(C.to,1)+" "+cw+" et celui des entrées de fonds est de "+fmt(C.ti,1)+" "+cw+".");
-  note("Relevé établi à partir des opérations enregistrées dans l'espace Trésorerie d'AfriFlow.");
+  note("Document interne AfriFlow, établi à partir des opérations enregistrées dans l'espace Trésorerie. Ce relevé n'est pas un relevé bancaire et ne vaut pas attestation de solde auprès d'un tiers.");
   /* filets épais du tableau */
-  d.setPage(1); d.setDrawColor(0).setLineWidth(.8).line(L,104,R,104);
-  d.setPage(tp); d.setDrawColor(0).setLineWidth(.8).line(L,fy,R,fy);
+  d.setPage(1); d.setDrawColor(18,89,51).setLineWidth(.8).line(L,104,R,104);
+  d.setPage(tp); d.setDrawColor(18,89,51).setLineWidth(.8).line(L,fy,R,fy);
   /* en-tête et pied de chaque page */
   var n=d.getNumberOfPages();
   for(var i=1;i<=n;i++){
     d.setPage(i);
     if(lg){var hh=17;d.addImage(lg.d,"PNG",L,10,hh*lg.w/lg.h,hh)}else{d.setFont("helvetica","bold").setFontSize(18).setTextColor(0).text("AfriFlow",L,20)}
-    d.setTextColor(0).setFont("helvetica","bold").setFontSize(15).text("RELEVÉ DE COMPTE",R,17,{align:"right"});
+    d.setTextColor(18,89,51).setFont("helvetica","bold").setFontSize(15).text("RELEVÉ DE TRÉSORERIE",R,17,{align:"right"});
     var eb="en "+cw; d.setFontSize(10); var wb=d.getTextWidth(eb);
-    d.text(eb,R,23,{align:"right"}); d.setFont("helvetica","normal").text("COMPTE DE TRÉSORERIE - ",R-wb,23,{align:"right"});
-    d.setDrawColor(0).setLineWidth(.9).line(L,31,R,31);
+    d.text(eb,R,23,{align:"right"}); d.setFont("helvetica","normal").text("DOCUMENT INTERNE - ",R-wb,23,{align:"right"});
+    d.setDrawColor(18,89,51).setLineWidth(.9).line(L,31,R,31); d.setDrawColor(231,135,17).setLineWidth(1.4).line(R-34,31,R,31); d.setFont("helvetica","italic").setFontSize(8).setTextColor(95,114,102).text("Du territoire africain vers le monde",L,37);
     d.setFont("helvetica","bold").setFontSize(9.5).text("du "+fd(first)+" au "+fd(last),R,37,{align:"right"}).text("Page "+i+"/"+n,R,42,{align:"right"});
     d.setLineWidth(.6).line(L,282,R,282);
-    d.setFont("helvetica","normal").setFontSize(6.5).setTextColor(60).text(["AfriFlow - Compte de trésorerie","Relevé édité le "+now],L,286);
+    d.setFont("helvetica","normal").setFontSize(6.5).setTextColor(60).text(["AfriFlow - Document interne de trésorerie","Relevé édité le "+now+" - ne constitue pas un relevé bancaire"],L,286);
   }
-  d.save("releve-afriflow-"+iso+".pdf");
+  d.save("AfriFlow-releve-tresorerie-interne-"+iso+".pdf");
 }
 
 /* ---------- Espace documents (Word / Excel) + envoi Dropbox ---------- */

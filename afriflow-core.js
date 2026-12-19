@@ -555,9 +555,10 @@ else window.addEventListener("resize", drawRoad);
 /* ---------- Export / import ---------- */
 $("exportBtn").onclick = function(){
   recordUserAction("Exportation d'une sauvegarde JSON");
-  var blob = new Blob([JSON.stringify({items:ITEMS, archives:START_ARCHIVES, map:MAP}, null, 2)], {type:"application/json"});
+  var stamp=new Date().toISOString();
+  var blob = new Blob([JSON.stringify({_afriflow:{type:"sauvegarde-journal",version:2,exporte_le:stamp,avertissement:"Fichier interne AfriFlow : peut contenir des e-mails et des images. Ne pas partager publiquement."},items:ITEMS, archives:START_ARCHIVES, map:MAP}, null, 2)], {type:"application/json"});
   var url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = "afriflow-journal-sauvegarde.json";
+  a.href = url; a.download = "afriflow-journal-sauvegarde-"+stamp.slice(0,10)+".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
 };

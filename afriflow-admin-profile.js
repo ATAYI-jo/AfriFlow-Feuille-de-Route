@@ -348,19 +348,19 @@
       '<span class="afv3-role">' + esc(poste ? poste.poste : "Membre AfriFlow") + '</span>' +
       (poste && poste.detail ? "<p>" + esc(poste.detail) + "</p>" : "") +
       "</div></div>" +
-      '<div class="afv3-foot"><span>Du terroire africain vers le monde</span></div>';
+      '<div class="afv3-foot"><span>Du territoire africain vers le monde</span></div>';
   }
   /* ----- Profil : refonte fidèle à l'aperçu validé -----
      Carte de membre centrée, layout sous-navigation + contenu, rubriques
      Vue d'ensemble / Mes parts / Dividendes / Assemblées / Documents /
-     Rapports / Attestation QR / Mes infos / Paramètres. Le formulaire et
+     Rapports / Attestation / Mes infos / Paramètres. Le formulaire et
      l'attestation d'origine sont déplacés tels quels dans leurs panneaux :
      aucune fonctionnalité du site n'est perdue. */
   var SUBS = [
     ["overview", "Vue d’ensemble", "grid"], ["parts", "Mes parts", "bars"],
     ["dividendes", "Dividendes", "coin"], ["assemblees", "Assemblées", "ballot"],
     ["documents", "Documents", "archive"], ["rapports", "Rapports", "report"],
-    ["attestation", "Attestation QR", "qr"], ["infos", "Mes infos", "pencil"],
+    ["attestation", "Attestation", "clipboard"], ["infos", "Mes infos", "pencil"],
     ["parametres", "Paramètres", "gear"]
   ];
   function cardFrontHTML() {
@@ -376,7 +376,7 @@
       (poste && poste.detail ? '<small>' + esc(poste.detail) + '</small>' : '') +
       '</div></div>' +
       '</div></div>' +
-      '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du terroire africain vers le monde</span></div>';
+      '<div class="afv2-mc-foot"><span class="afv2-mc-slogan">Du territoire africain vers le monde</span></div>';
   }
 
   /* v18 — verso différent du recto : QR en grand, identifiant membre et
@@ -393,8 +393,8 @@
       rows += '<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span>' +
         '<div class="afv2-mc-value">' + esc(backInfo.since) + "</div></div>";
     if (!rows)
-      rows = '<p class="afv2-mc-backnote">Scannez le QR de l’attestation officielle ' +
-        'pour vérifier le statut du membre dans AfriFlow.</p>';
+      rows = '<p class="afv2-mc-backnote">Attestation officielle téléchargeable ' +
+        'dans l’onglet Attestation du profil.</p>';
     return rows;
   }
   function loadBackInfo() {
@@ -422,7 +422,7 @@
     var poste = memberPoste(), name = esc(displayName());
     return '<section class="afv2-cardzone" aria-label="Ma carte de membre AfriFlow">' +
       '<div class="afv2-cardwrap"><div class="afv2-card" id="afvCard" role="button" tabindex="0" aria-pressed="false" ' +
-      'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso avec le QR code">' +
+      'aria-label="Carte de membre AfriFlow. Toucher pour voir le verso">' +
       '<div class="afv2-card-inner">' +
       '<div class="afv2-face afv2-front">' + cardFrontHTML() +
       '<span class="afv2-hand" aria-hidden="true">' + icon("hand", 30) + '</span>' +
@@ -430,20 +430,20 @@
       '<div class="afv2-face afv2-back">' + motifHTML() +
       '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
       '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
-      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr">' + icon("qr", 120) +
-      '<b>Vérification</b><small>Attestation officielle dans l’onglet Attestation QR</small></div>' +
+      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr"><img src="logo.svg" alt="AfriFlow" style="width:72px;height:72px;object-fit:contain">' +
+      '<b>Attestation</b><small>Document officiel téléchargeable dans l’onglet Attestation</small></div>' +
       '<div class="afv2-mc-backfields" data-afv-backfields>' + backFieldsHTML() +
       '</div></div>' +
       '<div class="afv2-mc-mentions"><p>Carte personnelle et incessible. ' +
       '<strong>Elle ne constitue pas un titre de propriété.</strong> ' +
       'En cas de perte, contacter AfriFlow.</p>' +
-      '<p class="afv2-mc-mentionfoot">Du terroire africain vers le monde</p></div>' +
+      '<p class="afv2-mc-mentionfoot">Du territoire africain vers le monde</p></div>' +
       '</div>' +
       '</div></div></div>' +
       '<div class="afv2-cardactions">' +
       '<button type="button" class="primary" data-afv-goto="attestation">Voir mon attestation</button>' +
       '<button type="button" data-afv-goto="infos">Modifier mes informations</button></div>' +
-      '<p class="afv2-cardnote">Touche la carte pour la retourner. Le QR code officiel se trouve dans l’onglet Attestation QR.</p>' +
+      '<p class="afv2-cardnote">Touche la carte pour la retourner. Ton attestation officielle se télécharge dans l’onglet Attestation.</p>' +
       '</section>';
   }
   function tilesHTML() {
@@ -602,7 +602,7 @@
         return '<div class="afv2-panel" data-afv-panel="' + x[0] + '" hidden>' + panelHTML(x[0]) + '</div>';
       }).join("") + '</div></div>';
     /* Rebrancher l'existant : formulaire complet dans Mes infos,
-       attestation officielle dans Attestation QR. */
+       attestation officielle dans l’onglet Attestation. */
     var infosSlot = shell.querySelector('[data-afv-slot="infos"]');
     if (infosSlot) infosSlot.appendChild(grid);
     var attestSlot = shell.querySelector('[data-afv-slot="attestation"]');

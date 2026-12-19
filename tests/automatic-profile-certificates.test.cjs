@@ -8,7 +8,7 @@ test("Every logged in member receives a live role-aware profile summary",()=>{
  assert.match(edge,/const data=await liveProfile\(db,user\.id\)/);
  assert.match(edge,/afriflow_market_profiles/);
  assert.match(edge,/afriflow_partner_markets/);
- assert.match(edge,/Non renseigne/);
+ assert.match(edge,/Non renseigné/);
 });
 test("Unapproved and ordinary members do not receive a false corporate certificate",()=>{
  const title=edge.match(/const title=(.*?);/)[1];
@@ -18,7 +18,7 @@ test("Unapproved and ordinary members do not receive a false corporate certifica
  }
  assert.equal(evaluateTitle({type:'partner',approved:true}),'ATTESTATION DE PARTENARIAT COMMERCIAL');
  assert.equal(evaluateTitle({type:'shareholder',approved:true}),'ATTESTATION DE STATUT ACTIONNAIRE');
- assert.match(edge,/data.approved\?"Approuve dans AfriFlow":"En attente ou non approuve"/);
+ assert.match(edge,/data.approved\?"Approuvé dans AfriFlow":"En attente ou non approuvé"/);
 });
 test("Profile offers immediate document preview and PDF download without manual issue",()=>{
  assert.match(profile,/certificateCall\("profile_summary"\)/);

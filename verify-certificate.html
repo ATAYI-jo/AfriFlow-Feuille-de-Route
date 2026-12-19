@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta id="af-inline-policy" http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'sha256-3t90sSqufR0zeIp88o6zjro1jTT+GlsKJuUKvHgY0Qk='; script-src-attr 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+<html lang="fr"><head><meta charset="utf-8"><meta id="af-inline-policy" http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'sha256-3PlcV3xxmXP2m4qCm1ej+GDlz4he6mUx0Vdryn1XMuk='; script-src-attr 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Vérification du certificat — AfriFlow</title>
 <style>
@@ -10,19 +10,19 @@ h1{font-size:1.4rem;text-align:center;margin-top:34px}.lead{text-align:center;co
 dt{color:#6b7a71;font-size:.85rem;margin-top:12px}dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
 footer{margin-top:30px;color:#607568;font-size:.85rem;text-align:center}
 a{color:#145f3a} 
-</style></head><body><main class="sheet"><div class="brand">AFRIFLOW</div>
+</style></head><body><main class="sheet"><div class="brand"><img src="/logo.svg" alt="AfriFlow" style="width:64px;height:64px;object-fit:contain"><div>AFRIFLOW</div><div style="font-size:.85rem;letter-spacing:0;font-weight:500;color:#5f7266;font-style:italic">Du territoire africain vers le monde</div></div>
 <h1>Vérification d'un certificat</h1><p class="lead">Contrôlez la validité d'une attestation émise par la Direction AfriFlow.</p>
 <div id="result" class="result" aria-live="polite">Vérification en cours…</div>
-<footer>La validité est vérifiée en temps réel et peut changer en cas de révocation ou de modification des habilitations.<p><a href="/">Retour à AfriFlow</a></p></footer>
+<footer>Ce document ne constitue pas un titre de propriété. La validité est vérifiée en temps réel et peut changer en cas de révocation ou de modification des habilitations.<p><a href="/">Retour à AfriFlow</a></p></footer>
 </main>
 <script>
 (function(){
  "use strict";
  var box=document.getElementById("result"),token=new URLSearchParams(location.search).get("token")||"";
- function invalid(){box.className="result invalid";box.textContent="Certificat introuvable, invalide ou révoqué. Veuillez contacter AfriFlow."}
+ function invalid(m){box.className="result invalid";box.textContent=m||"Certificat introuvable, invalide ou révoqué. Veuillez contacter AfriFlow."}
  if(!/^[a-f0-9]{64}$/i.test(token)){invalid();return}
  fetch("https://jgvwdpzevghfavmpjbqp.supabase.co/functions/v1/afriflow-certificates?action=verify&token="+encodeURIComponent(token),{cache:"no-store"})
- .then(function(r){if(!r.ok)throw Error("Certificate not found");return r.json()})
+ .then(function(r){if(r.status===404)throw Error("notfound");if(r.status===429)throw Error("rate");if(!r.ok)throw Error("server");return r.json()})
  .then(function(data){
   if(!data.valid||!data.certificate){invalid();return}
   var c=data.certificate;
@@ -34,6 +34,6 @@ a{color:#145f3a}
   row("Document",c.type==="partner"?"Certificat de partenariat commercial":"Attestation de statut actionnaire");
   if(c.type==="partner")row("Marché commercial",c.market||"Non renseigné");
   row("Délivré le",new Date(c.issuedAt).toLocaleDateString("fr-FR"));
- }).catch(invalid);
+ }).catch(function(e){invalid(e&&e.message==="rate"?"Trop de vérifications : réessayez dans une minute.":e&&e.message==="server"?"Service de vérification momentanément indisponible. Réessayez plus tard.":undefined)});
 })();
 </script></body></html>

@@ -97,25 +97,32 @@ async function buildBlob(f){
   var t=f.type,c=String(f.content||"");
   if(t==="docx"){
     await lib("docx");
-    return window.htmlDocx.asBlob('<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}</style></head><body>'+c+'</body></html>');
+    var escH=function(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")};
+    return window.htmlDocx.asBlob('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+escH(f.name)+'</title><meta name="author" content="AfriFlow"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;color:#16241c}table{border-collapse:collapse}td,th{border:1px solid #9db8a8;padding:4px 8px}th{background:#125933;color:#fff}.af-head{border-bottom:3px solid #125933;padding-bottom:8px;margin-bottom:18px}.af-head b{color:#0a3a22;font-size:18pt;letter-spacing:2px}.af-head i{color:#5f7266}.af-foot{border-top:1px solid #c49120;margin-top:24px;padding-top:8px;color:#5f7266;font-size:9pt;font-style:italic}</style></head><body><div class="af-head"><b>AFRIFLOW</b><br><i>Du territoire africain vers le monde</i></div>'+c+'<div class="af-foot">Document généré par l\'assistant AfriFlow le '+new Date().toLocaleDateString("fr-FR")+'. À relire avant diffusion.</div></body></html>');
   }
   if(t==="xlsx"){
     await lib("xlsx");var X=window.XLSX,rows=null,ws;
     try{rows=JSON.parse(c)}catch(e){}
     if(Array.isArray(rows))ws=X.utils.aoa_to_sheet(rows);
     else{var tmp=X.read(c,{type:"string"});ws=tmp.Sheets[tmp.SheetNames[0]]}
-    var wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"Feuille1");
+    var wb=X.utils.book_new();wb.Props={Title:f.name,Author:"AfriFlow",Subject:"Document généré par l'assistant AfriFlow",CreatedDate:new Date()};X.utils.book_append_sheet(wb,ws,"AfriFlow");
     return new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }
   if(t==="pdf"){
-    await lib("pdf");var d=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),y=20;
+    await lib("pdf");var d=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),y=34;
+    d.setProperties({title:f.name,author:"AfriFlow",subject:"Document généré par l'assistant AfriFlow",keywords:"AfriFlow"});
+    var afHead=function(){d.setTextColor(10,58,34).setFont("helvetica","bold").setFontSize(16).text("AFRIFLOW",18,16);
+     d.setTextColor(95,114,102).setFont("helvetica","italic").setFontSize(9).text("Du territoire africain vers le monde",18,21);
+     d.setDrawColor(18,89,51).setLineWidth(.8).line(18,24,160,24);d.setDrawColor(231,135,17).setLineWidth(1.4).line(160,24,192,24);
+     d.setTextColor(22,36,28);};
+    afHead();
     c.split(/\r?\n/).forEach(function(line){
       var big=/^#{1,3} /.test(line),txt=line.replace(/^#{1,3} /,"").replace(/\*\*/g,"");
       d.setFont("helvetica",big?"bold":"normal").setFontSize(big?15:11);
-      d.splitTextToSize(txt||" ",174).forEach(function(l){if(y>278){d.addPage();y=20}d.text(l,18,y);y+=big?8:6});
+      d.splitTextToSize(txt||" ",174).forEach(function(l){if(y>272){d.addPage();afHead();y=34}d.text(l,18,y);y+=big?8:6});
       if(big)y+=2;
     });
-    return d.output("blob");
+    var np=d.getNumberOfPages();for(var pi=1;pi<=np;pi++){d.setPage(pi);d.setFont("helvetica","italic").setFontSize(8).setTextColor(95,114,102).text("AfriFlow - Document généré par l'assistant le "+new Date().toLocaleDateString("fr-FR")+" - Page "+pi+"/"+np,18,288);}    return d.output("blob");
   }
   var mime={md:"text/markdown",txt:"text/plain",csv:"text/csv",json:"application/json",html:"text/html"}[t]||"text/plain";
   return new Blob([(t==="csv"?"\uFEFF":"")+c],{type:mime+";charset=utf-8"});
