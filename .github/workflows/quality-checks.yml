@@ -41,41 +41,40 @@ jobs:
       - name: Test critical anonymous application shell
         run: node --test tests/browser-smoke.cjs
 
-  checksum:
+  prepare:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/refactor/afriflow-validation-dec19'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Compute public dependency digests
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Lock desktop dependencies and prepare static image variants
         run: |
-          set -eo pipefail
-          echo 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css' | openssl dgst -sha384 -binary | openssl base64 -A; echo
-          echo 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js'
-          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          set -eu
+          npm install --prefix desktop --ignore-scripts --package-lock-only --no-audit --no-fund
+          git add desktop/package-lock.json
+          git ls-files -z | xargs -0 du -b | sort -nr | head -35
+          python3 -m pip install --quiet Pillow==11.3.0
+          python3 - <<'PY'
+          from PIL import Image,ImageOps
+          import subprocess,pathlib
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              path=pathlib.Path(name)
+              if not name or path.suffix.lower() not in ('.jpg','.jpeg','.png','.webp') or path.stat().st_size<300000: continue
+              if not (len(path.parts)==1 or name.startswith('avatar-3d/poses/')): continue
+              with Image.open(path) as src:
+                  if getattr(src,'is_animated',False): continue
+                  im=ImageOps.exif_transpose(src).convert('RGBA')
+                  target=pathlib.Path('optimized')/path.with_suffix('.webp')
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  for size in (1440,1080,840,640):
+                      im.thumbnail((size,size))
+                      im.save(target,quality=80,method=5)
+                      if target.stat().st_size<=300000: break
+                  print(target,target.stat().st_size)
+                  subprocess.run(['git','add','--',str(target)],check=True)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Lock desktop packages and prepare lightweight image variants'
+          git push origin HEAD:refs/heads/refactor/afriflow-validation-dec19
