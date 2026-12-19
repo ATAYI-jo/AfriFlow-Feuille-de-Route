@@ -1,0 +1,18 @@
+const fs=require('fs'),assert=require('assert');
+const js=fs.readFileSync('afriflow-admin-market.js','utf8');
+const css=fs.readFileSync('afriflow-admin-market.css','utf8');
+const html=fs.readFileSync('index.html','utf8');
+let n=0;const t=(c,m)=>{assert(c,m);n++};
+t(js.includes('function afmAnimated(){return window.innerWidth<=700}'),'animated only mobile');
+t(js.includes('if(afmAnimated()&&!seen'),'wheel auto mobile only');
+t(js.includes('function wheel(root,manual){\n if(!afmAnimated())return;'),'wheel guard');
+t(js.includes('function promo(root,kind){\n if(window.innerWidth>700)return;'),'promo guard');
+t(js.includes('if(window.innerWidth>700||!document.body.contains(root))return;'),'social mobile only');
+t(js.includes('window.innerWidth<=700&&head'),'replay mobile only');
+t(js.includes('afm-calm'),'calm class desktop');
+t(css.includes('@media(min-width:701px)')&&css.includes('.afm .afm-gift,.afm .afm-social,.afm .afm-promo,.afm .afm-wheel-wrap,.afm .afm-replay{display:none!important}'),'desktop hides offers');
+t(css.includes('.afm .afm-ticker{display:none!important}'),'desktop no ticker');
+t(css.includes('.afm .afm-badge{animation:none!important}'),'desktop badge static');
+t((html.match(/market-v37/g)||[]).length===2,'cache v37');
+t((js.match(/cat:/g)||[]).length>=12,'12 products');
+console.log('v37',n+'/'+n,'OK');

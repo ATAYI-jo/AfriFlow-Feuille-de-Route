@@ -253,3 +253,18 @@ body.afm-open{overflow:hidden}
  .afm-regards-grid{grid-template-columns:repeat(2,1fr)}
  .afm-social{left:10px;right:10px;max-width:none;bottom:92px}
 }
+
+/* v37 — PC naturel : pas d'offres, pas d'animations qui poussent à cliquer. */
+@media(min-width:701px){
+ .afm .afm-gift,.afm .afm-social,.afm .afm-promo,.afm .afm-wheel-wrap,.afm .afm-replay{display:none!important}
+ .afm .afm-ticker{display:none!important}
+ .afm .afm-flash{animation:none!important}
+ .afm .afm-badge{animation:none!important}
+ .afm .afm-card{animation:none!important}
+ .afm .afm-hero-img{animation:none!important}
+ .afm .afm-glow{animation:none!important;box-shadow:none!important}
+}
+@media(min-width:1024px){
+ .afm .afm-grid{grid-template-columns:repeat(5,1fr)}
+ .afm .afm-flash{background:linear-gradient(90deg,#206e1f,#277924);font-weight:600}
+}

@@ -18,6 +18,7 @@ var PRODUCTS=[
  {n:"Pagne wax — coupon",o:"Togo",p:14.00,ok:0,c:"#ef6501",e:"Wax",img:"wax",cat:"Textile wax"},
  {n:"Panier tissé main",o:"Kenya",p:18.00,ok:0,c:"#b07d4f",e:"Panier",img:"panier",cat:"Artisanat"}];
 var cart=0,won=false,shown={};
+function afmAnimated(){return window.innerWidth<=700}
 function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
 function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function money(v){return v.toFixed(2).replace(".",",")+" €"}
@@ -80,9 +81,10 @@ function open(){
  });
  /* Roue de bienvenue : nouveaux clients, une seule fois, jamais harceler. */
  var seen=false;try{seen=localStorage.getItem("afm_wheel_seen")==="1"}catch(_){}
- if(!seen&&!shown.wheel){shown.wheel=1;setTimeout(function(){if(document.body.contains(root))wheel(root,false)},3000)}
+ if(afmAnimated()&&!seen&&!shown.wheel){shown.wheel=1;setTimeout(function(){if(document.body.contains(root))wheel(root,false)},3000)}
 }
 function wheel(root,manual){
+ if(!afmAnimated())return;
  if(root.querySelector(".afm-wheel-wrap"))return;
  var w=el('<div class="afm-wheel-wrap"><div class="afm-wheel-box"><button class="afm-x" aria-label="Fermer">×</button>'+
  '<div class="afm-wheel" aria-hidden="true"></div><h3 class="afm-wheel-title">Offre de bienvenue</h3>'+
@@ -158,6 +160,7 @@ function fly(root,from){
 }
 function confettiMini(host){var ev=new CustomEvent("afm-confetti");host.dispatchEvent(ev)}
 function promo(root,kind){
+ if(window.innerWidth>700)return;
  if(kind===lastPromo)kind=(kind==="coffre"?"scratch":"coffre");lastPromo=kind;
  if(root.querySelector(".afm-promo"))return;
  var box=document.createElement("div");box.className="afm-promo";
@@ -211,13 +214,13 @@ window.AfriAdminMarketOpen=function(){origOpen();
   if(e.target.closest("[data-foot]"))e.preventDefault();
  });
  /* Notifications sociales exemples, fermables, rotation lente, jamais harceler. */
- setTimeout(function social(){if(!document.body.contains(root))return;
+ setTimeout(function social(){if(window.innerWidth>700||!document.body.contains(root))return;
   var n=document.createElement("div");n.className="afm-social";
   n.innerHTML='<span>'+SOCIAL[socialI++%SOCIAL.length]+'</span><button aria-label="Fermer">×</button>';
   root.appendChild(n);n.querySelector("button").onclick=function(){n.remove()};
   setTimeout(function(){n.remove()},6500);setTimeout(social,45000)},14000);
  /* Relais promo après la roue, une vedette à la fois, chance de répétition infime. */
- setTimeout(function(){if(document.body.contains(root)&&!root.querySelector(".afm-wheel-wrap"))promo(root,"coffre")},35000);
+ setTimeout(function(){if(window.innerWidth<=700&&document.body.contains(root)&&!root.querySelector(".afm-wheel-wrap"))promo(root,"coffre")},35000);
 };
 })();
 
@@ -327,6 +330,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
 (function(){
  var seq=0;
  function entry(root,force){
+  if(window.innerWidth>700)return;
   if(!root||root.querySelector(".afm-wheel-wrap,.afm-promo"))return;
   var seen=false;try{seen=localStorage.getItem("afm_wheel_seen")==="1"}catch(e){}
   seq++;
@@ -347,11 +351,11 @@ window.AfriAdminMarketOpen=function(){origOpen();
   var root=document.querySelector(".afm");if(!root||root.dataset.v33)return;root.dataset.v33="1";
   /* Bandeau défilant : dupliquer le texte pour boucle continue. */
   var tick=root.querySelector(".afm-ticker");
-  if(tick&&!tick.querySelector(".afm-ticker-track")){
+  if(window.innerWidth<=700&&tick&&!tick.querySelector(".afm-ticker-track")){
    var txt=tick.textContent;tick.innerHTML='<span class="afm-ticker-track">'+txt+' &nbsp;·&nbsp; '+txt+' &nbsp;·&nbsp; </span>';}
   /* Bouton admin discret pour tester, sans harceler les futurs clients. */
   var head=root.querySelector(".afm-head");
-  if(head&&!head.querySelector(".afm-replay")){
+  if(window.innerWidth<=700&&head&&!head.querySelector(".afm-replay")){
    var b=document.createElement("button");b.className="afm-replay";b.type="button";
    b.textContent="Rejouer les animations";head.appendChild(b);
    b.onclick=function(){try{localStorage.removeItem("afm_wheel_seen")}catch(e){}
@@ -384,5 +388,20 @@ window.AfriAdminMarketOpen=function(){origOpen();
     if(label==="Catégories"){var c=root.querySelector(".afm-cats");if(c)c.scrollIntoView({behavior:"smooth"})}
     if(label==="Panier"){var cart=root.querySelector(".afm-cart");if(cart)cart.click()}};
   });
+ };
+})();
+
+/* v37 — PC naturel, autre univers (Ayikoe 2026-12-19) :
+   desktop/tablette >700px : aucune offre surgissante, aucun coffre/roue/grattage,
+   pas de cadeau flottant, pas de notifications sociales, marketplace naturelle.
+   Mobile <=700px : animations/offres conservées comme validé. */
+(function(){
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();
+  var root=document.querySelector(".afm");if(!root)return;
+  if(window.innerWidth>700){
+   root.classList.add("afm-calm");
+   root.querySelectorAll(".afm-wheel-wrap,.afm-promo,.afm-social,.afm-gift,.afm-replay").forEach(function(x){x.remove()});
+  }else{root.classList.remove("afm-calm")}
  };
 })();
