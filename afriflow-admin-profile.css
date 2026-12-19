@@ -626,3 +626,20 @@ body.af-admin-v2 .afv2-mc-qr b{font-size:2.6cqw}
 body.af-admin-v2 .afv2-mc-qr small{font-size:2.1cqw}
 body.af-admin-v2 .afv2-mc-id{font-weight:900;letter-spacing:.06em;color:#14532f}
 body.af-admin-v2 .afv2-mc-backnote{margin:0;font-size:2.7cqw;line-height:1.5;color:#33523f;font-weight:650}
+
+/* v19 — aucun cadre ne se touche (photo d'Ayikoe) : gouttières propres
+   et régulières entre tuiles, panneaux et carte, desktop et mobile.
+   Cause : le panneau Vue d'ensemble empilait tuiles + carte sans gap. */
+body.af-admin-v2 .afv2-shell{display:flex;flex-direction:column;gap:20px}
+body.af-admin-v2 .afv2-cardzone{margin-bottom:0}
+body.af-admin-v2 .afv2-panel{display:flex;flex-direction:column;gap:18px;min-width:0}
+body.af-admin-v2 .afv2-panel[hidden]{display:none!important}
+body.af-admin-v2 .afv2-tiles{gap:16px}
+body.af-admin-v2 .afv2-rows{display:flex;flex-direction:column;gap:12px}
+body.af-admin-v2 .afv2-content{gap:20px}
+@media(max-width:720px){
+  body.af-admin-v2 .afv2-shell{gap:16px}
+  body.af-admin-v2 .afv2-panel{gap:14px}
+  body.af-admin-v2 .afv2-tiles{gap:12px}
+  body.af-admin-v2 .afv2-rows{gap:10px}
+}
