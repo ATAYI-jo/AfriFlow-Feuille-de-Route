@@ -1,0 +1,92 @@
+/* AfriFlow — profil administrateur validé (aperçu 2026-12-19).
+   Actif uniquement quand body.af-admin-v2 est présent (rôle admin vérifié
+   côté client par afriflow-admin-profile.js, même garde USER_ROLE que le
+   reste du site). Les non-admins ne voient aucun de ces styles.
+   Réversible : retirer les deux fichiers afriflow-admin-profile.* et leurs
+   deux lignes dans index.html. */
+body.af-admin-v2{
+  --afv-ink:#10231a;--afv-muted:#33523f;--afv-deep:#14401c;--afv-sel:#1f5d3a;
+  --afv-glass:rgba(244,255,248,.62);--afv-glass-strong:rgba(255,255,255,.78);
+  --afv-edge:rgba(255,255,255,.75);--afv-shadow:0 18px 44px rgba(16,52,30,.22);
+}
+body.af-admin-v2.afv-night{
+  --afv-ink:#f4fff8;--afv-muted:#cfe8d6;--afv-deep:#0c2a15;
+  --afv-glass:rgba(10,42,24,.72);--afv-glass-strong:rgba(12,52,30,.86);
+  --afv-edge:rgba(180,255,205,.28);--afv-shadow:0 18px 44px rgba(0,0,0,.45);
+}
+/* Fond village : jamais modifié, ni assombri, jour comme nuit. */
+/* ---------- Menu latéral ---------- */
+body.af-admin-v2 #side{
+  background:linear-gradient(160deg,var(--afv-glass-strong),var(--afv-glass));
+  -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);
+  border-right:1px solid var(--afv-edge);box-shadow:var(--afv-shadow);color:var(--afv-ink);
+}
+body.af-admin-v2 #side .side-h{background:transparent;border:0;box-shadow:none}
+body.af-admin-v2 #sideGreeting{color:var(--afv-ink);font-weight:800}
+body.af-admin-v2 #side #navList .nv{
+  display:flex;align-items:center;gap:10px;min-height:36px;padding:5px 12px;
+  border-radius:14px;color:var(--afv-ink);background:transparent;border:1px solid transparent;
+}
+body.af-admin-v2 #side #navList .nv .afv-ic{flex:0 0 auto;display:inline-flex}
+body.af-admin-v2 #side #navList .nv.on{
+  background:linear-gradient(135deg,#308723,#277924 55%,#206e1f);color:#f4fff8;font-weight:700;
+}
+body.af-admin-v2 #side #navList .nv[data-id="market"]{
+  background:linear-gradient(135deg,#ffca4d,#f49a22 55%,#e45c39);color:#173326;font-weight:800;
+}
+body.af-admin-v2 #admBox #addNav{background:#1f5d3a;color:#fff;border-radius:14px;width:100%;min-height:40px}
+body.af-admin-v2 #logout-btn{background:var(--afv-deep);color:#f4fff8;border-radius:14px}
+body.af-admin-v2.afv-night #logout-btn{background:#fff;color:#10231a}
+/* Pub carte défilante du menu (mini carte membre identique + mangue) */
+body.af-admin-v2 .afv-side-promo{margin:10px 4px;border-radius:18px;overflow:hidden;position:relative;
+  border:1px solid var(--afv-edge);box-shadow:var(--afv-shadow);cursor:pointer;background:var(--afv-glass-strong)}
+body.af-admin-v2 .afv-side-promo .afv-promo-slide{display:none;padding:12px 14px;color:var(--afv-ink)}
+body.af-admin-v2 .afv-side-promo .afv-promo-slide.on{display:block}
+body.af-admin-v2 .afv-promo-mango{background:linear-gradient(135deg,#ffca4d,#f49a22);color:#173326}
+body.af-admin-v2 .afv-promo-dots{display:flex;gap:5px;justify-content:center;padding:0 0 8px}
+body.af-admin-v2 .afv-promo-dots i{width:6px;height:6px;border-radius:50%;background:rgba(16,35,26,.35)}
+body.af-admin-v2 .afv-promo-dots i.on{background:#f7a102}
+/* ---------- Profil ---------- */
+body.af-admin-v2 #profilePanel{background:transparent;color:var(--afv-ink)}
+body.af-admin-v2 #profilePanel .profile-top{color:var(--afv-ink)}
+body.af-admin-v2 #profilePanel .profile-card{
+  background:linear-gradient(160deg,var(--afv-glass-strong),var(--afv-glass));
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid var(--afv-edge);border-radius:22px;box-shadow:var(--afv-shadow);color:var(--afv-ink);
+}
+body.af-admin-v2 #profilePanel .profile-note,
+body.af-admin-v2 #profilePanel .profile-status{color:var(--afv-muted)}
+body.af-admin-v2 #profilePanel label{color:var(--afv-ink)}
+body.af-admin-v2 #profilePanel input,body.af-admin-v2 #profilePanel select,
+body.af-admin-v2 #profilePanel textarea{
+  background:var(--afv-glass-strong);color:var(--afv-ink);border:1px solid var(--afv-edge);border-radius:12px;
+}
+body.af-admin-v2 #profilePanel .profile-tabs button{
+  background:#fff;color:#10231a;border:1px solid var(--afv-edge);border-radius:999px;font-weight:600;
+}
+body.af-admin-v2 #profilePanel .profile-tabs button.on{background:#1f5d3a;color:#fff}
+/* Carte de participation / membre recto-verso */
+body.af-admin-v2 .afv-participation{margin-bottom:16px}
+body.af-admin-v2 .afv-flip{perspective:1200px;max-width:460px;margin:0 auto;cursor:pointer}
+body.af-admin-v2 .afv-flip-inner{position:relative;transition:transform .8s cubic-bezier(.2,.7,.25,1.15);transform-style:preserve-3d;aspect-ratio:1.586}
+body.af-admin-v2 .afv-flip.flipped .afv-flip-inner{transform:rotateY(180deg)}
+body.af-admin-v2 .afv-face{position:absolute;inset:0;border-radius:22px;padding:18px;overflow:hidden;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(232,247,238,.82));
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 38px rgba(16,52,30,.28);color:#10231a}
+body.af-admin-v2 .afv-face.back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+body.af-admin-v2 .afv-face .afv-card-logo{height:38px;width:auto}
+body.af-admin-v2 .afv-face h4{margin:6px 0 2px;font-size:1.15rem}
+body.af-admin-v2 .afv-badge{display:inline-block;background:#1f5d3a;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:.85rem}
+body.af-admin-v2 .afv-hand{position:absolute;right:14px;bottom:10px;font-size:1.3rem;animation:afvTap 1.6s ease-in-out infinite}
+@keyframes afvTap{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){body.af-admin-v2 .afv-hand{animation:none}
+  body.af-admin-v2 .afv-flip-inner{transition:none}}
+body.af-admin-v2 .afv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+body.af-admin-v2 .afv-tile{background:#1f5d3a;color:#fff;border-radius:16px;padding:14px}
+body.af-admin-v2 .afv-tile small{display:block;opacity:.85}
+body.af-admin-v2 .afv-tile b{font-size:1.35rem}
+body.af-admin-v2 .afv-theme{display:inline-flex;gap:4px;background:var(--afv-glass);border:1px solid var(--afv-edge);
+  border-radius:999px;padding:3px;margin-top:12px}
+body.af-admin-v2 .afv-theme button{border:0;background:transparent;color:var(--afv-ink);border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer}
+body.af-admin-v2 .afv-theme button.on{background:#1f5d3a;color:#fff}
