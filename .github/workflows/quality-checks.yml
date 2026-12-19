@@ -18,8 +18,8 @@ jobs:
     name: JavaScript syntax and architecture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Validate JavaScript syntax and critical module wiring
@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Install browser test runner
@@ -40,3 +40,42 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test critical anonymous application shell
         run: node --test tests/browser-smoke.cjs
+
+  checksum:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compute public dependency digests
+        run: |
+          set -eo pipefail
+          echo 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css' | openssl dgst -sha384 -binary | openssl base64 -A; echo
+          echo 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js'
+          curl --retry 2 -fsSL 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js' | openssl dgst -sha384 -binary | openssl base64 -A; echo

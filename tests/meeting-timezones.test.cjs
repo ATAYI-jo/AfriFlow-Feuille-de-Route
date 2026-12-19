@@ -46,7 +46,7 @@ async function fixture() {
     'window.__timezoneAttendance = { dateLabel: dateLabel, zone: zone, readTime: readTime };'), context);
   const meetings = fs.readFileSync(path.join(root, 'modules/collaboration/meetings.js'), 'utf8');
   vm.runInContext(expose(meetings,
-    'roster = [me()]; window.__timezoneMeetings = { fdt: fdt, fh: fh, create: onClick };'), context);
+    'roster = [me()]; cfg.censeurs = [me()]; window.__timezoneMeetings = { fdt: fdt, fh: fh, create: onClick };'), context);
 
   const time = window.__timezoneAttendance, scheduler = window.__timezoneMeetings;
   const rows = [];
@@ -54,6 +54,7 @@ async function fixture() {
     const day = days[i], local = scenario.local[i], instant = Date.parse(day + 'T12:00:00Z');
     for (const [id, value] of Object.entries({ csT: 'Réunion de test', csD: day, csH: local,
       csU: '60', csG: '5', csL: '', csAudience: 'all' })) nodes[id] = { id, value };
+    nodes.csMode = { value: 'visio', selectedOptions: [{ disabled: false }] };
     nodes.csErr = { textContent: '' }; nodes.viewHost = { dataset: {} };
     const button = { id: 'csGo', dataset: {} };
     await scheduler.create({ target: { closest() { return button; } } });

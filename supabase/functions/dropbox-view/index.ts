@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://afriflow.pages.dev",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -96,6 +97,9 @@ async function dropbox(token: string, endpoint: string, body: unknown) {
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== cors["Access-Control-Allow-Origin"]) return new Response(null,{status:403});
+  if (req.method !== "POST" && req.method !== "OPTIONS") return new Response(null,{status:405,headers:cors});
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const authorization = req.headers.get("Authorization") ?? "";
