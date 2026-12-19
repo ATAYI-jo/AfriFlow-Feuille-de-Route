@@ -59,3 +59,48 @@ body.afm-open{overflow:hidden}
 .afm-warn{background:#fff3cd;border-radius:12px;padding:10px;font-weight:700}
 .afm-fees{font-size:13px;opacity:.8}.afm-pay-done{font-weight:800;color:#206e1f}
 @media(prefers-reduced-motion:reduce){.afm *{animation:none!important}}
+/* v30 images et animations maquette */
+.afm-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px;opacity:0;transition:opacity .5s}
+.afm-photo.afm-loaded{opacity:1}.afm-img{overflow:hidden}.afm-img span{position:relative;z-index:1}
+.afm-out .afm-photo{filter:grayscale(.7)}
+.afm-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:center}
+.afm-hero-img{width:100%;height:230px;object-fit:cover;border-radius:18px}
+.afm-welcome{display:flex;gap:16px;align-items:center;margin:14px 0;padding:14px 18px;border-radius:24px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(16px) saturate(170%)}
+.afm-night .afm-welcome{background:rgba(255,255,255,.10)}
+.afm-mascotte{width:92px;height:auto;object-fit:contain;background:none;border:0;border-radius:0;box-shadow:none}
+.afm-welcome-word{margin:0;font-size:28px;min-height:34px}.afm-welcome p{margin:2px 0}.afm-welcome .afm-add{width:auto;margin-left:auto;padding:11px 18px}
+.afm-sec{margin:14px 0 0}
+.afm-cat{position:relative;padding:0;overflow:hidden;width:150px;height:92px;text-align:left}
+.afm-cat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.afm-cat span{position:absolute;left:8px;bottom:8px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);color:#173326;font-size:13px}
+.afm-gauge{flex:1;min-width:110px;height:10px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden}
+.afm-gauge i{display:block;height:100%;width:37%;border-radius:99px;background:#fff;animation:afm-gauge 2s ease both}
+@keyframes afm-gauge{from{width:100%}to{width:37%}}
+.afm-head{transition:transform .35s,opacity .35s}.afm-head-hide{transform:translateY(-130%);opacity:0;pointer-events:none}
+.afm-alaune,.afm-regards,.afm-steps{margin:18px 0;padding:18px;border-radius:24px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.8)}
+.afm-night .afm-alaune,.afm-night .afm-regards,.afm-night .afm-steps{background:rgba(255,255,255,.10)}
+.afm-alaune img{width:100%;max-height:280px;object-fit:cover;border-radius:18px}
+.afm-regards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.afm-regards figure{margin:0}.afm-regards img{width:100%;height:150px;object-fit:cover;border-radius:16px}
+.afm-regards figcaption{font-size:13px;font-weight:700;margin-top:6px}.afm-regards a{color:inherit}
+.afm-credits{font-size:12px;opacity:.75}
+.afm-steps ol{display:flex;gap:18px;flex-wrap:wrap;font-weight:700}
+.afm-foot nav a{color:inherit;font-weight:700}
+.afm-fly{position:fixed;z-index:99999;padding:8px 14px;border-radius:999px;background:#f7a102;color:#173326;font-weight:800;transition:transform .75s ease,opacity .75s;pointer-events:none}
+.afm-bounce{animation:afm-bounce .5s}@keyframes afm-bounce{40%{transform:scale(1.18)}}
+.afm-social{position:fixed;left:16px;bottom:96px;z-index:7;display:flex;gap:8px;align-items:center;max-width:320px;padding:11px 14px;border-radius:16px;background:rgba(20,40,30,.82);color:#fff;backdrop-filter:blur(14px);animation:afm-in .45s both;font-size:13px}
+.afm-social button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+.afm-promo,.afm-login{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(8,24,16,.55);padding:16px}
+.afm-promo-box{position:relative;width:min(430px,100%);max-height:92vh;overflow:auto;border-radius:28px;padding:24px;text-align:center;background:linear-gradient(180deg,rgba(250,255,251,.97),rgba(232,247,237,.97));color:#10231a;border-top:10px solid #206e1f}
+.afm-promo-box .afm-x{position:absolute;top:6px;right:10px}
+.afm-promo-win img{width:100%;height:150px;object-fit:cover;border-radius:16px;margin:10px 0}
+.afm-chest{width:150px;height:110px;margin:14px auto;position:relative;border-radius:14px;background:linear-gradient(180deg,#8a5a2b,#6b4226);animation:afm-chest 1.7s ease both;box-shadow:0 16px 30px rgba(0,0,0,.3)}
+.afm-chest:before{content:"";position:absolute;inset:-26px 0 auto;height:42px;border-radius:60px 60px 8px 8px;background:linear-gradient(180deg,#a06a35,#7a4e24);transform-origin:bottom left;transition:transform .7s cubic-bezier(.2,1.6,.4,1)}
+.afm-chest:after{content:"";position:absolute;left:50%;top:34px;width:26px;height:34px;transform:translateX(-50%);border-radius:6px;background:#f8c206;box-shadow:0 0 18px rgba(248,194,6,.9)}
+.afm-chest-open:before{transform:rotate(-58deg)}
+@keyframes afm-chest{0%,100%{transform:none}15%,45%,75%{transform:rotate(-3deg)}30%,60%,90%{transform:rotate(3deg)}}
+.afm-scratch{position:relative;width:300px;max-width:100%;height:150px;margin:14px auto;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#68b91c,#f7a102)}
+.afm-scratch-win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#fff}
+.afm-scratch-win small{font-size:13px}.afm-scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:opacity .5s}
+.afm-login-tabs{display:flex;gap:10px;margin:12px 0}.afm-login-tabs button{flex:1}
+@media(max-width:700px){.afm-hero{grid-template-columns:1fr}.afm-regards-grid{grid-template-columns:repeat(2,1fr)}.afm-welcome{flex-wrap:wrap}.afm-mascotte{width:70px}}

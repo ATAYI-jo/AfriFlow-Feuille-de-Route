@@ -5,18 +5,18 @@
 "use strict";
 if(window.__afAdminMarket)return;window.__afAdminMarket=1;
 var PRODUCTS=[
- {n:"Mangue séchée — sachet 50 g",o:"Burkina Faso",p:0.53,old:0.76,ok:1,c:"#f7a102",e:"Mangue"},
- {n:"Noix de cajou grillée",o:"Côte d’Ivoire",p:4.90,ok:0,c:"#c98a4b",e:"Cajou"},
- {n:"Beurre de karité pur",o:"Mali",p:6.50,ok:0,c:"#e8dcc0",e:"Karité"},
- {n:"Cacao en poudre",o:"Ghana",p:5.20,ok:0,c:"#6b4226",e:"Cacao"},
- {n:"Café arabica",o:"Éthiopie",p:8.90,ok:0,c:"#4a2c1a",e:"Café"},
- {n:"Miel d’acacia",o:"Sénégal",p:7.40,ok:0,c:"#f2b705",e:"Miel"},
- {n:"Ananas séché",o:"Bénin",p:3.80,ok:0,c:"#ffd23f",e:"Ananas"},
- {n:"Moringa en poudre",o:"Togo",p:4.20,ok:0,c:"#3c9624",e:"Moringa"},
- {n:"Baobab en poudre",o:"Sénégal",p:4.60,ok:0,c:"#d9c7a7",e:"Baobab"},
- {n:"Hibiscus séché (bissap)",o:"Burkina Faso",p:2.90,ok:0,c:"#c2185b",e:"Bissap"},
- {n:"Pagne wax — coupon",o:"Togo",p:14.00,ok:0,c:"#ef6501",e:"Wax"},
- {n:"Panier tissé main",o:"Kenya",p:18.00,ok:0,c:"#b07d4f",e:"Panier"}];
+ {n:"Mangue séchée — sachet 50 g",o:"Burkina Faso",p:0.53,old:0.76,ok:1,c:"#f7a102",e:"Mangue",img:"mango",cat:"Fruits séchés"},
+ {n:"Noix de cajou grillée",o:"Côte d’Ivoire",p:4.90,ok:0,c:"#c98a4b",e:"Cajou",img:"cajou",cat:"Épicerie"},
+ {n:"Beurre de karité pur",o:"Mali",p:6.50,ok:0,c:"#e8dcc0",e:"Karité",img:"karite",cat:"Beauté naturelle"},
+ {n:"Cacao en poudre",o:"Ghana",p:5.20,ok:0,c:"#6b4226",e:"Cacao",img:"cacao",cat:"Épicerie"},
+ {n:"Café arabica",o:"Éthiopie",p:8.90,ok:0,c:"#4a2c1a",e:"Café",img:"cafe",cat:"Boissons"},
+ {n:"Miel d’acacia",o:"Sénégal",p:7.40,ok:0,c:"#f2b705",e:"Miel",img:"miel",cat:"Épicerie"},
+ {n:"Ananas séché",o:"Bénin",p:3.80,ok:0,c:"#ffd23f",e:"Ananas",img:"ananas",cat:"Fruits séchés"},
+ {n:"Moringa en poudre",o:"Togo",p:4.20,ok:0,c:"#3c9624",e:"Moringa",img:"moringa",cat:"Beauté naturelle"},
+ {n:"Baobab en poudre",o:"Sénégal",p:4.60,ok:0,c:"#d9c7a7",e:"Baobab",img:"baobab",cat:"Boissons"},
+ {n:"Hibiscus séché (bissap)",o:"Burkina Faso",p:2.90,ok:0,c:"#c2185b",e:"Bissap",img:"hibiscus",cat:"Boissons"},
+ {n:"Pagne wax — coupon",o:"Togo",p:14.00,ok:0,c:"#ef6501",e:"Wax",img:"wax",cat:"Textile wax"},
+ {n:"Panier tissé main",o:"Kenya",p:18.00,ok:0,c:"#b07d4f",e:"Panier",img:"panier",cat:"Artisanat"}];
 var cart=0,won=false,shown={};
 function admin(){return window.USER_ROLE==="admin"}
 function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
@@ -32,25 +32,34 @@ function open(){
  var night=new Date().getHours()>=19||new Date().getHours()<7;
  var root=el('<section class="afm'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
-  return '<article class="afm-card'+(p.ok?"":" afm-out")+'"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><span>'+p.e+'</span>'+
+  return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
   (p.ok?'<b class="afm-badge">−30 %</b>':'<b class="afm-badge afm-badge-out">Rupture de stock</b>')+'</div>'+
   '<h3>'+p.n+'</h3><p class="afm-origin">'+p.o+' · Certifié AfriFlow</p>'+
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small>prix indicatif</small>')+'</p>'+
   (p.ok?'<button class="afm-add" data-add="'+i+'">Ajouter au panier</button>'
        :'<button class="afm-notify" data-notify="'+i+'">Me prévenir</button>')+'</article>'}).join("");
  root.innerHTML=
- '<div class="afm-ticker">Mangue séchée 0,53 € au lieu de 0,76 € · Du territoire africain vers le monde · Livraison, paiement et retours accompagnés</div>'+
+ '<div class="afm-ticker">Mangue séchée 0,53 € au lieu de 0,76 € · Karité 6,50 € indicatif · Café 8,90 € indicatif · Wax 14,00 € indicatif · Du territoire africain vers le monde · Livraison, paiement et retours accompagnés</div>'+
  '<header class="afm-head"><button class="afm-close" aria-label="Fermer la Marketplace">×</button>'+
  '<div class="afm-logo">AfriFlow <span>Marketplace</span></div>'+
  '<input class="afm-search" type="search" placeholder="Rechercher un produit africain…" aria-label="Rechercher">'+
  '<button class="afm-cart">Panier <b class="afm-count">0</b></button></header>'+
  '<div class="afm-frise" aria-hidden="true"></div>'+
- '<div class="afm-hero"><h2>De l’Afrique vers le monde</h2><p>Bienvenue · Akwaba · Karibu · Welcome — aperçu administrateur, catalogue en cours d’ouverture. Seule la mangue séchée est disponible aujourd’hui.</p></div>'+
- '<div class="afm-cats">'+["Fruits séchés","Épicerie","Beauté naturelle","Boissons","Artisanat","Textile wax"].map(function(c){return '<button class="afm-cat">'+c+'</button>'}).join("")+'</div>'+
+ '<div class="afm-hero"><img class="afm-hero-img" data-img="hero" alt="Produits africains"><div><h2>De l’Afrique vers le monde</h2><p>Aperçu administrateur, catalogue en cours d’ouverture. Seule la mangue séchée est disponible aujourd’hui.</p><button class="afm-add afm-hero-cta">Voir les produits</button> <button class="afm-notify afm-login-open">J’achète / Je vends</button></div></div>'+
+ '<aside class="afm-welcome"><img class="afm-mascotte" data-img="mascotte" alt="L’ambassadrice AfriFlow vous accueille"><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p>Bienvenue sur la Marketplace, où que vous soyez.</p></div><button class="afm-add afm-sell">Vendre sur AfriFlow</button></aside>'+
+ '<h3 class="afm-sec">Explorez par catégorie</h3><div class="afm-cats">'+[["Fruits séchés","mango"],["Épicerie","cacao"],["Beauté naturelle","karite"],["Boissons","hibiscus"],["Artisanat","panier"],["Textile wax","wax"]].map(function(c){return '<button class="afm-cat" data-catbtn="'+c[0]+'"><img data-img="'+c[1]+'" alt=""><span>'+c[0]+'</span></button>'}).join("")+'</div>'+
  '<div class="afm-flash"><strong>Ventes flash</strong><span class="afm-countdown"></span><span class="afm-stock">Mangue séchée : stock limité (exemple d’aperçu)</span></div>'+
  '<main class="afm-grid">'+cards+'</main>'+
+ '<section class="afm-alaune"><h3>À la une · Cadeaux</h3><img data-img="cadeau" alt="Paquet cadeau vert aux rubans dorés"><p>Offrir les saveurs et savoir-faire d’Afrique.</p><small>Photo : <a href="https://www.pexels.com/photo/elegant-gift-box-with-green-and-gold-ribbons-31496295/" target="_blank" rel="noopener noreferrer">Grzegorz Lewandowski / Pexels</a></small></section>'+
+ '<section class="afm-regards"><h3>Regards d’Afrique · Les richesses de nos pays</h3><div class="afm-regards-grid">'+
+ [["benin","Bénin · Patrimoine culturel","https://commons.wikimedia.org/wiki/File:Voodoo_Temple_(Ouidah,_Benin).jpg"],
+  ["cacao-pays","Côte d’Ivoire · Cacao","https://commons.wikimedia.org/wiki/File:Cacao_fruit_in_C%C3%B4te_d%27Ivoire_(6).JPG"],
+  ["senegal","Sénégal · Île de Gorée","https://commons.wikimedia.org/wiki/File:Island_of_Gor%C3%A9e,_Senegal.jpg"],
+  ["kenya","Kenya · Plantations de thé","https://commons.wikimedia.org/wiki/File:Tea_Plantations_Kenya.jpg"]].map(function(r){return '<figure><img data-img="'+r[0]+'" alt="'+r[1]+'" loading="lazy"><figcaption><a href="'+r[2]+'" target="_blank" rel="noopener noreferrer">'+r[1]+'</a></figcaption></figure>'}).join("")+
+ '</div><p class="afm-credits">Photos documentaires : auteur et licence sur Wikimedia Commons.</p></section>'+
+ '<section class="afm-steps"><h3>Commander, c’est simple</h3><ol><li>Choisissez ou demandez un devis</li><li>Confirmez le total</li><li>Recevez et vérifiez</li></ol></section>'+
  '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Paiement mobile money et carte via SasPay (aperçu, aucun paiement réel) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
- '<footer class="afm-foot">AfriFlow — Du territoire africain vers le monde · Aperçu administrateur</footer>'+
+ '<div class="afm-frise" aria-hidden="true"></div><footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde · Produits africains vers le monde, origine affichée.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur — mangue séchée seule disponible, autres produits en rupture de stock, prix indicatifs.</p></footer>'+
  '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"></span><b>−30 %</b></button>'+
  '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
  document.body.appendChild(root);document.body.classList.add("afm-open");
@@ -114,4 +123,98 @@ document.addEventListener("click",function(e){
  if(t){e.preventDefault();e.stopPropagation();open()}
 },true);
 window.AfriAdminMarketOpen=open;
+})();
+/* v30 — port complet maquette validée : images, salutations, coffre, grattage, rotation. */
+(function(){
+var GREET=[["fr","Bienvenue"],["en","Welcome"],["pt","Bem-vindo"],["es","Bienvenido"],["ar","أهلاً وسهلاً"],["sw","Karibu"],["de","Willkommen"],["it","Benvenuto"],["nl","Welkom"],["zh","欢迎"],["hi","स्वागत है"],["ja","ようこそ"],["ko","환영합니다"],["ru","Добро пожаловать"],["tr","Hoş geldiniz"],["id","Selamat datang"],["el","Καλώς ήρθατε"],["he","ברוכים הבאים"]];
+var SOCIAL=["Aminata à Dakar regarde la mangue séchée (exemple)","Jean à Lyon a ajouté un sachet au panier (exemple)","Fatou à Abidjan suit le beurre de karité (exemple)","Lucas à Bruxelles consulte les paniers tissés (exemple)"];
+var lastPromo="",socialI=0;
+function loadImg(root){
+ function apply(){if(!window.AFM_IMG)return;root.querySelectorAll("[data-img]").forEach(function(im){var v=window.AFM_IMG[im.getAttribute("data-img")];if(v){im.src=v;im.classList.add("afm-loaded")}})}
+ if(window.AFM_IMG){apply();return}
+ var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v30";sc.onload=apply;document.head.appendChild(sc);
+}
+function greet(root){
+ var t=root.querySelector(".afm-welcome-word");if(!t)return;
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ var idx=0;
+ (function step(){if(!t.isConnected)return;var e=GREET[idx],letters=Array.from(e[1]),vis=0,del=false;
+  t.lang=e[0];t.dir=(e[0]==="ar"||e[0]==="he")?"rtl":"ltr";
+  (function tick(){if(!t.isConnected)return;
+   if(!del){vis=Math.min(vis+1,letters.length);t.textContent=letters.slice(0,vis).join("");
+    if(vis===letters.length){del=true;setTimeout(tick,1800)}else setTimeout(tick,95)}
+   else{vis=Math.max(vis-1,0);t.textContent=letters.slice(0,vis).join("");
+    if(vis===0){idx=(idx+1)%GREET.length;setTimeout(step,380)}else setTimeout(tick,60)}})()})();
+}
+function fly(root,from){
+ var cartBtn=root.querySelector(".afm-cart");if(!from||!cartBtn)return;
+ var a=from.getBoundingClientRect(),b=cartBtn.getBoundingClientRect();
+ var d=document.createElement("div");d.className="afm-fly";d.textContent="Mangue";
+ d.style.left=a.left+"px";d.style.top=a.top+"px";document.body.appendChild(d);
+ requestAnimationFrame(function(){d.style.transform="translate("+(b.left-a.left)+"px,"+(b.top-a.top)+"px) scale(.25)";d.style.opacity=".2"});
+ setTimeout(function(){d.remove();cartBtn.classList.add("afm-bounce");setTimeout(function(){cartBtn.classList.remove("afm-bounce")},500)},750);
+}
+function confettiMini(host){var ev=new CustomEvent("afm-confetti");host.dispatchEvent(ev)}
+function promo(root,kind){
+ if(kind===lastPromo)kind=(kind==="coffre"?"scratch":"coffre");lastPromo=kind;
+ if(root.querySelector(".afm-promo"))return;
+ var box=document.createElement("div");box.className="afm-promo";
+ if(kind==="coffre"){
+  box.innerHTML='<div class="afm-promo-box"><button class="afm-x" aria-label="Fermer">×</button><div class="afm-chest" aria-hidden="true"><i></i></div><h3>Coffre surprise</h3><p class="afm-promo-txt">Le coffre tremble…</p><div class="afm-promo-win" hidden><p><strong>Livraison offerte</strong> (gain d’exemple de l’aperçu)</p><img data-img="mango" alt="Mangue séchée"><button class="afm-add afm-glow">Ajouter la mangue au panier</button></div></div>';
+ }else{
+  box.innerHTML='<div class="afm-promo-box"><button class="afm-x" aria-label="Fermer">×</button><h3>Carte à gratter</h3><p>Grattez avec le doigt ou la souris (exemple).</p><div class="afm-scratch"><div class="afm-scratch-win">−15 %<small>gain d’exemple</small></div><canvas width="300" height="150"></canvas></div><button class="afm-notify afm-promo-no">Non merci</button></div>';
+ }
+ root.appendChild(box);loadImg(box);
+ box.querySelector(".afm-x").onclick=function(){box.remove();setTimeout(function(){if(document.body.contains(root))promo(root,kind==="coffre"?"scratch":"coffre")},25000)};
+ if(kind==="coffre"){
+  setTimeout(function(){var c=box.querySelector(".afm-chest");if(c)c.classList.add("afm-chest-open");
+   box.querySelector(".afm-promo-txt").textContent="Félicitations !";
+   var w=box.querySelector(".afm-promo-win");w.hidden=false;loadImg(box);
+   w.querySelector(".afm-add").onclick=function(){box.remove();var b=root.querySelector("[data-add]");if(b)b.click()};
+  },1800);
+ }else{
+  var cv=box.querySelector("canvas"),x=cv.getContext("2d");
+  x.fillStyle="#9db8a6";x.fillRect(0,0,300,150);x.fillStyle="#173326";x.font="bold 22px system-ui";x.fillText("GRATTER ICI",78,82);
+  x.globalCompositeOperation="destination-out";var down=false,cleared=0;
+  function pos(e){var r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return[(t.clientX-r.left)*300/r.width,(t.clientY-r.top)*150/r.height]}
+  cv.addEventListener("pointerdown",function(e){down=true;var p=pos(e);x.beginPath();x.arc(p[0],p[1],26,0,7);x.fill();cleared++});
+  cv.addEventListener("pointermove",function(e){if(!down)return;var p=pos(e);x.beginPath();x.arc(p[0],p[1],26,0,7);x.fill();if(++cleared>26)cv.style.opacity="0"});
+  cv.addEventListener("pointerup",function(){down=false});
+  box.querySelector(".afm-promo-no").onclick=function(){box.remove()};
+ }
+}
+function login(root){
+ if(root.querySelector(".afm-login"))return;
+ var m=document.createElement("div");m.className="afm-login";
+ m.innerHTML='<div class="afm-pay-box"><button class="afm-x" aria-label="Fermer">×</button><h3>Bienvenue sur AfriFlow</h3><p class="afm-warn">Aperçu administrateur : aucune connexion réelle ici.</p><div class="afm-login-tabs"><button class="afm-add">J’achète</button><button class="afm-notify">Je vends</button></div><label>E-mail<input type="email" placeholder="vous@exemple.com"></label><label>Mot de passe<input type="password" placeholder="••••••••"></label><button class="afm-add">Se connecter (aperçu)</button><p><a href="#" data-foot>Mot de passe oublié ?</a></p></div>';
+ root.appendChild(m);m.querySelector(".afm-x").onclick=function(){m.remove()};
+ m.querySelectorAll(".afm-login-tabs button").forEach(function(b){b.onclick=function(){
+  m.querySelectorAll(".afm-login-tabs button").forEach(function(o){o.className="afm-notify"});b.className="afm-add"}});
+}
+var origOpen=window.AfriAdminMarketOpen;
+window.AfriAdminMarketOpen=function(){origOpen();
+ var root=document.querySelector(".afm");if(!root||root.dataset.v30)return;root.dataset.v30="1";
+ loadImg(root);greet(root);
+ var lastY=0,head=root.querySelector(".afm-head");
+ root.addEventListener("scroll",function(){var y=root.scrollTop;
+  head.classList.toggle("afm-head-hide",y>220&&y>lastY);lastY=y},{passive:true});
+ root.addEventListener("click",function(e){
+  var cat=e.target.closest("[data-catbtn]");
+  if(cat){var c=cat.getAttribute("data-catbtn");
+   root.querySelectorAll(".afm-card").forEach(function(card){card.style.display=card.getAttribute("data-cat")===c?"":"none"});
+   promo(root,Math.random()<.5?"coffre":"scratch")}
+  if(e.target.closest(".afm-hero-cta")){var g=root.querySelector(".afm-grid");if(g)g.scrollIntoView({behavior:"smooth"})}
+  if(e.target.closest(".afm-login-open,.afm-sell"))login(root);
+  var add=e.target.closest("[data-add]");if(add)fly(root,add);
+  if(e.target.closest("[data-foot]"))e.preventDefault();
+ });
+ /* Notifications sociales exemples, fermables, rotation lente, jamais harceler. */
+ setTimeout(function social(){if(!document.body.contains(root))return;
+  var n=document.createElement("div");n.className="afm-social";
+  n.innerHTML='<span>'+SOCIAL[socialI++%SOCIAL.length]+'</span><button aria-label="Fermer">×</button>';
+  root.appendChild(n);n.querySelector("button").onclick=function(){n.remove()};
+  setTimeout(function(){n.remove()},6500);setTimeout(social,45000)},14000);
+ /* Relais promo après la roue, une vedette à la fois, chance de répétition infime. */
+ setTimeout(function(){if(document.body.contains(root)&&!root.querySelector(".afm-wheel-wrap"))promo(root,"coffre")},35000);
+};
 })();

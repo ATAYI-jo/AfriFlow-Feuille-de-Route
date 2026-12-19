@@ -21,6 +21,7 @@ const publicRoutes = new Set([
   "/afriflow-doc-viewer.js",
   "/afriflow-admin-market.css",
   "/afriflow-admin-market.js",
+  "/afriflow-admin-market-img.js",
   "/afriflow-countries.js",
   "/afriflow-first-use.css",
   "/afriflow-first-use.js",
