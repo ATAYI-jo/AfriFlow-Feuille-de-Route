@@ -292,6 +292,8 @@
   var PHOTO_KEY = "afriflow_admin_card_photo_v1";
   var PHOTO_CUT_KEY = "afriflow_admin_card_photo_cut_v1";
   var PHOTO_SOFT_KEY = "afriflow_admin_card_photo_soft_v25";
+  var PHOTO_BLEND_KEY = "afriflow_admin_card_photo_blend_v28";
+  var photoBlendState = ""; /* "", "working", "done", "fallback" */
   var customPhoto = "", customPhotoCut = false, customPhotoCutKnown = true;
   try {
     customPhoto = localStorage.getItem(PHOTO_KEY) || "";
@@ -307,16 +309,21 @@
      rognage mais n'existait pas (ReferenceError silencieuse, photo jamais
      affichée ni enregistrée). Elle applique la photo à la carte uniquement
      (recto + mini-carte), persiste en local, et signale tout échec. */
-  function applyCardPhoto(dataUrl, cutout) {
+  function applyCardPhoto(dataUrl, cutout, explicitNoCut) {
     if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(dataUrl || ""))
       throw new Error("photo-invalide");
     customPhoto = dataUrl; customPhotoCut = !!cutout;
     var saved = true;
     try {
       localStorage.setItem(PHOTO_KEY, dataUrl);
-      localStorage.setItem(PHOTO_CUT_KEY, customPhotoCut ? "1" : "0");
+      /* v28 : un échec de détourage n'écrit plus "0" (qui bloquait le
+         détourage automatique v25) ; "0" = refus explicite seulement. */
+      if (customPhotoCut) localStorage.setItem(PHOTO_CUT_KEY, "1");
+      else if (explicitNoCut) localStorage.setItem(PHOTO_CUT_KEY, "0");
+      else localStorage.removeItem(PHOTO_CUT_KEY);
+      localStorage.setItem(PHOTO_BLEND_KEY, "1");
       localStorage.setItem(PHOTO_SOFT_KEY, "1");
-      customPhotoCutKnown = true;
+      customPhotoCutKnown = customPhotoCut || !!explicitNoCut;
     }
     catch (e) { saved = false; }
     identitySig = "";
@@ -332,7 +339,14 @@
     return '<button type="button" class="' + cls + ' afv-photo-btn' + (customPhotoCut ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
       'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
       avatarHTML(imgCls) +
-      '<span class="afv-photo-label">Charger votre photo professionnelle</span></button>';
+      '<span class="afv-photo-label">Charger votre photo professionnelle</span>' +
+      (customPhoto && !customPhotoCut
+        ? '<span class="afv-photo-status" data-afv-retry role="button" tabindex="0" ' +
+          'title="Réessayer le détourage du personnage">' +
+          (photoBlendState === "working" ? "Fondu du fond en cours…"
+           : "Fond fondu dans la carte · Réessayer le détourage") + "</span>"
+        : "") +
+      "</button>";
   }
   function avatarHTML(cls) {
     if (customPhoto) return '<img class="' + cls + '" src="' + esc(customPhoto) + '" alt="">';
@@ -826,6 +840,72 @@
     sctx.drawImage(out, 0, 0);
     return soft;
   }
+
+  /* v28 — mélange garanti SANS modèle : le fond studio clair/blanc de la
+     photo portrait est rendu transparent par propagation depuis les bords
+     (flood-fill) sur les pixels clairs peu saturés proches de la couleur
+     des coins. La chemise claire entourée par le costume/la peau n'est pas
+     touchée car non reliée au bord. Alpha progressif + décontamination +
+     fondu bas : aucun carré blanc perceptible, même si MediaPipe échoue
+     (CSP sans wasm-unsafe-eval, modèle bloqué, délai). 100 % local. */
+  function blendLightBackground(src) {
+    var w = src.width, h = src.height, n = w * h;
+    var out = document.createElement("canvas"); out.width = w; out.height = h;
+    var octx = out.getContext("2d");
+    octx.drawImage(src, 0, 0);
+    var img = octx.getImageData(0, 0, w, h), d = img.data;
+    /* Couleur du fond : médiane des pixels de bord. */
+    var rs = [], gs = [], bs = [];
+    for (var x = 0; x < w; x += 4) { rs.push(d[x*4]); gs.push(d[x*4+1]); bs.push(d[x*4+2]);
+      var b = ((h-1)*w+x)*4; rs.push(d[b]); gs.push(d[b+1]); bs.push(d[b+2]); }
+    for (var y = 0; y < h; y += 4) { var l = y*w*4, r = (y*w+w-1)*4;
+      rs.push(d[l], d[r]); gs.push(d[l+1], d[r+1]); bs.push(d[l+2], d[r+2]); }
+    var med = function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; };
+    var bg = [med(rs), med(gs), med(bs)];
+    var bgLum = (bg[0] + bg[1] + bg[2]) / 3;
+    if (bgLum < 150) return null; /* fond pas clair : ne pas dégrader */
+    /* Score "fond" par pixel : clair, peu saturé, proche de la couleur bord. */
+    var score = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var p = i * 4, R = d[p], G = d[p+1], B = d[p+2];
+      var mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+      var lum = (R + G + B) / 3, sat = mx - mn;
+      var dist = Math.sqrt((R-bg[0])*(R-bg[0]) + (G-bg[1])*(G-bg[1]) + (B-bg[2])*(B-bg[2]));
+      score[i] = smoothstep(198, 242, lum) * (1 - smoothstep(14, 45, sat)) *
+                 (1 - smoothstep(28, 72, dist));
+    }
+    /* Propagation depuis les quatre bords à travers les pixels "fond". */
+    var reach = new Uint8Array(n), queue = new Int32Array(n), qh = 0, qt = 0;
+    var seed = function (i) { if (!reach[i] && score[i] > 0.18) { reach[i] = 1; queue[qt++] = i; } };
+    for (var sx = 0; sx < w; sx++) { seed(sx); seed((h-1)*w+sx); }
+    for (var sy = 0; sy < h; sy++) { seed(sy*w); seed(sy*w+w-1); }
+    while (qh < qt) {
+      var cur = queue[qh++], cx = cur % w, cy = (cur / w) | 0;
+      if (cx > 0) seed(cur - 1);
+      if (cx < w - 1) seed(cur + 1);
+      if (cy > 0) seed(cur - w);
+      if (cy < h - 1) seed(cur + w);
+    }
+    var reached = 0;
+    for (var j = 0; j < n; j++) {
+      var q = j * 4, a = 1;
+      if (reach[j]) { reached++; a = 1 - smoothstep(0.18, 0.75, score[j]); }
+      var yy = (j / w) | 0;
+      a *= 1 - smoothstep(h * 0.70, h * 0.99, yy); /* fondu bas/épaules */
+      if (a > 0.003 && a < 0.97) {
+        for (var c = 0; c < 3; c++)
+          d[q+c] = Math.max(0, Math.min(255, (d[q+c] - (1-a)*bg[c]) / a));
+      }
+      d[q+3] = Math.round(Math.min(d[q+3] / 255, a) * 255);
+    }
+    if (reached < n * 0.04) return null; /* pas de fond clair relié aux bords */
+    octx.putImageData(img, 0, 0);
+    var soft = document.createElement("canvas"); soft.width = w; soft.height = h;
+    var sctx = soft.getContext("2d");
+    try { sctx.filter = "blur(2px)"; } catch (e) {}
+    sctx.drawImage(out, 0, 0);
+    return soft;
+  }
   function cutoutPerson(src) {
     return Promise.race([
       loadSegmenter().then(function (seg) {
@@ -842,52 +922,50 @@
           seg.send({ image: src }).catch(function () { resolve(null); });
         });
       }),
-      new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 15000); })
-    ]).catch(function () { return null; });
+      new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 8000); })
+    ]).then(function (cut) {
+      /* v28 : repli garanti fond clair fondu, jamais de carré blanc. */
+      return cut || blendLightBackground(src);
+    }).catch(function () { return blendLightBackground(src); });
   }
   /* v25 — ancienne photo déjà stockée : détourage automatique local au
      chargement du profil (clé détourage absente), ou adoucissement des
      bords d'un détourage v23 déjà stocké. Sans obliger à recharger la
      photo, jamais d'envoi tiers, avatar jamais touché, une seule fois. */
   var storedPhotoTried = false;
-  function upgradeStoredPhoto() {
-    if (storedPhotoTried || !customPhoto) return;
-    var needCut = !customPhotoCutKnown && !customPhotoCut;
-    var needSoft = customPhotoCut &&
-      (function () { try { return localStorage.getItem(PHOTO_SOFT_KEY) !== "1"; } catch (e) { return false; } })();
-    if (!needCut && !needSoft) return;
+  function upgradeStoredPhoto(force) {
+    if (!customPhoto || (storedPhotoTried && !force)) return;
+    var blended = false;
+    try { blended = localStorage.getItem(PHOTO_BLEND_KEY) === "1"; } catch (e) {}
+    /* v28 : retraiter une fois toute photo non détourée, y compris si un
+       échec passé avait écrit CUT_KEY="0" (bug qui bloquait v25 chez
+       Ayikoe : carré blanc toujours visible). */
+    if (!force && (customPhotoCut || blended)) return;
     storedPhotoTried = true;
+    photoBlendState = "working"; identitySig = ""; refreshIdentity();
     var im = new Image();
     im.onload = function () {
       var scale = Math.min(1, 480 / im.width);
       var c = document.createElement("canvas");
       c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      var done = function (cut) {
+      cutoutPerson(c).then(function (cut) {
         if (!cut) {
-          try { localStorage.setItem(PHOTO_SOFT_KEY, "1"); } catch (e) {}
+          photoBlendState = "fallback";
+          try { localStorage.setItem(PHOTO_BLEND_KEY, "1"); } catch (e) {}
+          identitySig = ""; refreshIdentity();
           return;
         }
         try {
           var url = cut.toDataURL("image/webp", 0.88);
           if (url.indexOf("data:image/webp") !== 0) url = cut.toDataURL("image/png");
+          photoBlendState = "done";
           applyCardPhoto(url, true);
-          if (window.toast) toast("Votre photo de carte a été détourée automatiquement, bords fondus dans la carte. Votre avatar reste inchangé.");
-        } catch (e) {}
-      };
-      if (needCut) { cutoutPerson(c).then(done); return; }
-      /* Déjà détourée mais bords durs v23 : ré-adoucir l'alpha stocké. */
-      try {
-        var mask = document.createElement("canvas");
-        mask.width = c.width; mask.height = c.height;
-        var mctx = mask.getContext("2d");
-        mctx.fillStyle = "#fff"; mctx.fillRect(0, 0, c.width, c.height);
-        mctx.globalCompositeOperation = "destination-in";
-        mctx.drawImage(c, 0, 0);
-        done(softenCutout(c, mask));
-      } catch (e) { done(null); }
+          if (window.toast) toast("Fond de votre photo fondu dans la carte, personnage seul visible. Votre avatar reste inchangé.");
+        } catch (e) { photoBlendState = "fallback"; }
+      });
     };
-    im.onerror = function () {};
+    im.onerror = function () { photoBlendState = "fallback"; };
     im.src = customPhoto;
   }
   function openCropper(file) {
@@ -974,14 +1052,14 @@
             var url = cut ? (cut.toDataURL("image/webp", 0.88).indexOf("data:image/webp") === 0
                     ? cut.toDataURL("image/webp", 0.88) : cut.toDataURL("image/png"))
                   : c.toDataURL("image/jpeg", 0.88);
-            var saved = applyCardPhoto(url, !!cut);
+            var saved = applyCardPhoto(url, !!cut, !wantCut);
             closeCropper();
             if (window.toast) toast(!saved
               ? "Photo affichée sur votre carte, mais le navigateur n'a pas pu l'enregistrer (stockage plein ou bloqué) : elle disparaîtra au rechargement."
               : cut
               ? "Personnage détouré (traitement local) et enregistré sur votre carte uniquement. Votre avatar reste inchangé."
               : wantCut
-              ? "Détourage indisponible ici : photo enregistrée avec fondu doux sur votre carte uniquement. Votre avatar reste inchangé."
+              ? "Fond clair fondu dans la carte et photo enregistrée sur votre carte uniquement. Votre avatar reste inchangé."
               : "Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
           } catch (err) {
             b.disabled = false; b.textContent = "Valider";
@@ -996,6 +1074,11 @@
   }
   function loadCardPhoto(file) { openCropper(file); }
   document.addEventListener("click", function (e) {
+    var retry = e.target && e.target.closest ? e.target.closest("[data-afv-retry]") : null;
+    if (retry && isAdmin()) {
+      e.preventDefault(); e.stopPropagation();
+      storedPhotoTried = false; upgradeStoredPhoto(true); return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
     if (!btn || !isAdmin()) return;
     e.preventDefault(); e.stopPropagation();
