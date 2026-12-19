@@ -1,7 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
-  "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") || "*",
+  "Access-Control-Allow-Origin": "https://afriflow.pages.dev",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
@@ -34,11 +35,8 @@ async function dbxToken() {
 }
 Deno.serve(async (req:Request)=>{
   const origin=req.headers.get("origin");
-  const headers={
-    ...CORS,
-    "Access-Control-Allow-Origin":origin==="https://afriflow.pages.dev"?origin:CORS["Access-Control-Allow-Origin"],
-    "Vary":"Origin"
-  };
+  const headers=CORS;
+  if(origin && origin!==headers["Access-Control-Allow-Origin"]) return new Response(null,{status:403});
   function respond(data: unknown,status=200){
     return new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json","Cache-Control":"no-store"}});
   }

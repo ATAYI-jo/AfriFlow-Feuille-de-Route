@@ -4,7 +4,7 @@
 var $=function(i){return document.getElementById(i)};
 var KATEX_JS="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js",KATEX_CSS="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
 function toast(m){(window.toast||alert)(m)}
-function js(u){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){ko(new Error("Module indisponible"))};document.head.appendChild(s)})}
+function js(u){return new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,u);s.src=u;s.onload=ok;s.onerror=function(){ko(new Error("Module indisponible"))};document.head.appendChild(s)})}
 async function call(b){
   var r=await window.__sb.functions.invoke("admin-ai",{body:b});
   if(r.error){var m=r.error.message||"Erreur";try{var j=await r.error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
@@ -202,7 +202,7 @@ addEventListener("keydown",function(e){if(e.key==="Escape"&&LV)stopLive()});
 var kp=null,RX=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g;
 function loadKatex(){
   if(window.katex)return Promise.resolve();
-  if(!kp){var l=document.createElement("link");l.rel="stylesheet";l.href=KATEX_CSS;document.head.appendChild(l);kp=js(KATEX_JS)}
+  if(!kp){var l=document.createElement("link");l.rel="stylesheet";window.afPin(l,KATEX_CSS);l.href=KATEX_CSS;document.head.appendChild(l);kp=js(KATEX_JS)}
   return kp;
 }
 function mathify(root){

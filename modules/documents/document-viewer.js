@@ -11,13 +11,13 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function ext(p){var m=/\.([a-z0-9]+)$/i.exec(p||"");return m?m[1].toLowerCase():""}
 function freeUrls(){urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[]}
 function mkUrl(b){var u=URL.createObjectURL(b);urls.push(u);return u}
-function script(u){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){ko(new Error("Module indisponible : "+u))};document.head.appendChild(s)})}
+function script(u){return new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,u);s.src=u;s.onload=ok;s.onerror=function(){ko(new Error("Module indisponible : "+u))};document.head.appendChild(s)})}
 function lib(n){
   if(libs[n])return libs[n];
   return libs[n]=(async function(){
     if(n==="pdf"){
       if(!window.pdfjsLib)await script(U.pdf);
-      var t=await (await fetch(U.worker)).text();
+      var t=await (await fetch(U.worker,{integrity:window.afIntegrity(U.worker)})).text();
       window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:"text/javascript"}));
     }else if(n==="mammoth"){if(!window.mammoth)await script(U.mammoth)}
     else if(!window.XLSX)await script(U.xlsx);
@@ -25,8 +25,16 @@ function lib(n){
 }
 function clean(html){
   var t=document.createElement("template");t.innerHTML=html;
-  t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base").forEach(function(n){n.remove()});
-  t.content.querySelectorAll("*").forEach(function(el){[].slice.call(el.attributes).forEach(function(a){if(/^on/i.test(a.name)||(/^(href|src)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)})});
+  t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base,svg,math,template,video,audio,source,input,button,textarea,noscript").forEach(function(n){n.remove()});
+  t.content.querySelectorAll("*").forEach(function(el){
+    Array.from(el.attributes).forEach(function(a){
+      if(/^(colspan|rowspan|alt|title|width|height|dir|lang)$/i.test(a.name))return;
+      if(a.name==="href" && el.localName==="a" && /^(https?:|mailto:|#)/i.test(a.value))return;
+      if(a.name==="src" && el.localName==="img" && /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i.test(a.value))return;
+      if(a.name==="style" && !/url|@|expression|\\|position|behavior|binding/i.test(a.value))return;
+      el.removeAttribute(a.name);
+    });
+  });
   return t.innerHTML;
 }
 async function call(body){
@@ -390,7 +398,7 @@ var bar='<div class="toolbar"><b>'+name+'</b><div class="toolbar-actions">'+edBt
   }else if(/^(xlsx|xls|csv)$/.test(e)){
     await lib("xlsx");var wb=window.XLSX.read(await blob.arrayBuffer(),{type:"array"});if(my!==token||!box.isConnected)return;window.__dvWorkbook=wb;
     box.innerHTML=bar+'<div class="auth-tabs" id="dvTabs" style="max-width:none;flex-wrap:wrap">'+wb.SheetNames.map(function(n,k){return '<button type="button" data-sh="'+k+'" class="'+(k?'':'on')+'">'+esc(n)+'</button>'}).join("")+'</div><div class="dv-sheet" id="dvSheet"></div>';
-    var showS=function(k){$("dvSheet").innerHTML=window.XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[k]]);$("dvTabs").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",+b.dataset.sh===k)})};
+    var showS=function(k){$("dvSheet").innerHTML=clean(window.XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[k]]));$("dvTabs").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",+b.dataset.sh===k)})};
     showS(0);$("dvTabs").onclick=function(ev){var b=ev.target.closest("[data-sh]");if(b)showS(+b.dataset.sh)};
   }else if(/^(txt|md|json|html|xml)$/.test(e)){
     box.innerHTML=bar+'<div class="dv-txt" id="dvTx"></div>';$("dvTx").textContent=await blob.text();

@@ -17,6 +17,13 @@ function serve(req, res) {
   if (!safe.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
   fs.stat(safe, (err, stat) => {
     if (err || !stat.isFile()) { res.writeHead(404); res.end(); return; }
+    if (safe.endsWith('.html')) {
+      const headers = fs.readFileSync(path.join(root, '_headers'), 'utf8').split('\n\n')[0];
+      for (const line of headers.split('\n').slice(1)) {
+        const colon = line.indexOf(':');
+        if (colon > 0) res.setHeader(line.slice(0,colon).trim(),line.slice(colon+1).trim());
+      }
+    }
     res.setHeader('Content-Type', types[path.extname(safe)] || 'application/octet-stream');
     fs.createReadStream(safe).pipe(res);
   });

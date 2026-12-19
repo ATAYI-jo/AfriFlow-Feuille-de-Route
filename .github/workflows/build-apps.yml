@@ -1,6 +1,6 @@
 name: Build AfriFloW Android and Windows
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: afriflow-native-${{ github.ref }}
   cancel-in-progress: true
@@ -18,8 +18,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
@@ -36,10 +36,10 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '8.9'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Generate AfriFloW Android launcher icons
@@ -57,24 +57,41 @@ jobs:
             echo "::error::Firebase configuration missing: set AFRIFLOW_FIREBASE_GOOGLE_SERVICES_JSON_B64 in GitHub Actions secrets. Refusing to publish an APK that cannot register for native notifications."
             exit 1
           fi
-      - name: Build installable test APK
-        run: gradle -p android assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Build Android release
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Sign release on explicit publication
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        env:
+          STORE: ${{ secrets.AFRIFLOW_ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.AFRIFLOW_ANDROID_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.AFRIFLOW_ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AFRIFLOW_ANDROID_KEY_ALIAS }}
+        run: |
+          set -eu
+          : "${STORE:?Missing Android signing keystore}" "${STORE_PASS:?Missing store password}" "${KEY_PASS:?Missing key password}" "${KEY_ALIAS:?Missing alias}"
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/af-release.jks"' EXIT
+          printf %s "$STORE" | base64 -d > "$RUNNER_TEMP/af-release.jks"
+          apk=android/app/build/outputs/apk/release
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/af-release.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$apk/app-release.apk" "$apk/app-release-unsigned.apk"
+          "$signer" verify "$apk/app-release.apk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: AfriFloW-Android-APK-test
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AfriFloW-Android-release
+          path: android/app/build/outputs/apk/release/app-release*.apk
           if-no-files-found: error
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Install dependencies
         working-directory: desktop
-        run: npm install --no-audit --no-fund
-      - uses: actions/setup-python@v5
+        run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Generate AfriFloW Windows icons
@@ -84,7 +101,7 @@ jobs:
       - name: Build Windows installer
         working-directory: desktop
         run: npm run dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: AfriFloW-Windows-EXE-test
           path: |
@@ -93,16 +110,18 @@ jobs:
             desktop/dist/*.blockmap
           if-no-files-found: error
   release:
+    permissions:
+      contents: write
     needs: [android, windows]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: AfriFloW-Android-APK-test
+          name: AfriFloW-Android-release
           path: release/android
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: AfriFloW-Windows-EXE-test
           path: release/windows
@@ -111,7 +130,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./desktop/package.json').version")
           echo "RELEASE_TAG=v${VERSION}" >> "$GITHUB_ENV"
-          mv release/android/app-debug.apk release/AfriFloW-Android-test.apk
+          mv release/android/app-release.apk release/AfriFloW-Android.apk
           test -f release/windows/AfriFloW-Windows-Setup.exe
           test -f release/windows/latest.yml
           cp release/windows/AfriFloW-Windows-Setup.exe release/AfriFloW-Windows-Setup.exe
@@ -125,12 +144,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          FILES=(release/AfriFloW-Android-test.apk release/AfriFloW-Windows-Setup.exe release/latest.yml)
+          FILES=(release/AfriFloW-Android.apk release/AfriFloW-Windows-Setup.exe release/latest.yml)
           for file in release/*.blockmap; do
             if [ -f "$file" ]; then FILES+=("$file"); fi
           done
           if gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${FILES[@]}" --clobber --repo "${{ github.repository }}"
           else
-            gh release create "$RELEASE_TAG" "${FILES[@]}" --latest --title "AfriFloW $RELEASE_TAG" --notes "Windows : mise à jour sans désinstallation depuis les versions compatibles avec electron-updater. Android : APK de test ; la continuité de signature doit être validée avant mise à jour par-dessus une ancienne APK."
+            gh release create "$RELEASE_TAG" "${FILES[@]}" --latest --title "AfriFloW $RELEASE_TAG" --notes "Windows : mise à jour sans désinstallation depuis les versions compatibles avec electron-updater. Android : APK de production signé."
           fi

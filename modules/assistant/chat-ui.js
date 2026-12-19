@@ -91,7 +91,7 @@ var LIBS={
  pdf:["https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",function(){return window.jspdf}]},lp={};
 function lib(n){
   var l=LIBS[n];if(l[1]())return Promise.resolve();
-  return lp[n]||(lp[n]=new Promise(function(ok,ko){var s=document.createElement("script");s.src=l[0];s.onload=ok;s.onerror=function(){delete lp[n];ko(new Error("Module "+n+" indisponible (connexion ?)"))};document.head.appendChild(s)}));
+  return lp[n]||(lp[n]=new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,l[0]);s.src=l[0];s.onload=ok;s.onerror=function(){delete lp[n];ko(new Error("Module "+n+" indisponible (connexion ?)"))};document.head.appendChild(s)}));
 }
 async function buildBlob(f){
   var t=f.type,c=String(f.content||"");

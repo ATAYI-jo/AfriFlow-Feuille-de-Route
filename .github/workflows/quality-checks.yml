@@ -18,8 +18,8 @@ jobs:
     name: JavaScript syntax and architecture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Validate JavaScript syntax and critical module wiring
@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Install browser test runner
@@ -40,3 +40,27 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test critical anonymous application shell
         run: node --test tests/browser-smoke.cjs
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Verify published homepage
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check public headers and versioned assets after Pages publication
+        run: |
+          set -eu
+          for i in {1..20}; do
+            if curl -fsS --max-time 10 -D response.headers "https://afriflow.pages.dev/?release=$GITHUB_SHA" -o home.html &&
+               grep -qi '^content-security-policy:.*frame-ancestors .none.' response.headers &&
+               grep -qi '^strict-transport-security:' response.headers &&
+               grep -qi '^x-frame-options: DENY' response.headers &&
+               grep -q 'af-integrity.js' home.html &&
+               curl -fsS --max-time 10 "https://afriflow.pages.dev/af-integrity.js?v=1" | grep -q 'window.afPin'; then
+              echo 'Published security headers and asset loader verified'
+              exit 0
+            fi
+            sleep 12
+          done
+          echo '::error::Check the Cloudflare Pages build and production branch.'
+          exit 1

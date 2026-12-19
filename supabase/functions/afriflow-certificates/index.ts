@@ -197,6 +197,11 @@ Deno.serve(async(req:Request)=>{
   if(action==="verify"&&req.method==="GET"){
    const token=url.searchParams.get("token")||"";
    if(!/^[0-9a-f]{64}$/i.test(token))return json({valid:false},404);
+   const address = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
+   const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(address));
+   const {data:allowed,error:counterError}=await db.rpc("af_allow_certificate_check",{p_bucket:new DataView(digest).getUint16(0)});
+   if(counterError || typeof allowed !== "boolean")return json({error:"Vérification temporairement indisponible"},503);
+   if(!allowed)return new Response(JSON.stringify({error:"Veuillez réessayer dans une minute"}),{status:429,headers:{...cors,"Content-Type":"application/json","Retry-After":"60","Cache-Control":"no-store"}});
    const {data:row}=await db.from("afriflow_certificates").select("*").eq("verification_token",token).maybeSingle();
    if(!row)return json({valid:false},404);
    const valid=row.status==="active"&&await eligibility(db,row);

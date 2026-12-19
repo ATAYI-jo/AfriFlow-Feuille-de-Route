@@ -10,12 +10,20 @@ function pad(n){return ("0"+n).slice(-2)}
 var LIB="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js",lp=null;
 function lib(){
   if(window.htmlDocx)return Promise.resolve();
-  return lp||(lp=new Promise(function(ok,ko){var s=document.createElement("script");s.src=LIB;s.onload=ok;s.onerror=function(){lp=null;ko(new Error("Module Word indisponible (connexion ?)"))};document.head.appendChild(s)}));
+  return lp||(lp=new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,LIB);s.src=LIB;s.onload=ok;s.onerror=function(){lp=null;ko(new Error("Module Word indisponible (connexion ?)"))};document.head.appendChild(s)}));
 }
 function clean(html){
   var t=document.createElement("template");t.innerHTML=html;
-  t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base").forEach(function(n){n.remove()});
-  t.content.querySelectorAll("*").forEach(function(el){[].slice.call(el.attributes).forEach(function(a){if(/^on/i.test(a.name)||(/^(href|src|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))el.removeAttribute(a.name)})});
+  t.content.querySelectorAll("script,iframe,object,embed,link,meta,style,form,base,svg,math,template,video,audio,source,input,button,textarea,noscript").forEach(function(n){n.remove()});
+  t.content.querySelectorAll("*").forEach(function(el){
+    Array.from(el.attributes).forEach(function(a){
+      if(/^(colspan|rowspan|alt|title|width|height|dir|lang)$/i.test(a.name))return;
+      if(a.name==="href" && el.localName==="a" && /^(https?:|mailto:|#)/i.test(a.value))return;
+      if(a.name==="src" && el.localName==="img" && /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i.test(a.value))return;
+      if(a.name==="style" && !/url|@|expression|\\|position|behavior|binding/i.test(a.value))return;
+      el.removeAttribute(a.name);
+    });
+  });
   return t.innerHTML;
 }
 function wrap(h){return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px}</style></head><body>'+h+'</body></html>'}
