@@ -117,8 +117,9 @@ function open(){
   return '<article class="afm-card'+(p.ok?"":" afm-out")+'" data-cat="'+p.cat+'" data-afm-offer-id="'+i+'" style="animation-delay:'+(i*60)+'ms"><div class="afm-img" style="background:linear-gradient(140deg,'+p.c+',#206e1f)"><img class="afm-photo" data-img="'+p.img+'" alt="'+p.n+'" loading="lazy"><span>'+p.e+'</span>'+
   (p.ok?'<b class="afm-badge afm-badge-available" data-en="Available">Disponible</b>':(i%2===1?'<b class="afm-badge afm-badge-out" data-en="Out of stock">Rupture de stock</b>':'<b class="afm-badge afm-badge-out afm-badge-unlisted" data-en="Unavailable">Indisponible</b>'))+
   (p.img==="mango"?'<div class="afm-mango-views" role="group" aria-label="Cadrages de la mangue séchée"><button type="button" data-afm-mango-view="0" aria-pressed="true">Vue</button><button type="button" data-afm-mango-view="1" aria-pressed="false">Zoom</button><button type="button" data-afm-mango-view="2" aria-pressed="false">Détail</button></div>':"")+'</div>'+
-  '<h3 data-en="'+AFM_NAMES_EN[i]+'">'+p.n+'</h3><p class="afm-origin"><span class="afm-origin-name" data-en="'+(AFM_ORIGINS_EN[p.o]||p.o)+'">'+p.o+'</span></p><p class="afm-ship" data-en="'+(p.ok?'Seller: AfriFlow · Min. 1 pouch':'Seller not listed')+'">'+(p.ok?'Vendeur : AfriFlow · Min. 1 sachet':'Vendeur non renseigné')+'</p>'+
+  '<h3 data-en="'+AFM_NAMES_EN[i]+'">'+p.n+'</h3>'+
   '<p class="afm-price">'+money(p.ok&&won?p.p*.7:p.p)+(p.old?' <s>'+money(p.old)+'</s>':'')+(p.ok?"":' <small data-en="indicative price">prix indicatif</small>')+'</p>'+
+  '<p class="afm-origin"><span class="afm-origin-name" data-en="'+(AFM_ORIGINS_EN[p.o]||p.o)+'">'+p.o+'</span></p><p class="afm-ship" data-en="'+(p.ok?'Min. 1 pouch · AfriFlow':'Seller not listed')+'">'+(p.ok?'Min. 1 sachet · AfriFlow':'Vendeur non renseigné')+'</p>'+
   (p.ok?'<button class="afm-add" data-add="'+i+'" data-en="Add to cart">Ajouter au panier</button>'
        :'<button class="afm-notify" data-notify="'+i+'" data-en="Notify me">Me prévenir</button>')+'</article>'});
  function pack(indices){
