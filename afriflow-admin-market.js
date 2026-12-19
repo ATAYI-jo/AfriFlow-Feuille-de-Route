@@ -68,7 +68,7 @@ function open(){
  (function tick(){var n=new Date(),end=new Date(n);end.setHours(24,0,0,0);var s=Math.max(0,Math.floor((end-n)/1000));
   cd.textContent="se termine dans "+String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   if(document.body.contains(root))setTimeout(tick,1000)})();
- function setCart(){root.querySelectorAll(".afm-count").forEach(function(b){b.textContent=cart})}
+ function setCart(){document.querySelectorAll(".afm .afm-count,.afm-bottom .afm-count").forEach(function(b){b.textContent=cart})}
  root.querySelector(".afm-close").onclick=function(){root.remove();document.body.classList.remove("afm-open")};
  root.querySelector(".afm-search").addEventListener("input",function(e){var q=e.target.value.toLowerCase();
   root.querySelectorAll(".afm-card").forEach(function(c){c.style.display=c.textContent.toLowerCase().indexOf(q)>-1?"":"none"})});
@@ -100,7 +100,7 @@ function wheel(root,manual){
   p.innerHTML='<div class="afm-img" style="background:linear-gradient(140deg,#f7a102,#206e1f)"><span>Mangue</span></div>'+
    '<p><strong>Mangue séchée — sachet 50 g</strong><br>'+money(0.53*.7)+' <s>'+money(0.76)+'</s></p>'+
    '<button class="afm-add afm-glow">Ajouter au panier</button> <button class="afm-notify">Non merci</button>';
-  p.querySelector(".afm-add").onclick=function(){cart++;root.querySelectorAll(".afm-count").forEach(function(b){b.textContent=cart});w.remove();checkout(root)};
+  p.querySelector(".afm-add").onclick=function(){cart++;document.querySelectorAll(".afm .afm-count,.afm-bottom .afm-count").forEach(function(b){b.textContent=cart});w.remove();checkout(root)};
   p.querySelector(".afm-notify").onclick=function(){w.remove()};
  },2600);
 }
@@ -403,5 +403,30 @@ window.AfriAdminMarketOpen=function(){origOpen();
    root.classList.add("afm-calm");
    root.querySelectorAll(".afm-wheel-wrap,.afm-promo,.afm-social,.afm-gift,.afm-replay").forEach(function(x){x.remove()});
   }else{root.classList.remove("afm-calm")}
+ };
+})();
+
+/* v38 — barre basse en portail body : hors du conteneur défilant .afm,
+   donc fixe au viewport, aucun déplacement au défilement ni aux promos.
+   Retirée à la fermeture, compteur panier synchronisé, clavier : effacée sur place. */
+(function(){
+ var orig=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){orig();
+  var root=document.querySelector(".afm");if(!root)return;
+  document.querySelectorAll("body>.afm-bottom").forEach(function(x){x.remove()});
+  var bar=root.querySelector(".afm-bottom");if(!bar)return;
+  if(root.classList.contains("afm-night"))bar.classList.add("afm-night");
+  bar.setAttribute("aria-label","Navigation Marketplace");
+  document.body.appendChild(bar);
+  function cleanup(){bar.remove();document.removeEventListener("focusin",onFocus,true);document.removeEventListener("focusout",onBlur,true)}
+  function onFocus(e){if(root.contains(e.target)&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))bar.classList.add("afm-bottom-kb")}
+  function onBlur(e){if(root.contains(e.target))bar.classList.remove("afm-bottom-kb")}
+  document.addEventListener("focusin",onFocus,true);
+  document.addEventListener("focusout",onBlur,true);
+  var close=root.querySelector(".afm-close");
+  if(close)close.addEventListener("click",cleanup);
+  if(window.MutationObserver){var mo=new MutationObserver(function(){
+   if(!document.body.contains(root)){cleanup();mo.disconnect()}});
+   mo.observe(document.body,{childList:true});}
  };
 })();

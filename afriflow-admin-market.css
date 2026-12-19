@@ -268,3 +268,39 @@ body.afm-open{overflow:hidden}
  .afm .afm-grid{grid-template-columns:repeat(5,1fr)}
  .afm .afm-flash{background:linear-gradient(90deg,#206e1f,#277924);font-weight:600}
 }
+
+/* v38 — barre basse fixe mobile (Ayikoe : elle se déplaçait).
+   Cause : backdrop-filter sur .afm (conteneur défilant) crée un bloc
+   conteneur pour les descendants fixed -> la barre suivait le défilement.
+   Correctif : barre sortie du conteneur (portail body, voir JS v38),
+   position verrouillée, aucune transition/animation, safe-area. */
+.afm{backdrop-filter:none;-webkit-backdrop-filter:none}
+.afm-bottom{position:fixed!important;margin:0!important;left:50%;right:auto;
+ transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));
+ z-index:99999!important;transition:none!important;animation:none!important;
+ will-change:auto;contain:layout style}
+.afm-bottom.afm-night{background:rgba(8,30,20,.92)}
+@media(max-width:700px){
+ .afm-bottom{left:8px!important;right:8px!important;width:auto!important;max-width:none!important;
+  transform:none!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  padding:7px 6px}
+ /* Clavier ouvert : la barre ne remonte pas avec le clavier, elle s'efface sur place. */
+ .afm-bottom.afm-bottom-kb{opacity:0;pointer-events:none}
+}
+
+/* v38 cadeau −30 % mobile : flottant détouré, aucun carré/rectangle noir,
+   aucune bulle, aucune croix — juste le cadeau qui bouge avec −30 %.
+   Fond transparent forcé contre les styles boutons globaux du site. */
+.afm .afm-gift{background:transparent!important;background-color:transparent!important;
+ border:0!important;box-shadow:none!important;outline:none!important;padding:0!important;
+ margin:0!important;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
+ z-index:99998}
+.afm .afm-gift-box{background:transparent!important;background-color:transparent!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important}
+.afm .afm-gift-box svg{display:block;background:transparent!important}
+.afm .afm-gift b{background:transparent!important;box-shadow:none!important;border:0!important;
+ color:#c21807;font-size:15px;font-weight:900;margin-top:-6px;
+ text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff,0 3px 8px rgba(0,0,0,.35)}
+@media(max-width:700px){
+ .afm .afm-gift{right:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
