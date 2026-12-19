@@ -28,3 +28,14 @@ test("Branchement réversible dans index.html", () => {
   assert.match(index, /afriflow-admin-profile\.css/);
   assert.match(index, /afriflow-admin-profile\.js/);
 });
+
+test("Aucun émoji, icônes uniques, ordre du profil", () => {
+  assert.doesNotMatch(js, /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+  assert.match(js, /afv-emoji/); // émojis hérités masqués pour l'admin
+  assert.match(css, /\.afv-emoji\{display:none/);
+  // Participation après les onglets, pas avant
+  assert.match(js, /tabs\.insertAdjacentHTML\("afterend"/);
+  // Entrées sans data-id reconnues par libellé, pas d'icône plus répétée
+  assert.match(js, /labelIcon/);
+  assert.doesNotMatch(js, /ICONS\[id\] \|\| "M12 5v14/);
+});
