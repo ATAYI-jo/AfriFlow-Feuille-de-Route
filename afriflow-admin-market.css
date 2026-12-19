@@ -500,3 +500,88 @@ body.afm-open{overflow:hidden}
 }
 
 .afm-wax .afm-hero .afm-login-open { margin-block-start:8px; }
+
+/* Refondre le parcours de découverte avant les sélections éditoriales. */
+.afm.afm-sourcing { --af-surface:#fffdf7; --af-panel:#fffdf7; --af-bg:#f5f2e9; --af-line:#e1d8c6; }
+.afm.afm-sourcing.afm-night { --af-surface:#233b32; --af-panel:#233b32; --af-bg:#142722; --af-line:#506257; }
+.afm-sourcing .afm-topnav,.afm-sourcing .afm-ticker,.afm-sourcing .afm-gift { display:none!important; }
+.afm-sourcing .afm-head { gap:12px; flex-wrap:nowrap; padding:14px 0; z-index:12; }
+.afm-sourcing .afm-head-hide { transform:none; opacity:1; pointer-events:auto; }
+.afm-sourcing .afm-logo { display:flex; align-items:center; gap:7px; color:var(--af-ink); line-height:1.04; white-space:nowrap; }
+.afm-sourcing .afm-logo img { width:52px; height:52px; object-fit:contain; }
+.afm-sourcing .afm-logo strong { display:block; font-size:23px; }
+.afm-sourcing .afm-logo span { display:block; margin-top:4px; font-size:10px; text-transform:uppercase; letter-spacing:.11em; }
+.afm-sourcing .afm-searchform { display:flex; flex:1 1 360px; min-width:0; align-items:stretch; border:1px solid var(--af-line); border-radius:12px; background:var(--af-surface); padding:3px; }
+.afm-sourcing .afm-search { flex:1 1 0; min-width:0; width:auto; border:0; box-shadow:none; padding:10px 12px; background:transparent; color:var(--af-ink); border-radius:9px; font-size:15px; }
+.afm-sourcing .afm-search::placeholder { color:var(--af-muted); opacity:1; }
+.afm-sourcing .afm-searchform button,.afm-sourcing .afm-quote-trigger { background:#173930; color:#fff9eb; border:1px solid #173930; border-radius:9px; padding:10px 14px; cursor:pointer; font-weight:750; white-space:nowrap; }
+.afm-sourcing.afm-night .afm-searchform button,.afm-sourcing.afm-night .afm-quote-trigger { background:#edbd6c; border-color:#edbd6c; color:#173028; }
+.afm-sourcing .afm-head-actions,.afm-sourcing .afm-languages { display:flex; gap:6px; align-items:center; }
+.afm-sourcing .afm-languages { padding:2px; border:1px solid var(--af-line); border-radius:8px; }
+.afm-sourcing .afm-languages button { border:0; border-radius:5px; background:transparent; color:var(--af-ink); padding:7px 8px; cursor:pointer; font-weight:700; font-size:12px; }
+.afm-sourcing .afm-languages button[aria-pressed=true] { background:#173930; color:#fff9eb; }
+.afm-sourcing.afm-night .afm-languages button[aria-pressed=true] { background:#edbd6c; color:#173028; }
+.afm-sourcing .afm-cart { background:#173930; color:#fff9eb; border-radius:9px; white-space:nowrap; }
+.afm-sourcing .afm-market-intro { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 0 11px; }
+.afm-sourcing .afm-market-intro h2 { font:700 clamp(1.7rem,3.8vw,2.65rem)/1.07 Georgia,serif; margin:4px 0 7px; color:var(--af-ink); letter-spacing:-.02em; }
+.afm-sourcing .afm-market-intro p { margin:0; color:var(--af-muted); font-size:14px; }
+.afm-sourcing .afm-market-intro .afm-wax-kicker { color:var(--af-focus); font-size:11px; font-weight:800; letter-spacing:.12em; }
+.afm-sourcing .afm-cats { display:flex; flex-wrap:nowrap; overflow:auto; gap:7px; padding:7px 2px 10px; scroll-snap-type:none; }
+.afm-sourcing .afm-cats .afm-cat { width:auto; height:auto; flex:0 0 auto; padding:8px 13px; border-radius:7px; color:var(--af-ink); background:var(--af-surface); border:1px solid var(--af-line); box-shadow:none; white-space:nowrap; }
+.afm-sourcing .afm-cats .afm-cat-on { background:#173930; color:#fff9eb; outline:none; border-color:#173930; }
+.afm-sourcing .afm-offers-heading { display:flex; align-items:center; gap:10px; padding:10px 0 4px; scroll-margin-top:94px; }
+.afm-sourcing .afm-offers-heading > div { margin-right:auto; min-width:0; }
+.afm-sourcing .afm-offers-heading h3,.afm-sourcing .afm-editorial-select > h3 { margin:0; font-size:22px; color:var(--af-ink); }
+.afm-sourcing .afm-offers-heading p,.afm-sourcing .afm-editorial-select > p { margin:4px 0; color:var(--af-muted); font-size:13px; }
+.afm-sourcing .afm-offers-heading label { display:grid; gap:4px; font-size:12px; color:var(--af-muted); }
+.afm-sourcing .afm-origin-filter,.afm-sourcing .afm-quote-body input { width:100%; min-width:0; padding:8px; border:1px solid var(--af-line); border-radius:8px; background:var(--af-surface); color:var(--af-ink); font:inherit; }
+.afm-sourcing .afm-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; align-items:stretch; gap:12px; padding-top:10px; }
+.afm-sourcing .afm-grid > .afm-card,.afm-sourcing .afm-collection-grid > .afm-card,.afm-sourcing .afm-offer-demos > .afm-card { padding:9px; border-radius:12px; border:1px solid var(--af-line); background:var(--af-surface); color:var(--af-ink); box-shadow:none; animation:none!important; min-width:0; }
+.afm-sourcing .afm-grid > .afm-card > .afm-img { aspect-ratio:4/3; height:auto; }
+.afm-sourcing .afm-grid > .afm-card > .afm-ship { color:var(--af-muted); }
+.afm-sourcing .afm-editorial-select { margin-block:18px 24px; }
+.afm-sourcing.afm-filtering .afm-editorial-select { display:none; }
+.afm-sourcing .afm-editorial-layout { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:12px; }
+.afm-sourcing .afm-editorial-layout > section { min-width:0; border-radius:13px; border:1px solid var(--af-line); padding:12px; background:var(--af-surface); }
+.afm-sourcing .afm-editorial-layout h4 { margin:0 0 9px; font-size:16px; }
+.afm-sourcing .afm-collection-grid,.afm-sourcing .afm-offer-demos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.afm-sourcing .afm-collection-grid > .afm-card .afm-photo { filter:none; }
+.afm-sourcing .afm-collection-grid > .afm-card { filter:none; opacity:1; }
+.afm-sourcing .afm-collection-grid > .afm-card .afm-img,.afm-sourcing .afm-offer-demos > .afm-card .afm-img { height:auto; aspect-ratio:4/3; }
+.afm-sourcing .afm-collection-grid > .afm-card h3 { font-size:14px; }
+.afm-sourcing .afm-collection-grid > .afm-card .afm-badge { top:4px; left:4px; font-size:10px; padding:3px 6px; }
+.afm-sourcing .afm-offer-demos > .afm-demo-card { display:flex!important; }
+.afm-sourcing .afm-quote-dialog { width:min(92vw,480px); max-height:90vh; padding:0; border:1px solid var(--af-line); border-radius:14px; background:var(--af-surface); color:var(--af-ink); }
+.afm-sourcing .afm-quote-dialog::backdrop { background:#112922a8; }
+.afm-sourcing .afm-quote-body { position:relative; padding:22px; }
+.afm-sourcing .afm-quote-body h3 { margin:0 30px 6px 0; font-size:22px; }
+.afm-sourcing .afm-quote-close { position:absolute; top:10px; right:10px; border:0; background:transparent; color:var(--af-ink); font-size:24px; cursor:pointer; }
+.afm-sourcing .afm-quote-body label { display:grid; gap:4px; margin-block:9px; font-size:14px; }
+.afm-sourcing .afm-quote-body output:not([hidden]) { display:block; margin-top:12px; overflow-wrap:anywhere; }
+@media(min-width:1280px) { .afm-sourcing .afm-grid { grid-template-columns:repeat(6,minmax(0,1fr))!important; } }
+@media(max-width:700px) {
+  .afm-sourcing .afm-head { position:relative; display:grid; grid-template-columns:auto 1fr auto; gap:7px; padding:8px 0; }
+  .afm-sourcing .afm-logo img { width:36px; height:36px; }
+  .afm-sourcing .afm-logo strong { font-size:17px; }
+  .afm-sourcing .afm-logo span { font-size:8px; }
+  .afm-sourcing .afm-head-actions { grid-column:3; grid-row:1; }
+  .afm-sourcing .afm-searchform { grid-column:1/-1; grid-row:2; }
+  .afm-sourcing .afm-market-intro { align-items:flex-start; flex-direction:column; gap:8px; padding:12px 0 6px; }
+  .afm-sourcing .afm-offers-heading { flex-wrap:wrap; scroll-margin-top:8px; }
+  .afm-sourcing .afm-offers-heading > div { flex-basis:100%; }
+  .afm-sourcing .afm-add-product { margin-left:auto; }
+  .afm-sourcing .afm-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:8px; }
+  .afm-sourcing .afm-editorial-layout { grid-template-columns:1fr; }
+}
+
+.afm-sourcing .afm-search { max-width:none; order:0; }
+.afm-sourcing .afm-img:has(> .afm-photo.afm-loaded) > span { display:none; }
+@media(min-width:1024px) {
+  .afm-sourcing .afm-grid > .afm-card { grid-template-rows:auto 2.5rem 1.5rem 2.25rem 2rem 2.6rem; }
+}
+@media(max-width:700px) {
+  .afm-sourcing .afm-head { grid-template-columns:32px minmax(0,1fr) max-content; box-sizing:border-box; width:100%; }
+  .afm-sourcing .afm-head > .afm-close { width:32px; min-width:0; padding:0; }
+  .afm-sourcing .afm-head > .afm-logo { min-width:0; }
+  .afm-sourcing .afm-search { font-size:16px; }
+}
