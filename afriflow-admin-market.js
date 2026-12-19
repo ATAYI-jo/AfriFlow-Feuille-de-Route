@@ -18,7 +18,7 @@ var PRODUCTS=[
  {n:"Pagne wax — coupon",o:"Togo",p:14.00,ok:0,c:"#ef6501",e:"Wax",img:"wax",cat:"Textile wax"},
  {n:"Panier tissé main",o:"Kenya",p:18.00,ok:0,c:"#b07d4f",e:"Panier",img:"panier",cat:"Artisanat"}];
 var cart=0,won=false,shown={};
-function admin(){return window.USER_ROLE==="admin"}
+function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
 function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function money(v){return v.toFixed(2).replace(".",",")+" €"}
 function confetti(host){var c=document.createElement("canvas");c.className="afm-confetti";host.appendChild(c);
@@ -28,7 +28,7 @@ function confetti(host){var c=document.createElement("canvas");c.className="afm-
  var t0=performance.now();(function f(t){x.clearRect(0,0,c.width,c.height);ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.col;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
   if(t-t0<3200)requestAnimationFrame(f);else c.remove()})(t0)}
 function open(){
- if(!admin()||document.querySelector(".afm"))return;
+ if(!admin())return;var old=document.querySelector(".afm");if(old)old.remove();
  var night=new Date().getHours()>=19||new Date().getHours()<7;
  var root=el('<section class="afm'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
@@ -120,7 +120,9 @@ function checkout(root){
 document.addEventListener("click",function(e){
  if(!admin())return;
  var t=e.target.closest('[data-id="market"],[data-fdr-view="market"],a[href*="market"]');
- if(t){e.preventDefault();e.stopPropagation();open()}
+ if(!t){var b=e.target.closest("#navList .nv,button");if(b&&/marketplace/i.test(b.getAttribute("aria-label")||b.textContent||""))t=b}
+ if(t){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  try{(window.AfriAdminMarketOpen||open)()}catch(err){var d=document.createElement("div");d.textContent="Nouvelle Marketplace : ouverture impossible, rechargez avec Ctrl+F5.";d.style.cssText="position:fixed;inset:auto 12px 12px;z-index:999999;background:#7a1f1f;color:#fff;padding:14px;border-radius:14px;font:600 15px system-ui";document.body.appendChild(d);setTimeout(function(){d.remove()},6000)}}
 },true);
 window.AfriAdminMarketOpen=open;
 })();
@@ -132,7 +134,7 @@ var lastPromo="",socialI=0;
 function loadImg(root){
  function apply(){if(!window.AFM_IMG)return;root.querySelectorAll("[data-img]").forEach(function(im){var v=window.AFM_IMG[im.getAttribute("data-img")];if(v){im.src=v;im.classList.add("afm-loaded")}})}
  if(window.AFM_IMG){apply();return}
- var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v30";sc.onload=apply;document.head.appendChild(sc);
+ var sc=document.createElement("script");sc.src="./afriflow-admin-market-img.js?v=20261219-market-v31";sc.onload=apply;document.head.appendChild(sc);
 }
 function greet(root){
  var t=root.querySelector(".afm-welcome-word");if(!t)return;
@@ -217,4 +219,28 @@ window.AfriAdminMarketOpen=function(){origOpen();
  /* Relais promo après la roue, une vedette à la fois, chance de répétition infime. */
  setTimeout(function(){if(document.body.contains(root)&&!root.querySelector(".afm-wheel-wrap"))promo(root,"coffre")},35000);
 };
+})();
+
+/* v31 — remplacement total pour l'admin : l'ancienne Marketplace ne s'affiche plus.
+   Données produits en base intactes, seul l'ancien affichage est remplacé. */
+(function(){
+ function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
+ function openNew(){try{window.AfriAdminMarketOpen()}catch(e){}}
+ function hideOld(){var v=document.getElementById("market-view");if(v&&admin()){v.style.display="none";v.setAttribute("aria-hidden","true")}}
+ /* Intercepter show("market") quel que soit le chemin d'entrée. */
+ function wrapShow(){if(typeof window.show!=="function"||window.show.__afm31)return;
+  var orig=window.show;var wrapped=function(id,opt){if(id==="market"&&admin()){hideOld();openNew();return}return orig.apply(this,arguments)};
+  wrapped.__afm31=1;window.show=wrapped}
+ /* Intercepter l'ouverture de l'ancienne Marketplace elle-même. */
+ function wrapOld(){if(!window.AfriMarket||typeof window.AfriMarket.open!=="function"||window.AfriMarket.open.__afm31)return;
+  var orig=window.AfriMarket.open;var wrapped=function(){if(admin()){hideOld();openNew();return}return orig.apply(this,arguments)};
+  wrapped.__afm31=1;window.AfriMarket.open=wrapped}
+ wrapShow();wrapOld();
+ var tries=0;var iv=setInterval(function(){wrapShow();wrapOld();if(++tries>40)clearInterval(iv)},500);
+ /* Si l'ancienne vue est déjà affichée quand l'admin arrive, la remplacer. */
+ var replaced=false;
+ function check(){if(replaced||!admin())return;var v=document.getElementById("market-view");
+  if(v&&v.offsetParent!==null&&v.textContent.trim().length>20){replaced=true;hideOld();openNew()}}
+ if(window.MutationObserver){new MutationObserver(check).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]})}
+ setTimeout(check,1500);
 })();
