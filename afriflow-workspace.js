@@ -315,7 +315,7 @@ function renTre(){
   };
   $("viewHost").querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){ if(confirm("Supprimer cette ligne ?")){T.rows=T.rows.filter(function(r){return String(r.id)!==b.dataset.rm});touch("treasury");save();renTre()} }});
 }
-function loadJs(u){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+function loadJs(u){return new Promise(function(ok,ko){var s=document.createElement("script");window.afPin(s,u);s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 function logoData(){return new Promise(function(ok){var i=new Image();i.onload=function(){try{var c=document.createElement("canvas");c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext("2d").drawImage(i,0,0);ok({d:c.toDataURL("image/png"),w:i.naturalWidth,h:i.naturalHeight})}catch(e){ok(null)}};i.onerror=function(){ok(null)};i.src="logo.png"})}
 async function pdf(){
   try{ if(!window.jspdf){ await loadJs("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"); await loadJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"); } }

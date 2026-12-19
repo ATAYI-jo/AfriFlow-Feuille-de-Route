@@ -7,6 +7,7 @@ function sdk(){
   if(!loading)loading=new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js";
+    window.afPin(script,script.src);
     script.onload=()=>window.LivekitClient?resolve(window.LivekitClient):script.onerror();
     script.onerror=()=>{loading=null;script.remove();reject(new Error("Le module vidéo ne se charge pas. Vérifiez la connexion."))};
     document.head.append(script);

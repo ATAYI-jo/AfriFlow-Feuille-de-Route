@@ -25,7 +25,7 @@ var roadPath = null, roadLength = 0, scrollTicking = false;
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function safeUrl(u){ try { var x = new URL(u); return (x.protocol === "https:" || x.protocol === "http:") ? x.href : "#"; } catch(e){ return "#"; } }
-function safeImg(s){ return (typeof s === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(s)) ? s : ""; }
+function safeImg(s){ return (typeof s === "string" && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)) ? s : ""; }
 function nowStr(){ return new Date().toLocaleString("fr-FR", {dateStyle:"short", timeStyle:"short"}); }
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
@@ -933,7 +933,7 @@ function parseSh(k){
   return String(rec(k).actionnaires || "").split("\n").map(function(l){ var p = l.split(":"); return {name:p[0].trim(), part:(p[1] || "").trim()}; }).filter(function(x){ return x.name; });
 }
 function nm(k){ return WMAP[k] ? WMAP[k].name : k; }
-function loadJs(u){ return new Promise(function(ok, ko){ var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
+function loadJs(u){ return new Promise(function(ok, ko){ var s = document.createElement("script"); window.afPin(s,u);s.src = u; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
 function loadWorld(){
   if(WORLD || loadingWorld) return;
   loadingWorld = true;
@@ -941,7 +941,7 @@ function loadWorld(){
   Promise.all([
     loadJs("https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"),
     loadJs("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"),
-    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(function(r){ return r.json(); })
+    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json",{integrity:window.afIntegrity("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json")}).then(function(r){ return r.json(); })
   ]).then(function(res){ buildWorld(res[2]); renderMap(); })
     .catch(function(){ loadingWorld = false; $("shSummary").textContent = "Carte indisponible : une connexion internet est nécessaire pour charger le fond de carte. Rechargez la page en ligne."; });
 }
@@ -1195,7 +1195,8 @@ function initIntro(){
     box.classList.add("out"); v.pause(); if(bg)bg.pause(); document.documentElement.classList.add("af-intro-finished");
     setTimeout(function(){ box.style.display = "none"; }, 700);
   }
-  $("introSkip").onclick = function(e){ e.preventDefault(); e.stopPropagation(); toggleIntroSound(); };
+  if ((navigator.connection && navigator.connection.saveData) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  $("introSkip").onclick = function(e){ e.preventDefault(); e.stopPropagation(); finish(); };
   snd.onclick = toggleIntroSound;
   box.addEventListener("click",toggleIntroSound);
   // Preserve every source frame; allow a quiet 850 ms hold before the existing fade.

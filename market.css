@@ -1746,3 +1746,7 @@ body.af-market-mode #market-view{display:block}
   }
   #afModal .af-cart .af-actions button { width: 100%; white-space: normal; }
 }
+
+.af-buyer-guide{margin:1rem 0;padding:.85rem 1rem;border:1px solid #36765355;border-radius:14px;background:#f4faf6;color:#153e32;font-size:.95rem;line-height:1.55}
+.af-buyer-guide summary{cursor:pointer;font-weight:700}
+.af-buyer-guide p{max-width:78ch;margin:.8rem 0}

@@ -45,7 +45,7 @@
   function sb() { return window.__sb; }
   function isAdmin() { return window.USER_ROLE === "admin"; }
   function notice(message) { if (window.toast) window.toast(message); else window.alert(message); }
-  function okImg(d) { return typeof d === "string" && /^data:image\/(png|jpe?g|webp);base64,/.test(d); }
+  function okImg(d) { return typeof d === "string" && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d); }
   function detectedCurrency() {
     var zone = "";
     try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) {}
@@ -234,7 +234,7 @@
     var hint = isAdmin() && state.imgErr[p.id] ? '<small class="af-fb-hint">Photo non chargée (visible par vous seul) : ' + esc(state.imgErr[p.id]) + "</small>" : "";
     return '<span class="af-market-fallback"><img class="af-fb-logo" src="logo.svg?v=2" alt=""><em>' + esc(p.name) + "</em>" + hint + "</span>";
   }
-  function media(p) { var u = state.imgs[p.id]; return u ? '<img class="af-photo" src="' + esc(u) + '" alt="' + esc(p.name) + '">' : fallbackHtml(p); }
+  function media(p) { var u = state.imgs[p.id]; return u ? '<img class="af-photo" loading="lazy" decoding="async" src="' + esc(u) + '" alt="' + esc(p.name) + '">' : fallbackHtml(p); }
   function announcementMedia(p) {
     if (p.original_path) return '<div class="af-product-media af-media" data-market-image="' + esc(p.id) + '" data-alt="' + esc(p.name) + '">' + media(p) + '<span class="af-promo">Annonce</span></div>';
     return '<div class="af-product-media af-announcement-placeholder"><img src="logo.svg?v=2" alt=""><span>Veille AfriFlow</span><small>Illustration en préparation</small></div>';
@@ -1353,7 +1353,7 @@
     var picks = state.products.filter(function (product) { return !isAnnouncement(product); }).slice(0, 4);
     var slides = '<div class="af-slide on"><img class="af-hero-watermark" src="logo.svg?v=2" alt=""><div class="af-slide-text"><h1>' + titleHtml(h.title) + '</h1><div class="af-actions"><button type="button" class="af-market-primary" data-act="products">Voir les produits</button><button type="button" class="af-ghost" data-act="quote">Demander un devis</button></div></div></div>';
     picks.forEach(function (p) {
-      var image = state.imgs[p.id] ? ' style="--slide-img:url(\'' + String(state.imgs[p.id]).replace(/'/g, "%27") + '\')"' : "";
+      var image = state.imgs[p.id] ? ' style="--slide-img:url(\'' + esc(String(state.imgs[p.id]).replace(/'/g, "%27").replace(/\\/g,"%5C")) + '\')"' : "";
       var discount = discountPercent(p);
       slides += '<div class="af-slide af-product-slide" data-market-hero="' + esc(p.id) + '"' + image + '><img class="af-hero-watermark" src="logo.svg?v=2" alt=""><div class="af-slide-text"><span class="af-kicker">' + esc(p.promotion_label || "Produit à la une") + '</span><h2>' + esc(p.name) + '</h2><div class="af-slide-price">' + esc(hasUnitPrice(p)?formatPrice(p.price, p.currency):"Prix sur devis") + '</div>' + (discount ? '<div class="af-slide-deal"><span>' + esc(formatPrice(p.compare_at_price, p.currency)) + '</span><b>−' + discount + '%</b></div>' : '') + '<button type="button" class="af-market-primary" data-market-detail="' + esc(p.id) + '">Découvrir</button></div></div>';
     });
@@ -1519,7 +1519,11 @@
   }
   function catalogContent() {
     var products = filteredProducts();
-    return (catalogNarrowed() ? "" : '<section class="af-ali">' + catsHtml() + heroHtml() + sideHtml() + scrollCueHtml() + "</section>")
+    return (catalogNarrowed() ? "" : '<section class="af-ali">' + catsHtml() + heroHtml() + sideHtml() + scrollCueHtml() + "</section>" +
+      '<details class="af-buyer-guide"><summary>Produits africains · Livraison, paiement et retours</summary>' +
+      '<p><strong>Avant de commander</strong> — Choisissez un produit et indiquez votre pays dans la demande de devis. Demandez confirmation du pays d’expédition, du délai, des frais de port et des éventuels droits de douane.</p>' +
+      '<p><strong>Paiement</strong> — En mode test, la simulation ne débite aucun montant. Faites préciser la devise et le moyen de paiement sur le devis.</p>' +
+      '<p><strong>Retours et litiges</strong> — Avant d’accepter, vérifiez le délai de retour, l’adresse et la prise en charge des frais. Conservez votre devis et vos échanges. Si un certificat AfriFlow vous est présenté, scannez son QR code pour vérifier sa validité.</p></details>')
       // Results are immediately visible during search and filtering.
       + '<div class="af-market-section-head" id="afProductsTop"><h2>' + (state.favoriteOnly ? "Vos favoris" : state.category ? esc(state.category) : "Nos produits") + "</h2><p>" + (products.length + " produit" + (products.length !== 1 ? "s" : "")) + "</p></div>"
       + catalogFiltersHtml() + productsHtml(products)

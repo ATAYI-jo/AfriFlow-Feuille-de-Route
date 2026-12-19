@@ -24,7 +24,7 @@
 <meta charset="utf-8">
 <!-- Intro Three.js loads on admin preview only; ordinary visitors receive the standard video. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AfriFlow – Accueil</title>
+<title>AfriFlow – Produits africains et demandes de devis</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192-v2.png">
 <link rel="icon" type="image/svg+xml" href="./logo.svg?v=2">
 <style id="af-intro-first-paint">
@@ -213,7 +213,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
   <video id="introBackdropVideo" class="intro-video-backdrop" muted playsinline webkit-playsinline preload="none" aria-hidden="true" tabindex="-1">
     <source src="./afriflow-intro-white.mp4" type="video/mp4">
   </video>
-  <video id="introVideo" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate noremoteplayback" aria-label="Animation d'introduction AfriFlow">
+  <video id="introVideo" playsinline webkit-playsinline preload="none" disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate noremoteplayback" aria-label="Animation d'introduction AfriFlow">
     <source src="./afriflow-intro-white.mp4" type="video/mp4">
   </video>
   <button type="button" id="introSnd" title="Couper le son" aria-label="Couper le son">🔊</button>
@@ -275,16 +275,16 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
     </button>
     <span class="logo-img" id="afHomeLogoPlayer">
       <picture>
-        <source media="(max-width: 640px) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference)" type="image/webp" id="afMobileLogo" srcset="afriflow-accueil-mobile-fluide.webp?v=1">
-        <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="afriflow-accueil-anime.webp?v=pause3">
+        <source media="not all" type="image/webp" id="afMobileLogo" srcset="afriflow-accueil-mobile-fluide.webp?v=2">
+        <source media="not all" type="image/webp" srcset="afriflow-accueil-anime.webp?v=compact">
         <img src="logo.svg?v=2" width="744" height="612" alt="AfriFlow" onerror="if(this.previousElementSibling){this.previousElementSibling.remove();this.src='logo.svg?v=2'}">
       </picture>
       <button type="button" id="afLogoMotionToggle" hidden>Animer le logo</button>
     </span>
-    <script defer src="./afriflow-home-animation.js?v=mobile-fluide"></script>
+    <script defer src="./afriflow-home-animation.js?v=opt-in"></script>
     <div>
-      <h1>Afri<span>FloW</span> · Journal de Bord & Feuille de Route</h1>
-      <p class="sub">Cliquez sur un cadran pour consulter les articles détaillés au format journal.</p>
+      <h1>Afri<span>FloW</span> · Espace de travail</h1>
+      <p class="sub">Consultez le journal de bord et la feuille de route du projet.</p>
     </div>
   </div>
 
@@ -411,9 +411,10 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
   </div>
 </div>
 
+<script src="./af-integrity.js?v=1"></script>
 <script src="./afriflow-core.js?v=20261126-startup-stability"></script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}
+{"integrity":{"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js":"sha384-wlK04bYFr3nyu6ipQq5N4n7KKGByMS1Yu1T8IrNtEnHiJ5WcGDt9dZBZFpRZjXEE","https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js":"sha384-pruSYK4z+QWVljsaokHLetUVwnCWtJ5BeY6FhdR123KIJHhgWaQbhKKhpNFXfe8R"},"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}
 </script>
 <script src="./avatar-3d/admin-intro-preview.js?v=20261123-admin-only" defer></script>
 <style>
@@ -441,7 +442,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 <script src="./afriflow-workspace.js?v=20261126-startup-stability"></script>
 
 <!-- Synchronisation cloud (Supabase) : table afriflow_state -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js" crossorigin="anonymous" integrity="sha384-EEWG1PYA07wEJ6H4elS8joZ3gkqvl6aCK2/C7303O5v/px9//3rW+W9xtVMvqVpZ"></script>
 <script>
 (function(){
   var SUPABASE_URL = 'https://jgvwdpzevghfavmpjbqp.supabase.co';
@@ -1824,7 +1825,7 @@ var SVG={
 };
 var NAME={bf:"Burkina Faso",tg:"Togo",sn:"Sénégal"};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function ok(d){return typeof d==="string"&&/^data:image\/(png|jpe?g|gif|webp);base64,/.test(d)}
+function ok(d){return typeof d==="string"&&/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d)}
 function one(c){
   var v=ok(img[c])?'<img src="'+img[c]+'" alt="">':(SVG[c]||"");
   return '<span class="bs-f">'+v+'<span>'+esc(NAME[c]||c)+'</span></span>';
@@ -1954,7 +1955,7 @@ body .border-sign{display:block!important;width:max-content;max-width:94%;paddin
 var LS="afriflow_flags_v3",FK="pub:flags",img={},INFO={},OPEN={};
 try{var o=JSON.parse(localStorage.getItem(LS)||"null")||JSON.parse(localStorage.getItem("afriflow_flags_v2")||"null");if(o){img=o.img||{};INFO=o.info||{}}}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function ok(d){return typeof d==="string"&&/^data:image\/(png|jpe?g|gif|webp);base64,/.test(d)}
+function ok(d){return typeof d==="string"&&/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d)}
 function key(a,b){return a+">"+b}
 
 /* Tous les pays du monde, triés par nom français */

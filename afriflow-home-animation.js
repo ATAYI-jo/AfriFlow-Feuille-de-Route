@@ -8,7 +8,7 @@
   function render() {
     sources[0].media = playing ? '(max-width: 640px), (pointer: coarse)' : media[0];
     sources[1].media = playing ? 'all' : media[1];
-    button.hidden = !preference.matches;
+    button.hidden = false;
     button.textContent = playing ? 'Arrêter l’animation' : 'Animer le logo';
   }
 
