@@ -234,6 +234,26 @@
   var customPhoto = "";
   try { customPhoto = localStorage.getItem(PHOTO_KEY) || ""; } catch (e) {}
   if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(customPhoto)) customPhoto = "";
+  /* v20 — BUG corrigé : applyCardPhoto était appelée à la validation du
+     rognage mais n'existait pas (ReferenceError silencieuse, photo jamais
+     affichée ni enregistrée). Elle applique la photo à la carte uniquement
+     (recto + mini-carte), persiste en local, et signale tout échec. */
+  function applyCardPhoto(dataUrl) {
+    if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(dataUrl || ""))
+      throw new Error("photo-invalide");
+    customPhoto = dataUrl;
+    var saved = true;
+    try { localStorage.setItem(PHOTO_KEY, dataUrl); }
+    catch (e) { saved = false; }
+    identitySig = "";
+    refreshIdentity();
+    /* Filet : si le re-rendu n'a pas eu lieu (carte pas encore injectée),
+       mettre à jour directement les images de la carte présentes. */
+    document.querySelectorAll("[data-afv-photo] img").forEach(function (im) {
+      im.src = dataUrl;
+    });
+    return saved;
+  }
   function photoBtnHTML(cls, imgCls) {
     return '<button type="button" class="' + cls + ' afv-photo-btn" data-afv-photo ' +
       'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
@@ -727,16 +747,22 @@
       var b = e.target.closest("[data-afv-crop]");
       if (e.target === box || (b && b.dataset.afvCrop === "cancel")) closeCropper();
       if (b && b.dataset.afvCrop === "ok") {
-        var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
-            c = document.createElement("canvas");
-        c.width = outW; c.height = outH;
-        var k = outW / g.fw;
-        c.getContext("2d").drawImage(im,
-          (g.fw / 2 - g.w / 2 + st.x) * k, (g.fh / 2 - g.h / 2 + st.y) * k,
-          g.w * k, g.h * k);
-        closeCropper();
-        applyCardPhoto(c.toDataURL("image/jpeg", 0.88));
-        if (window.toast) toast("Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé.");
+        try {
+          var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
+              c = document.createElement("canvas");
+          c.width = outW; c.height = outH;
+          var k = outW / g.fw;
+          c.getContext("2d").drawImage(im,
+            (g.fw / 2 - g.w / 2 + st.x) * k, (g.fh / 2 - g.h / 2 + st.y) * k,
+            g.w * k, g.h * k);
+          var saved = applyCardPhoto(c.toDataURL("image/jpeg", 0.88));
+          closeCropper();
+          if (window.toast) toast(saved
+            ? "Photo professionnelle rognée et enregistrée sur votre carte de membre uniquement. Votre avatar reste inchangé."
+            : "Photo affichée sur votre carte, mais le navigateur n'a pas pu l'enregistrer (stockage plein ou bloqué) : elle disparaîtra au rechargement.");
+        } catch (err) {
+          if (window.toast) toast("La photo n'a pas pu être appliquée à la carte. Réessayez avec une autre photo.");
+        }
       }
     });
   }
