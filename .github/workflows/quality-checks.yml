@@ -76,6 +76,16 @@ jobs:
       - name: Scan tracked source without disclosing matches
         run: |
           set -eu
-          git ls-files | grep -vE '^(supabase|tests|desktop|android|docs|tools|.github)/' | sed 's/^/asset: /'
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
-          "$(go env GOPATH)/bin/gitleaks" dir --redact=100 --no-banner --max-target-megabytes=2 .
+          "$(go env GOPATH)/bin/gitleaks" dir --redact=100 --no-banner --max-target-megabytes=2 --report-path "$RUNNER_TEMP/scan.json" . || {
+            jq -r '.[] | [.File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/scan.json"
+            exit 1
+          }
+
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python -m pip install -r tools/requirements-graphify.txt
+      - run: graphify extract . --code-only
+      - run: graphify query "authentication and administrator access" --budget 500
