@@ -117,10 +117,15 @@
     if (/accueil/.test(t)) return "compass";
     return FALLBACK[idx % FALLBACK.length];
   }
+  var ORDER = { documents: 1, docs: 1, treasury: 2, tresorerie: 2, censeur: 3,
+    direction: 4, admin: 5, presences: 6, partners: 7, marketing: 8,
+    messages: 9, home: 10, market: 90 };
   function decorateNav() {
     var side = document.getElementById("side");
     hideEmojis(side);
     document.querySelectorAll("#navList .nv").forEach(function (b, idx) {
+      var row = b.closest(".nvr");
+      if (row) row.style.order = ORDER[labelIcon(b, idx)] || 50;
       if (b.dataset.id === "market") return; // rotateur d'origine conservé
       if (!b.querySelector(":scope > .afv-ic"))
         b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, idx)));

@@ -26,7 +26,14 @@ body.af-admin-v2 #side .side-h{
   background:transparent!important;border:0!important;box-shadow:none!important;
   position:static!important;margin-bottom:10px;
 }
-body.af-admin-v2 #sideGreeting{color:var(--afv-ink)!important;font-weight:800}
+body.af-admin-v2 #sideGreeting{color:#10231a!important;font-weight:800}
+body.af-admin-v2.afv-night #sideGreeting{color:#f4fff8!important}
+body.af-admin-v2 #side #sideClose{color:#10231a!important}
+body.af-admin-v2.afv-night #side #sideClose{color:#f4fff8!important}
+body.af-admin-v2.afv-night #side{
+  background:linear-gradient(160deg,rgba(12,52,30,.88),rgba(10,42,24,.74))!important;
+}
+body.af-admin-v2 #side #navList{display:flex;flex-direction:column}
 body.af-admin-v2 #side #navList .nvr{display:flex;align-items:center;gap:2px;margin-bottom:2px!important}
 body.af-admin-v2 #side #navList .nv{
   display:flex;align-items:center;gap:10px;flex:1;min-height:36px!important;
@@ -46,12 +53,16 @@ body.af-admin-v2 #side #navList [data-fdr-ren],
 body.af-admin-v2 #side #navList [data-del]{
   flex:0 0 auto;width:28px;height:28px;padding:0!important;border-radius:9px;
   background:transparent!important;border:0!important;color:var(--afv-muted)!important;
-  opacity:.55;display:inline-flex;align-items:center;justify-content:center;
+  opacity:0;display:inline-flex;align-items:center;justify-content:center;
 }
+body.af-admin-v2 #side #navList .nvr:hover [data-fdr-ren],
+body.af-admin-v2 #side #navList .nvr:hover [data-del],
+body.af-admin-v2 #side #navList .nvr:focus-within [data-fdr-ren],
+body.af-admin-v2 #side #navList .nvr:focus-within [data-del],
 body.af-admin-v2 #side #navList [data-fdr-ren]:hover,
 body.af-admin-v2 #side #navList [data-del]:hover,
 body.af-admin-v2 #side #navList [data-fdr-ren]:focus-visible,
-body.af-admin-v2 #side #navList [data-del]:focus-visible{opacity:1;background:var(--afv-glass-strong)!important}
+body.af-admin-v2 #side #navList [data-del]:focus-visible{opacity:.85;background:var(--afv-glass-strong)!important}
 /* Pub carte défilante, juste au-dessus de « Ajouter un élément » en bas. */
 body.af-admin-v2 .afv-side-promo{
   margin:12px 2px 10px;border-radius:18px;overflow:hidden;position:relative;
