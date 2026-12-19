@@ -15,7 +15,11 @@ test('Only explicitly published files are routed to Pages assets', async () => {
   }
   for(const entry of read('index.html').matchAll(/<(?:script|link)\b[^>]+(?:src|href)="(?:\.\/)?([\w./-]+\.(?:js|css|webmanifest|svg|png))/g))
     assert.ok(routes.exclude.includes('/'+entry[1]),entry[1]);
-  const worker=vm.runInNewContext(read('_worker.js').replace('export default {','const worker = {')+'\nworker',{Response});
+  const worker=vm.runInNewContext(read('_worker.js').replace('export default {','const worker = {')+'\nworker',{Response,URL,Set});
+  for (const path of routes.exclude) {
+    const probe = { ASSETS: { fetch: () => 'public' } };
+    assert.equal(await worker.fetch(new Request('https://example.test'+path),probe),'public',path);
+  }
   assert.equal((await worker.fetch(new Request('https://example.test/docs/file'))).status,404);
 });
 

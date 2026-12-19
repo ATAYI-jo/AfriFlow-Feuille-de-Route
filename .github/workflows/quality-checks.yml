@@ -25,6 +25,7 @@ jobs:
       - name: Validate JavaScript syntax and critical module wiring
         run: |
           node tools/inline-policy.cjs
+          node tools/build-public.cjs
           node --test tests/*.test.cjs
 
   browser-smoke:
@@ -78,8 +79,8 @@ jobs:
       - name: Scan tracked source without disclosing matches
         run: |
           set -eu
-          go install github.com/zricethezav/gitleaks/v8@v8.24.3
-          "$(go env GOPATH)/bin/gitleaks" dir --redact=100 --no-banner --max-target-megabytes=2 --report-path "$RUNNER_TEMP/scan.json" . || {
+          go install github.com/zricethezav/gitleaks/v8@v8.28.0
+          "$(go env GOPATH)/bin/gitleaks" dir --config .gitleaks.toml --redact=100 --no-banner --max-target-megabytes=2 --report-path "$RUNNER_TEMP/scan.json" . || {
             jq -r '.[] | [.File, .StartLine, .RuleID] | @tsv' "$RUNNER_TEMP/scan.json"
             exit 1
           }
