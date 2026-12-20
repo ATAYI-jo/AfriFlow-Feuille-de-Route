@@ -1926,10 +1926,12 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 @media (max-width:700px){
  body > .afm-bottom.afm-sourcing-bottom{
   --afm-dock-side:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
-  left:50%!important;right:auto!important;bottom:0!important;
+  left:50%!important;right:auto!important;
+  --afm-dock-safe-bottom:env(safe-area-inset-bottom,0px);
+  bottom:max(0px,calc(var(--afm-dock-safe-bottom) - 5px))!important;
   width:min(345px,calc(100% - var(--afm-dock-side) - var(--afm-dock-side)))!important;
   transform:translateX(-50%)!important;
-  padding:4px 6px max(3px,env(safe-area-inset-bottom,0px))!important;
+  padding:4px 6px!important;
   border:1px solid rgba(255,255,255,.28);border-radius:999px!important;
   align-items:center;justify-content:center;gap:2px;
  }
