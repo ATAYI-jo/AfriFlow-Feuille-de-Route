@@ -1643,18 +1643,6 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing .afm-pay-box .afm-pay-link[hidden]{display:none!important}
 .afm-sourcing .afm-pay-box .afm-pay-go:disabled{opacity:.62;cursor:default}
 
-.afm-sourcing .afm-grid > .afm-card:has(> .afm-card-service-marked) .afm-price > .afm-made-badge,
-.afm-sourcing .afm-card-service > .afm-card-mark[hidden]{display:none!important}
-.afm-sourcing .afm-card-service .afm-card-mark img{width:15px;height:15px;object-fit:contain;flex:none}
-@media(prefers-reduced-motion:no-preference){
- .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-delivery{animation:afm-cue-three-delivery 4.8s ease both}
- .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-return{animation:afm-cue-three-returns 4.8s ease both}
- .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-mark{animation:afm-cue-three-brand 4.8s ease both}
- @keyframes afm-cue-three-delivery{0%,25%,100%{opacity:1}32%,92%{opacity:0}}
- @keyframes afm-cue-three-returns{0%,25%,62%,100%{opacity:0}33%,54%{opacity:1}}
- @keyframes afm-cue-three-brand{0%,55%,94%,100%{opacity:0}63%,85%{opacity:1}}
-}
-
 .afm-sourcing dialog.afm-pay {
  display:none;position:fixed;inset:0;margin:auto;padding:0;width:min(430px,calc(100vw - 24px));height:max-content;
  max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:20px;background:var(--afm-action-panel)
@@ -1662,3 +1650,21 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing dialog.afm-pay[open]{display:block}
 .afm-sourcing dialog.afm-pay::backdrop{background:rgba(8,24,16,.55)}
 .afm-sourcing dialog.afm-pay .afm-pay-box{width:100%;max-height:none;box-sizing:border-box}
+
+/* Shipping and returns borrow the AfriFlow badge format, not its meaning. */
+.afm-sourcing .afm-grid > .afm-card > .afm-card-service{
+ padding:0;border:0;border-radius:0;background:none;color:inherit
+}
+.afm-sourcing .afm-card-service > small{
+ box-sizing:border-box;display:inline-flex;justify-self:start;align-items:center;
+ width:fit-content;max-width:100%;min-height:20px;gap:4px;padding:2px 6px 2px 4px;
+ border:1px solid #526b55;border-radius:999px;
+ background:#fffaf0;color:#173b2b;font-size:10px;font-weight:760;line-height:1.2
+}
+.afm-sourcing .afm-card-service > .afm-card-return{
+ background:#e5eff7;color:#17364a;border-color:#536e84
+}
+.afm-sourcing .afm-card-service > small svg{color:inherit;width:15px;height:15px}
+.afm-sourcing .afm-grid > .afm-card:has(> .afm-card-service){
+ grid-template-rows:auto minmax(2.45rem,auto) minmax(1.65rem,auto) minmax(1.05rem,auto) minmax(1.1rem,auto) minmax(1.25rem,auto) minmax(2.15rem,auto)
+}

@@ -712,8 +712,6 @@ window.AfriAdminMarketOpen=function(){origOpen();
    var action=card.querySelector(":scope > .afm-open-offer");if(!action)return;
    node=document.createElement("div");node.className="afm-card-service";
    node.innerHTML='<small class="afm-card-delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span></span></small><small class="afm-card-return"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 7H4v-4M4 7a8 8 0 1 1 0 10"/></svg><span></span></small>';
-   var badge=document.createElement("small");badge.className="afm-card-mark";badge.hidden=true;
-   badge.innerHTML='<img src="./logo.svg?v=2" alt="" width="15" height="15"><span></span>';node.append(badge);
    action.before(node);
    var returns=node.querySelector(".afm-card-return > span");
    returns.dataset.fr="Retours : à vérifier";returns.dataset.en="Returns: check terms";
@@ -737,9 +735,6 @@ window.AfriAdminMarketOpen=function(){origOpen();
   label.dataset.fr=value?(estimate.preview?"Exemple : ":"Livraison estimée : ")+value+" j":"10 j indicatifs · à confirmer";
   label.dataset.en=value?(estimate.preview?"Example: ":"Est. delivery: ")+value+days:"Indicative 10 days · to confirm";
   label.textContent=root.lang==="en"?label.dataset.en:label.dataset.fr;
-  var badge=node.querySelector(".afm-card-mark"),mode=card.dataset.afmBadge;
-  badge.hidden=mode!=="made"&&mode!=="verified";node.classList.toggle("afm-card-service-marked",!badge.hidden);
-  if(!badge.hidden){var info=badgeLabels[mode],name=badge.querySelector("span");name.dataset.fr=info[0];name.dataset.en=info[1];name.textContent=root.lang==="en"?info[1]:info[0]}
  }
  function refreshLocalDelivery(root){
   root.querySelectorAll(".afm-grid > .afm-card").forEach(paintCardDelivery);
@@ -771,7 +766,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
  function renderMark(root,id,mode){
   if(!marketId(id))return;
   root.querySelectorAll('[data-afm-market-id="'+id+'"]').forEach(function(card){
-   card.dataset.afmBadge=badgeMode(mode);paintCardDelivery(card);
+   card.dataset.afmBadge=badgeMode(mode);
    var frame=card.querySelector(".afm-price"),old=card.querySelector(".afm-made-badge");if(old)old.remove();if(!frame)return;
    if(card.dataset.afmBadge==="none")return;
    var k=card.dataset.afmBadge,l=badgeLabels[k],badge=document.createElement("div");
@@ -846,7 +841,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
  }
  function previewMarks(){try{var x=JSON.parse(localStorage.getItem("afm_preview_marks_v2")||"{}");return x&&typeof x==="object"?x:{}}catch(_){return {}}}
  function paintPreview(root,card,mode){
-  mode=badgeMode(mode);card.dataset.afmBadge=mode;card.dataset.afmBadgeScope="preview";paintCardDelivery(card);
+  mode=badgeMode(mode);card.dataset.afmBadge=mode;card.dataset.afmBadgeScope="preview";
   var frame=card.querySelector(".afm-price");if(!frame)return;
   card.querySelector(".afm-made-badge")?.remove();if(mode==="none")return;
   var tag=document.createElement("div"),img=document.createElement("img"),label=document.createElement("span");
