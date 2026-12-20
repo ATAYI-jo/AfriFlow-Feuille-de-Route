@@ -45,6 +45,14 @@
   root.dispatchEvent(new Event("afm-delivery-change"));
  }
  function afmCardDeliveryRules(card){try{return afmDeliveryRules(JSON.parse(card.dataset.afmDeliveryRules||"{}"))}catch(_){return {}}}
+ function afmOfferDeliveryEstimate(card,country){
+  var value=afmCardDeliveryRules(card)[country];
+  if(value)return {value:value,preview:false};
+  var item=card.dataset.afmOfferId;
+  if(country==="FR"&&!card.hasAttribute("data-afm-market-id")&&item==="0")return {value:"3–4",preview:false};
+  var preview=country==="FR"&&!card.hasAttribute("data-afm-market-id")?({"1":"3","2":"4","3":"7"})[item]:null;
+  return {value:preview||"",preview:!!preview};
+ }
 
  async function afmPrefillDestination(root){
   if(!window.__sb?.auth?.getUser||typeof window.__sb.from!=="function")return;
@@ -216,11 +224,11 @@ function afmInitOffers(root,refreshCart){
  var country=q(".afm-offer-country"),offerCard=null;
  function paintOfferDelivery(){
   if(!offerCard)return;
-  var k=afmDeliveryChoice(root),rule=afmCardDeliveryRules(offerCard)[k];
+  var estimate=afmOfferDeliveryEstimate(offerCard,afmDeliveryChoice(root)),rule=estimate.value;
   var day=rule==="1"?t(" jour"," day"):t(" jours"," days");
-  q(".afm-offer-delivery-label").textContent=!k?t("Délai estimé après choix du pays","Estimated delivery after choosing a country"):
-   rule?t("Livraison estimée : "+rule+day,"Estimated delivery: "+rule+day):
-   t("Délai à confirmer pour cette destination","Delivery time to be confirmed for this destination");
+  q(".afm-offer-delivery-label").textContent=rule?
+   (estimate.preview?t("Exemple de livraison : ","Illustrative delivery: "):t("Livraison estimée : ","Estimated delivery: "))+rule+day:
+   t("10 jours indicatifs, à confirmer selon la destination","Indicative 10 days, to be confirmed for the destination");
  }
  country.addEventListener("change",function(){afmApplyDestination(root,country.value)});
  root.addEventListener("afm-delivery-change",function(){country.value=afmDeliveryChoice(root);paintOfferDelivery()});
@@ -655,12 +663,12 @@ window.AfriAdminMarketOpen=function(){origOpen();
  function paintCardDelivery(card){
   var root=card.closest(".afm-sourcing");
   if(!root||!card.parentElement?.matches(".afm-grid"))return;
-  var country=afmDeliveryChoice(root),value=afmCardDeliveryRules(card)[country],node=card.querySelector(".afm-card-service");
+  var estimate=afmOfferDeliveryEstimate(card,afmDeliveryChoice(root)),value=estimate.value,node=card.querySelector(".afm-card-service");
   if(!node){
-   var title=card.querySelector("h3");if(!title)return;
+   var action=card.querySelector(":scope > .afm-open-offer");if(!action)return;
    node=document.createElement("div");node.className="afm-card-service";
    node.innerHTML='<small class="afm-card-delivery"></small><small class="afm-card-return"></small>';
-   title.after(node);
+   action.before(node);
    var returns=node.querySelector(".afm-card-return");
    returns.dataset.fr="Retours : à vérifier";returns.dataset.en="Returns: check terms";
    returns.textContent=root.lang==="en"?returns.dataset.en:returns.dataset.fr;
@@ -680,8 +688,8 @@ window.AfriAdminMarketOpen=function(){origOpen();
    }
   }
   var label=node.querySelector(".afm-card-delivery"),days=value==="1"?" day":" days";
-  label.dataset.fr=value?"Livraison estimée : "+value+" j":country?"Délai à confirmer":"Délai selon le pays";
-  label.dataset.en=value?"Est. delivery: "+value+days:country?"Delivery to be confirmed":"Delivery depends on country";
+  label.dataset.fr=value?(estimate.preview?"Exemple : ":"Livraison estimée : ")+value+" j":"10 j indicatifs · à confirmer";
+  label.dataset.en=value?(estimate.preview?"Example: ":"Est. delivery: ")+value+days:"Indicative 10 days · to confirm";
   label.textContent=root.lang==="en"?label.dataset.en:label.dataset.fr;
  }
  function refreshLocalDelivery(root){
@@ -1179,4 +1187,66 @@ window.AfriAdminMarketOpen=function(){origOpen();
   function onResize(){if(!document.body.contains(root)){window.removeEventListener("resize",onResize);return}apply()}
   window.addEventListener("resize",onResize);
  };
+})();
+
+/* Reopen this admin overlay only on reload, after the host verifies the role. */
+(function(){
+ var key="afm_admin_reload_position_v1",current=null,restore=null;
+ function clear(){try{sessionStorage.removeItem(key)}catch(_){}}
+ try{
+  if(performance.getEntriesByType("navigation")[0]?.type==="reload"){
+   var saved=JSON.parse(sessionStorage.getItem(key)||"null");
+   if(saved&&Number.isFinite(saved.y)&&saved.y>=0)restore=saved;
+  }else clear();
+ }catch(_){}
+ function remember(){
+  var r=current;if(!r||!r.isConnected||window.USER_ROLE!=="admin")return;
+  var category=r.querySelector("[data-catbtn][aria-pressed='true']"),origin=r.querySelector(".afm-origin-filter"),search=r.querySelector(".afm-search");
+  try{sessionStorage.setItem(key,JSON.stringify({y:Math.max(0,Math.round(r.scrollTop)),lang:r.lang==="en"?"en":"fr",
+   cat:category?.dataset.catbtn||"",origin:origin?.value||"",search:(search?.value||"").slice(0,160)}))}catch(_){}
+ }
+ function bind(r){
+  if(current===r)return;
+  current=r;remember();
+  r.querySelector(".afm-close")?.addEventListener("click",function(){if(current===r){current=null;restore=null;clear()}},{capture:true,once:true});
+ }
+ var open=window.AfriAdminMarketOpen;
+ window.AfriAdminMarketOpen=function(){
+  var result=open.apply(this,arguments),r=document.querySelector(".afm-sourcing");
+  if(r&&window.USER_ROLE==="admin")bind(r);
+  return result;
+ };
+ window.addEventListener("pagehide",remember);
+ function restoreVerified(){
+  if(!restore||window.USER_ROLE!=="admin")return;
+  var s=restore;restore=null;
+  var r=document.querySelector(".afm-sourcing");
+  if(!r){window.AfriAdminMarketOpen();r=document.querySelector(".afm-sourcing")}
+  if(!r)return;
+  bind(r);
+  if(s.lang==="en")r.querySelector('[data-afm-lang="en"]')?.click();
+  Array.from(r.querySelectorAll("[data-catbtn]")).find(function(b){return b.dataset.catbtn===s.cat})?.click();
+  var origin=r.querySelector(".afm-origin-filter"),search=r.querySelector(".afm-search");
+  if(origin&&Array.from(origin.options).some(function(o){return o.value===s.origin})){origin.value=s.origin;origin.dispatchEvent(new Event("change"))}
+  if(search&&typeof s.search==="string"){search.value=s.search.slice(0,160);search.dispatchEvent(new Event("input"))}
+  var cancelled=false,moved=false,placed=0;
+  function cancel(){cancelled=true}
+  var events=["wheel","touchstart","pointerdown","keydown"];
+  events.forEach(function(e){r.addEventListener(e,cancel,{once:true,passive:true})});
+  function position(){
+   if(cancelled||!r.isConnected||window.USER_ROLE!=="admin")return;
+   if(moved&&Math.abs(r.scrollTop-placed)>24)return;
+   r.scrollTo({top:s.y,behavior:"instant"});moved=true;placed=r.scrollTop;remember();
+  }
+  requestAnimationFrame(position);
+  setTimeout(function(){position();events.forEach(function(e){r.removeEventListener(e,cancel)})},360);
+ }
+ window.addEventListener("afriflow:verified-role",function(e){
+  if(e.detail?.role==="admin")restoreVerified();
+  else{
+   var r=current;restore=null;current=null;clear();
+   r?.querySelector(".afm-close")?.click();
+  }
+ });
+ if(window.USER_ROLE==="admin"&&document.getElementById("auth-screen")?.classList.contains("off"))restoreVerified();
 })();

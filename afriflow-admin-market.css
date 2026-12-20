@@ -1616,3 +1616,10 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
   95%,100%{opacity:0;transform:translateY(-3px)}
  }
 }
+
+/* Name the cue row: auto-placement otherwise puts it below the buy button. */
+.afm-sourcing .afm-grid > .afm-card:has(> .afm-card-service) {
+ grid-template-areas:"photo" "title" "price" "origin" "detail" "service" "action";
+ grid-template-rows:auto 2.45rem 1.65rem 1.05rem 1.1rem minmax(1.05rem,auto) minmax(2.15rem,auto)
+}
+.afm-sourcing .afm-grid > .afm-card > .afm-card-service {grid-area:service}
