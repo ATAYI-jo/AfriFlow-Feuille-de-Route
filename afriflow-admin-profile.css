@@ -775,3 +775,27 @@ body.af-admin-v2 .afv2-mc-photo-stack > .afv2-photo-status{
  body.af-admin-v2 .afv2-mc-foot{padding-inline-end:calc(6cqw + 20px);}
  body.af-admin-v2 .afv2-hand svg{width:clamp(14px,6cqw,22px);height:auto;}
 }
+
+/* Profile section navigation: transparent buttons and an underline for the current section. */
+body.af-admin-v2 #profileMain .afv2-subnav > button,
+body.af-admin-v2 #profileMain .afv2-subnav > button:hover,
+body.af-admin-v2 #profileMain .afv2-subnav > button.on{
+  background:transparent!important;
+  color:var(--afv-ink)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+body.af-admin-v2 #profileMain .afv2-subnav > button .afv-ic{color:var(--afv-sel)}
+body.af-admin-v2.afv-night #profileMain .afv2-subnav > button .afv-ic{color:#a7e8ba}
+body.af-admin-v2 #profileMain .afv2-subnav > button[aria-current="true"] span:last-child{
+  font-weight:750;
+  text-decoration:underline;
+  text-decoration-color:var(--afv-sel);
+  text-decoration-thickness:2px;
+  text-underline-offset:.26em;
+}
+body.af-admin-v2.afv-night #profileMain .afv2-subnav > button[aria-current="true"] span:last-child{ text-decoration-color:#a7e8ba }
+body.af-admin-v2 #profileMain .afv2-subnav > button:focus-visible{
+  outline:2px solid currentColor;
+  outline-offset:1px;
+}
