@@ -129,6 +129,7 @@ function afmInitLayout(root){
 function afmOfferButton(id){
  return '<button type="button" class="afm-add afm-open-offer" '+id+' aria-haspopup="dialog" data-en="Add to cart">Ajouter au panier</button>';
 }
+var AFM_OFFER_EDITORIAL=[["Des morceaux de mangue séchée du Burkina Faso, proposés en sachet de 50 g. Le prix affiché correspond à un sachet, et la quantité minimale est d’un sachet.","À grignoter nature, ou à couper en morceaux pour un muesli, un yaourt ou un mélange de fruits secs.","Dried mango pieces from Burkina Faso in a 50 g pouch. The price is per pouch, with a minimum order of one pouch.","Enjoy on their own or chop them into muesli, yogurt or a dried fruit mix."],["Des noix de cajou grillées dont l’origine indiquée est la Côte d’Ivoire. Le format du conditionnement n’est pas précisé sur cette fiche.","À servir à l’apéritif ou à parsemer sur du riz et des salades.","Roasted cashews listed as originating in Côte d’Ivoire. The pack size is not specified in this listing.","Serve as a snack or sprinkle over rice and salads."],["Du beurre de karité présenté comme pur, d’origine malienne. Le format et les conseils du vendeur ne sont pas indiqués sur cette fiche.","Pour un projet de soin ou de préparation cosmétique, demande au vendeur les indications adaptées au produit.","Shea butter listed as pure, from Mali. Pack size and seller instructions are not specified.","For a skincare or cosmetic project, ask the seller for the directions that apply to this product."],["Du cacao en poudre dont l’origine indiquée est le Ghana. La fiche ne précise pas le poids ni la teneur en sucre.","Une idée d’utilisation : dans un gâteau ou dans une boisson au cacao, en ajustant selon la recette.","Cocoa powder listed as originating in Ghana. This listing does not specify the weight or sugar content.","Try it in a cake or a cocoa drink, adjusting the amount to your recipe."],["Un café arabica d’origine éthiopienne. La torréfaction et la mouture ne sont pas précisées dans cette offre.","Précise ton mode de préparation si tu demandes au vendeur quelle mouture choisir.","Arabica coffee listed as originating in Ethiopia. The roast and grind are not specified.","Tell the seller how you brew your coffee if you need help choosing a grind."],["Un miel d’acacia d’origine sénégalaise. Le poids du pot n’est pas indiqué dans cette fiche.","À essayer sur une tartine, dans un yaourt ou pour sucrer une boisson.","Acacia honey listed as originating in Senegal. The jar size is not specified.","Try it on toast, in yogurt or to sweeten a drink."],["De l’ananas séché provenant du Bénin, selon l’origine affichée. La coupe et le poids du sachet ne sont pas précisés.","À manger nature ou à couper en petits morceaux pour une préparation sucrée.","Dried pineapple listed as originating in Benin. The cut and pack size are not specified.","Eat it on its own or chop it for a sweet recipe."],["Du moringa en poudre, d’origine togolaise. Cette fiche ne précise ni le conditionnement ni les indications d’usage du vendeur.","Pour une utilisation en cuisine, demande au vendeur les consignes correspondant à son produit.","Moringa powder listed as originating in Togo. Pack size and seller instructions are not specified.","If you plan to use it in cooking, ask the seller for this product’s directions."],["Du baobab en poudre, d’origine sénégalaise. Le conditionnement et la composition détaillée ne sont pas précisés.","La poudre de baobab peut entrer dans une boisson ; demande au vendeur les conseils de préparation de ce produit.","Baobab powder listed as originating in Senegal. Packaging and detailed composition are not specified.","Baobab powder can be used in a drink; ask the seller for preparation instructions for this product."],["Du bissap (hibiscus séché), d’origine burkinabè. La fiche ne précise pas le poids du conditionnement.","Le bissap se prépare notamment en infusion, à déguster chaude ou froide selon la recette.","Dried hibiscus from Burkina Faso, listed as bissap. The pack weight is not specified.","Bissap is commonly prepared as an infusion and served hot or cold, depending on the recipe."],["Un coupon de tissu wax, d’origine togolaise. La matière et les dimensions du coupon ne sont pas précisées.","Pour un projet de couture ou de décoration, vérifie les dimensions et l’entretien auprès du vendeur.","A piece of wax-print fabric listed as originating in Togo. The fabric composition and dimensions are not specified.","For a sewing or décor project, check dimensions and care instructions with the seller."],["Un panier présenté comme tissé à la main, d’origine kenyane. La fiche ne précise ni la fibre utilisée ni les dimensions.","Il peut servir de rangement ou d’objet décoratif. Demande les mesures avant de prévoir un emplacement.","A basket listed as handwoven in Kenya. The type of fibre and dimensions are not specified.","Use it for storage or décor. Ask for the measurements before choosing a space for it."]];
 function afmInitOffers(root,refreshCart){
 
  var dialog=el('<dialog class="afm-offer-dialog" aria-labelledby="afm-offer-name">'+
@@ -140,8 +141,9 @@ function afmInitOffers(root,refreshCart){
   '<button type="button" data-afm-frame="2" aria-pressed="false"><img alt=""><span></span></button></div>'+
   '<div class="afm-gallery-stage" data-frame="0"><img class="afm-gallery-main" alt="" hidden><span class="afm-gallery-empty" hidden></span></div></section>'+
   '<section class="afm-offer-info"><p class="afm-offer-category"></p><h3 id="afm-offer-name"></h3><p class="afm-offer-money"></p>'+
-  '<h4 class="afm-offer-spec-title"></h4><dl class="afm-offer-specs"></dl></section>'+
-  '<aside class="afm-offer-order"><h4 class="afm-offer-order-title"></h4><p class="afm-offer-stock"></p><p class="afm-offer-note"></p>'+
+  '<h4 class="afm-offer-spec-title"></h4><dl class="afm-offer-specs"></dl>'+
+  '<section class="afm-offer-presentation"><h4></h4><p></p><div class="afm-offer-uses" hidden><h4></h4><p></p></div></section></section>'+
+  '<aside class="afm-offer-order"><h4 class="afm-offer-order-title"></h4><p class="afm-offer-note"></p>'+
   '<div class="afm-offer-actions"><button type="button" class="afm-offer-confirm" hidden></button>'+
   '<button type="button" class="afm-offer-contact" aria-expanded="false" aria-controls="afm-offer-chat">Contact</button></div>'+
   '<p class="afm-offer-receipt" role="status" hidden></p></aside></div>'+
@@ -197,8 +199,6 @@ function afmInitOffers(root,refreshCart){
    var seller=card.querySelector(".afm-origin");
    if(seller)items.push([t("Vendeur","Seller"),seller.textContent]);
   }
-  var desc=card.querySelector(".afm-desc");
-  if(desc&&desc.textContent.trim())items.push(["Description",desc.textContent.trim()]);
   var dl=q(".afm-offer-specs");dl.replaceChildren();
   items.forEach(function(a){var div=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a[0];dd.textContent=a[1];div.append(dt,dd);dl.append(div)});
  }
@@ -212,20 +212,26 @@ function afmInitOffers(root,refreshCart){
   if(!card)return;
   var sample=button.hasAttribute("data-afm-demo"),actual=id===0&&p&&p.ok===1;
   var name=p?t(p.n,AFM_NAMES_EN[id]||p.n):card.querySelector("h3").textContent;
-  var status=q(".afm-offer-stock"),kind=actual?"available":p&&id%2===1?"out":"unlisted",price=q(".afm-offer-money");
-  status.dataset.kind=kind;
-  status.textContent=actual?t("Disponible","Available"):kind==="out"?t("Rupture de stock","Out of stock"):t("Indisponible","Unavailable");
+  var price=q(".afm-offer-money");
   q("#afm-offer-name").textContent=name;
   price.textContent=p?money(won&&actual?p.p*.7:p.p)+(actual?t(" / sachet"," / pouch"):t(" · Prix indicatif"," · Indicative price")):
    (card.querySelector(".afm-price")||{}).textContent||"";
   price.hidden=!price.textContent;
   q(".afm-offer-top-label").textContent=t("Fiche produit","Product details");
-  q(".afm-offer-order-title").textContent=t("Commander","Order");
+  q(".afm-offer-order-title").textContent=actual?t("Commande","Order"):t("Une question ?","A question?");
   setGallery(card,name,actual);showSpecs(card,p,actual,sample);
-  q(".afm-offer-note").textContent=actual?t("Vendeur : AfriFlow. La confirmation ajoute un sachet, sans paiement.","Seller: AfriFlow. Confirm to add one pouch without paying."):
-   sample?t("Fiche de démonstration. Non en vente.","Demo listing. Not for sale."):
-   !p?t("Cette fiche n’est pas reliée au panier de cet aperçu.","This listing is not connected to the preview cart."):
-   t("Ce produit ne peut pas être ajouté au panier pour le moment.","This item cannot be added to your cart at the moment.");
+  var editorial=AFM_OFFER_EDITORIAL[id],details=card.querySelector(".afm-desc"),desc=details&&details.textContent.trim();
+  var presentation=q(".afm-offer-presentation"),uses=q(".afm-offer-uses");
+  presentation.hidden=!(editorial||desc||sample);
+  q(".afm-offer-presentation > h4").textContent=t("À propos du produit","About this product");
+  q(".afm-offer-presentation > p").textContent=editorial?t(editorial[0],editorial[2]):desc||t("Cette fiche sert à illustrer la présentation d’une offre dans l’aperçu administrateur.","This listing illustrates a product offer in the admin preview.");
+  uses.hidden=!editorial;
+  q(".afm-offer-uses > h4").textContent=t("Idées d’utilisation","Ways to use it");
+  q(".afm-offer-uses > p").textContent=editorial?t(editorial[1],editorial[3]):"";
+  contact.hidden=!!actual;
+  q(".afm-offer-note").textContent=actual?t("La confirmation ajoute un sachet au panier, sans paiement à cette étape.","Confirm to add one pouch. No payment at this step."):
+   sample?t("Fiche de démonstration : tu peux tester le brouillon de contact.","Demo listing: you can try the contact draft."):
+   t("Prépare un message pour poser une question sur le produit, son format ou ses conditions de vente.","Draft a message to ask about the product, its format or its terms of sale.");
   confirm.hidden=!actual;confirm.disabled=!actual;confirm.textContent=t("Confirmer l’ajout au panier","Confirm add to cart");
   close.setAttribute("aria-label",t("Fermer la fiche","Close product details"));
   contact.setAttribute("aria-expanded","false");
@@ -245,6 +251,7 @@ function afmInitOffers(root,refreshCart){
   receipt.textContent=t("1 sachet ajouté au panier.","1 pouch added to your cart.");receipt.hidden=false;
  });
  contact.addEventListener("click",function(){
+  if(contact.hidden||!dialog.open)return;
   chat.hidden=!chat.hidden;contact.setAttribute("aria-expanded",chat.hidden?"false":"true");
   if(!chat.hidden){draft.focus({preventScroll:true});chat.scrollIntoView({block:"nearest",behavior:"auto"})}
  });
