@@ -1813,3 +1813,19 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   :is(.afm-sourcing,.afm-public-sourcing) .afm-grid {grid-template-columns:minmax(0,1fr)!important}
   #market-view .afm-public-shell .afm-pub-skeleton{grid-template-columns:minmax(0,1fr)}
 }
+
+@media(max-width:700px) {
+  .afm-sourcing .afm-head .afm-searchform,#market-view .afm-public-shell .afm-head .afm-searchform{grid-row:2}
+  .afm-sourcing .afm-head .afm-head-actions,#market-view .afm-public-shell .afm-head .afm-head-actions{grid-row:3}
+  #market-view .afm-public-shell .afm-head .afm-logo{grid-row:1;grid-column:1}
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head .afm-searchform button{inline-size:46px;min-inline-size:46px;justify-content:center;padding-inline:0}
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head .afm-searchform button > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .afm-sourcing .afm-head .afm-replay{display:none!important}
+  body > .afm-bottom.afm-sourcing-bottom{
+    left:0!important;right:0!important;bottom:0!important; width:auto!important;
+    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))!important;
+    border-radius:0!important;border-inline:0;border-bottom:0;box-sizing:border-box;gap:4px;
+  }
+  body > .afm-bottom.afm-sourcing-bottom.afm-bottom-kb{visibility:hidden}
+  body.afm-open > .afm.afm-sourcing{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}

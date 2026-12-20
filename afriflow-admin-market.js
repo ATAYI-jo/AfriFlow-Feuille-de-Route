@@ -1084,7 +1084,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
    var txt=tick.textContent;tick.innerHTML='<span class="afm-ticker-track">'+txt+' &nbsp;·&nbsp; '+txt+' &nbsp;·&nbsp; </span>';}
   /* Bouton admin discret pour tester, sans harceler les futurs clients. */
   var head=root.querySelector(".afm-head");
-  if(window.innerWidth<=700&&head&&!head.querySelector(".afm-replay")){
+  if(window.innerWidth<=700&&!matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches&&head&&!head.querySelector(".afm-replay")){
    var b=document.createElement("button");b.className="afm-replay";b.type="button";
    b.textContent="Rejouer les animations";head.appendChild(b);
    b.onclick=function(){try{localStorage.removeItem("afm_wheel_seen")}catch(e){}
