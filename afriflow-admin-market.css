@@ -2050,3 +2050,19 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 @media (max-width:700px){
  .afm-showcase-heading .afm-showcase-overlay .afm-showcase-logo{width:min(78%,176px);height:min(76%,104px)}
 }
+
+@media(max-width:700px){
+ .afm-sourcing .afm-mobile-category-grid .afm-mobile-tab-button{
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding:6px 6px 8px;line-height:1.25;
+ }
+ .afm-sourcing .afm-mobile-category-photo{
+  display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:6px;
+ }
+}
+@media(max-width:700px){
+ .afm-sourcing .afm-mobile-tab-head{justify-content:space-between}
+ .afm-sourcing .afm-mobile-tab-head .afm-mobile-tab-close{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;
+  background:transparent;color:inherit;border:0;box-shadow:none;font-size:23px;line-height:1;
+ }
+}
