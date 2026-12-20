@@ -138,7 +138,7 @@
     if(!inCustomerPreview())loadHero(); loadCatalog();
   }
   function openPublic() { open({ kind: "public", market: { access_mode: "public" } }); }
-  function openCustomerPreview(){
+  function openCustomerPreview(viewName){
     if(!isAdmin()||!window.supabase?.createClient||typeof SUPABASE_URL!=="string"||typeof SUPABASE_ANON_KEY!=="string")return false;
     customerPreviewClient=customerPreviewClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"afriflow_customer_preview"}});
     var toolbar=document.createElement("div");toolbar.id="afCustomerPreviewExit";
@@ -156,7 +156,9 @@
     document.body.classList.add("af-customer-preview");view.style.removeProperty("display");view.removeAttribute("aria-hidden");
     state.products=[];publicCatalogStatus="loading";
     open({kind:"public",market:{access_mode:"public"},customerPreview:true});
-    document.body.append(toolbar);manage.focus({preventScroll:true});
+    document.body.append(toolbar);
+    if(typeof viewName==="string"&&viewName!=="home"&&mobileStoreMedia.matches)openMobileStore(viewName);
+    else manage.focus({preventScroll:true});
     return true;
   }
   window.addEventListener("afriflow:verified-role",function(e){

@@ -1282,6 +1282,10 @@ window.AfriAdminMarketOpen=function(){origOpen();
   if(!restore||resuming||window.USER_ROLE!=="admin")return;
   var s=restore,owner=account();
   if(s.owner&&s.owner!==owner){if(owner){restore=null;clear()}return}
+  // Resume the shared storefront on mobile, not a legacy test-cart session.
+  if(matchMedia("(max-width: 700px)").matches&&window.AfriMarket?.openCustomerPreview?.()){
+   restore=null;current=null;clear();return;
+  }
   // Older snapshots had no account and must not restore a saved search.
   if(!s.owner)s={y:s.y,lang:s.lang,cat:s.cat,origin:s.origin};
   resuming=true;
@@ -1549,11 +1553,15 @@ function mount(root,bar){
  function portalClick(e){
   if(!mobile.matches||!(e.target instanceof Element))return;
   const index=tabs.indexOf(e.target.closest("button"));if(index<0)return;
-  e.preventDefault();e.stopImmediatePropagation();route(keys[index]);
+  e.preventDefault();e.stopImmediatePropagation();
+  if(window.USER_ROLE==="admin"&&window.AfriMarket?.openCustomerPreview?.(keys[index]))return;
+  route(keys[index]);
  }
  function topClick(e){
   if(!mobile.matches||!(e.target instanceof Element)||!e.target.closest(".afm-head .afm-cart"))return;
-  e.preventDefault();e.stopImmediatePropagation();route("cart");
+  e.preventDefault();e.stopImmediatePropagation();
+  if(window.USER_ROLE==="admin"&&window.AfriMarket?.openCustomerPreview?.("cart"))return;
+  route("cart");
  }
  function responsive(){
   if(!mobile.matches){if(active!=="home")route("home",false);}
