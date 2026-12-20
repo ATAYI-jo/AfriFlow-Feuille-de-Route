@@ -1188,3 +1188,40 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  .afm-sourcing .afm-theme-icons button[aria-pressed="false"] { color:ButtonText; }
  .afm-sourcing .afm-theme-icons button:focus-visible { outline:2px dashed ButtonText; outline-offset:2px; }
 }
+
+/* La même couleur relie disponibilité et action d'achat, uniquement sur une offre achetable. */
+.afm-sourcing {
+ --afm-cart-live:#174628;
+ --afm-cart-live-ink:#fff;
+ --afm-cart-live-hover:#123a22;
+ --afm-cart-live-focus:#174628;
+}
+.afm-sourcing.afm-night {
+ --afm-cart-live:#a8dbaf;
+ --afm-cart-live-ink:#142c1b;
+ --afm-cart-live-hover:#b9e7be;
+ --afm-cart-live-focus:#c0eccc;
+}
+.afm-sourcing .afm-grid .afm-card .afm-badge-available,
+.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) {
+ background:var(--afm-cart-live);
+ color:var(--afm-cart-live-ink);
+}
+.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) {
+ border:1px solid var(--afm-cart-live);
+ border-radius:9px;
+ min-height:44px;
+ font-weight:800;
+}
+@media(hover:hover) {
+ .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled):hover {
+  background:var(--afm-cart-live-hover);
+ }
+}
+.afm-sourcing .afm-grid > .afm-card > .afm-add[data-add]:focus-visible {
+ outline:2px solid var(--afm-cart-live-focus);
+ outline-offset:2px;
+}
+@media(forced-colors:active) {
+ .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) { border-color:ButtonText; }
+}
