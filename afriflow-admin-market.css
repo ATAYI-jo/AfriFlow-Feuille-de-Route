@@ -2020,3 +2020,18 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   white-space:nowrap;overflow-wrap:normal;
  }
 }
+
+/* The public editorial layout uses real catalogue media, not preview-only assets. */
+.afm-public-shell :is(.afm-story-card,.afm-mix-discovery,.afm-selection-feature) > .af-media {
+  display:block; min-width:0; min-height:0; height:100%; overflow:hidden; background:#e9dfc9;
+}
+.afm-public-shell :is(.afm-story-card,.afm-mix-discovery,.afm-selection-feature) > .af-media img {
+  display:block; width:100%; height:100%; object-fit:cover;
+}
+.afm-public-shell .afm-mix-discovery > .af-media {max-height:142px}
+@media (max-width:700px){.afm-public-shell .afm-mix-discovery > .af-media {max-height:92px}}
+/* Keep the halo behind the slogan rather than filtering the foreground. */
+.afm-public-shell .afm-market-intro .afm-showcase-heading .afm-showcase-toggle {
+  filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.afm-public-shell .afm-market-intro .afm-showcase-heading > :is(h1,h2) {position:relative;z-index:2}

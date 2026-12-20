@@ -1782,22 +1782,39 @@
   }
   function publicBoard(items,fr,en){
     return '<div class="afm-mini-board"><strong class="afm-mini-heading">'+mt(fr,en)+'</strong>'+items.slice(0,4).map(function(p){
-      return '<button type="button" class="afm-mini-tile"'+publicKey(p)+'><span class="afm-mini-picture">'+publicCover(p)+'</span><span class="afm-mini-name">'+esc(publicName(p))+'</span><span class="afm-mini-price">'+esc(publicPrice(p))+'</span></button>';
+      return '<button type="button" class="afm-mini-tile"'+publicKey(p)+'><span class="afm-mini-picture af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</span><span class="afm-mini-name">'+esc(publicName(p))+'</span><span class="afm-mini-price">'+esc(publicPrice(p))+'</span></button>';
     }).join("")+'</div>';
   }
   function publicEditorial(){
-    var items=publicOffers(state.products);
-    var feature=items.find(publicCanBuy)||items[0],extra=items.filter(function(p){return p!==feature;});
+    var items=publicOffers(state.products), byKey=new Map();
+    items.forEach(function(p){var key=publicAssetKey(p);if(!byKey.has(key))byKey.set(key,p);});
+    function pick(keys){return keys.map(function(key){return byKey.get(key);}).filter(Boolean);}
+    function board(keys,fr,en){var group=pick(keys);return group.length?publicBoard(group,fr,en):"";}
+    function card(key){var p=byKey.get(key);return p?publicCard(p):"";}
+    function story(key,title,copy){
+      var p=byKey.get(key);
+      return p?'<button type="button" class="afm-story-card"'+publicKey(p)+'><span class="af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</span><span class="afm-story-copy"><strong>'+esc(title)+'</strong><span>'+esc(copy)+'</span><span class="afm-story-link">'+mt("Voir la fiche","View product")+'</span></span></button>':"";
+    }
+    var feature=items.find(publicCanBuy)||byKey.get("cajou")||items[0];
     if(!feature)return "";
-    var select=extra.filter(function(p){return ["moringa","wax","panier","karite"].includes(publicAssetKey(p));});
-    var food=extra.filter(function(p){return !select.includes(p);});
-    return '<section class="afm-market-mix"><div class="afm-mix-heading"><div class="afm-mix-heading-copy"><p class="afm-mix-kicker">'+mt("ACHETER & DÉCOUVRIR","SHOP & EXPLORE")+'</p><h3>'+mt("Le marché en sélection","The market edit")+'</h3><p>'+mt("Des offres et des savoir-faire à découvrir.","Offers and craftsmanship to explore.")+'</p></div></div>'+
-      '<div class="afm-mix-grid"><article class="afm-mix-offer"><div class="af-media"'+publicImgSlot(feature)+'>'+publicCover(feature)+'</div><div class="afm-mix-offer-copy"><h4>'+esc(publicName(feature))+'</h4><strong class="afm-mix-price">'+esc(publicPrice(feature))+'</strong><button type="button" class="afm-mix-go"'+publicKey(feature)+'>'+mt("Voir la fiche","View product")+'</button></div></article>'+
-      [extra.find(p=>publicAssetKey(p)==="hibiscus"),extra.find(p=>publicAssetKey(p)==="cacao")].filter(Boolean).map(function(p){
-        return '<button class="afm-mix-discovery" type="button"'+publicKey(p)+'>'+publicCover(p)+"<span class=\"afm-mix-card-copy\"><strong>"+esc(publicName(p))+'</strong><span>'+publicPrice(p)+'</span></span></button>';
-      }).join("")+'</div></section>'+
-      '<section class="afm-editorial-select afm-selection-revealed"><div class="afm-selection-lead"><div><p class="afm-selection-kicker">'+mt("À DÉCOUVRIR","DISCOVER AFRIFLOW")+'</p><h3>'+mt("Les sélections AfriFlow","AfriFlow selections")+'</h3><p>'+mt("Parcours les saveurs et les savoir-faire.","Explore flavours and craftsmanship.")+'</p></div></div><div class="afm-editorial-rhythm">'+
-      publicCard(feature)+publicBoard(food,"Saveurs et ingrédients","Flavours and ingredients")+publicBoard(select,"Matières et savoir-faire","Materials and craftsmanship")+publicBoard(food.slice(4),"À découvrir","Discover more")+'</div></section>';
+    var discoveries=pick(["hibiscus","cacao"]).filter(function(p){return p!==feature;}).map(function(p){
+      var hibiscus=publicAssetKey(p)==="hibiscus";
+      return '<button class="afm-mix-discovery" type="button"'+publicKey(p)+'><span class="af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</span>'+
+        '<span class="afm-mix-card-copy"><small>'+ (hibiscus?mt("SÉLECTION · INFUSIONS","SELECTION · INFUSIONS"):mt("SÉLECTION · ÉPICERIE","SELECTION · PANTRY"))+'</small><strong>'+
+        (hibiscus?mt("Découvrir le bissap","Discover hibiscus"):mt("Sur la route du cacao","Follow the cocoa trail"))+'</strong><span>'+esc(publicName(p))+'</span></span></button>';
+    }).join("");
+    return '<section class="afm-market-mix" aria-labelledby="afm-public-mix"><div class="afm-mix-heading"><div class="afm-mix-heading-copy"><p class="afm-mix-kicker">'+mt("ACHETER & DÉCOUVRIR","SHOP & EXPLORE")+'</p><h3 id="afm-public-mix">'+mt("Le marché en sélection","The market edit")+'</h3><p>'+mt("Des offres et des savoir-faire à découvrir.","Offers and craftsmanship to explore.")+'</p></div></div>'+
+      '<div class="afm-mix-grid"><article class="afm-mix-offer"><div class="af-media"'+publicImgSlot(feature)+'>'+publicCover(feature)+'</div><div class="afm-mix-offer-copy"><h4>'+esc(publicName(feature))+'</h4><strong class="afm-mix-price">'+esc(publicPrice(feature))+'</strong><span class="afm-mix-caption">'+esc(feature.origin_country||"")+'</span><button type="button" class="afm-mix-go"'+publicKey(feature)+'>'+mt("Voir l’offre","View the offer")+'</button></div></article>'+discoveries+'</div></section>'+
+      '<section class="afm-editorial-select afm-selection-revealed"><div class="afm-selection-lead"><div><p class="afm-selection-kicker">'+mt("À DÉCOUVRIR","DISCOVER AFRIFLOW")+'</p><h3>'+mt("Les sélections AfriFlow","AfriFlow selections")+'</h3><p>'+mt("Parcours les saveurs et les savoir-faire. Sélectionne une mini-carte pour ouvrir sa fiche.","Explore by flavour or craft. Select any mini-card to open the full offer.")+'</p></div>'+
+      '<button type="button" class="afm-selection-feature"'+publicKey(feature)+'><span class="af-media"'+publicImgSlot(feature)+'>'+publicCover(feature)+'</span><span><small>'+mt("OFFRE MISE EN AVANT","FEATURED OFFER")+'</small><strong>'+esc(publicName(feature))+'</strong><span class="afm-selection-feature-price">'+esc(publicPrice(feature))+'</span></span></button></div><div class="afm-editorial-rhythm">'+
+      card("cacao")+board(["cajou","karite","cafe","ananas"],"Saveurs et ingrédients","Flavours and ingredients")+
+      board(["karite","moringa","wax","panier"],"Matières et savoir-faire","Materials and craftsmanship")+
+      board(["cafe","baobab","hibiscus","wax"],"À découvrir","Discover more")+
+      story("wax",mt("Le wax, côté textile","Explore wax-print fabric"),mt("Un imprimé à découvrir en détail.","Take a closer look at a wax-print design."))+
+      board(["cafe","hibiscus","baobab","moringa"],"Boissons et infusions","Drinks and infusions")+card("panier")+
+      board(["karite","cacao","ananas","wax"],"Produits et savoir-faire","Products and craftsmanship")+
+      story("cacao",mt("Le cacao du Ghana","Cocoa from Ghana"),mt("Retrouve son origine et sa fiche produit.","See the product’s origin and details."))+
+      board(["cajou","cacao","miel","baobab"],"La sélection épicerie","Pantry selection")+'</div></section>';
   }
   function publicFooter(){
     return '<section class="afm-regards"><h3>'+mt("Regards d’Afrique · Les richesses de nos pays","Across Africa · Our countries")+'</h3><div class="afm-regards-grid">'+
@@ -1809,6 +1826,10 @@
   function publicHome(){
     var filtered=catalogNarrowed(),products=publicOffers(filteredProducts());
     var loading=publicCatalogStatus==="loading";
+    if(!state.catalogSort||state.catalogSort==="default"){
+      var rank=new Map(["mango"].concat(publicImageLabels.map(function(x){return x.key;})).map(function(key,index){return [key,index];}));
+      products.sort(function(a,b){return (rank.get(publicAssetKey(a))??100)-(rank.get(publicAssetKey(b))??100);});
+    }
     return '<section class="afm-public-shell afm-public-wax afm-public-sourcing'+(publicTheme()==="dark"?" afm-night":"")+'" lang="'+publicLang()+'">'+publicHeader()+publicIntro()+
       '<main><section id="afProductsTop" class="afm-offers-heading"><div><h2>'+mt("Découvrir les offres","Browse offers")+'</h2><p>'+mt("Ouvre une fiche pour consulter le produit avant de confirmer.","Open a product for details before confirming.")+'</p></div></section>'+
       '<div class="afm-pub-filters">'+catalogFiltersHtml()+'</div><section id="afMarketGrid" class="afm-grid" aria-busy="'+loading+'">'+
