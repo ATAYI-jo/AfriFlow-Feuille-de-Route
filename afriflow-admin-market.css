@@ -1521,10 +1521,6 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  background:color-mix(in srgb,var(--afm-action-panel) 92%,var(--afm-action-ink));color:var(--afm-action-ink);font-size:12px;font-weight:750
 }
 .afm-sourcing .afm-delivery-mark{font-size:13px;font-weight:800}
-@media(prefers-reduced-motion:no-preference){
- .afm-sourcing .afm-offer-dialog[open] .afm-offer-delivery{animation:afm-delivery-enter .18s ease-out both}
- @keyframes afm-delivery-enter{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-}
 
 .afm-sourcing .afm-service-icon{width:18px;height:18px;flex:none;display:inline-grid;place-items:center}
 .afm-sourcing .afm-service-icon svg{display:block;width:17px;height:17px}
@@ -1540,9 +1536,37 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing .afm-return-guide[open] summary::after{content:"−"}
 .afm-sourcing .afm-offer-body .afm-return-copy{font-size:12px;margin:6px 0 0 25px}
 @media(prefers-reduced-motion:no-preference){
- .afm-sourcing .afm-return-guide[open] .afm-return-copy{animation:afm-delivery-enter .18s ease-out both}
- .afm-sourcing .afm-return-guide summary:hover .afm-service-icon{transform:rotate(-8deg)}
- .afm-sourcing .afm-return-guide .afm-service-icon{transition:transform .15s ease-out}
+ .afm-sourcing .afm-offer-dialog[open] .afm-offer-delivery .afm-service-icon svg{
+  animation:afm-truck-roll .9s .12s ease-in-out both
+ }
+ .afm-sourcing .afm-offer-dialog[open] .afm-return-guide .afm-service-icon svg{
+  animation:afm-return-sweep .8s .38s ease-in-out both
+ }
+ .afm-sourcing .afm-offer-dialog[open] .afm-return-guide[open] .afm-service-icon svg{
+  animation:afm-return-open .48s ease-out both
+ }
+ .afm-sourcing .afm-offer-dialog[open] .afm-return-guide[open] .afm-return-copy{
+  animation:afm-return-reveal .36s ease-out both
+ }
+ @keyframes afm-truck-roll{
+  0%,100%{transform:translateX(0)}
+  26%{transform:translateX(-4px)}
+  66%{transform:translate(5px,-2px)}
+  83%{transform:translateX(1px)}
+ }
+ @keyframes afm-return-sweep{
+  0%,100%{transform:rotate(0deg)}
+  34%{transform:rotate(-36deg)}
+  72%{transform:rotate(12deg)}
+ }
+ @keyframes afm-return-open{
+  from{transform:rotate(-34deg)}
+  to{transform:rotate(0deg)}
+ }
+ @keyframes afm-return-reveal{
+  from{opacity:.6;transform:translateY(5px)}
+  to{opacity:1;transform:translateY(0)}
+ }
 }
 
 .afm-sourcing .afm-grid .afm-known-min{font-size:11px;font-weight:720;color:var(--af-muted)}

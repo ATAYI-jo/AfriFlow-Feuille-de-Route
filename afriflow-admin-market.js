@@ -292,6 +292,33 @@ function afmInitOffers(root,refreshCart){
   price.textContent=p?money(won&&actual?p.p*.7:p.p)+(actual?t(" / sachet"," / pouch"):t(" · Prix indicatif"," · Indicative price")):
    (card.querySelector(".afm-price")||{}).textContent||"";
   price.hidden=!price.textContent;
+  q(".afm-offer-top-label").textContent=t("Fiche produit","Product details");
+  q(".afm-offer-order-title").textContent=actual?t("Commande","Order"):t("Une question ?","A question?");
+  setGallery(card,name,actual);showSpecs(card,p,actual,sample);
+  var editorial=AFM_OFFER_EDITORIAL[id],details=card.querySelector(".afm-desc"),desc=details&&details.textContent.trim();
+  var presentation=q(".afm-offer-presentation"),uses=q(".afm-offer-uses");
+  presentation.hidden=!(editorial||desc||sample);
+  q(".afm-offer-narrative > h4").textContent=t("À propos du produit","About this product");
+  q(".afm-offer-narrative > p").textContent=editorial?t(editorial[0],editorial[2]):desc||t("Cette fiche sert à illustrer la présentation d’une offre dans l’aperçu administrateur.","This listing illustrates a product offer in the admin preview.");
+  uses.hidden=!editorial;
+  q(".afm-offer-uses > h4").textContent=t("Idées d’utilisation","Ways to use it");
+  q(".afm-offer-uses > p").textContent=editorial?t(editorial[1],editorial[3]):"";
+  var ideas=q(".afm-offer-ideas");ideas.replaceChildren();ideas.hidden=!actual;
+  if(actual){
+   q(".afm-offer-narrative > p").textContent=t(
+    "Cette fiche présente la mangue séchée vendue par AfriFlow, dont l’origine indiquée est le Burkina Faso. Le sachet de 50 g se commande à l’unité, sans lot minimum. Les vues rapprochées permettent de mieux voir le format et la présentation des morceaux.",
+    "This listing is for dried mango sold by AfriFlow, with Burkina Faso listed as its origin. The 50 g pouch can be ordered individually. The close-up views show the format and presentation of the pieces.");
+   q(".afm-offer-uses > p").textContent=t("Trois façons de la servir :","Three ways to serve it:");
+   [
+    [t("En-cas","Snack"),t("Déguste les morceaux nature, seuls ou dans un mélange de fruits secs.","Enjoy the pieces on their own or in a dried fruit mix.")],
+    [t("Petit-déjeuner","Breakfast"),t("Coupe-les en petites bouchées et ajoute-les à un yaourt ou à un muesli.","Chop them into bite-sized pieces and add to yogurt or muesli.")],
+    [t("Dessert","Dessert"),t("Parsème les morceaux sur une salade de fruits ou une coupe de fromage blanc.","Scatter the pieces over fruit salad or a bowl of fromage blanc.")]
+   ].forEach(function(x){var li=document.createElement("li"),strong=document.createElement("strong");strong.textContent=x[0]+" : ";li.append(strong,document.createTextNode(x[1]));ideas.append(li)});
+  }
+  contact.hidden=!!actual;
+  q(".afm-offer-note").textContent=actual?t("La confirmation ajoute un sachet au panier, sans paiement à cette étape.","Confirm to add one pouch. No payment at this step."):
+   sample?t("Fiche de démonstration : tu peux tester le brouillon de contact.","Demo listing: you can try the contact draft."):
+   t("Prépare un message pour poser une question sur le produit, son format ou ses conditions de vente.","Draft a message to ask about the product, its format or its terms of sale.");
   var returns=q(".afm-return-guide");
   returns.open=false;
   q(".afm-return-label").textContent=t("Retours : conditions à confirmer","Returns: terms to be confirmed");
