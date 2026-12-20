@@ -1436,3 +1436,21 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing .afm-addbox label.afm-made-field{display:flex;align-items:center;gap:8px;line-height:1.35}
 .afm-sourcing .afm-addbox .afm-made-field input{width:auto;flex:none;accent-color:#216b46}
 .afm-sourcing .afm-made-hint{display:block;color:var(--af-muted);margin:0 0 8px}
+
+.afm-sourcing .afm-made-badge[data-kind="verified"]{background:#e5eff7;color:#17364a;border-color:#536e84}
+.afm-sourcing .afm-review-products{
+ min-height:44px;padding:8px 12px;border:1px solid var(--afm-action-border);border-radius:8px;
+ background:var(--afm-action-panel);color:var(--afm-action-ink);font-weight:750
+}
+.afm-sourcing .afm-mark-admin{width:min(92vw,680px)}
+.afm-sourcing .afm-mark-admin .afm-offer-body{background:var(--afm-action-panel)}
+.afm-sourcing .afm-mark-row{
+ display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:end;
+ padding:10px;margin-top:8px;background:var(--afm-action-panel);border:1px solid var(--afm-action-border);border-radius:9px
+}
+.afm-sourcing .afm-mark-row small{display:block;color:var(--af-muted)}
+.afm-sourcing .afm-mark-row label{display:grid;gap:3px;font-size:12px}
+.afm-sourcing .afm-mark-row select{min-width:0;min-height:44px;padding:6px;border:1px solid var(--afm-action-border);border-radius:7px;background:var(--afm-action-panel);color:var(--afm-action-ink)}
+.afm-sourcing .afm-mark-row p{grid-column:1/-1;margin:0;font-size:12px}
+.afm-sourcing .afm-mark-row p:empty{display:none}
+@media(max-width:600px){.afm-sourcing .afm-mark-row{grid-template-columns:minmax(0,1fr)}}
