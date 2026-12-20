@@ -1160,6 +1160,53 @@
     var s = document.getElementById("afvSidePromo"); if (s) s.remove();
     document.querySelectorAll("#navList .afv-ic").forEach(function (i) { i.remove(); });
   }
+  // Visual-only adaptation. Never assign the admin class or invoke its profile.
+  var shareholderObserver;
+  function canUseShareholderDesign() {
+    return !isAdmin() && !!window.loggedUserEmail &&
+      window.afriMarketSession?.access_mode === "shareholder_approved";
+  }
+  function decorateShareholderDesign() {
+    if (!canUseShareholderDesign()) return;
+    document.querySelectorAll('#navList .nv:not([data-id="market"])').forEach(function (b, i) {
+      if (!b.querySelector(":scope > .afv-member-icon")) {
+        b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, i), 18).replace('class="afv-ic"', 'class="afv-ic afv-member-icon"'));
+      }
+      hideEmojis(b);
+    });
+    document.querySelectorAll('#profileMain [data-profile-tab]').forEach(function (b) {
+      if (!b.querySelector(":scope > .afv-member-icon")) {
+        b.insertAdjacentHTML("afterbegin", icon(b.dataset.profileTab === "directory" ? "grid" : "profile", 18)
+          .replace('class="afv-ic"', 'class="afv-ic afv-member-icon"'));
+      }
+    });
+  }
+  function refreshShareholderDesign() {
+    var enabled = canUseShareholderDesign();
+    document.body.classList.toggle("af-shareholder-ui", enabled);
+    if (!enabled) {
+      if (shareholderObserver) shareholderObserver.disconnect();
+      shareholderObserver = null;
+      document.querySelectorAll(".afv-member-icon").forEach(function (node) { node.remove(); });
+      return;
+    }
+    if (!shareholderObserver) {
+      shareholderObserver = new MutationObserver(decorateShareholderDesign);
+      ["navList", "profileMain"].forEach(function (id) {
+        var node = document.getElementById(id);
+        if (node) shareholderObserver.observe(node, { childList: true, subtree: true });
+      });
+    }
+    decorateShareholderDesign();
+  }
+  window.addEventListener("afriflow:verified-role", refreshShareholderDesign);
+  var oldShareholderLogout = window.logout;
+  if (typeof oldShareholderLogout === "function") window.logout = function () {
+    var result = oldShareholderLogout.apply(this, arguments);
+    refreshShareholderDesign();
+    return result;
+  };
+  refreshShareholderDesign();
   setInterval(function () { isAdmin() ? activate() : deactivate(); }, 800);
   activate();
 })();

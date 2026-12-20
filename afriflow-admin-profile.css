@@ -884,3 +884,46 @@ body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo img{
 }
 body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline:2px solid #145335!important;outline-offset:2px!important}
 body.af-admin-v2 #profileMain .afv2-front .afv2-mc-fields{z-index:2;position:relative}
+
+/* Présentation actionnaire : mêmes repères visuels, droits et données inchangés. */
+body.af-shareholder-ui {
+  --af-member-ink:#17392b;--af-member-edge:#b7cfc0;--af-member-surface:#f6faf6;--af-member-soft:#e5f1e8;
+}
+html[data-theme="dark"] body.af-shareholder-ui {
+  --af-member-ink:#f1faf3;--af-member-edge:#547365;--af-member-surface:#173728;--af-member-soft:#244936;
+}
+@media (prefers-color-scheme:dark) {
+  html:not([data-theme="light"]) body.af-shareholder-ui {
+    --af-member-ink:#f1faf3;--af-member-edge:#547365;--af-member-surface:#173728;--af-member-soft:#244936;
+  }
+}
+body.af-shareholder-ui #side {
+  color:var(--af-member-ink);background:var(--af-member-surface)!important;
+  background:color-mix(in srgb,var(--af-member-surface) 92%,transparent)!important;
+  border-right:1px solid var(--af-member-edge);backdrop-filter:blur(16px);
+}
+body.af-shareholder-ui #side :is(#sideGreeting,#sideClose) {color:var(--af-member-ink)!important}
+body.af-shareholder-ui #navList .nv:not([data-id="market"]) {
+  display:flex;align-items:center;gap:10px;min-height:44px!important;color:var(--af-member-ink)!important;
+  background:transparent!important;text-align:start;
+}
+body.af-shareholder-ui #navList .nv.on:not([data-id="market"]) {background:var(--af-member-soft)!important;font-weight:750}
+body.af-shareholder-ui #navList .afv-emoji {display:none!important}
+body.af-shareholder-ui .afv-member-icon {display:inline-flex;flex:none;align-items:center}
+body.af-shareholder-ui #profilePanel:not(.member-hub-mode) .profile-top {
+  background:var(--af-member-surface)!important;border-bottom:1px solid var(--af-member-edge)!important;
+  color:var(--af-member-ink)!important;
+}
+body.af-shareholder-ui #profilePanel:not(.member-hub-mode) .profile-top h2 {color:inherit!important}
+body.af-shareholder-ui #profilePanel:not(.member-hub-mode) #profileMain {
+  box-sizing:border-box;width:min(100%,1080px);margin-inline:auto;
+}
+body.af-shareholder-ui #profileMain .profile-tabs {display:flex;flex-wrap:wrap;gap:8px}
+body.af-shareholder-ui #profileMain .profile-tabs button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+  color:var(--af-member-ink)!important;background:var(--af-member-surface)!important;
+  border:1px solid var(--af-member-edge)!important;border-radius:999px!important;
+}
+body.af-shareholder-ui #profileMain .profile-tabs button.on {
+  color:#fff!important;background:#1f5d3a!important;border-color:#1f5d3a!important;
+}
