@@ -935,3 +935,8 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
   .afm-sourcing :is(.afm-selection-feature,.afm-story-card,.afm-mini-tile) { transition:none; }
   .afm-sourcing :is(.afm-selection-feature,.afm-story-card,.afm-mini-tile):hover { transform:none; }
 }
+
+.afm-sourcing .afm-editorial-rhythm > .afm-card > .afm-notify {
+  display:flex; align-items:center; justify-content:center;
+  box-sizing:border-box; min-height:28px; padding:3px 7px; line-height:1.15;
+}
