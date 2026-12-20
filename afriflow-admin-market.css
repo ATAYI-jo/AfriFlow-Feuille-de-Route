@@ -1925,12 +1925,16 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 /* Restore the inset rounded mobile rail, now anchored at the lower edge. */
 @media (max-width:700px){
  body > .afm-bottom.afm-sourcing-bottom{
-  left:max(8px,env(safe-area-inset-left,0px))!important;
-  right:max(8px,env(safe-area-inset-right,0px))!important;
-  bottom:0!important;
-  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px))!important;
-  border:1px solid rgba(255,255,255,.28);border-radius:999px!important;gap:2px;
+  --afm-dock-side:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  left:50%!important;right:auto!important;bottom:0!important;
+  width:min(345px,calc(100% - var(--afm-dock-side) - var(--afm-dock-side)))!important;
+  transform:translateX(-50%)!important;
+  padding:4px 6px max(3px,env(safe-area-inset-bottom,0px))!important;
+  border:1px solid rgba(255,255,255,.28);border-radius:999px!important;
+  align-items:center;justify-content:center;gap:2px;
  }
+ body > .afm-bottom.afm-sourcing-bottom > button{flex:1 1 0;min-inline-size:44px;min-height:44px;padding:4px 2px;justify-content:center;}
+ body > .afm-bottom.afm-sourcing-bottom > button svg{width:17px;height:17px;flex:none;}
 }
 
 /* Integrated tabs in the existing mobile admin preview. */
