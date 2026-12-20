@@ -1845,8 +1845,7 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 .afm-showcase-heading[data-phase="logo"] > :is(h1,h2),.afm-showcase-heading[data-phase="product"] > :is(h1,h2){opacity:0;}
 .afm-showcase-overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden;}
 .afm-showcase-overlay [hidden],.afm-showcase-toggle[hidden]{display:none!important;}
-.afm-showcase-logo{width:clamp(55px,6.9vw,79px);height:clamp(55px,6.9vw,79px);object-fit:contain;display:block;}
-.afm-showcase-heading[data-phase="logo"] .afm-showcase-logo{animation:afm-showcase-orbit 1.8s ease-in-out both!important;}
+.afm-showcase-logo{width:min(100%,200px);height:100%;max-height:100%;max-width:100%;object-fit:contain;display:block;}
 .afm-showcase-product{max-width:min(100%,430px);display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 12px;min-width:0;}
 .afm-showcase-product img{width:clamp(56px,8vw,79px);height:clamp(56px,8vw,79px);object-fit:cover;border-radius:11px;flex:none;}
 .afm-showcase-product span{color:inherit;font-weight:650;font-size:clamp(.875rem,2.4vw,1.3rem);line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;}
@@ -1858,15 +1857,6 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  .afm-showcase-heading{min-block-size:0;}
  .afm-showcase-heading > :is(h1,h2){opacity:1!important;}
  .afm-showcase-heading .afm-showcase-overlay,.afm-showcase-toggle{display:none!important;}
-}
-@keyframes afm-showcase-orbit{
- 0%{opacity:0;transform:translate(0,0) scale(.86)}
- 17%{opacity:1;transform:translate(24px,0) scale(.93)}
- 35%{opacity:1;transform:translate(0,10px) scale(1)}
- 53%{opacity:1;transform:translate(-24px,0) scale(.95)}
- 72%{opacity:1;transform:translate(0,-10px) scale(.93)}
- 89%{opacity:1;transform:translate(12px,0) scale(1)}
- 100%{opacity:0;transform:translate(0,0) scale(.88)}
 }
 @keyframes afm-showcase-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
@@ -1894,5 +1884,51 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
    padding-inline-start:max(10px,var(--afm-device-left));
    padding-inline-end:max(10px,var(--afm-device-right));
    scroll-padding-block-start:var(--afm-device-top);
+ }
+}
+
+/* Full left-hand hero crop, independently layered behind the product title. */
+:is(.afm-sourcing,.afm-public-shell) .afm-market-intro[data-afm-showcase]{position:relative;isolation:isolate;}
+.afm-market-intro[data-afm-showcase] > :is(div:first-child,.afm-intro-actions){position:relative;z-index:1;}
+.afm-market-intro .afm-showcase-photo[hidden]{display:none!important;}
+.afm-market-intro .afm-showcase-photo {
+  position:absolute;z-index:0;pointer-events:none;inset-block:0;inset-inline-start:0;
+  inline-size:46%;overflow:hidden;opacity:.94;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 46%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 14%,#000 85%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 46%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 14%,#000 85%,transparent 100%);
+  mask-composite:intersect;
+  animation:afm-showcase-in .4s ease-out both!important;
+}
+.afm-market-intro .afm-showcase-photo img {
+  display:block;width:100%;height:100%;object-fit:cover;object-position:44% 50%;
+  border:0;border-radius:0;transform:scale(1.3);transform-origin:42% center;
+}
+.afm-showcase-heading .afm-showcase-product { 
+ position:relative;isolation:isolate;width:100%;max-width:none;box-sizing:border-box;padding:0 6px;
+}
+.afm-showcase-heading .afm-showcase-product::before {
+ content:"";position:absolute;inset:-9px -8px;z-index:-1;
+ background:radial-gradient(ellipse at center, var(--af-panel,#fffaf0) 0%, transparent 76%);opacity:.55;
+}
+.afm-showcase-heading .afm-showcase-product span {
+  font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  font-size:clamp(1.7rem,3.8vw,3.3rem);font-weight:650;line-height:1.12;letter-spacing:-.028em;
+  color:var(--af-ink,inherit);text-align:center;text-wrap:balance;
+}
+@media(max-width:850px) {
+ .afm-market-intro .afm-showcase-photo {inline-size:61%;}
+ .afm-showcase-heading .afm-showcase-product {padding-inline-start:clamp(18px,7vw,50px);}
+}
+@media(prefers-reduced-motion:reduce){.afm-market-intro .afm-showcase-photo{display:none!important}}
+
+/* Restore the inset rounded mobile rail, now anchored at the lower edge. */
+@media (max-width:700px){
+ body > .afm-bottom.afm-sourcing-bottom{
+  left:max(8px,env(safe-area-inset-left,0px))!important;
+  right:max(8px,env(safe-area-inset-right,0px))!important;
+  bottom:0!important;
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px))!important;
+  border:1px solid rgba(255,255,255,.28);border-radius:999px!important;gap:2px;
  }
 }
