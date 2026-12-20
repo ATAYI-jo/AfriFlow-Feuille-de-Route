@@ -196,11 +196,34 @@ function renderMarketplaceLabel(){
   b.setAttribute("aria-label","Marketplace");
   b.setAttribute("title","Marketplace");
 }
-setInterval(function(){
-  if(document.hidden)return;
-  marketplaceStep=(marketplaceStep+1)%marketplaceCycle.length;
+var marketplaceTimer=0;
+function stopMarketplaceCycle(){
+  if(marketplaceTimer)window.clearInterval(marketplaceTimer);
+  marketplaceTimer=0;
+}
+function startMarketplaceCycle(){
+  stopMarketplaceCycle();
+  marketplaceStep=0;
   renderMarketplaceLabel();
-},3000);
+  var side=$("side");
+  if(!side||!side.classList.contains("on")||document.hidden)return;
+  var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduced)return;
+  marketplaceTimer=window.setInterval(function(){
+    if(document.hidden)return;
+    marketplaceStep=(marketplaceStep+1)%marketplaceCycle.length;
+    renderMarketplaceLabel();
+  },1800);
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stopMarketplaceCycle();
+  else if($("side")&&$("side").classList.contains("on"))startMarketplaceCycle();
+});
+if(window.matchMedia){
+  var marketMotionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
+  if(typeof marketMotionPreference.addEventListener==="function")marketMotionPreference.addEventListener("change",startMarketplaceCycle);
+  else if(typeof marketMotionPreference.addListener==="function")marketMotionPreference.addListener(startMarketplaceCycle);
+}
 var AF_PARTNER_UNREAD=0;
 window.AfriPartnerUnreadUpdate=function(count){
   AF_PARTNER_UNREAD=Math.max(0,Number(count)||0);
@@ -232,8 +255,8 @@ function buildNav(){
   $("admBox").innerHTML=isAdmin()?'<button type="button" class="p" id="addNav">＋ Ajouter un élément</button>':
     window.loggedUserEmail?'<button type="button" class="p" id="fdrFooter">Échéances et alertes</button>':'';
 }
-function openNav(){$("side").classList.add("on");$("scrim").classList.add("on");$("menuBtn").setAttribute("aria-expanded","true")}
-function closeNav(){$("side").classList.remove("on");$("scrim").classList.remove("on");$("menuBtn").setAttribute("aria-expanded","false")}
+function openNav(){$("side").classList.add("on");$("scrim").classList.add("on");$("menuBtn").setAttribute("aria-expanded","true");startMarketplaceCycle()}
+function closeNav(){$("side").classList.remove("on");$("scrim").classList.remove("on");$("menuBtn").setAttribute("aria-expanded","false");stopMarketplaceCycle()}
 function show(id,options){
   options=options||{};
   var preserving=!!options.restore;
