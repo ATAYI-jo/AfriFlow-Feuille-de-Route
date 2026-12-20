@@ -1815,7 +1815,7 @@
       (loading&&!state.products.length?'<div class="afm-pub-skeleton" role="status"><span>'+mt("Chargement des offres…","Loading offers…")+'</span>'+Array.from({length:6},function(){return '<i aria-hidden="true"></i>';}).join("")+'</div>':
         (products.length?products.map(publicCard).join(""):'<p class="afm-pub-empty">'+mt("Aucune offre ne correspond à ces filtres.","No matching products.")+'</p>'))+'</section>'+
       (publicCatalogStatus==="error"?'<p class="afm-pub-failure" role="status">'+mt("Le catalogue en ligne n’a pas répondu.","The online catalogue did not respond.")+' <button type="button" data-pub-retry>'+mt("Réessayer","Retry")+'</button></p>':'')+
-      (filtered?"":publicEditorial()+announcementsHtml()+publicFooter())+'</main></section>';
+      (filtered?"":publicEditorial()+publicFooter())+'</main></section>';
   }
   function showPublicOffer(p){
     var canBuy=publicCanBuy(p),minimum=Math.max(1,Math.ceil(Number(p.minimum_order_quantity)||1));
