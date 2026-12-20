@@ -1723,13 +1723,13 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 }
 
 /* Liens sociaux publics validés, avant le sélecteur de thème. */
-.afm-public-shell .afm-social-links { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.afm-public-shell .afm-social-links > a { display:inline-grid; place-items:center; inline-size:36px; block-size:36px; box-sizing:border-box; flex:none; border-radius:50%; border:1px solid var(--af-line,#d4ddda); background:var(--af-surface,#fff); color:#0a66c2; text-decoration:none; }
-.afm-public-shell.afm-night .afm-social-links > a { color:#9cd0ff; }
-.afm-public-shell .afm-social-links > a:hover { border-color:currentColor; }
-.afm-public-shell .afm-social-links > a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
-.afm-public-shell .afm-social-links svg { width:20px; height:20px; display:block; }
-@media (pointer:coarse) { .afm-public-shell .afm-social-links > a { inline-size:44px; block-size:44px; } }
+:is(.afm-public-shell,.afm-sourcing) .afm-social-links { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+:is(.afm-public-shell,.afm-sourcing) .afm-social-links > a { display:inline-grid; place-items:center; inline-size:36px; block-size:36px; box-sizing:border-box; flex:none; border-radius:50%; border:1px solid var(--af-line,#d4ddda); background:var(--af-surface,#fff); color:#0a66c2; text-decoration:none; }
+:is(.afm-public-shell,.afm-sourcing).afm-night .afm-social-links > a { color:#9cd0ff; }
+:is(.afm-public-shell,.afm-sourcing) .afm-social-links > a:hover { border-color:currentColor; }
+:is(.afm-public-shell,.afm-sourcing) .afm-social-links > a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+:is(.afm-public-shell,.afm-sourcing) .afm-social-links svg { width:20px; height:20px; display:block; }
+@media (pointer:coarse) { :is(.afm-public-shell,.afm-sourcing) .afm-social-links > a { inline-size:44px; block-size:44px; } }
 
 /* Slogan de la vitrine : axe central indépendant des raccourcis. */
 #market-view .afm-public-shell .afm-market-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.85fr) minmax(0,1fr); align-items:center; }
