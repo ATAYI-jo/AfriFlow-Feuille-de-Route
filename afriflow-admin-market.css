@@ -1730,3 +1730,14 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 .afm-public-shell .afm-social-links > a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .afm-public-shell .afm-social-links svg { width:20px; height:20px; display:block; }
 @media (pointer:coarse) { .afm-public-shell .afm-social-links > a { inline-size:44px; block-size:44px; } }
+
+/* Slogan de la vitrine : axe central indépendant des raccourcis. */
+#market-view .afm-public-shell .afm-market-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.85fr) minmax(0,1fr); align-items:center; }
+#market-view .afm-public-shell .afm-market-intro > div:first-child { grid-column:2; min-width:0; text-align:center; }
+#market-view .afm-public-shell .afm-market-intro .afm-intro-actions { grid-column:3; min-width:0; }
+#market-view .afm-public-shell .afm-market-intro h1 { margin:.18em 0 .24em; font-family:"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size:clamp(1.7rem,3.8vw,3.3rem); font-weight:700; line-height:1.04; letter-spacing:-.032em; text-align:center; text-wrap:balance; }
+@media (max-width:850px) {
+  #market-view .afm-public-shell .afm-market-intro { grid-template-columns:minmax(0,1fr); }
+  #market-view .afm-public-shell .afm-market-intro > div:first-child, #market-view .afm-public-shell .afm-market-intro .afm-intro-actions { grid-column:1; }
+  #market-view .afm-public-shell .afm-market-intro .afm-intro-actions { justify-content:center; }
+}
