@@ -187,6 +187,19 @@ function open(){
  '<p class="afm-empty" role="status" hidden data-en="No offers match these filters.">Aucune offre ne correspond à ces filtres.</p>'+
  '<main class="afm-grid" aria-labelledby="afm-offers">'+cards.join("")+'</main>'+
 
+
+ '<section class="afm-market-mix" aria-labelledby="afm-mix-heading"><div class="afm-mix-heading"><div class="afm-mix-heading-copy">'+
+ '<p class="afm-mix-kicker" data-en="SHOP & EXPLORE">ACHETER & DÉCOUVRIR</p><h3 id="afm-mix-heading" data-en="The market edit">Le marché en sélection</h3>'+
+ '<p data-en="One offer and two discoveries from the catalogue.">Une offre et deux découvertes du catalogue.</p></div></div>'+
+ '<div class="afm-mix-grid"><article class="afm-mix-offer"><img src="./assets/market-decouvertes/mangue.webp" alt="Photo illustrative de lamelles de mangue séchée" loading="lazy" decoding="async">'+
+ '<div class="afm-mix-offer-copy"><span class="afm-mix-status" data-en="Available">Disponible</span><h4 data-en="Dried mango">Mangue séchée</h4>'+
+ '<strong class="afm-mix-price">'+money(won?PRODUCTS[0].p*.7:PRODUCTS[0].p)+' <small data-en="/ pouch">/ sachet</small></strong>'+
+ '<span class="afm-mix-caption" data-en="50 g · Burkina Faso">50 g · Burkina Faso</span><button type="button" class="afm-mix-go" data-afm-jump="0" data-en="View the offer">Voir l’offre</button></div></article>'+
+ '<button type="button" class="afm-mix-discovery" data-afm-jump="9"><img src="./assets/market-decouvertes/bissap.webp" alt="" loading="lazy" decoding="async">'+
+ '<span class="afm-mix-card-copy"><small data-en="SELECTION · INFUSIONS">SÉLECTION · INFUSIONS</small><strong data-en="Discover hibiscus">Découvrir le bissap</strong><span data-en="Dried hibiscus flowers">Fleurs d’hibiscus séchées</span></span></button>'+
+ '<button type="button" class="afm-mix-discovery" data-afm-jump="3"><img src="./assets/market-decouvertes/cacao.webp" alt="" loading="lazy" decoding="async">'+
+ '<span class="afm-mix-card-copy"><small data-en="SELECTION · PANTRY">SÉLECTION · ÉPICERIE</small><strong data-en="Follow the cocoa trail">Sur la route du cacao</strong><span data-en="Discover the origin of the cocoa powder">Retrouve l’origine du cacao en poudre</span></span></button></div>'+
+ '<p class="afm-mix-credits"><span data-en="Illustrative photos:">Photos illustratives :</span> <a href="https://commons.wikimedia.org/wiki/File:Heap_of_Sun-dried_mango_slices.jpg" target="_blank" rel="noopener noreferrer" data-en="mango">mangue</a>, <a href="https://commons.wikimedia.org/wiki/File:Dried_hibiscus_flowers.jpg" target="_blank" rel="noopener noreferrer" data-en="hibiscus">bissap</a>, <a href="https://commons.wikimedia.org/wiki/File:Cocoa_Pods.JPG" target="_blank" rel="noopener noreferrer" data-en="cocoa">cacao</a>.</p></section>'+
  '<section class="afm-editorial-select"><div class="afm-selection-lead"><div><p class="afm-selection-kicker" data-en="DISCOVER AFRIFLOW">À DÉCOUVRIR</p><h3 data-en="Selections from AfriFlow">Les sélections AfriFlow</h3><p data-en="Explore by flavour or craft. Select any mini-card to open the full offer.">Parcours les saveurs et les savoir-faire. Sélectionne une mini-carte pour ouvrir sa fiche.</p></div><button type="button" class="afm-selection-feature" data-afm-jump="0"><img data-img="mango" alt="" loading="lazy"><span><small data-en="FEATURED OFFER">OFFRE MISE EN AVANT</small><strong data-en="Dried mango">Mangue séchée</strong><span class="afm-selection-feature-price">'+money(won?PRODUCTS[0].p*.7:PRODUCTS[0].p)+' <span data-en="/ pouch">/ sachet</span></span></span></button></div><div class="afm-editorial-rhythm">'+
  cards[3]+miniBoard([1,2,4,6],"Saveurs et ingrédients","Flavours and ingredients")+demoDates+
  miniBoard([2,7,10,11],"Matières et savoir-faire","Materials and craftsmanship")+demoMango+miniBoard([4,8,9,10],"À découvrir","Discover more")+

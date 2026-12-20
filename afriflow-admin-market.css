@@ -940,3 +940,40 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
   display:flex; align-items:center; justify-content:center;
   box-sizing:border-box; min-height:28px; padding:3px 7px; line-height:1.15;
 }
+
+/* Bloc passerelle entre catalogue et sélections : visuels et motif indépendants. */
+.afm-sourcing .afm-market-mix { margin-block:18px 22px; background:var(--af-surface); border:1px solid var(--af-line); border-radius:14px; padding:0 12px 9px; }
+.afm-sourcing.afm-filtering .afm-market-mix { display:none; }
+.afm-sourcing .afm-mix-heading { position:relative; isolation:isolate; overflow:hidden; padding:12px 13px; margin:0 -12px 12px; border-radius:13px 13px 0 0; background:#163a34; color:#fff8e9; }
+.afm-sourcing .afm-mix-heading::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.72; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22144%22%20height%3D%2284%22%20viewBox%3D%220%200%20144%2084%22%3E%3Cpath%20fill%3D%22%23123d3a%22%20d%3D%22M0%200h144v84H0z%22%2F%3E%3Cpath%20d%3D%22M0%2010%2018%202l18%208v14l-18%208L0%2024zm36%2042%2018-8%2018%208v14l-18%208-18-8zm36-42%2018-8%2018%208v14l-18%208-18-8zm36%2042%2018-8%2018%208v14l-18%208-18-8z%22%20fill%3D%22%23dbb457%22%2F%3E%3Cpath%20d%3D%22M0%2052l18-8%2018%208v14l-18%208L0%2066zm36-42L54%202l18%208v14l-18%208-18-8zm36%2042%2018-8%2018%208v14l-18%208-18-8zm36-42%2018-8%2018%208v14l-18%208-18-8z%22%20fill%3D%22%23b35138%22%2F%3E%3Cpath%20d%3D%22M9%2010v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12M9%2052v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12m18-12v12m9-16v22m9-18v12%22%20stroke%3D%22%23f6db9d%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M0%2037h144M0%2080h144%22%20stroke%3D%22%23f6db9d%22%20stroke-width%3D%221.5%22%20stroke-dasharray%3D%222%204%22%2F%3E%3C%2Fsvg%3E") right center / 132px auto repeat; mask-image:linear-gradient(90deg,transparent 24%,rgba(0,0,0,.2) 53%,#000 85%); }
+.afm-sourcing .afm-mix-heading-copy { max-width:32rem; }
+.afm-sourcing .afm-mix-heading h3 { margin:2px 0 4px; font-size:clamp(1.3rem,3vw,1.8rem); line-height:1.15; }
+.afm-sourcing .afm-mix-heading p { margin:0; font-size:13px; }
+.afm-sourcing .afm-mix-heading .afm-mix-kicker { color:#f4d28a; font-size:10px; font-weight:800; letter-spacing:.13em; }
+.afm-sourcing .afm-mix-grid { display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; }
+.afm-sourcing .afm-mix-offer,.afm-sourcing .afm-mix-discovery {
+  min-width:0; padding:0; color:var(--af-ink); background:var(--af-surface);
+  border:1px solid var(--af-line); border-radius:10px; overflow:hidden; text-align:left; font:inherit;
+}
+.afm-sourcing .afm-mix-offer { display:grid; grid-template-columns:50% minmax(0,1fr); align-items:stretch; }
+.afm-sourcing .afm-mix-offer > img { display:block; width:100%; height:100%; min-height:150px; object-fit:cover; background:#e9dfc9; }
+.afm-sourcing .afm-mix-offer-copy { padding:10px; display:grid; align-content:center; justify-items:start; gap:4px; min-width:0; }
+.afm-sourcing .afm-mix-offer-copy h4 { margin:0; font-size:18px; }
+.afm-sourcing .afm-mix-status { background:#173930; color:#fff8e9; border-radius:999px; padding:3px 6px; font-size:10px; font-weight:750; }
+.afm-sourcing .afm-mix-price { font-size:22px; line-height:1.15; }
+.afm-sourcing .afm-mix-price small,.afm-sourcing .afm-mix-caption { font-size:11px; color:var(--af-muted); }
+.afm-sourcing .afm-mix-go { padding:6px 9px; min-height:34px; border-radius:7px; color:#fff8e9; background:#173930; border:0; font-size:12px; font-weight:750; cursor:pointer; }
+.afm-sourcing .afm-mix-discovery { display:grid; grid-template-rows:minmax(80px,1fr) auto; cursor:pointer; }
+.afm-sourcing .afm-mix-discovery > img { display:block; width:100%; height:100%; max-height:142px; object-fit:cover; background:#e9dfc9; }
+.afm-sourcing .afm-mix-card-copy { display:grid; gap:4px; padding:8px; }
+.afm-sourcing .afm-mix-card-copy > small { font-size:9px; color:var(--af-focus); font-weight:800; }
+.afm-sourcing .afm-mix-card-copy > strong { font-size:15px; line-height:1.2; }
+.afm-sourcing .afm-mix-card-copy > span { color:var(--af-muted); font-size:11px; }
+.afm-sourcing .afm-mix-credits { margin:8px 0 0; color:var(--af-muted); font-size:11px; }
+.afm-sourcing .afm-mix-credits a { color:inherit; }
+.afm-sourcing.afm-night .afm-mix-go { background:#edbd6c; color:#173028; }
+@media(max-width:700px) {
+  .afm-sourcing .afm-mix-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .afm-sourcing .afm-mix-offer { grid-column:1/-1; }
+  .afm-sourcing .afm-mix-discovery > img { max-height:92px; }
+}
