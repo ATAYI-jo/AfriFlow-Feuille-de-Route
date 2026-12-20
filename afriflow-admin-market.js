@@ -160,7 +160,7 @@ function open(){
 
  '<header class="afm-head"><button class="afm-close" type="button" aria-label="Fermer la Marketplace">×</button>'+
  '<div class="afm-logo"><img src="./logo.svg?v=2" width="56" height="56" alt="AfriFlow"><div><strong>AfriFlow</strong><span>Marketplace</span></div></div>'+
- '<form class="afm-searchform" role="search"><input class="afm-search" type="search" autocomplete="off"><button type="submit" data-en="Search">Rechercher</button></form>'+
+ '<form class="afm-searchform" role="search"><input class="afm-search" type="search" autocomplete="off"><button type="submit"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.1"/><path d="m15.2 15.2 4.5 4.5"/></svg><span data-en="Search">Rechercher</span></button></form>'+
  '<div class="afm-head-actions"><div class="afm-languages" role="group" aria-label="Langue du catalogue"><button type="button" data-afm-lang="fr">FR</button><button type="button" data-afm-lang="en">EN</button></div><button type="button" class="afm-cart"><span data-en="Cart">Panier</span> <b class="afm-count">0</b></button></div></header>'+
  '<aside class="afm-welcome afm-welcome-strip"><img class="afm-mascotte" data-img="mascotte" alt=""><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p data-en="Welcome to the marketplace, wherever you are.">Bienvenue sur la Marketplace, où que vous soyez.</p></div><button type="button" class="afm-add afm-sell" data-en="Sell on AfriFlow">Vendre sur AfriFlow</button></aside>'+
  '<div class="afm-market-band">'+

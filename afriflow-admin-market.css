@@ -801,3 +801,56 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 }
 @media(prefers-reduced-motion:reduce) { .afm-sourcing .afm-theme-icons::before { transition:none; } }
 @media(forced-colors:active) { .afm-sourcing .afm-theme-icons button[aria-pressed="true"] { outline:2px solid ButtonText; outline-offset:-4px; } }
+
+/* Le fond animé ne doit pas dégrader le contraste de la barre d’outils. */
+.afm.afm-sourcing .afm-head {
+  --af-tool-panel:#fbfaf4; --af-tool-input:#fff; --af-tool-edge:#a8b8b0;
+  --af-tool-text:#172b24; --af-tool-muted:#435750;
+  --af-tool-button:#143e32; --af-tool-button-ink:#fff;
+  --af-tool-segment:#edf2ed; --af-tool-focus:#98501d;
+  background:var(--af-tool-panel);
+}
+.afm.afm-sourcing.afm-night .afm-head {
+  --af-tool-panel:#303a36; --af-tool-input:#232c28; --af-tool-edge:#77867f;
+  --af-tool-text:#fff9ed; --af-tool-muted:#d9e1d8;
+  --af-tool-button:#f2c578; --af-tool-button-ink:#172b24;
+  --af-tool-segment:#232c28; --af-tool-focus:#ffd07a;
+}
+.afm.afm-sourcing .afm-head .afm-searchform {
+  background:var(--af-tool-input)!important;
+  border-color:var(--af-tool-edge)!important;
+}
+.afm.afm-sourcing .afm-head .afm-search {
+  background:var(--af-tool-input)!important; color:var(--af-tool-text)!important;
+  -webkit-text-fill-color:var(--af-tool-text)!important; caret-color:var(--af-tool-text);
+}
+.afm.afm-sourcing .afm-head .afm-search::placeholder {
+  color:var(--af-tool-muted)!important; -webkit-text-fill-color:var(--af-tool-muted)!important; opacity:1;
+}
+.afm.afm-sourcing .afm-head :is(.afm-searchform button,.afm-cart,.afm-languages button[aria-pressed="true"]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-height:38px; flex-shrink:0;
+  background:var(--af-tool-button)!important; color:var(--af-tool-button-ink)!important;
+  -webkit-text-fill-color:var(--af-tool-button-ink)!important; border:1px solid var(--af-tool-button)!important; opacity:1;
+}
+.afm.afm-sourcing .afm-head :is(.afm-searchform button,.afm-cart) :is(span,b) {
+  color:inherit!important; -webkit-text-fill-color:currentColor!important;
+}
+.afm.afm-sourcing .afm-head .afm-searchform button svg { flex:none; }
+.afm.afm-sourcing .afm-head .afm-languages { background:var(--af-tool-segment); border-color:var(--af-tool-edge); }
+.afm.afm-sourcing .afm-head .afm-languages button {
+  min-height:38px; min-width:33px; padding:5px 6px;
+  background:var(--af-tool-segment)!important; color:var(--af-tool-text)!important;
+  -webkit-text-fill-color:var(--af-tool-text)!important;
+}
+.afm.afm-sourcing .afm-head .afm-languages button[aria-pressed="true"] {
+  background:var(--af-tool-button)!important; color:var(--af-tool-button-ink)!important;
+  -webkit-text-fill-color:var(--af-tool-button-ink)!important;
+}
+.afm.afm-sourcing .afm-head :is(input,button):focus-visible {
+  outline:2px solid var(--af-tool-focus)!important; outline-offset:2px;
+}
+@media(max-width:700px) {
+  .afm.afm-sourcing .afm-head .afm-searchform button { padding-inline:8px; }
+  .afm.afm-sourcing .afm-head .afm-cart { padding-inline:6px; }
+}
