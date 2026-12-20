@@ -87,7 +87,7 @@ function afmAnimated(){return window.innerWidth<=700}
 function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
 function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function money(v){return v.toFixed(2).replace(".",",")+" €"}
-function confetti(host){var c=document.createElement("canvas");c.className="afm-confetti";host.appendChild(c);
+function confetti(host){if(matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches)return;var c=document.createElement("canvas");c.className="afm-confetti";host.appendChild(c);
  var x=c.getContext("2d");c.width=host.clientWidth;c.height=host.clientHeight;
  var cols=["#308723","#68b91c","#f7a102","#ef6501","#f8c206"],ps=[];
  for(var i=0;i<140;i++)ps.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,w:5+Math.random()*7,h:8+Math.random()*10,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,r:Math.random()*6.28,vr:-.15+Math.random()*.3,col:cols[i%5]});
@@ -169,7 +169,7 @@ function afmInitLayout(root){
  }
  syncTileSize();
  var editorial=root.querySelector(".afm-editorial-select");
- if(editorial&&window.IntersectionObserver&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+ if(editorial&&window.IntersectionObserver&&!matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches){
   var reveal=new IntersectionObserver(function(entries){
    if(entries.some(function(e){return e.isIntersecting})){
     editorial.classList.add("afm-selection-revealed");reveal.disconnect();
@@ -587,7 +587,7 @@ function loadImg(root){
 }
 function greet(root){
  var t=root.querySelector(".afm-welcome-word");if(!t)return;
- if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ if(matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches)return;
  var idx=0;
  (function step(){if(!t.isConnected)return;var e=GREET[idx],letters=Array.from(e[1]),vis=0,del=false;
   t.lang=e[0];t.dir=(e[0]==="ar"||e[0]==="he")?"rtl":"ltr";
@@ -597,7 +597,7 @@ function greet(root){
    else{vis=Math.max(vis-1,0);t.textContent=letters.slice(0,vis).join("");
     if(vis===0){idx=(idx+1)%GREET.length;setTimeout(step,380)}else setTimeout(tick,60)}})()})();
 }
-function fly(root,from){
+function fly(root,from){if(matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches)return;
  var cartBtn=root.querySelector(".afm-cart");if(!from||!cartBtn)return;
  var a=from.getBoundingClientRect(),b=cartBtn.getBoundingClientRect();
  var d=document.createElement("div");d.className="afm-fly";d.textContent="Mangue";
@@ -649,15 +649,15 @@ window.AfriAdminMarketOpen=function(){origOpen();
  loadImg(root);greet(root);root.addEventListener("afm-entry-promo",function(e){promo(root,e.detail||"coffre")});
  var lastY=0,head=root.querySelector(".afm-head");
  root.addEventListener("scroll",function(){var y=root.scrollTop;
-  head.classList.toggle("afm-head-hide",y>220&&y>lastY);lastY=y},{passive:true});
+  head.classList.toggle("afm-head-hide",window.innerWidth>700&&y>220&&y>lastY);lastY=y},{passive:true});
  root.addEventListener("click",function(e){
-  if(e.target.closest(".afm-hero-cta")){var g=root.querySelector(".afm-grid");if(g)g.scrollIntoView({behavior:"smooth"})}
+  if(e.target.closest(".afm-hero-cta")){var g=root.querySelector(".afm-grid");if(g)g.scrollIntoView({behavior:window.innerWidth<=700?"instant":"smooth"})}
   if(e.target.closest(".afm-login-open,.afm-sell"))login(root);
   var add=e.target.closest("[data-add]");if(add)fly(root,add);
   if(e.target.closest("[data-foot]"))e.preventDefault();
  });
  /* Notifications sociales exemples, fermables, rotation lente, jamais harceler. */
- setTimeout(function social(){if(window.innerWidth>700||!document.body.contains(root))return;
+ setTimeout(function social(){if(matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches||window.innerWidth>700||!document.body.contains(root))return;
   var n=document.createElement("div");n.className="afm-social";
   n.innerHTML='<span>'+SOCIAL[socialI++%SOCIAL.length]+'</span><button aria-label="Fermer">×</button>';
   root.appendChild(n);n.querySelector("button").onclick=function(){n.remove()};
@@ -716,7 +716,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
    var returns=node.querySelector(".afm-card-return > span");
    returns.dataset.fr="Retours : à vérifier";returns.dataset.en="Returns: check terms";
    returns.textContent=root.lang==="en"?returns.dataset.en:returns.dataset.fr;
-   if(window.IntersectionObserver&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+   if(window.IntersectionObserver&&!matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches){
     var cardServiceObserver=cardServiceObservers.get(root);
     if(!cardServiceObserver){
      cardServiceObserver=new IntersectionObserver(function(entries,observer){
@@ -1114,7 +1114,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
    b.onclick=function(){bar.querySelectorAll("button").forEach(function(o){o.classList.remove("afm-bottom-active")});
     b.classList.add("afm-bottom-active");
     if(label==="Accueil")root.scrollTo({top:0,behavior:"smooth"});
-    if(label==="Catégories"){var c=root.querySelector(".afm-cats");if(c)c.scrollIntoView({behavior:"smooth"})}
+    if(label==="Catégories"){var c=root.querySelector(".afm-cats");if(c)c.scrollIntoView({behavior:window.innerWidth<=700?"instant":"smooth"})}
     if(label==="Panier"){var cart=root.querySelector(".afm-cart");if(cart)cart.click()}};
   });
  };
@@ -1176,7 +1176,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
     var nav=root.querySelector(".afm-topnav");if(nav)nav.after(n)}
    n.textContent=txt;n.hidden=false;
    clearTimeout(n._t);n._t=setTimeout(function(){n.hidden=true},6000)}
-  function go(sel){var t=root.querySelector(sel);if(t)t.scrollIntoView({behavior:"smooth"})}
+  function go(sel){var t=root.querySelector(sel);if(t)t.scrollIntoView({behavior:window.innerWidth<=700?"instant":"smooth"})}
   function buildTop(){
    if(root.querySelector(".afm-topnav"))return;
    var nav=document.createElement("nav");nav.className="afm-topnav";

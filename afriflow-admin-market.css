@@ -1752,3 +1752,64 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   .afm-sourcing .afm-market-band .afm-market-intro > div:first-child, .afm-sourcing .afm-market-band .afm-market-intro .afm-intro-actions { grid-column:1; }
   .afm-sourcing .afm-market-band .afm-market-intro .afm-intro-actions { justify-content:center; }
 }
+
+/* La vitrine et l’aperçu restent stables sur petits écrans. */
+@media(max-width:700px) {
+  :is(.afm-sourcing,.afm-public-shell,.af-market-public-modal) *,
+  :is(.afm-sourcing,.afm-public-shell,.af-market-public-modal) *::before,
+  :is(.afm-sourcing,.afm-public-shell,.af-market-public-modal) *::after,
+  :is(.afm-sourcing,.afm-public-shell,.af-market-public-modal) { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+  :is(.afm-sourcing,.afm-public-shell) :is(.afm-confetti,.afm-social,.afm-promo,.afm-wheel-wrap),body > .afm-fly {display:none!important}
+  :is(.afm-sourcing,.afm-public-shell) .afm-head.afm-head-hide {transform:none;opacity:1;pointer-events:auto}
+  .afm-sourcing .afm-head,#market-view .afm-public-shell .afm-head{
+    display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;
+    position:relative;inset:auto; padding:8px 0 10px;
+  }
+  #market-view .afm-public-shell .afm-head{grid-template-columns:minmax(0,1fr)}
+  .afm-sourcing .afm-head .afm-close{grid-row:1;grid-column:1; width:44px;min-height:44px;padding:0}
+  .afm-sourcing .afm-head .afm-logo{grid-row:1;grid-column:2}
+  :is(.afm-sourcing,.afm-public-shell) .afm-head .afm-logo img{width:42px;height:42px}
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head :is(.afm-searchform,.afm-head-actions){grid-column:1/-1;width:100%;min-width:0}
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head .afm-searchform{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;order:0;gap:6px;max-width:none;box-sizing:border-box
+  }
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-searchform input.afm-search{
+    width:100%;min-width:0;max-width:none;min-height:44px;font-size:16px;padding:8px 10px
+  }
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head-actions{
+    display:flex;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px
+  }
+  :is(.afm-sourcing,#market-view .afm-public-shell) .afm-head-actions .afm-cart{margin-inline-start:auto}
+  :is(.afm-sourcing,.afm-public-shell) :is(.afm-searchform button,.afm-cart,.afm-languages button,.afm-social-links > a,.afm-theme-control button,.afm-quote-trigger),
+  :is(.afm-sourcing,.afm-public-shell) :is(.afm-offers-heading button,.afm-card button),
+  .af-market-public-modal :is(button,.afm-pub-sheet-order a){min-height:44px}
+  :is(.afm-sourcing,.afm-public-shell) :is(.afm-languages button,.afm-social-links > a,.afm-theme-control button){min-inline-size:44px}
+  :is(.afm-sourcing,.afm-public-shell) .afm-market-band .afm-market-intro{padding:14px 0 10px;gap:9px}
+  :is(.afm-sourcing,.afm-public-shell) .afm-market-band .afm-intro-actions{gap:7px}
+  :is(.afm-sourcing,.afm-public-shell) .afm-cats{padding-inline:0;gap:7px;overscroll-behavior-inline:contain}
+  :is(.afm-sourcing,.afm-public-shell) .afm-cats .afm-cat{min-height:44px}
+  :is(.afm-sourcing,.afm-public-shell) :is(.afm-offers-heading,.afm-welcome){gap:8px;align-items:start}
+  :is(.afm-sourcing,.afm-public-shell) .afm-welcome > div{min-width:0}
+  :is(.afm-sourcing,.afm-public-shell) .afm-offers-heading > div{min-width:0}
+  :is(.afm-sourcing,.afm-public-shell) .afm-offers-heading :is(select,input),
+  :is(.afm-sourcing .afm-offer-dialog,.af-market-public-modal) :is(input,select,textarea){
+    min-height:44px;font-size:16px;max-width:100%;
+  }
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid{gap:14px 10px;align-items:stretch}
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid > .afm-card:has(.afm-card-service){grid-template-rows:auto auto auto auto auto auto minmax(44px,auto)}
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid > .afm-card > h3 {font-size:clamp(.875rem,3.8vw,1.05rem);line-height:1.25;overflow-wrap:anywhere;white-space:normal;height:auto}
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid > .afm-card > button{white-space:normal;line-height:1.2}
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid > .afm-card .afm-card-service,
+  :is(.afm-sourcing,.afm-public-shell) .afm-grid > .afm-card .afm-card-service-motion{
+    display:flex;flex-flow:column nowrap;align-items:flex-start;gap:4px;
+  }
+  :is(.afm-sourcing,.afm-public-shell) .afm-card-service > small{
+    grid-area:auto;white-space:normal;opacity:1;transform:none;font-size:11px;width:fit-content;
+  }
+  :is(.afm-sourcing .afm-offer-dialog,.af-market-public-modal .af-modal-box){max-inline-size:calc(100vw - 24px);max-block-size:calc(100dvh - 24px);overscroll-behavior:contain}
+  .af-market-public-modal .af-modal-box{overflow:auto}
+}
+@media(max-width:355px) {
+  :is(.afm-sourcing,.afm-public-sourcing) .afm-grid {grid-template-columns:minmax(0,1fr)!important}
+  #market-view .afm-public-shell .afm-pub-skeleton{grid-template-columns:minmax(0,1fr)}
+}

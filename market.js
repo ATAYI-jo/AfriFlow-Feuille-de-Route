@@ -248,7 +248,7 @@
     state.imgs[id] = url;
     document.querySelectorAll('[data-market-hero="' + id + '"]').forEach(function (slide) {
       var next = "url('" + String(url).replace(/'/g, "%27") + "')", previous = slide.style.getPropertyValue("--slide-img");
-      if (previous && previous !== next && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (previous && previous !== next && !matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches) {
         slide.style.setProperty("--previous-slide-img", previous);
         slide.classList.add("af-image-crossfade");
         slide.style.setProperty("--slide-img", next);
@@ -1264,7 +1264,7 @@
     document.querySelectorAll("[data-market-favorites] [data-favorite-count]").forEach(function(label){label.textContent="Favoris ("+state.favorites.length+")";});
     notice(selected?"Ajouté à vos favoris.":"Retiré de vos favoris.");
     if(state.favoriteOnly&&!selected){
-      var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var reduced=window.matchMedia&&window.matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches;
       setTimeout(function(){if(state.favoriteOnly&&state.favorites.indexOf(product.id)<0){var restore=document.activeElement&&document.activeElement.dataset.favorite===String(product.id);render();if(restore){var nav=document.querySelector("[data-market-favorites]");if(nav)nav.focus({preventScroll:true});}}},reduced?0:420);
     }
   }
@@ -1586,7 +1586,7 @@
     clearWelcomeAnimation();
     var title = document.querySelector("#market-view .af-welcome-animated");
     if (!title) return;
-    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduced = window.matchMedia && window.matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches;
     if (reduced) { title.textContent = "Bienvenue"; return; }
     var words = welcomeTranslations, index = 0;
     var segmenter = typeof Intl !== "undefined" && Intl.Segmenter
@@ -1846,7 +1846,7 @@
     };});
     root.querySelector("[data-pub-quote]")?.addEventListener("click",function(){var p=state.products.filter(publicListed).find(publicCanBuy);if(p)openQuote(p,1);else window.location.href="mailto:afriflow.info@gmail.com?subject=Demande%20de%20devis%20AfriFlow";});
     root.querySelector("[data-pub-retry]")?.addEventListener("click",function(){loadCatalog();});
-    if(window.IntersectionObserver&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    if(window.IntersectionObserver&&!matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches){
       if(publicCueObserver)publicCueObserver.disconnect();
       publicCueObserver=new IntersectionObserver(function(rows,obs){rows.forEach(function(r){if(r.isIntersecting){r.target.classList.add("afm-card-service-motion");obs.unobserve(r.target);}});},{threshold:.45});
       root.querySelectorAll("[data-pub-cues]").forEach(function(c){publicCueObserver.observe(c);});
@@ -1894,7 +1894,7 @@
     go(Math.min(state.heroIdx, slides.length - 1));
     hero.querySelectorAll(".af-dot").forEach(function (d) { d.onclick = function () { go(+d.dataset.go); }; });
     var paused = false; hero.onmouseenter = function () { paused = true; }; hero.onmouseleave = function () { paused = false; };
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia && matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches) return;
     state.heroTimer = setInterval(function () { if (!paused && !document.hidden) go(state.heroIdx + 1); }, 10000);
   }
   function bind() {
@@ -1902,7 +1902,7 @@
       var target = el(id);
       if (!target && id === "afProductsTop") target = document.querySelector("#market-view .af-ali + *");
       if (!target) return;
-      var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var reduced=window.matchMedia&&window.matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches;
       var header=document.querySelector("#market-view .af-market-top");
       var top=target.getBoundingClientRect().top+window.scrollY-(header?header.getBoundingClientRect().height:96)-12;
       if (reduced) { window.scrollTo(0,Math.max(0,top)); return; }
