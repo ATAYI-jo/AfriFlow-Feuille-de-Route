@@ -1867,31 +1867,51 @@
       return '<button type="button" data-mobile-store="'+item[0]+'"'+(mobileStoreView===item[0]?' aria-current="page"':'')+'>'+icon(item[3])+'<span>'+mt(item[1],item[2])+'</span></button>';
     }).join("")+'</nav>';
   }
+  function mobileStoreLink(view,fr,en,glyph){
+    return '<button type="button" class="afm-mobile-jump" data-mobile-store="'+view+'">'+icon(glyph)+'<span>'+mt(fr,en)+'</span></button>';
+  }
+  function mobileStoreGroup(title,content){
+    return '<section class="afm-mobile-group"><h3>'+title+'</h3>'+content+'</section>';
+  }
+  function mobileStoreDiscover(items){
+    return items.length?mobileStoreGroup(mt("À découvrir","Discover more"),'<div class="afm-mobile-discover">'+items.slice(0,4).map(function(item){
+      return '<button type="button"'+publicKey(item)+'><span class="af-media"'+publicImgSlot(item)+'>'+publicCover(item)+'</span><span>'+esc(publicName(item))+'</span></button>';
+    }).join("")+'</div>'):"";
+  }
   function mobileStorePanel(){
     var tab=mobileStoreTabs.find(function(item){return item[0]===mobileStoreView;}), items=publicOffers(state.products);
     if(!tab||tab[0]==="home")return "";
     var body="",intro="";
     if(tab[0]==="categories"){
-      intro=mt("Parcourir par catégorie","Browse by category");
-      body='<div class="afm-mobile-directory">'+[["","All products","hero"]].concat(publicCategories).map(function(cat){
+      intro=mt("Trouve une offre par univers.","Find offers by category.");
+      var links='<div class="afm-mobile-jumps">'+mobileStoreLink("home","Toutes les offres","All offers","grid")+mobileStoreLink("favorites","Mes favoris","My favourites","heart")+'</div>';
+      body=mobileStoreGroup(mt("Vos raccourcis","Quick links"),links)+mobileStoreGroup(mt("Parcourir par catégorie","Browse by category"),'<div class="afm-mobile-directory">'+[["","All products","hero"]].concat(publicCategories).map(function(cat){
         var label=cat[0]?mt(cat[0],cat[1]):mt("Tout le marché","All products");
         return '<button type="button" data-mobile-category="'+esc(cat[0])+'">'+publicPhoto(cat[2])+'<span>'+esc(label)+'</span>'+icon("down")+'</button>';
-      }).join("")+'</div>';
+      }).join("")+'</div>');
     }else if(tab[0]==="cart"){
-      intro=mt("Vérifie tes articles avant de continuer.","Review your items before continuing.");
+      intro=mt("Retrouve tes articles et les conditions de commande.","Review your items and order details.");
       var rows=state.cart.filter(function(row){return items.some(function(item){return item.id===row.id&&publicCanBuy(item);});});
-      if(!rows.length)body='<div class="afm-mobile-empty">'+icon("bag")+'<h3>'+mt("Ton panier est vide","Your cart is empty")+'</h3><button type="button" class="afm-add" data-mobile-store="home">'+mt("Découvrir les offres","Browse offers")+'</button></div>';
-      else body='<div class="afm-mobile-cart-summary"><strong>'+mt("Sous-total indicatif","Estimated subtotal")+'</strong><b>'+esc(formatPrice(rows.reduce(function(total,row){return total+convertedPrice(row.price,row.currency)*row.quantity;},0),currentCurrency()))+'</b><button type="button" class="afm-add" id="afMarketCart">'+mt("Ouvrir les options du panier","Open cart options")+'</button></div><div class="afm-mobile-cart-rows">'+rows.map(function(row){
-        var item=items.find(function(p){return p.id===row.id;});
-        return '<article><div class="af-media"'+publicImgSlot(item)+'>'+publicCover(item)+'</div><div><h3>'+esc(publicName(item))+'</h3><p>'+esc(publicPrice(item))+' · '+esc(row.quantity)+' '+mt("unité(s)","unit(s)")+'</p><button type="button" class="afm-quote-trigger" data-mobile-remove="'+esc(item.id)+'">'+mt("Retirer","Remove")+'</button></div></article>';
-      }).join("")+'</div>';
+      if(!rows.length)body=mobileStoreGroup(mt("Mes articles","My items"),'<div class="afm-mobile-empty">'+icon("bag")+'<h4>'+mt("Ton panier est vide","Your cart is empty")+'</h4><button type="button" class="afm-add" data-mobile-store="home">'+mt("Découvrir les offres","Browse offers")+'</button></div>')+mobileStoreDiscover(items);
+      else {
+        var subtotal=rows.reduce(function(total,row){return total+convertedPrice(row.price,row.currency)*row.quantity;},0);
+        var count=rows.reduce(function(n,row){return n+Number(row.quantity||0);},0);
+        body='<section class="afm-mobile-cart-summary"><h3>'+mt("Récapitulatif","Order summary")+'</h3><div><span>'+mt("Sous-total indicatif","Estimated subtotal")+'</span><b>'+esc(formatPrice(subtotal,currentCurrency()))+'</b></div><p>'+mt("Frais et délai de livraison à confirmer avant toute commande.","Shipping costs and timing must be confirmed before ordering.")+'</p><button type="button" class="afm-add" id="afMarketCart">'+mt("Ouvrir les options du panier","Open cart options")+'</button></section>'+
+        mobileStoreGroup(mt("Mes articles","My items")+' ('+count+')','<div class="afm-mobile-cart-rows">'+rows.map(function(row){
+          var item=items.find(function(p){return p.id===row.id;});
+          return '<article><div class="af-media"'+publicImgSlot(item)+'>'+publicCover(item)+'</div><div><button type="button" class="afm-mobile-item-title"'+publicKey(item)+'>'+esc(publicName(item))+'</button><p><strong>'+esc(publicPrice(item))+'</strong></p><p>'+mt("Quantité : ","Quantity: ")+esc(row.quantity)+'</p><button type="button" class="afm-quote-trigger" data-mobile-remove="'+esc(item.id)+'">'+mt("Retirer","Remove")+'</button></div></article>';
+        }).join("")+'</div>');
+      }
     }else if(tab[0]==="favorites"){
       intro=mt("Retrouve les produits que tu as mis de côté.","Find the products you saved.");
       var saved=items.filter(function(p){return state.favorites.indexOf(p.id)!==-1;});
-      body=saved.length?'<div class="afm-grid">'+saved.map(publicCard).join("")+'</div>':'<div class="afm-mobile-empty">'+icon("heart")+'<h3>'+mt("Pas encore de favoris","No favourites yet")+'</h3><p>'+mt("Touche le cœur d’une fiche pour la retrouver ici.","Tap the heart on a product to save it here.")+'</p></div>';
+      body=mobileStoreGroup(mt("Mes produits enregistrés","Saved products")+' ('+saved.length+')',saved.length?'<div class="afm-grid">'+saved.map(publicCard).join("")+'</div>':'<div class="afm-mobile-empty">'+icon("heart")+'<h4>'+mt("Pas encore de favoris","No favourites yet")+'</h4><p>'+mt("Touche le cœur d’une fiche pour la retrouver ici.","Tap the heart on a product to save it here.")+'</p></div>')+(saved.length?"":mobileStoreDiscover(items));
     }else{
-      intro=state.context.kind==="public"?mt("Bienvenue chez AfriFlow","Welcome to AfriFlow"):mt("Ton espace client AfriFlow","Your AfriFlow account");
-      body='<div class="afm-mobile-account-card">'+icon("user")+(state.context.kind==="public"?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div><div class="afm-mobile-account-links"><button type="button" data-mobile-store="favorites">'+mt("Mes favoris","My favourites")+'</button><button type="button" data-mobile-store="cart">'+mt("Mon panier","My cart")+'</button><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a></div>';
+      var guest=state.context.kind==="public";
+      intro=mt("Ton espace client AfriFlow","Your AfriFlow account");
+      body=mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Accède aux informations de ton profil.","Access your profile information."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
+      mobileStoreGroup(mt("Retrouver mes achats","Shopping shortcuts"),'<div class="afm-mobile-jumps">'+mobileStoreLink("cart","Mon panier","My cart","bag")+mobileStoreLink("favorites","Mes favoris","My favourites","heart")+mobileStoreLink("categories","Catégories","Categories","grid")+'</div>')+
+      mobileStoreGroup(mt("Aide et contact","Help and contact"),'<div class="afm-mobile-account-links"><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a></div>');
     }
     return '<main class="afm-customer-panel afm-customer-panel-'+tab[0]+'" aria-labelledby="afMobileStoreTitle"><header><div><h2 id="afMobileStoreTitle" tabindex="-1">'+mt(tab[1],tab[2])+'</h2><p>'+intro+'</p></div><button type="button" class="afm-customer-close" data-mobile-store="home" aria-label="'+mt("Fermer","Close")+'">×</button></header>'+body+'</main>';
   }
