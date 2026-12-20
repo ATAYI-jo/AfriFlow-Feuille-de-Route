@@ -414,7 +414,7 @@
       + '</ul></section>';
   }
   function openDetail(p) {
-    if(publicMode()&&!isAnnouncement(p)){showPublicOffer(p);return;}
+    if(publicMode()&&!isAnnouncement(p)){if(publicListed(p))showPublicOffer(p);return;}
     if (isAnnouncement(p)) {
       var announcementVisual = p.original_path ? '<div class="af-media" data-market-image="' + esc(p.id) + '" data-alt="' + esc(p.name) + '">' + media(p) + '</div>' : '<div class="af-media af-announcement-placeholder"><img src="logo.svg?v=2" alt=""><span>Veille AfriFlow</span><small>Illustration en préparation</small></div>';
       var announcement = modal('<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div class="af-detail af-announcement-detail">' + announcementVisual + '<div class="af-detail-body"><span class="af-product-cat">ACTUALITÉ AFRIFLOW</span>' + relevantBell(p) + '<h2>' + esc(p.name) + '</h2><p>' + esc(p.description || "") + '</p>' + announcementSources(p) + '<div class="af-actions"><button type="button" class="af-market-secondary" data-x>Fermer</button></div></div></div>');
@@ -1699,7 +1699,8 @@
     ["Fruits séchés","Dried fruit","mango"],["Épicerie","Pantry","cacao"],["Beauté naturelle","Natural beauty","karite"],
     ["Boissons","Drinks","hibiscus"],["Artisanat","Crafts","panier"],["Textile wax","Wax textiles","wax"]
   ];
-  var publicSelection=[
+  // Photo lookup only: these labels never create public offers.
+  var publicImageLabels=[
     ["cajou","Noix de cajou grillée","Roasted cashews",1],["karite","Beurre de karité pur","Shea butter",2],
     ["cacao","Cacao en poudre","Cocoa powder",1],["cafe","Café arabica","Arabica coffee",3],
     ["miel","Miel d’acacia","Acacia honey",1],["ananas","Ananas séché","Dried pineapple",0],
@@ -1714,7 +1715,7 @@
   }
   function publicAssetKey(p){
     if(searchKey(p.name).includes("mangue"))return "mango";
-    var a=publicSelection.find(function(v){return searchKey(p.name).includes(searchKey(v.name).split(" ")[0]);});
+    var a=publicImageLabels.find(function(v){return searchKey(p.name).includes(searchKey(v.name).split(" ")[0]);});
     return a?a.key:"hero";
   }
   function publicCover(p){return p.id&&p.original_path?media(p):publicPhoto(p.key||publicAssetKey(p),"");}
@@ -1731,7 +1732,7 @@
     return publicCategories.find(function(k){return searchKey(c).includes(searchKey(k[0]));})?.[0]||c;
   }
   function publicCategoryLabel(c){return mt(c,publicCategories.find(function(k){return k[0]===c;})?.[1]||c);}
-  function publicListed(p){return !isAnnouncement(p)&&p.is_active===true&&searchKey(p.name)!=="annonce"&&searchKey(p.category)!=="bienvenue";}
+  function publicListed(p){return !!(p&&p.id)&&!isAnnouncement(p)&&p.is_active===true&&searchKey(p.name)!=="annonce"&&searchKey(p.category)!=="bienvenue";}
   function publicCanBuy(p){return !!(p.id&&publicListed(p)&&p.is_in_stock===true&&hasUnitPrice(p));}
   function publicName(p){return mt(p.name,p.english||p.name);}
   function publicPrice(p){return p.id&&hasUnitPrice(p)?formatPrice(p.price,p.currency):mt("Sur demande","On request");}
@@ -1740,18 +1741,11 @@
     var made=p.afriflow_badge==="made",label=made?mt("Fabriqué par AfriFlow","Made by AfriFlow"):mt("Validé par AfriFlow","Verified by AfriFlow");
     return '<span class="afm-made-badge" data-kind="'+(made?"made":"verified")+'"><img src="./logo.svg?v=2" width="16" height="16" alt=""><span>'+label+'</span></span>';
   }
-  function publicKey(p){return p.id?' data-market-detail="'+esc(p.id)+'"':' data-pub-offer="'+esc(p.key)+'"';}
+  function publicKey(p){return ' data-market-detail="'+esc(p.id)+'"';}
   function publicImgSlot(p){
     return p.id&&p.original_path?' data-market-image="'+esc(p.id)+'" data-alt="'+esc(p.name)+'"':'';
   }
-  function publicCatalogueExtras(){
-    if(state.favoriteOnly||state.catalogOrigin||state.catalogStock||purchaseFiltered())return [];
-    var words=searchKey(state.term).split(" ").filter(Boolean);
-    var known=new Set(state.products.filter(publicListed).map(publicAssetKey));
-    return publicSelection.filter(function(p){
-      return !known.has(p.key)&&(!state.category||p.category===state.category)&&words.every(function(w){return searchKey([p.name,p.english,p.category].join(" ")).includes(w);});
-    });
-  }
+  function publicOffers(rows){return rows.filter(publicListed);}
   function publicServices(p){
     var label=mt("Délai à confirmer","Delivery time to confirm");
     return '<div class="afm-card-service" data-pub-cues><small class="afm-card-delivery">'+icon("bag")+'<span>'+label+'</span></small><small class="afm-card-return">'+icon("back")+'<span>'+mt("Retours : à vérifier","Returns: check terms")+'</span></small></div>';
@@ -1788,19 +1782,19 @@
   }
   function publicBoard(items,fr,en){
     return '<div class="afm-mini-board"><strong class="afm-mini-heading">'+mt(fr,en)+'</strong>'+items.slice(0,4).map(function(p){
-      return '<button type="button" class="afm-mini-tile"'+publicKey(p)+'><span class="afm-mini-picture">'+publicPhoto(p.key||publicAssetKey(p))+'</span><span class="afm-mini-name">'+esc(publicName(p))+'</span><span class="afm-mini-price">'+esc(publicPrice(p))+'</span></button>';
+      return '<button type="button" class="afm-mini-tile"'+publicKey(p)+'><span class="afm-mini-picture">'+publicCover(p)+'</span><span class="afm-mini-name">'+esc(publicName(p))+'</span><span class="afm-mini-price">'+esc(publicPrice(p))+'</span></button>';
     }).join("")+'</div>';
   }
   function publicEditorial(){
-    var items=state.products.filter(publicListed).concat(publicCatalogueExtras());
+    var items=publicOffers(state.products);
     var feature=items.find(publicCanBuy)||items[0],extra=items.filter(function(p){return p!==feature;});
     if(!feature)return "";
-    var select=extra.filter(function(p){return ["moringa","wax","panier","karite"].includes(p.key);});
+    var select=extra.filter(function(p){return ["moringa","wax","panier","karite"].includes(publicAssetKey(p));});
     var food=extra.filter(function(p){return !select.includes(p);});
     return '<section class="afm-market-mix"><div class="afm-mix-heading"><div class="afm-mix-heading-copy"><p class="afm-mix-kicker">'+mt("ACHETER & DÉCOUVRIR","SHOP & EXPLORE")+'</p><h3>'+mt("Le marché en sélection","The market edit")+'</h3><p>'+mt("Des offres et des savoir-faire à découvrir.","Offers and craftsmanship to explore.")+'</p></div></div>'+
       '<div class="afm-mix-grid"><article class="afm-mix-offer"><div class="af-media"'+publicImgSlot(feature)+'>'+publicCover(feature)+'</div><div class="afm-mix-offer-copy"><h4>'+esc(publicName(feature))+'</h4><strong class="afm-mix-price">'+esc(publicPrice(feature))+'</strong><button type="button" class="afm-mix-go"'+publicKey(feature)+'>'+mt("Voir la fiche","View product")+'</button></div></article>'+
-      [extra.find(p=>p.key==="hibiscus"),extra.find(p=>p.key==="cacao")].filter(Boolean).map(function(p){
-        return '<button class="afm-mix-discovery" type="button"'+publicKey(p)+'>'+publicPhoto(p.key)+"<span class=\"afm-mix-card-copy\"><strong>"+esc(publicName(p))+'</strong><span>'+mt("Sur demande","On request")+'</span></span></button>';
+      [extra.find(p=>publicAssetKey(p)==="hibiscus"),extra.find(p=>publicAssetKey(p)==="cacao")].filter(Boolean).map(function(p){
+        return '<button class="afm-mix-discovery" type="button"'+publicKey(p)+'>'+publicCover(p)+"<span class=\"afm-mix-card-copy\"><strong>"+esc(publicName(p))+'</strong><span>'+publicPrice(p)+'</span></span></button>';
       }).join("")+'</div></section>'+
       '<section class="afm-editorial-select afm-selection-revealed"><div class="afm-selection-lead"><div><p class="afm-selection-kicker">'+mt("À DÉCOUVRIR","DISCOVER AFRIFLOW")+'</p><h3>'+mt("Les sélections AfriFlow","AfriFlow selections")+'</h3><p>'+mt("Parcours les saveurs et les savoir-faire.","Explore flavours and craftsmanship.")+'</p></div></div><div class="afm-editorial-rhythm">'+
       publicCard(feature)+publicBoard(food,"Saveurs et ingrédients","Flavours and ingredients")+publicBoard(select,"Matières et savoir-faire","Materials and craftsmanship")+publicBoard(food.slice(4),"À découvrir","Discover more")+'</div></section>';
@@ -1813,7 +1807,7 @@
       '<footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>'+mt("Du territoire africain vers le monde.","From Africa to the world.")+'</p><a href="mailto:afriflow.info@gmail.com">Contact AfriFlow</a></footer>';
   }
   function publicHome(){
-    var filtered=catalogNarrowed(),products=filteredProducts().filter(publicListed).concat(publicCatalogueExtras());
+    var filtered=catalogNarrowed(),products=publicOffers(filteredProducts());
     var loading=publicCatalogStatus==="loading";
     return '<section class="afm-public-shell afm-public-wax afm-public-sourcing'+(publicTheme()==="dark"?" afm-night":"")+'" lang="'+publicLang()+'">'+publicHeader()+publicIntro()+
       '<main><section id="afProductsTop" class="afm-offers-heading"><div><h2>'+mt("Découvrir les offres","Browse offers")+'</h2><p>'+mt("Ouvre une fiche pour consulter le produit avant de confirmer.","Open a product for details before confirming.")+'</p></div></section>'+
@@ -1837,7 +1831,6 @@
     if(p.id&&p.original_path)scheduleImages();
   }
   function bindPublic(root){
-    root.querySelectorAll("[data-pub-offer]").forEach(function(b){b.onclick=function(){var p=publicSelection.find(x=>x.key===b.dataset.pubOffer);if(p)showPublicOffer(p);};});
     root.querySelectorAll("[data-afm-theme],[data-pub-lang]").forEach(function(b){b.onclick=function(){
       var theme=b.dataset.afmTheme,lang=b.dataset.pubLang;
       try{localStorage.setItem(theme?"af_market_theme":"af_market_lang",theme||lang);}catch(_){}
