@@ -130,13 +130,21 @@ function afmOfferButton(id){
  return '<button type="button" class="afm-add afm-open-offer" '+id+' aria-haspopup="dialog" data-en="Add to cart">Ajouter au panier</button>';
 }
 function afmInitOffers(root,refreshCart){
- var dialog=el('<dialog class="afm-offer-dialog" aria-labelledby="afm-offer-name"><div class="afm-offer-body">'+
-  '<button type="button" class="afm-quote-close afm-offer-close" autofocus>×</button>'+
-  '<h3 id="afm-offer-name"></h3><p class="afm-offer-stock"></p><p class="afm-offer-money"></p>'+
-  '<p class="afm-offer-origin"></p><p class="afm-offer-note"></p>'+
+
+ var dialog=el('<dialog class="afm-offer-dialog" aria-labelledby="afm-offer-name">'+
+  '<header class="afm-offer-top"><strong class="afm-offer-top-label"></strong><button type="button" class="afm-quote-close afm-offer-close" autofocus>×</button></header>'+
+  '<div class="afm-offer-body"><div class="afm-offer-layout">'+
+  '<section class="afm-offer-gallery" aria-label="Photos"><div class="afm-gallery-picks" hidden>'+
+  '<button type="button" data-afm-frame="0" aria-pressed="true"><img alt=""><span></span></button>'+
+  '<button type="button" data-afm-frame="1" aria-pressed="false"><img alt=""><span></span></button>'+
+  '<button type="button" data-afm-frame="2" aria-pressed="false"><img alt=""><span></span></button></div>'+
+  '<div class="afm-gallery-stage" data-frame="0"><img class="afm-gallery-main" alt="" hidden><span class="afm-gallery-empty" hidden></span></div></section>'+
+  '<section class="afm-offer-info"><p class="afm-offer-category"></p><h3 id="afm-offer-name"></h3><p class="afm-offer-money"></p>'+
+  '<h4 class="afm-offer-spec-title"></h4><dl class="afm-offer-specs"></dl></section>'+
+  '<aside class="afm-offer-order"><h4 class="afm-offer-order-title"></h4><p class="afm-offer-stock"></p><p class="afm-offer-note"></p>'+
   '<div class="afm-offer-actions"><button type="button" class="afm-offer-confirm" hidden></button>'+
   '<button type="button" class="afm-offer-contact" aria-expanded="false" aria-controls="afm-offer-chat">Contact</button></div>'+
-  '<p class="afm-offer-receipt" role="status" hidden></p>'+
+  '<p class="afm-offer-receipt" role="status" hidden></p></aside></div>'+
   '<section class="afm-offer-chat" id="afm-offer-chat" hidden><label for="afm-offer-draft"></label>'+
   '<textarea id="afm-offer-draft" rows="3" maxlength="1600"></textarea><p class="afm-offer-chat-hint"></p>'+
   '<button type="button" class="afm-offer-copy"></button><p class="afm-offer-copy-status" role="status"></p></section>'+
@@ -145,6 +153,56 @@ function afmInitOffers(root,refreshCart){
  var q=function(s){return dialog.querySelector(s)},pending=null,trigger=null;
  var close=q(".afm-offer-close"),confirm=q(".afm-offer-confirm"),contact=q(".afm-offer-contact"),chat=q(".afm-offer-chat"),draft=q("textarea"),receipt=q(".afm-offer-receipt");
  var t=function(fr,en){return afmText(root,fr,en)};
+
+ var gallery=q(".afm-gallery-stage"),galleryMain=q(".afm-gallery-main"),picks=q(".afm-gallery-picks"),empty=q(".afm-gallery-empty");
+ galleryMain.addEventListener("error",function(){galleryMain.hidden=true;empty.hidden=false;picks.hidden=true});
+ picks.addEventListener("click",function(e){
+  var frame=e.target.closest("[data-afm-frame]");if(!frame)return;
+  gallery.dataset.frame=frame.dataset.afmFrame;
+  picks.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b===frame?"true":"false")});
+ });
+ function setGallery(card,name,allowCrop){
+  var source=card.querySelector(".afm-photo"),url=source&&(source.currentSrc||source.getAttribute("src"));
+  var asset=source&&source.getAttribute("data-img");if(!url&&asset&&window.AFM_IMG)url=window.AFM_IMG[asset];
+  var allowed=false;
+  if(url){
+   if(/^data:image\/(?:jpeg|png|webp);base64,/i.test(url))allowed=true;
+   else try{var u=new URL(url,location.href);allowed=/^https?:$/.test(u.protocol)||location.protocol==="file:"&&u.protocol==="file:";}catch(_){}
+  }
+  gallery.dataset.frame="0";galleryMain.alt=name;
+  empty.textContent=t("Aucune photo disponible","No photo available");empty.hidden=allowed;
+  galleryMain.hidden=!allowed;
+  if(allowed)galleryMain.src=url;
+  else galleryMain.removeAttribute("src");
+  picks.hidden=!allowed||!allowCrop;
+  var captions=[[t("Vue","Overview"),t("Vue générale","Overview")],[t("Zoom","Zoom"),t("Zoom sur la photo","Zoom in on the photo")],[t("Détail","Detail"),t("Détail de la photo","Photo detail")]];
+  picks.querySelectorAll("button").forEach(function(b,i){
+   var img=b.querySelector("img");if(allowed&&allowCrop)img.src=url;else img.removeAttribute("src");
+   b.querySelector("span").textContent=captions[i][0];b.setAttribute("aria-label",captions[i][1]);b.setAttribute("aria-pressed",i===0?"true":"false");
+  });
+ }
+ function showSpecs(card,p,actual,sample){
+  var categories={"Fruits séchés":"Dried fruit","Épicerie":"Pantry","Beauté naturelle":"Natural beauty","Boissons":"Drinks","Artisanat":"Crafts","Textile wax":"Wax textiles"};
+  var category=p?p.cat:card.dataset.cat||"",origin=p?t(p.o,AFM_ORIGINS_EN[p.o]||p.o):(card.querySelector(".afm-origin-name")||{}).textContent||"";
+  q(".afm-offer-category").textContent=category?t(category,categories[category]||category):"";
+  q(".afm-offer-spec-title").textContent=t("Caractéristiques","Product details");
+  var items=[];
+  if(origin)items.push([t("Origine","Origin"),origin]);
+  if(category)items.push([t("Catégorie","Category"),t(category,categories[category]||category)]);
+  if(actual){
+   items.push([t("Format","Pack size"),t("Sachet de 50 g","50 g pouch")]);
+   items.push([t("Vendeur","Seller"),"AfriFlow"]);
+   items.push([t("Quantité minimale","Minimum order"),t("1 sachet","1 pouch")]);
+  }else if(sample){
+   var seller=card.querySelector(".afm-origin");
+   if(seller)items.push([t("Vendeur","Seller"),seller.textContent]);
+  }
+  var desc=card.querySelector(".afm-desc");
+  if(desc&&desc.textContent.trim())items.push(["Description",desc.textContent.trim()]);
+  var dl=q(".afm-offer-specs");dl.replaceChildren();
+  items.forEach(function(a){var div=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a[0];dd.textContent=a[1];div.append(dt,dd);dl.append(div)});
+ }
+
  root.addEventListener("click",function(e){
   var button=e.target.closest("[data-afm-open-offer],[data-afm-demo],[data-afm-local-offer],[data-afm-jump]");
   if(!button||dialog.open)return;
@@ -161,7 +219,9 @@ function afmInitOffers(root,refreshCart){
   price.textContent=p?money(won&&actual?p.p*.7:p.p)+(actual?t(" / sachet"," / pouch"):t(" · Prix indicatif"," · Indicative price")):
    (card.querySelector(".afm-price")||{}).textContent||"";
   price.hidden=!price.textContent;
-  q(".afm-offer-origin").textContent=p?t(p.o,AFM_ORIGINS_EN[p.o]||p.o):(card.querySelector(".afm-origin")||{}).textContent||"";
+  q(".afm-offer-top-label").textContent=t("Fiche produit","Product details");
+  q(".afm-offer-order-title").textContent=t("Commander","Order");
+  setGallery(card,name,actual);showSpecs(card,p,actual,sample);
   q(".afm-offer-note").textContent=actual?t("Vendeur : AfriFlow. La confirmation ajoute un sachet, sans paiement.","Seller: AfriFlow. Confirm to add one pouch without paying."):
    sample?t("Fiche de démonstration. Non en vente.","Demo listing. Not for sale."):
    !p?t("Cette fiche n’est pas reliée au panier de cet aperçu.","This listing is not connected to the preview cart."):
@@ -175,7 +235,7 @@ function afmInitOffers(root,refreshCart){
   q(".afm-offer-chat-hint").textContent=t("Brouillon de l’aperçu : aucun message ne sera envoyé.","Preview draft: no message will be sent.");
   q(".afm-offer-copy").textContent=t("Copier le message","Copy message");
   q(".afm-offer-copy-status").textContent="";
-  pending=actual?id:null;trigger=button;dialog.showModal();
+  pending=actual?id:null;trigger=button;dialog.showModal();dialog.scrollTop=0;
  });
  close.addEventListener("click",function(){dialog.close()});
  dialog.addEventListener("close",function(){pending=null;if(trigger&&trigger.isConnected)trigger.focus({preventScroll:true});trigger=null});
@@ -498,6 +558,47 @@ window.AfriAdminMarketOpen=function(){origOpen();
   var toolbar=root.querySelector(".afm-offers-heading");if(toolbar)toolbar.appendChild(btn);else if(head)head.appendChild(btn);
   btn.onclick=function(){form(root)};
  }
+
+ function productDraft(form,root){
+  var notes=form.querySelector(".afm-f-desc"),name=form.querySelector(".afm-f-name");
+  var block=document.createElement("section");block.className="afm-draft-panel";
+  block.innerHTML='<div class="afm-draft-tools"><label>Langue de la fiche<select class="afm-draft-lang"><option value="fr">Français</option><option value="en">English</option></select></label>'+
+   '<button type="button" class="afm-draft-go">Rédiger avec l’IA</button></div>'+
+   '<p class="afm-draft-msg" role="status">Une proposition modifiable à partir des informations saisies. Rien ne sera publié automatiquement.</p>'+
+   '<div class="afm-draft-preview" hidden><label>Titre proposé<input class="afm-draft-title" maxlength="130"></label>'+
+   '<label>Description proposée<textarea class="afm-draft-desc" rows="4" maxlength="1400"></textarea></label>'+
+   '<button type="button" class="afm-draft-use">Utiliser ce brouillon</button></div>';
+  notes.closest("label").after(block);
+  var q=function(s){return block.querySelector(s)},lang=q(".afm-draft-lang"),go=q(".afm-draft-go"),status=q(".afm-draft-msg"),preview=q(".afm-draft-preview");
+  var title=q(".afm-draft-title"),description=q(".afm-draft-desc"),generatedFor=null;
+  lang.value=root.lang==="en"?"en":"fr";
+  function input(){
+   return {language:lang.value,name:name.value.trim(),category:form.querySelector(".afm-f-cat").value,
+    origin:form.querySelector(".afm-f-origin").value.trim(),notes:notes.value.trim()};
+  }
+  go.addEventListener("click",async function(){
+   if(go.disabled)return;
+   var facts=input();
+   if(!facts.name){status.textContent="Indique au moins le nom du produit.";name.focus();return}
+   if(!window.__sb||!window.__sb.functions){status.textContent="Service IA indisponible. Tu peux toujours rédiger manuellement.";return}
+   go.disabled=true;preview.hidden=true;generatedFor=null;status.textContent="Rédaction du brouillon…";
+   try{
+    var result=await window.__sb.functions.invoke("afriflow-product-draft",{body:facts});
+    if(!form.isConnected)return;
+    if(result.error||!result.data||typeof result.data.title!=="string"||typeof result.data.description!=="string"||!result.data.title.trim()||!result.data.description.trim())throw Error("draft");
+    if(JSON.stringify(facts)!==JSON.stringify(input())){status.textContent="Les informations ont changé. Relance la rédaction si besoin.";return}
+    title.value=result.data.title.trim().slice(0,130);description.value=result.data.description.trim().slice(0,1400);
+    generatedFor=JSON.stringify(facts);preview.hidden=false;status.textContent="Relis la proposition et vérifie les faits avant publication.";
+   }catch(_){if(form.isConnected)status.textContent="L’IA n’a pas pu générer le brouillon. Tes informations sont conservées."}
+   finally{go.disabled=false}
+  });
+  q(".afm-draft-use").addEventListener("click",function(){
+   if(!generatedFor||generatedFor!==JSON.stringify(input())){status.textContent="Les informations ont changé. Relance la rédaction si besoin.";return}
+   if(!title.value.trim()||!description.value.trim()){status.textContent="Le titre et la description sont nécessaires.";return}
+   name.value=title.value.trim();notes.value=description.value.trim();generatedFor=null;preview.hidden=true;
+   status.textContent="Le brouillon est inséré. Vérifie la fiche avant de la publier.";notes.focus();
+  });
+ }
  function form(root){
   if(root.querySelector(".afm-addform"))return;
   var m=document.createElement("div");m.className="afm-addform";
@@ -513,6 +614,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
   '<label>Description<textarea class="afm-f-desc" rows="3" placeholder="Origine, producteur, goût, usage…"></textarea></label>'+
   '<button class="afm-add afm-f-go" type="button">Publier le produit</button><p class="afm-f-msg" role="status"></p></div>';
   root.appendChild(m);
+  productDraft(m,root);
   m.querySelector(".afm-x").onclick=function(){m.remove()};
   var photoData="",file=null;
   var input=m.querySelector(".afm-f-photo"),prev=m.querySelector(".afm-f-preview"),img=prev.querySelector("img");
