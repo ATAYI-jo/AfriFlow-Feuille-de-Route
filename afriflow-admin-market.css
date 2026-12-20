@@ -1131,3 +1131,17 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  .afm-sourcing.afm-night :is(.afm-regards,.afm-steps,.afm-trust,.afm-foot)::before { display:none; }
 }
 
+
+/* Le tissu à l'oiseau est réservé au bloc « Le marché en sélection » en mode sombre. */
+.afm-sourcing.afm-night .afm-market-mix { --afm-cloth-mix:var(--afm-textile-7); }
+.afm-sourcing.afm-night .afm-mix-heading::before {
+ background-size:clamp(184px,19vw,250px) auto;
+ background-position:right 42%;
+ opacity:.72;
+}
+
+.afm-sourcing.afm-night .afm-steps::before {
+ background-image:var(--afm-textile-7);
+ background-size:clamp(184px,19vw,250px) auto;
+ background-position:right 42%;
+}
