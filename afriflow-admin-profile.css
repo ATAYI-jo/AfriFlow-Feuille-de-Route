@@ -743,3 +743,35 @@ body.af-admin-v2 .afv-photo-status{position:absolute;left:50%;transform:translat
   text-shadow:0 1px 6px rgba(255,255,255,.95)}
 body.af-admin-v2 .afv3-photo .afv-photo-status{font-size:2.1cqw;bottom:-7.4cqw}
 body.af-admin-v2 .afv-photo-status:hover{text-decoration:underline}
+
+/* The full member card keeps its artwork; its content determines minimum room. */
+body.af-admin-v2 .afv2-mc-photo-stack{flex:0 0 20cqw;min-inline-size:0;}
+body.af-admin-v2 .afv2-mc-photo-stack > .afv2-mc-photo {width:100%;}
+body.af-admin-v2 .afv2-mc-photo-stack > .afv2-photo-status{
+ display:block;position:static;width:100%;margin:5px 0 0;padding:3px 2px;
+ border:0;background:transparent;color:inherit;text-decoration:underline;
+ overflow-wrap:anywhere;white-space:normal;
+}
+@media (max-width:700px){
+ body.af-admin-v2 .afv2-cardzone{width:min(100%,700px);min-width:0;}
+ body.af-admin-v2 .afv2-card{aspect-ratio:auto;}
+ body.af-admin-v2 .afv2-card-inner{
+  position:relative;inset:auto;display:grid;grid-template-columns:minmax(0,1fr);
+  min-height:calc(100cqw / 1.586);
+ }
+ body.af-admin-v2 .afv2-card-inner > .afv2-face{
+  position:relative;inset:auto;grid-area:1 / 1;min-width:0;align-self:stretch;
+ }
+ body.af-admin-v2 .afv2-mc-body,body.af-admin-v2 .afv2-mc-backbody{overflow:visible;}
+ body.af-admin-v2 .afv2-mc-fields,body.af-admin-v2 .afv2-mc-backfields{min-width:0;}
+ body.af-admin-v2 :is(.afv2-mc-name,.afv2-mc-poste,.afv2-mc-value,.afv2-mc-backnote){overflow-wrap:anywhere;white-space:normal;}
+ body.af-admin-v2 .afv2-mc-title{min-width:0;}
+ body.af-admin-v2 .afv2-mc-name,body.af-admin-v2 .afv2-mc-name.long{font-size:clamp(14px,4.9cqw,26px);}
+ body.af-admin-v2 .afv2-mc-poste{font-size:clamp(11px,3.8cqw,19px);}
+ body.af-admin-v2 .afv2-mc-poste small{font-size:clamp(9px,2.4cqw,14px);}
+ body.af-admin-v2 .afv2-mc-qr img{width:min(100%,16cqw)!important;height:auto!important;max-inline-size:100%;}
+ body.af-admin-v2 .afv2-mc-photo-stack > .afv2-mc-photo{transform:none;}
+ body.af-admin-v2 .afv2-mc-photo-stack > .afv2-photo-status{font-size:clamp(9px,2.6cqw,12px);min-height:32px;}
+ body.af-admin-v2 .afv2-mc-foot{padding-inline-end:calc(6cqw + 20px);}
+ body.af-admin-v2 .afv2-hand svg{width:clamp(14px,6cqw,22px);height:auto;}
+}

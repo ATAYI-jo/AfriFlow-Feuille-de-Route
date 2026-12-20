@@ -331,12 +331,12 @@
     });
     return saved;
   }
-  function photoBtnHTML(cls, imgCls) {
+  function photoBtnHTML(cls, imgCls, omitRetry) {
     return '<button type="button" class="' + cls + ' afv-photo-btn' + (customPhotoCut ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
       'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
       avatarHTML(imgCls) +
       '<span class="afv-photo-label">Charger votre photo professionnelle</span>' +
-      (customPhoto && !customPhotoCut
+      (customPhoto && !customPhotoCut && !omitRetry
         ? '<span class="afv-photo-status" data-afv-retry role="button" tabindex="0" ' +
           'title="Réessayer le détourage du personnage">' +
           (photoBlendState === "working" ? "Fondu du fond en cours…"
@@ -381,12 +381,21 @@
     ["attestation", "Attestation", "clipboard"], ["infos", "Mes infos", "pencil"],
     ["parametres", "Paramètres", "gear"]
   ];
+  function memberPhotoHTML() {
+    var status = customPhoto && !customPhotoCut
+      ? '<button type="button" class="afv-photo-status afv2-photo-status" data-afv-retry ' +
+        (photoBlendState === "working" ? "disabled " : "") +
+        'title="Réessayer le détourage du personnage">' +
+        (photoBlendState === "working" ? "Fondu du fond en cours…" : "Réessayer le détourage") + "</button>"
+      : "";
+    return '<div class="afv2-mc-photo-stack">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img", true) + status + "</div>";
+  }
   function cardFrontHTML() {
     var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
-      '<div class="afv2-mc-body">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img") +
+      '<div class="afv2-mc-body">' + memberPhotoHTML() +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-poste">' +
@@ -445,7 +454,7 @@
       '<div class="afv2-face afv2-front">' + cardFrontHTML() +
       '<span class="afv2-hand" aria-hidden="true">' + icon("hand", 30) + '</span>' +
       '</div>' +
-      '<div class="afv2-face afv2-back">' + motifHTML() +
+      '<div class="afv2-face afv2-back" aria-hidden="true" inert>' + motifHTML() +
       '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
       '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
       '<div class="afv2-mc-backbody"><div class="afv2-mc-qr"><img src="logo.svg" alt="AfriFlow" style="width:72px;height:72px;object-fit:contain">' +
@@ -629,12 +638,20 @@
     hideEmojis(main);
     var card = shell.querySelector("#afvCard");
     if (card) {
+      var front=card.querySelector(".afv2-front"),back=card.querySelector(".afv2-back");
       var toggle = function () {
-        card.classList.toggle("flipped");
-        card.setAttribute("aria-pressed", card.classList.contains("flipped") ? "true" : "false");
+        var flipped=card.classList.toggle("flipped");
+        card.setAttribute("aria-pressed",String(flipped));
+        card.setAttribute("aria-label",flipped?"Carte de membre AfriFlow. Toucher pour voir le recto":"Carte de membre AfriFlow. Toucher pour voir le verso");
+        if(front){front.toggleAttribute("inert",flipped);front.setAttribute("aria-hidden",String(flipped));}
+        if(back){back.toggleAttribute("inert",!flipped);back.setAttribute("aria-hidden",String(!flipped));}
       };
-      card.addEventListener("click", toggle);
+      card.addEventListener("click",function(e){
+        if(e.target instanceof Element && e.target.closest("button,a,input,select,textarea,[data-afv-retry]"))return;
+        toggle();
+      });
       card.addEventListener("keydown", function (e) {
+        if(e.target!==card)return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
       });
     }
