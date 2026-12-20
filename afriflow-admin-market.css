@@ -1880,3 +1880,19 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  mask-composite:intersect;
 }
 .afm-showcase-product span {font-size:clamp(1rem,2.7vw,1.48rem);text-align:left;text-wrap:balance;}
+
+/* Keep controls inside the phone's safe area; the decorative surface stays full bleed. */
+:root {
+ --afm-device-top:env(safe-area-inset-top,0px);
+ --afm-device-right:env(safe-area-inset-right,0px);
+ --afm-device-left:env(safe-area-inset-left,0px);
+}
+@media (max-width:700px), (max-width:950px) and (pointer:coarse) {
+ body.afm-open > .afm.afm-sourcing,
+ #market-view .afm-public-shell.afm-public-sourcing {
+   padding-block-start:var(--afm-device-top);
+   padding-inline-start:max(10px,var(--afm-device-left));
+   padding-inline-end:max(10px,var(--afm-device-right));
+   scroll-padding-block-start:var(--afm-device-top);
+ }
+}
