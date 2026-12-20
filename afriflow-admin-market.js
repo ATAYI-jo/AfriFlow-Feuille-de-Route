@@ -1321,9 +1321,9 @@ window.AfriAdminMarketOpen=function(){origOpen();
 "use strict";
 const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
 const media=matchMedia("(prefers-reduced-motion: reduce)");
-const hdLogo="./afriflow-accueil-mobile-hd.webp";
+const bannerLogo="./logo.svg?v=2";
 let warmed=false;
-function warmLogo(){if(warmed)return;warmed=true;const link=document.createElement("link");link.rel="preload";link.as="image";link.href=hdLogo;document.head.append(link);}
+function warmLogo(){if(warmed)return;warmed=true;const link=document.createElement("link");link.rel="preload";link.as="image";link.href=bannerLogo;document.head.append(link);}
 const phases=["slogan","logo","product"], times=[8000,12000,6500], fade=680;
 const instances=new Map();
 let userPaused=false, scheduled=false, nextProduct=0;
@@ -1367,7 +1367,7 @@ function mount(root,heading){
  function draw(phase,ready){
   clearTimeout(unloadLogo);logo.onload=null;logo.onerror=null;
   if(phase==="logo"){
-   const asset=hdLogo;
+   const asset=bannerLogo;
    let begun=false;
    const showLogo=()=>{
     if(begun||step!==1||userPaused||media.matches||!heading.isConnected||!logo.naturalWidth)return;
