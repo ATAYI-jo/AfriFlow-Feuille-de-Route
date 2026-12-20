@@ -1309,5 +1309,5 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing.afm-night .afm-market-mix .afm-mix-credits{
  display:inline-block;padding:4px 7px;border-radius:5px;background:var(--afm-action-panel);color:var(--afm-action-ink)
 }
-.afm-sourcing.afm-night .afm-trust::before{background-image:var(--afm-cloth-top);background-size:272px auto}
+.afm-sourcing.afm-night .afm-foot::before{background-image:var(--afm-cloth-top);background-size:272px auto}
 @media(forced-colors:active){.afm-sourcing.afm-night .afm-market-mix{background-image:none}}
