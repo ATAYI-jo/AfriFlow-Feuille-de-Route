@@ -3059,12 +3059,23 @@ if ('serviceWorker' in navigator) {
  /* The drawer scrolls inside the inset frame, not behind the status bar. */
  #ov {box-sizing:border-box;padding-block:var(--af-site-safe-t) var(--af-site-safe-b);}
  #ov > #pn {box-sizing:border-box;min-height:0;}
- /* The member hub already applies its own insets as a container. */
- body.af-admin-v2 #profilePanel:not(.member-hub-mode) .profile-top{
-  padding-top:calc(14px + var(--af-site-safe-t))!important;
-  padding-left:max(14px,var(--af-site-safe-l))!important;
-  padding-right:max(14px,var(--af-site-safe-r))!important;
+ /* Keep the scrollport inside the safe area, not a persistent title over the profile. */
+ #profilePanel:not(.member-hub-mode){
+  inset-block-start:var(--af-site-safe-t);
  }
+ #profilePanel.profile-panel:not(.member-hub-mode) > .profile-top{
+  position:relative;
+  inset:auto;
+  flex:0 0 auto;
+  min-height:0;
+  padding:6px max(14px,var(--af-site-safe-r)) 6px max(14px,var(--af-site-safe-l))!important;
+  background:transparent!important;
+  border-bottom:0!important;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+ }
+ #profilePanel.profile-panel:not(.member-hub-mode) > .profile-top h2{font-size:clamp(16px,4vw,20px)}
+ #profilePanel.profile-panel:not(.member-hub-mode) > .profile-top .profile-close{min-height:44px}
  .afdv-backdrop{
   padding:var(--af-site-safe-t) var(--af-site-safe-r) var(--af-site-safe-b) var(--af-site-safe-l);
  }
