@@ -1969,3 +1969,32 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  .afm-preview-favorite svg{width:21px;height:21px}
  .afm-preview-favorite[aria-pressed=true] svg{fill:currentColor}
 }
+
+/* Large, uncropped original logo and gentle overlaps between visual scenes. */
+.afm-showcase-heading{min-block-size:clamp(154px,15vw,220px);}
+.afm-showcase-heading .afm-showcase-overlay {overflow:visible;}
+.afm-showcase-overlay .afm-showcase-logo{
+ grid-area:1/1;width:100%;max-width:330px;height:100%;object-fit:contain;object-position:center;
+}
+.afm-showcase-overlay .afm-showcase-product{grid-area:1/1;}
+.afm-showcase-heading > :is(h1,h2){
+ transition:opacity .68s ease-in-out!important;
+}
+.afm-showcase-overlay :is(.afm-showcase-logo,.afm-showcase-product),.afm-market-intro[data-afm-showcase] .afm-showcase-photo {
+ opacity:0;visibility:hidden;
+ transition:opacity .68s ease-in-out, visibility 0s linear .68s!important;
+ animation:none!important;
+}
+.afm-showcase-heading[data-phase="logo"] .afm-showcase-logo,
+.afm-showcase-heading[data-phase="product"] .afm-showcase-product{
+ opacity:1;visibility:visible;transition:opacity .68s ease-in-out, visibility 0s!important;animation:none!important;
+}
+.afm-market-intro[data-afm-showcase][data-afm-scene="product"] .afm-showcase-photo{
+ opacity:.94;visibility:visible;transition:opacity .68s ease-in-out, visibility 0s!important;animation:none!important;
+}
+@media(max-width:700px){.afm-showcase-heading{min-block-size:clamp(134px,39vw,174px)}}
+@media(prefers-reduced-motion:reduce){
+ .afm-showcase-heading{min-block-size:0;}
+ .afm-showcase-heading > :is(h1,h2){transition:none!important;}
+ .afm-showcase-overlay :is(.afm-showcase-logo,.afm-showcase-product),.afm-market-intro[data-afm-showcase] .afm-showcase-photo{transition:none!important;}
+}

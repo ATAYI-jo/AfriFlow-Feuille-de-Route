@@ -1322,7 +1322,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
 const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
 const media=matchMedia("(prefers-reduced-motion: reduce)");
 const compactLogo=matchMedia("(max-width: 640px), (pointer: coarse)");
-const phases=["slogan","logo","product"], times=[8000,9000,6500];
+const phases=["slogan","logo","product"], times=[8000,12000,6500], fade=680;
 const instances=new Map();
 let userPaused=false, scheduled=false, nextProduct=0;
 function node(tag, name){ const n=document.createElement(tag); if(name)n.className=name; return n; }
@@ -1345,13 +1345,13 @@ function mount(root,heading){
  const wrap=node("div","afm-showcase-heading"); wrap.dataset.phase="slogan";
  heading.before(wrap); wrap.append(heading);
  const overlay=node("div","afm-showcase-overlay");overlay.setAttribute("aria-hidden","true");wrap.append(overlay);
- const logo=node("img","afm-showcase-logo");logo.decoding="async";logo.alt="";logo.hidden=true;overlay.append(logo);
- const product=node("div","afm-showcase-product");product.hidden=true;
+ const logo=node("img","afm-showcase-logo");logo.decoding="async";logo.alt="";overlay.append(logo);
+ const product=node("div","afm-showcase-product");
  const photo=node("img","");photo.alt="";photo.decoding="async";const caption=node("span","");
- const photoFrame=node("div","afm-showcase-photo");photoFrame.hidden=true;photoFrame.setAttribute("aria-hidden","true");
+ const photoFrame=node("div","afm-showcase-photo");photoFrame.setAttribute("aria-hidden","true");
  photoFrame.append(photo);intro.append(photoFrame);product.append(caption);overlay.append(product);
  const button=node("button","afm-showcase-toggle");button.type="button";parent.append(button);
- let timer=0, step=0, inView=true;
+ let timer=0, unloadLogo=0, step=0, inView=true;
  const state={heading,refresh,dispose,labels};
  function labels(){
   const en=(root.lang||document.documentElement.lang).toLowerCase().startsWith("en");
@@ -1359,7 +1359,26 @@ function mount(root,heading){
   button.textContent=userPaused?(en?"Resume":"Reprendre"):"Pause";
   button.setAttribute("aria-label",userPaused?(en?"Resume the banner animation":"Reprendre l’animation du bandeau"):(en?"Pause the banner animation":"Mettre l’animation du bandeau en pause"));
  }
- function draw(phase){
+ function paint(phase){
+  wrap.dataset.phase=phase;
+  intro.dataset.afmScene=phase;
+ }
+ function draw(phase,ready){
+  clearTimeout(unloadLogo);logo.onload=null;logo.onerror=null;
+  if(phase==="logo"){
+   const mobile=compactLogo.matches;
+   const sources=document.querySelectorAll("#afHomeLogoPlayer source");
+   const asset=sources[mobile?0:1]?.getAttribute("srcset")||(mobile?"afriflow-accueil-mobile-fluide.webp?v=2":"afriflow-accueil-anime.webp?v=compact");
+   let begun=false;
+   const showLogo=()=>{
+    if(begun||step!==1||userPaused||media.matches||!heading.isConnected||!logo.naturalWidth)return;
+    begun=true;paint("logo");ready(mobile?9000:times[1]);
+   };
+   logo.onload=showLogo;
+   logo.onerror=()=>{if(!begun){begun=true;ready(0);}};
+   logo.src=asset;if(logo.complete)showLogo();
+   return;
+  }
   if(phase==="product"){
    const products=cards(root);
    if(!products.length){phase="slogan";}else{
@@ -1367,24 +1386,18 @@ function mount(root,heading){
     photo.src=selected.src;caption.textContent=selected.name;
    }
   }
-  logo.onload=null;logo.onerror=null;
-  if(phase==="logo"){
-   const mobile=compactLogo.matches;
-   const sources=document.querySelectorAll("#afHomeLogoPlayer source");
-   const asset=sources[mobile?0:1]?.getAttribute("srcset")||(mobile?"afriflow-accueil-mobile-fluide.webp?v=2":"afriflow-accueil-anime.webp?v=compact");
-   product.hidden=true;photoFrame.hidden=true;logo.hidden=true;wrap.dataset.phase="slogan";
-   const showLogo=()=>{if(step===1&&!userPaused&&!media.matches&&heading.isConnected&&logo.naturalWidth){wrap.dataset.phase="logo";logo.hidden=false;}};
-   logo.onload=showLogo;
-   logo.src=asset;
-   if(logo.complete)showLogo();
-   return;
-  }
-  logo.removeAttribute("src");logo.hidden=true;
-  wrap.dataset.phase=phase;product.hidden=phase!=="product";photoFrame.hidden=phase!=="product";
+  paint(phase);
+  unloadLogo=setTimeout(function(){logo.removeAttribute("src");},fade+40);
  }
  function tick(){
   if(!heading.isConnected||media.matches||userPaused||!inView||document.hidden){refresh();return;}
-  step=(step+1)%phases.length;draw(phases[step]);timer=setTimeout(tick,times[step]);
+  step=(step+1)%phases.length;
+  if(step===1){
+   timer=setTimeout(tick,3500);
+   draw("logo",function(duration){clearTimeout(timer);timer=setTimeout(tick,duration);});
+  }else{
+   draw(phases[step]);timer=setTimeout(tick,times[step]);
+  }
  }
  function refresh(){
   clearTimeout(timer);step=0;labels();draw("slogan");
@@ -1397,7 +1410,7 @@ function mount(root,heading){
  }):null;
  if(observer)observer.observe(wrap);
  function dispose(){
-  clearTimeout(timer);observer?.disconnect();photoFrame.remove();delete intro.dataset.afmShowcase;
+  clearTimeout(timer);clearTimeout(unloadLogo);observer?.disconnect();photoFrame.remove();delete intro.dataset.afmShowcase;delete intro.dataset.afmScene;
   if(heading.isConnected){wrap.before(heading);wrap.remove();button.remove();}
  }
  refresh();return state;
