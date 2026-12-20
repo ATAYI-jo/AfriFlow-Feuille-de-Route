@@ -1145,3 +1145,46 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  background-size:clamp(184px,19vw,250px) auto;
  background-position:right 42%;
 }
+
+/* Le fond plein indique le choix actif ; la bague est réservée à la navigation au clavier. */
+.afm-sourcing .afm-theme-control.afm-theme-icons {
+ --afm-theme-track:#f2f3eb;
+ --afm-theme-idle:#40564d;
+ --afm-theme-on:#173d31;
+ --afm-theme-on-ink:#fffdf3;
+ --afm-theme-key:#914913;
+ background:var(--afm-theme-track);
+ border-color:transparent;
+}
+.afm-sourcing.afm-night .afm-theme-control.afm-theme-icons {
+ --afm-theme-track:#232d29;
+ --afm-theme-idle:#d6e1d9;
+ --afm-theme-on:#f2c578;
+ --afm-theme-on-ink:#172b24;
+ --afm-theme-key:#ffde9a;
+ background:var(--afm-theme-track);
+ border-color:transparent;
+}
+.afm-sourcing .afm-theme-icons::before { content:none; }
+.afm-sourcing .afm-theme-icons button[aria-pressed="false"],
+.afm-sourcing .afm-theme-icons button[aria-pressed="false"]:hover {
+ background:transparent; color:var(--afm-theme-idle);
+ border:0; box-shadow:none;
+}
+.afm-sourcing .afm-theme-icons button[aria-pressed="true"],
+.afm-sourcing.afm-night .afm-theme-icons button[aria-pressed="true"] {
+ background:var(--afm-theme-on); color:var(--afm-theme-on-ink);
+ border:0; box-shadow:none;
+}
+.afm-sourcing .afm-theme-icons button:not(:focus-visible) { outline:none; }
+.afm-sourcing .afm-theme-icons button:focus-visible {
+ outline:2px solid var(--afm-theme-key); outline-offset:2px;
+}
+@media(forced-colors:active) {
+ .afm-sourcing .afm-theme-icons button[aria-pressed="true"],
+ .afm-sourcing.afm-night .afm-theme-icons button[aria-pressed="true"] {
+  forced-color-adjust:none; background:Highlight; color:HighlightText; outline:2px solid Highlight; outline-offset:-3px;
+ }
+ .afm-sourcing .afm-theme-icons button[aria-pressed="false"] { color:ButtonText; }
+ .afm-sourcing .afm-theme-icons button:focus-visible { outline:2px dashed ButtonText; outline-offset:2px; }
+}
