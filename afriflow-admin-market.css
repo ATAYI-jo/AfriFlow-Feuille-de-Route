@@ -772,3 +772,32 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
   .afm-sourcing .afm-market-band { background:#fcf6e8; }
   .afm-sourcing.afm-night .afm-market-band { background:#34413b; }
 }
+
+/* Sélecteur de thème : pictogrammes vectoriels et curseur arrondi. */
+.afm-sourcing .afm-theme-control.afm-theme-icons {
+  position:relative; isolation:isolate; display:inline-grid; grid-template-columns:repeat(2,44px);
+  align-items:center; gap:0; padding:3px; border-radius:999px;
+  background:#e9e9e2; border:1px solid #d5dad1;
+}
+.afm-sourcing .afm-theme-icons::before {
+  content:""; position:absolute; z-index:0; pointer-events:none; inset:3px auto 3px 3px;
+  width:44px; border-radius:999px; background:#fff; box-shadow:0 1px 5px #1f38252e;
+  transform:translateX(0); transition:transform .16s ease;
+}
+.afm-sourcing .afm-theme-icons:has([data-afm-theme="dark"][aria-pressed="true"])::before { transform:translateX(44px); }
+.afm-sourcing .afm-theme-icons button,
+.afm-sourcing .afm-theme-icons button[aria-pressed="true"],
+.afm-sourcing.afm-night .afm-theme-icons button[aria-pressed="true"] {
+  position:relative; z-index:1; display:grid; place-items:center; width:44px; min-height:44px; padding:0;
+  background:none; color:var(--af-muted); border-radius:999px;
+}
+.afm-sourcing .afm-theme-icons svg { display:block; width:20px; height:20px; }
+.afm-sourcing .afm-theme-icons button[aria-pressed="true"] { color:#173930; }
+.afm-sourcing.afm-night .afm-theme-control.afm-theme-icons { background:#28312d; border-color:#69776d; }
+.afm-sourcing.afm-night .afm-theme-icons::before { background:#536359; box-shadow:0 1px 5px #0005; }
+.afm-sourcing.afm-night .afm-theme-icons button[aria-pressed="true"] { color:#fff5da; }
+.afm-sourcing .afm-theme-sr {
+ position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
+}
+@media(prefers-reduced-motion:reduce) { .afm-sourcing .afm-theme-icons::before { transition:none; } }
+@media(forced-colors:active) { .afm-sourcing .afm-theme-icons button[aria-pressed="true"] { outline:2px solid ButtonText; outline-offset:-4px; } }
