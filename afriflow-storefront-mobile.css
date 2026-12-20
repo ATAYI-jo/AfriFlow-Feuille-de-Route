@@ -1,0 +1,57 @@
+/* AfriFlow: editorial accents and mobile storefront destinations. */
+.afm-customer-dock,.afm-customer-panel{display:none}
+.afm-public-shell .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+1){border-top:3px solid #b66b3c}
+.afm-public-shell .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+2){border-top:3px solid #547544}
+.afm-public-shell .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n){border-top:3px solid #8a6175}
+@media(max-width:700px){
+ #market-view .afm-public-shell{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ .afm-customer-dock{
+  position:fixed;z-index:35;inset:auto 0 env(safe-area-inset-bottom,0px);margin-inline:auto;
+  width:min(calc(100% - 24px),364px);min-height:54px;padding:2px 6px;box-sizing:border-box;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+  border:1px solid var(--af-line,#e3d8c6);border-radius:18px;background:var(--af-surface,#fffaf0);box-shadow:0 6px 24px #17291a29;
+ }
+ .afm-customer-dock.afm-night{--af-surface:#24332f;--af-line:#455750;--af-ink:#eff5ed}
+ .afm-customer-dock button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:46px;padding:2px 0;border:0;border-radius:11px;background:transparent;
+  color:var(--af-ink,#18392a);font:inherit;font-size:clamp(.61rem,2.7vw,.74rem);font-weight:620;
+ }
+ .afm-customer-dock button[aria-current=page]{background:color-mix(in srgb,#449858 16%,transparent);font-weight:770}
+ .afm-customer-dock svg{width:18px;height:18px}
+ .afm-customer-panel{
+  display:block;min-height:calc(100dvh - 90px);padding:clamp(10px,4vw,16px);
+  color:var(--af-ink,#17392a);background:var(--af-surface,#fffaf0);border-radius:14px;
+ }
+ .afm-customer-panel>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:16px;padding:4px 0 12px;border-bottom:1px solid var(--af-line,#d4ddda)}
+ .afm-customer-panel h2{color:inherit;margin:0;font-size:1.75rem}
+ .afm-customer-panel header p{margin:4px 0 0;font-size:.92rem;color:var(--af-muted,inherit)}
+ .afm-customer-panel .afm-customer-close{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;
+  background:transparent;border:0;box-shadow:none;color:inherit;font-size:23px;line-height:1;
+ }
+ .afm-mobile-directory{display:grid;gap:8px}
+ .afm-mobile-directory button,.afm-mobile-account-links>*{
+  display:grid;grid-template-columns:58px minmax(0,1fr) 16px;align-items:center;gap:12px;
+  min-height:60px;padding:0 12px 0 0;text-align:left;border:1px solid var(--af-line,#d4ddda);
+  border-radius:12px;color:inherit;background:var(--af-panel,#fbf5e9);overflow:hidden;
+ }
+ .afm-mobile-directory img{width:58px;height:60px;object-fit:cover}
+ .afm-mobile-directory svg{width:16px;height:16px;transform:rotate(-90deg)}
+ .afm-mobile-cart-summary,.afm-mobile-account-card,.afm-mobile-empty{
+  display:grid;justify-items:start;gap:10px;padding:16px;border-radius:13px;
+  background:color-mix(in srgb,#8d9849 14%,var(--af-surface,#fffaf0));
+ }
+ .afm-mobile-cart-summary b{font-size:1.65rem}
+ .afm-mobile-empty{justify-items:center;text-align:center;padding:26px 14px}
+ .afm-mobile-empty>svg,.afm-mobile-account-card>svg{width:32px;height:32px}
+ .afm-mobile-empty h3,.afm-mobile-empty p{margin:0;color:inherit}
+ .afm-customer-panel-favorites .afm-mobile-empty{background:color-mix(in srgb,#aa7480 15%,var(--af-surface,#fffaf0))}
+ .afm-mobile-account-card{background:color-mix(in srgb,#b97b48 16%,var(--af-surface,#fffaf0))}
+ .afm-mobile-cart-rows,.afm-mobile-account-links{display:grid;gap:8px;margin-top:12px}
+ .afm-mobile-cart-rows article{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:8px;border:1px solid var(--af-line,#d4ddda);border-radius:10px}
+ .afm-mobile-cart-rows img{width:76px;height:76px;object-fit:cover;border-radius:6px}
+ .afm-mobile-cart-rows :is(h3,p){margin:0 0 4px;color:inherit}
+ .afm-mobile-account-links>*{display:block;min-height:44px;padding:10px 12px}
+ body.af-customer-preview #afCustomerPreviewExit{position:fixed;z-index:60;right:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+}
