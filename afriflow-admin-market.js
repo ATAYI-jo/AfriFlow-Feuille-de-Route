@@ -415,7 +415,7 @@ function open(){
  '<div class="afm-head-actions"><div class="afm-languages" role="group" aria-label="Langue du catalogue"><button type="button" data-afm-lang="fr">FR</button><button type="button" data-afm-lang="en">EN</button></div><button type="button" class="afm-cart"><span data-en="Cart">Panier</span> <b class="afm-count">0</b></button></div></header>'+
  '<aside class="afm-welcome afm-welcome-strip"><img class="afm-mascotte" data-img="mascotte" alt=""><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p data-en="Welcome to the marketplace, wherever you are.">Bienvenue sur la Marketplace, où que vous soyez.</p></div><button type="button" class="afm-add afm-sell" data-en="Sell on AfriFlow">Vendre sur AfriFlow</button></aside>'+
  '<div class="afm-market-band">'+
- '<section class="afm-market-intro"><div><p class="afm-wax-kicker" data-en="AFRIFLOW · ADMIN PREVIEW">AFRIFLOW · APERÇU ADMIN</p><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2><p data-en="Compare products by origin. For a bulk enquiry, prepare a quote request.">Compare les produits par origine. Pour un achat en volume, prépare une demande de devis.</p></div><div class="afm-intro-actions"><nav class="afm-social-links" aria-label="Réseaux sociaux AfriFlow / AfriFlow social media"><a href="https://www.facebook.com/profile.php?id=61597298624718" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg></a><a href="https://www.linkedin.com/company/afriflow/" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5.2 7.6a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.55 9h3.3v11.4h-3.3V9Zm5.55 0h3.16v1.56h.05A3.47 3.47 0 0 1 15.43 8.8c3.34 0 3.97 2.2 3.97 5.06v6.54h-3.3v-5.8c0-1.38-.03-3.16-1.93-3.16-1.94 0-2.24 1.51-2.24 3.06v5.9H9.1V9Z"/></svg></a></nav><div class="afm-theme-control afm-theme-icons" role="group" aria-label="Thème / Theme"><button type="button" data-afm-theme="light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.28 5.28l1.42 1.42m10.6 10.6 1.42 1.42M18.72 5.28l-1.42 1.42M6.7 17.3l-1.42 1.42"/></svg><span class="afm-theme-sr" data-en="Light">Clair</span></button><button type="button" data-afm-theme="dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.15A8.8 8.8 0 0 1 8.85 3.8 8.9 8.9 0 1 0 20.2 15.15Z"/></svg><span class="afm-theme-sr" data-en="Dark">Sombre</span></button></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></div></section>'+
+ '<section class="afm-market-intro"><div><p class="afm-wax-kicker" data-en="AFRIFLOW · ADMIN PREVIEW">AFRIFLOW · APERÇU ADMIN</p><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2></div><div class="afm-intro-actions"><nav class="afm-social-links" aria-label="Réseaux sociaux AfriFlow / AfriFlow social media"><a href="https://www.facebook.com/profile.php?id=61597298624718" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg></a><a href="https://www.linkedin.com/company/afriflow/" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5.2 7.6a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.55 9h3.3v11.4h-3.3V9Zm5.55 0h3.16v1.56h.05A3.47 3.47 0 0 1 15.43 8.8c3.34 0 3.97 2.2 3.97 5.06v6.54h-3.3v-5.8c0-1.38-.03-3.16-1.93-3.16-1.94 0-2.24 1.51-2.24 3.06v5.9H9.1V9Z"/></svg></a></nav><div class="afm-theme-control afm-theme-icons" role="group" aria-label="Thème / Theme"><button type="button" data-afm-theme="light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.28 5.28l1.42 1.42m10.6 10.6 1.42 1.42M18.72 5.28l-1.42 1.42M6.7 17.3l-1.42 1.42"/></svg><span class="afm-theme-sr" data-en="Light">Clair</span></button><button type="button" data-afm-theme="dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.15A8.8 8.8 0 0 1 8.85 3.8 8.9 8.9 0 1 0 20.2 15.15Z"/></svg><span class="afm-theme-sr" data-en="Dark">Sombre</span></button></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></div></section>'+
  '<nav aria-label="Catégories du catalogue" class="afm-cats">'+[["Tout le marché","All products","hero"],["Fruits séchés","Dried fruit","mango"],["Épicerie","Pantry","cacao"],["Beauté naturelle","Natural beauty","karite"],["Boissons","Drinks","hibiscus"],["Artisanat","Crafts","panier"],["Textile wax","Wax textiles","wax"]].map(function(c,i){return '<button type="button" class="afm-cat'+(i===0?' afm-cat-on':'')+'" data-catbtn="'+c[0]+'" aria-pressed="'+(i===0)+'"><span class="afm-cat-thumb"><img data-img="'+c[2]+'" alt="" loading="lazy"></span><span class="afm-cat-label" data-en="'+c[1]+'">'+c[0]+'</span></button>'}).join("")+'</nav>'+
  '</div>'+
  '<section id="afm-offers" class="afm-offers-heading"><div><h3 data-en="Browse offers">Découvrir les offres</h3><p data-en="Open an offer to check availability before confirming.">Ouvre une offre pour vérifier sa disponibilité avant de confirmer.</p></div><label><span data-en="Country of origin">Pays d’origine</span> <select class="afm-origin-filter"><option value="" data-en="All origins">Toutes les origines</option>'+Array.from(new Set(PRODUCTS.map(function(p){return p.o}))).sort().map(function(o){return '<option value="'+o+'" data-en="'+(AFM_ORIGINS_EN[o]||o)+'">'+o+'</option>'}).join("")+'</select></label></section>'+
@@ -1321,7 +1321,9 @@ window.AfriAdminMarketOpen=function(){origOpen();
 "use strict";
 const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
 const media=matchMedia("(prefers-reduced-motion: reduce)");
-const compactLogo=matchMedia("(max-width: 640px), (pointer: coarse)");
+const hdLogo="./afriflow-accueil-mobile-hd.webp";
+let warmed=false;
+function warmLogo(){if(warmed)return;warmed=true;const link=document.createElement("link");link.rel="preload";link.as="image";link.href=hdLogo;document.head.append(link);}
 const phases=["slogan","logo","product"], times=[8000,12000,6500], fade=680;
 const instances=new Map();
 let userPaused=false, scheduled=false, nextProduct=0;
@@ -1350,13 +1352,12 @@ function mount(root,heading){
  const photo=node("img","");photo.alt="";photo.decoding="async";const caption=node("span","");
  const photoFrame=node("div","afm-showcase-photo");photoFrame.setAttribute("aria-hidden","true");
  photoFrame.append(photo);intro.append(photoFrame);product.append(caption);overlay.append(product);
- const button=node("button","afm-showcase-toggle");button.type="button";parent.append(button);
+ const button=node("button","afm-showcase-toggle");button.type="button";wrap.append(button);
  let timer=0, unloadLogo=0, step=0, inView=true;
  const state={heading,refresh,dispose,labels};
  function labels(){
   const en=(root.lang||document.documentElement.lang).toLowerCase().startsWith("en");
   button.hidden=media.matches;
-  button.textContent=userPaused?(en?"Resume":"Reprendre"):"Pause";
   button.setAttribute("aria-label",userPaused?(en?"Resume the banner animation":"Reprendre l’animation du bandeau"):(en?"Pause the banner animation":"Mettre l’animation du bandeau en pause"));
  }
  function paint(phase){
@@ -1366,13 +1367,11 @@ function mount(root,heading){
  function draw(phase,ready){
   clearTimeout(unloadLogo);logo.onload=null;logo.onerror=null;
   if(phase==="logo"){
-   const mobile=compactLogo.matches;
-   const sources=document.querySelectorAll("#afHomeLogoPlayer source");
-   const asset=sources[mobile?0:1]?.getAttribute("srcset")||(mobile?"afriflow-accueil-mobile-fluide.webp?v=2":"afriflow-accueil-anime.webp?v=compact");
+   const asset=hdLogo;
    let begun=false;
    const showLogo=()=>{
     if(begun||step!==1||userPaused||media.matches||!heading.isConnected||!logo.naturalWidth)return;
-    begun=true;paint("logo");ready(mobile?9000:times[1]);
+    begun=true;paint("logo");ready(times[1]);
    };
    logo.onload=showLogo;
    logo.onerror=()=>{if(!begun){begun=true;ready(0);}};
@@ -1393,7 +1392,7 @@ function mount(root,heading){
   if(!heading.isConnected||media.matches||userPaused||!inView||document.hidden){refresh();return;}
   step=(step+1)%phases.length;
   if(step===1){
-   timer=setTimeout(tick,3500);
+   timer=setTimeout(tick,9000);
    draw("logo",function(duration){clearTimeout(timer);timer=setTimeout(tick,duration);});
   }else{
    draw(phases[step]);timer=setTimeout(tick,times[step]);
@@ -1401,7 +1400,7 @@ function mount(root,heading){
  }
  function refresh(){
   clearTimeout(timer);step=0;labels();draw("slogan");
-  if(!media.matches&&!userPaused&&inView&&!document.hidden)timer=setTimeout(tick,times[0]);
+  if(!media.matches&&!userPaused&&inView&&!document.hidden){warmLogo();timer=setTimeout(tick,times[0]);}
  }
  button.addEventListener("click",()=>{userPaused=!userPaused;instances.forEach(i=>i.refresh());});
  photo.addEventListener("error",()=>{if(wrap.dataset.phase==="product")draw("slogan");});
@@ -1411,7 +1410,7 @@ function mount(root,heading){
  if(observer)observer.observe(wrap);
  function dispose(){
   clearTimeout(timer);clearTimeout(unloadLogo);observer?.disconnect();photoFrame.remove();delete intro.dataset.afmShowcase;delete intro.dataset.afmScene;
-  if(heading.isConnected){wrap.before(heading);wrap.remove();button.remove();}
+  if(heading.isConnected){wrap.before(heading);wrap.remove();}
  }
  refresh();return state;
 }
