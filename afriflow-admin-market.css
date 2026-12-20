@@ -1623,3 +1623,18 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  grid-template-rows:auto 2.45rem 1.65rem 1.05rem 1.1rem minmax(1.05rem,auto) minmax(2.15rem,auto)
 }
 .afm-sourcing .afm-grid > .afm-card > .afm-card-service {grid-area:service}
+
+/* A matte frame separates the animated service line from product copy. */
+.afm-sourcing .afm-grid > .afm-card > .afm-card-service{
+ box-sizing:border-box;padding:4px 6px;border:1px solid var(--afm-action-border);
+ border-radius:7px;background:var(--afm-action-panel);color:var(--afm-action-ink);
+ font-weight:650;align-items:center
+}
+.afm-sourcing .afm-card-service > small{display:flex;align-items:center;gap:4px}
+.afm-sourcing .afm-card-service > small::before{content:none}
+.afm-sourcing .afm-card-service svg{display:block;width:14px;height:14px;flex:none}
+.afm-sourcing .afm-card-service .afm-card-delivery svg{color:var(--afm-action-ink)}
+.afm-sourcing .afm-card-service .afm-card-return svg{color:var(--afm-action-ink)}
+@media(forced-colors:active){
+ .afm-sourcing .afm-grid > .afm-card > .afm-card-service{border-color:CanvasText}
+}
