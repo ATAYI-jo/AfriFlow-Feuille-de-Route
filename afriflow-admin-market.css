@@ -1829,3 +1829,12 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   body > .afm-bottom.afm-sourcing-bottom.afm-bottom-kb{visibility:hidden}
   body.afm-open > .afm.afm-sourcing{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
+
+/* Catégories centrées, sans défilement horizontal. */
+:is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats {
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;overflow:visible;gap:7px;
+}
+:is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats > .afm-cat {
+ flex:0 1 auto;min-inline-size:0;max-inline-size:100%;white-space:normal;
+}
+:is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats .afm-cat-label {overflow-wrap:anywhere;}
