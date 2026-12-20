@@ -208,7 +208,7 @@ function afmInitOffers(root,refreshCart){
   '<section class="afm-offer-info"><p class="afm-offer-category"></p><h3 id="afm-offer-name"></h3><div class="afm-offer-price-line"><p class="afm-offer-money"></p><div class="afm-offer-made" hidden><div class="afm-made-badge"><img src="./logo.svg?v=2" alt="" width="24" height="24"><span data-en="Made by AfriFlow">Fabriqué par AfriFlow</span></div></div></div>'+
   '<h4 class="afm-offer-spec-title"></h4><dl class="afm-offer-specs"></dl>'+
   '</section>'+
-  '<aside class="afm-offer-order"><h4 class="afm-offer-order-title"></h4><label class="afm-offer-country-field"><span></span><select class="afm-offer-country"><option value=""></option><option value="FR">France</option><option value="BD">Bangladesh</option><option value="BR">Brésil</option><option value="OTHER"></option></select></label><div class="afm-offer-delivery"><span class="afm-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="afm-offer-delivery-label"></span></div><details class="afm-return-guide"><summary><span class="afm-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7H4v-4M4 7a8 8 0 1 1 0 10"/></svg></span><span class="afm-return-label"></span></summary><p class="afm-return-copy"></p></details><p class="afm-offer-note"></p>'+
+  '<aside class="afm-offer-order"><h4 class="afm-offer-order-title"></h4><label class="afm-offer-country-field"><span></span><input class="afm-offer-country" type="text" autocomplete="country-name" maxlength="100"></label><div class="afm-offer-delivery"><span class="afm-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="afm-offer-delivery-label"></span></div><details class="afm-return-guide"><summary><span class="afm-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7H4v-4M4 7a8 8 0 1 1 0 10"/></svg></span><span class="afm-return-label"></span></summary><p class="afm-return-copy"></p></details><p class="afm-offer-note"></p>'+
   '<div class="afm-offer-actions"><button type="button" class="afm-offer-confirm" hidden></button>'+
   '<button type="button" class="afm-offer-contact" aria-expanded="false" aria-controls="afm-offer-chat">Contact</button></div>'+
   '<p class="afm-offer-receipt" role="status" hidden></p></aside>'+
@@ -228,10 +228,18 @@ function afmInitOffers(root,refreshCart){
   var day=rule==="1"?t(" jour"," day"):t(" jours"," days");
   q(".afm-offer-delivery-label").textContent=rule?
    (estimate.preview?t("Exemple de livraison : ","Illustrative delivery: "):t("Livraison estimée : ","Estimated delivery: "))+rule+day:
-   t("10 jours indicatifs, à confirmer selon la destination","Indicative 10 days, to be confirmed for the destination");
+   t("Délai à confirmer","Delivery time to confirm");
  }
- country.addEventListener("change",function(){afmApplyDestination(root,country.value)});
- root.addEventListener("afm-delivery-change",function(){country.value=afmDeliveryChoice(root);paintOfferDelivery()});
+ function destinationLabel(){
+  var code=afmDeliveryChoice(root);
+  return root.dataset.afmCountryDraft||afmDeliveryCountries[code]?.[root.lang==="en"?1:0]||"";
+ }
+ country.addEventListener("input",function(){
+  root.dataset.afmCountryDraft=country.value;
+  var name=country.value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+  afmApplyDestination(root,({france:"FR",fr:"FR",bangladesh:"BD",bd:"BD",bresil:"BR",brazil:"BR",br:"BR"})[name]||"");
+ });
+ root.addEventListener("afm-delivery-change",function(){if(document.activeElement!==country)country.value=destinationLabel();paintOfferDelivery()});
 
 
  var gallery=q(".afm-gallery-stage"),galleryMain=q(".afm-gallery-main"),picks=q(".afm-gallery-picks"),empty=q(".afm-gallery-empty");
@@ -332,11 +340,9 @@ function afmInitOffers(root,refreshCart){
   q(".afm-return-label").textContent=t("Retours : conditions à confirmer","Returns: terms to be confirmed");
   q(".afm-return-copy").textContent=t("Avant de commander, demande les conditions et le délai de retour. Ils ne sont pas encore indiqués sur cette fiche.","Before ordering, ask about the return terms and time limit. They are not yet listed for this product.");
   offerCard=card;
-  country.value=afmDeliveryChoice(root);
+  country.value=destinationLabel();
   q(".afm-offer-country-field > span").textContent=t("Pays de livraison","Delivery country");
-  country.options[0].textContent=t("Choisir un pays","Choose a country");
-  country.options[3].textContent=t("Brésil","Brazil");
-  country.options[4].textContent=t("Autre destination","Other destination");
+  country.placeholder=t("Écris ton pays de livraison","Enter your delivery country");
   paintOfferDelivery();
   confirm.hidden=!actual;confirm.disabled=!actual;confirm.textContent=t("Confirmer l’ajout au panier","Confirm add to cart");
   close.setAttribute("aria-label",t("Fermer la fiche","Close product details"));

@@ -119,6 +119,7 @@
   }
   function showWorkspace() {
     catalogRequest++;
+    deliveryCountryDraft="";
     document.getElementById("afCustomerPreviewExit")?.remove();
     document.body.classList.remove("af-market-mode","af-customer-preview");
     var box = el("market-view"); if (box) box.innerHTML = "";
@@ -1311,9 +1312,8 @@
       '<div class="af-cart af-guest-checkout"><h3>Commander sans compte</h3>' +
       '<p>Préparez votre commande en tant qu’invité. Aucun compte AfriFlow n’est requis.</p>' +
       '<div class="af-guest-step"><strong>1. Livraison</strong>' +
-      '<label for="afGuestCountry">Pays de livraison</label><select id="afGuestCountry">' +
-      ['Burkina Faso','Togo','Bénin','Côte d’Ivoire','Ghana','Sénégal','France','Belgique','Allemagne','Canada','Autre pays'].map(function(country){return '<option>'+esc(country)+'</option>';}).join('') +
-      '</select><p>Les frais et délais de livraison seront confirmés avant tout encaissement.</p></div>' +
+      '<label for="afGuestCountry">Pays de livraison</label><input id="afGuestCountry" type="text" autocomplete="country-name" maxlength="100" placeholder="Écris ton pays de livraison" value="'+esc(deliveryCountryDraft)+'">'+
+      '<p>Les frais et délais de livraison seront confirmés avant tout encaissement.</p></div>' +
       '<div class="af-guest-step"><strong>2. Moyen de paiement souhaité</strong>' +
       '<label><input type="radio" name="afGuestPay" value="card" checked> Carte bancaire (Visa / Mastercard)</label>' +
       '<label><input type="radio" name="afGuestPay" value="mobile"> Mobile Money (selon le pays)</label></div>' +
@@ -1325,6 +1325,7 @@
       '<div class="af-actions"><button type="button" class="af-market-secondary" id="afGuestBack">Retour au panier</button></div></div>';
     var m=modal(html);
     m.querySelector(".af-modal-x").onclick=closeModal;
+    m.querySelector("#afGuestCountry").addEventListener("input",function(){deliveryCountryDraft=this.value;});
     m.querySelector("#afGuestBack").onclick=function(){closeModal();openCart();};
   }
     var html = '<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div class="af-cart"><h3>Mon panier <span>' + cartCount() + ' article' + (cartCount() > 1 ? "s" : "") + '</span></h3><p>Préparez votre demande : AfriFlow confirmera les prix, stocks et délais avant tout paiement.</p><div class="af-cart-list">' + state.cart.map(function (row) { return '<article><div><b>' + esc(row.name) + '</b><small>' + esc(formatPrice(row.price, row.currency)) + ' / unité</small></div><div class="af-cart-qty"><button type="button" aria-label="Diminuer la quantité" data-cart-minus="' + esc(row.id) + '">−</button><b>' + esc(row.quantity) + '</b><button type="button" aria-label="Augmenter la quantité" data-cart-plus="' + esc(row.id) + '">+</button></div><button type="button" class="af-cart-remove" data-cart-remove="' + esc(row.id) + '">Retirer</button></article>'; }).join("") + '</div><div class="af-cart-total"><span>Total estimatif</span><b>' + esc(Number.isFinite(cartTotal())?formatPrice(cartTotal(), currency):"À confirmer") + '</b><small>Conversion indicative : le devis final reste le montant de référence.</small></div><div class="af-actions"><button type="button" class="af-market-primary" id="afCartCOD">Paiement à la livraison</button><button type="button" class="af-market-secondary" id="afCartGuest">Autres moyens de paiement</button><button type="button" class="af-market-primary" id="afCartQuote">Demander un devis groupé</button><button type="button" class="af-market-secondary" id="afCartClose">Continuer mes achats</button></div></div>';
@@ -1870,15 +1871,24 @@
       (publicCatalogStatus==="error"?'<p class="afm-pub-failure" role="status">'+mt("Le catalogue en ligne n’a pas répondu.","The online catalogue did not respond.")+' <button type="button" data-pub-retry>'+mt("Réessayer","Retry")+'</button></p>':'')+
       (filtered?"":publicEditorial()+publicFooter())+'</main></section>';
   }
+  var deliveryCountryDraft="";
   function showPublicOffer(p){
     var canBuy=publicCanBuy(p),minimum=Math.max(1,Math.ceil(Number(p.minimum_order_quantity)||1));
     var material=p.description||mt("Contacte AfriFlow pour confirmer les caractéristiques, la disponibilité et les conditions de livraison.","Contact AfriFlow to confirm specifications, availability and delivery terms.");
     var mail="mailto:afriflow.info@gmail.com?subject="+encodeURIComponent("AfriFlow · "+p.name);
-    var m=modal('<div class="afm-pub-sheet'+(publicTheme()==="dark"?' afm-night':'')+'"><button type="button" class="af-modal-x" aria-label="'+mt("Fermer","Close")+'">×</button><section class="afm-pub-gallery af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</section><section class="afm-pub-sheet-info"><p class="afm-product-cat">'+esc(publicCategoryLabel(publicCategory(p)))+'</p><h2>'+esc(publicName(p))+'</h2><div class="afm-offer-price-line"><strong>'+esc(publicPrice(p))+'</strong>'+publicMark(p)+'</div><h3>'+mt("À propos du produit","About this product")+'</h3><p>'+esc(material)+'</p>'+(p.origin_country?'<p>'+mt("Origine : ","Origin: ")+esc(p.origin_country)+'</p>':'')+(p.id&&p.delivery_info?'<p>'+esc(p.delivery_info)+'</p>':'')+'</section><aside class="afm-pub-sheet-order">'+(canBuy?
+    var m=modal('<div class="afm-pub-sheet'+(publicTheme()==="dark"?' afm-night':'')+'"><button type="button" class="af-modal-x" aria-label="'+mt("Fermer","Close")+'">×</button><section class="afm-pub-gallery af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</section><section class="afm-pub-sheet-info"><p class="afm-product-cat">'+esc(publicCategoryLabel(publicCategory(p)))+'</p><h2>'+esc(publicName(p))+'</h2><div class="afm-offer-price-line"><strong>'+esc(publicPrice(p))+'</strong>'+publicMark(p)+'</div><h3>'+mt("À propos du produit","About this product")+'</h3><p>'+esc(material)+'</p>'+(p.origin_country?'<p>'+mt("Origine : ","Origin: ")+esc(p.origin_country)+'</p>':'')+(p.id&&p.delivery_info?'<p>'+esc(p.delivery_info)+'</p>':'')+'</section><aside class="afm-pub-sheet-order"><label for="afDetailCountry">'+mt("Pays de livraison","Delivery country")+'</label><input id="afDetailCountry" type="text" autocomplete="country-name" maxlength="100" placeholder="'+mt("Écris ton pays de livraison","Enter your delivery country")+'" value="'+esc(deliveryCountryDraft)+'" aria-describedby="afDetailDelivery"><p id="afDetailDelivery">'+mt("Délai à confirmer","Delivery time to confirm")+'</p>'+ (canBuy?
       '<label for="afDetailQty">'+mt("Quantité","Quantity")+'</label><input id="afDetailQty" type="number" min="'+minimum+'" max="1000000" step="1" value="'+minimum+'" inputmode="numeric"><button type="button" id="afDetailAdd" class="afm-add">'+mt("Confirmer l’ajout au panier","Confirm add to cart")+'</button>':
       '<a class="afm-quote-trigger" href="'+esc(mail)+'">'+mt("Contact","Contact")+'</a>')+'</aside></div>');
     m.classList.add("af-market-public-modal");
     m.querySelector(".af-modal-x").onclick=closeModal;
+    var country=m.querySelector("#afDetailCountry"),contact=m.querySelector("a.afm-quote-trigger");
+    function updateDeliveryDraft(){
+      deliveryCountryDraft=country.value;
+      var destination=country.value.trim().slice(0,100);
+      if(contact)contact.href=mail+(destination?"&body="+encodeURIComponent(mt("Pays de livraison : ","Delivery country: ")+destination):"");
+    }
+    country.addEventListener("input",updateDeliveryDraft);
+    updateDeliveryDraft();
     var q=m.querySelector("#afDetailQty"),a=m.querySelector("#afDetailAdd");
     if(a&&q){a.onclick=function(){if(!q.reportValidity()||!publicCanBuy(p))return;addToCart(p,Number(q.value));closeModal();};}
     if(p.id&&p.original_path)scheduleImages();
