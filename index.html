@@ -84,8 +84,18 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 #afPwaHelp [hidden]{display:none!important}
 #afMarketInstallStatus{margin-top:12px;font-size:12px;color:#405648}
 #afMarketInstallOptions .af-download-ios{color:#1d2a22;background:#f4f8f5;border-color:#789382}
-#market-view .af-market-install-trigger{column-gap:5px;min-height:44px}
-#market-view .af-market-install-trigger svg{width:17px;height:17px;flex:none}
+#market-view .af-market-install-trigger{
+  inline-size:48px!important;min-inline-size:48px!important;min-height:48px!important;padding:0!important;
+  display:inline-grid!important;place-items:center;flex:none;border:0!important;border-radius:12px!important;
+  background:transparent!important;color:#145c36!important;box-shadow:none!important;
+  -webkit-text-fill-color:currentColor!important;backdrop-filter:none!important;
+}
+#market-view .afm-night .af-market-install-trigger{color:#f2c56f!important}
+#market-view .af-market-install-trigger::before,#market-view .af-market-install-trigger::after{display:none!important;content:none!important}
+#market-view .af-market-install-trigger svg{display:block;width:31px;height:31px;flex:none}
+#market-view .af-market-install-trigger:hover svg{transform:translateY(-2px)}
+#market-view .af-market-install-trigger:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}
+@media(prefers-reduced-motion:reduce){#market-view .af-market-install-trigger:hover svg{transform:none}}
 #market-view .af-market-install-trigger[hidden]{display:none!important}
 .af-pwa-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#1d2a22;font-size:28px;cursor:pointer;width:40px;height:40px}
 @media(max-width:600px){.af-pwa-install-area{justify-content:center;margin:0 0 16px}.af-pwa-install-button{width:100%}}
@@ -2860,7 +2870,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <!-- Public Market catalogue, loaded after the existing authenticated workspace -->
 <script src="./market-country-logo.js?v=20261123-country-fit-v5" defer></script>
 <script src="./afriflow-cod.js?v=20261124-order-alerts-v3" defer></script>
-<script src="./market.js?v=20261220-market-install2" defer></script>
+<script src="./market.js?v=20261220-market-install-icon1" defer></script>
 
 <!-- AfriFlow PWA: registration without request interception -->
 <script>

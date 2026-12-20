@@ -1778,7 +1778,8 @@
   }
   function marketInstallButton(css){
     if(!window.AfriFlowInstall?.available())return "";
-    return '<button type="button" class="'+css+' af-market-install-trigger" data-af-market-install lang="'+publicLang()+'" aria-haspopup="dialog" aria-controls="afPwaHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 18.5H6a4 4 0 0 1-.6-7.95A7 7 0 0 1 19 9.9a4.3 4.3 0 0 1-.7 8.6H16.5M12 12v9m0 0-3.2-3.2M12 21l3.2-3.2"/></svg><span>'+mt("Installer AfriFlow","Install AfriFlow")+'</span></button>';
+    var label=mt("Installer AfriFlow","Install AfriFlow");
+    return '<button type="button" class="'+css+' af-market-install-trigger" data-af-market-install lang="'+publicLang()+'" aria-label="'+label+'" title="'+label+'" aria-haspopup="dialog" aria-controls="afPwaHelp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 18.5H6a4 4 0 0 1-.6-7.95A7 7 0 0 1 19 9.9a4.3 4.3 0 0 1-.7 8.6H16.5"/><path d="M12 12v9m0 0-3.2-3.2M12 21l3.2-3.2"/></svg></button>';
   }
   function top() {
     var workspace = state.context.kind !== "public", partner = ["partner_waiting","partner_approved"].includes(roleMode(state.context.market));
