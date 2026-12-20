@@ -415,7 +415,7 @@ function open(){
  '<div class="afm-head-actions"><div class="afm-languages" role="group" aria-label="Langue du catalogue"><button type="button" data-afm-lang="fr">FR</button><button type="button" data-afm-lang="en">EN</button></div><button type="button" class="afm-cart"><span data-en="Cart">Panier</span> <b class="afm-count">0</b></button></div></header>'+
  '<aside class="afm-welcome afm-welcome-strip"><img class="afm-mascotte" data-img="mascotte" alt=""><div><h2 class="afm-welcome-word" lang="fr">Bienvenue</h2><p data-en="Welcome to the marketplace, wherever you are.">Bienvenue sur la Marketplace, où que vous soyez.</p></div><button type="button" class="afm-add afm-sell" data-en="Sell on AfriFlow">Vendre sur AfriFlow</button></aside>'+
  '<div class="afm-market-band">'+
- '<section class="afm-market-intro"><div><p class="afm-wax-kicker" data-en="AFRIFLOW · ADMIN PREVIEW">AFRIFLOW · APERÇU ADMIN</p><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2></div><div class="afm-intro-actions"><nav class="afm-social-links" aria-label="Réseaux sociaux AfriFlow / AfriFlow social media"><a href="https://www.facebook.com/profile.php?id=61597298624718" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg></a><a href="https://www.linkedin.com/company/afriflow/" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5.2 7.6a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.55 9h3.3v11.4h-3.3V9Zm5.55 0h3.16v1.56h.05A3.47 3.47 0 0 1 15.43 8.8c3.34 0 3.97 2.2 3.97 5.06v6.54h-3.3v-5.8c0-1.38-.03-3.16-1.93-3.16-1.94 0-2.24 1.51-2.24 3.06v5.9H9.1V9Z"/></svg></a></nav><div class="afm-theme-control afm-theme-icons" role="group" aria-label="Thème / Theme"><button type="button" data-afm-theme="light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.28 5.28l1.42 1.42m10.6 10.6 1.42 1.42M18.72 5.28l-1.42 1.42M6.7 17.3l-1.42 1.42"/></svg><span class="afm-theme-sr" data-en="Light">Clair</span></button><button type="button" data-afm-theme="dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.15A8.8 8.8 0 0 1 8.85 3.8 8.9 8.9 0 1 0 20.2 15.15Z"/></svg><span class="afm-theme-sr" data-en="Dark">Sombre</span></button></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></div></section>'+
+ '<section class="afm-market-intro"><div><h2 data-en="From Africa to the world">Du territoire africain vers le monde</h2></div><div class="afm-intro-actions"><nav class="afm-social-links" aria-label="Réseaux sociaux AfriFlow / AfriFlow social media"><a href="https://www.facebook.com/profile.php?id=61597298624718" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg></a><a href="https://www.linkedin.com/company/afriflow/" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5.2 7.6a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.55 9h3.3v11.4h-3.3V9Zm5.55 0h3.16v1.56h.05A3.47 3.47 0 0 1 15.43 8.8c3.34 0 3.97 2.2 3.97 5.06v6.54h-3.3v-5.8c0-1.38-.03-3.16-1.93-3.16-1.94 0-2.24 1.51-2.24 3.06v5.9H9.1V9Z"/></svg></a></nav><div class="afm-theme-control afm-theme-icons" role="group" aria-label="Thème / Theme"><button type="button" data-afm-theme="light"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.28 5.28l1.42 1.42m10.6 10.6 1.42 1.42M18.72 5.28l-1.42 1.42M6.7 17.3l-1.42 1.42"/></svg><span class="afm-theme-sr" data-en="Light">Clair</span></button><button type="button" data-afm-theme="dark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.15A8.8 8.8 0 0 1 8.85 3.8 8.9 8.9 0 1 0 20.2 15.15Z"/></svg><span class="afm-theme-sr" data-en="Dark">Sombre</span></button></div><button type="button" class="afm-quote-trigger" data-en="Request a quote">Demander un devis</button></div></section>'+
  '<nav aria-label="Catégories du catalogue" class="afm-cats">'+[["Tout le marché","All products","hero"],["Fruits séchés","Dried fruit","mango"],["Épicerie","Pantry","cacao"],["Beauté naturelle","Natural beauty","karite"],["Boissons","Drinks","hibiscus"],["Artisanat","Crafts","panier"],["Textile wax","Wax textiles","wax"]].map(function(c,i){return '<button type="button" class="afm-cat'+(i===0?' afm-cat-on':'')+'" data-catbtn="'+c[0]+'" aria-pressed="'+(i===0)+'"><span class="afm-cat-thumb"><img data-img="'+c[2]+'" alt="" loading="lazy"></span><span class="afm-cat-label" data-en="'+c[1]+'">'+c[0]+'</span></button>'}).join("")+'</nav>'+
  '</div>'+
  '<section id="afm-offers" class="afm-offers-heading"><div><h3 data-en="Browse offers">Découvrir les offres</h3><p data-en="Open an offer to check availability before confirming.">Ouvre une offre pour vérifier sa disponibilité avant de confirmer.</p></div><label><span data-en="Country of origin">Pays d’origine</span> <select class="afm-origin-filter"><option value="" data-en="All origins">Toutes les origines</option>'+Array.from(new Set(PRODUCTS.map(function(p){return p.o}))).sort().map(function(o){return '<option value="'+o+'" data-en="'+(AFM_ORIGINS_EN[o]||o)+'">'+o+'</option>'}).join("")+'</select></label></section>'+
@@ -574,7 +574,7 @@ document.addEventListener("click",function(e){
  var t=e.target.closest('[data-id="market"],[data-fdr-view="market"],a[href*="market"]');
  if(!t){var b=e.target.closest("#navList .nv,button");if(b&&/marketplace/i.test(b.getAttribute("aria-label")||b.textContent||""))t=b}
  if(t){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-  try{(window.AfriAdminMarketOpen||open)()}catch(err){var d=document.createElement("div");d.textContent="Nouvelle Marketplace : ouverture impossible, rechargez avec Ctrl+F5.";d.style.cssText="position:fixed;inset:auto 12px 12px;z-index:999999;background:#7a1f1f;color:#fff;padding:14px;border-radius:14px;font:600 15px system-ui";document.body.appendChild(d);setTimeout(function(){d.remove()},6000)}}
+  try{if(window.USER_ROLE!=="admin"||!window.AfriMarket?.openCustomerPreview?.())(window.AfriAdminMarketOpen||open)()}catch(err){var d=document.createElement("div");d.textContent="Nouvelle Marketplace : ouverture impossible, rechargez avec Ctrl+F5.";d.style.cssText="position:fixed;inset:auto 12px 12px;z-index:999999;background:#7a1f1f;color:#fff;padding:14px;border-radius:14px;font:600 15px system-ui";document.body.appendChild(d);setTimeout(function(){d.remove()},6000)}}
 },true);
 window.AfriAdminMarketOpen=open;
 })();
@@ -674,8 +674,8 @@ window.AfriAdminMarketOpen=function(){origOpen();
    Données produits en base intactes, seul l'ancien affichage est remplacé. */
 (function(){
  function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
- function openNew(){try{window.AfriAdminMarketOpen()}catch(e){}}
- function hideOld(){var v=document.getElementById("market-view");if(v&&admin()){v.style.display="none";v.setAttribute("aria-hidden","true")}}
+ function openNew(){try{if(window.USER_ROLE!=="admin"||!window.AfriMarket?.openCustomerPreview?.())window.AfriAdminMarketOpen()}catch(e){}}
+ function hideOld(){var v=document.getElementById("market-view");if(v&&admin()&&!document.body.classList.contains("af-customer-preview")){v.style.display="none";v.setAttribute("aria-hidden","true")}}
  /* Intercepter show("market") quel que soit le chemin d'entrée. */
  function wrapShow(){if(typeof window.show!=="function"||window.show.__afm31)return;
   var orig=window.show;var wrapped=function(id,opt){if(id==="market"&&admin()){hideOld();openNew();return}return orig.apply(this,arguments)};
@@ -688,7 +688,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
  var tries=0;var iv=setInterval(function(){wrapShow();wrapOld();if(++tries>40)clearInterval(iv)},500);
  /* Si l'ancienne vue est déjà affichée quand l'admin arrive, la remplacer. */
  var replaced=false;
- function check(){if(replaced||!admin())return;var v=document.getElementById("market-view");
+ function check(){if(replaced||!admin()||document.body.classList.contains("af-customer-preview"))return;var v=document.getElementById("market-view");
   if(v&&v.offsetParent!==null&&v.textContent.trim().length>20){replaced=true;hideOld();openNew()}}
  if(window.MutationObserver){new MutationObserver(check).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]})}
  setTimeout(check,1500);
@@ -1554,4 +1554,20 @@ new MutationObserver(records=>{
  queued=true;requestAnimationFrame(scan);
 }).observe(document.body,{childList:true});
 scan();
+})();
+
+/* Compare the published storefront without opening the seller tools to customers. */
+(function(){
+ var open=window.AfriAdminMarketOpen;
+ if(typeof open!=="function")return;
+ window.AfriAdminMarketOpen=function(){
+  var outcome=open.apply(this,arguments);
+  if(window.USER_ROLE!=="admin")return outcome;
+  var root=document.querySelector(".afm-sourcing"),actions=root?.querySelector(".afm-head-actions");
+  if(!actions||actions.querySelector("[data-afm-customer-preview]"))return outcome;
+  var button=document.createElement("button");button.type="button";button.className="afm-quote-trigger";
+  button.dataset.afmCustomerPreview="";button.textContent="Voir comme un client";
+  button.onclick=function(){if(!window.AfriMarket?.openCustomerPreview?.())window.toast?.("L’aperçu client est indisponible.");};
+  actions.prepend(button);return outcome;
+ };
 })();

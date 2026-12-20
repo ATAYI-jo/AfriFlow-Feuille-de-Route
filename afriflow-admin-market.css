@@ -1684,14 +1684,14 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 #market-view .afm-public-shell .afm-mix-offer>.af-media{height:100%;min-height:145px}
 #market-view .afm-public-shell .afm-mix-offer>.af-media img{width:100%;height:100%;object-fit:cover}
 #market-view .afm-public-shell .afm-pub-request>.afm-ship,.afm-sourcing .afm-demo-card>.afm-origin{color:var(--af-muted)}
-#market-view .afm-public-shell .afm-pub-request .afm-img img,.afm-sourcing .afm-demo-card .afm-img img{filter:saturate(.17)}
+.afm-sourcing .afm-demo-card .afm-img img{filter:saturate(.17)}
 #market-view .afm-public-shell .afm-pub-empty,#market-view .afm-public-shell .afm-pub-failure{grid-column:1/-1}
 #market-view .afm-public-shell .afm-regards-grid img{width:100%;object-fit:cover}
 #market-view .afm-public-shell .afm-pub-skeleton{grid-column:1 / -1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 #market-view .afm-public-shell .afm-pub-skeleton>span{grid-column:1 / -1;color:var(--af-ink)}
 #market-view .afm-public-shell .afm-pub-skeleton>i{aspect-ratio:3/4;border-radius:12px;background:var(--af-surface);border:1px solid var(--af-line)}
 #market-view .afm-public-shell .afm-card-service svg{width:15px;height:15px}
-#market-view .afm-public-shell .afm-pub-request .afm-price{color:var(--af-muted)}
+
 #market-view .afm-public-shell .afm-editorial-rhythm .afm-card{min-width:0}
 #market-view .afm-public-shell .afm-editorial-rhythm .afm-card :is(h3,.afm-open-offer,.afm-ship){margin:4px 0}
 .af-market-public-modal .af-modal-box{width:min(1060px,calc(100vw - 28px));max-width:1060px;padding:0;border-radius:19px}
@@ -2035,3 +2035,18 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 .afm-public-shell .afm-market-intro .afm-showcase-heading > :is(h1,h2) {position:relative;z-index:2}
+
+#market-view .afm-public-shell .af-market-fallback.afm-fallback-photo{display:block;width:100%;height:100%;padding:0;background:transparent}
+/* The shared slogan stays dark on light backgrounds and readable at night. */
+:is(.afm-sourcing,.afm-public-shell):not(.afm-night) .afm-market-intro :is(h1,h2) {color:#142a21;text-shadow:none}
+:is(.afm-sourcing,.afm-public-shell).afm-night .afm-market-intro :is(h1,h2) {color:#e2e8de;text-shadow:none}
+
+/* Bound the SVG to its scene; the category rail always has its own space. */
+.afm-showcase-heading .afm-showcase-overlay {overflow:hidden;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.afm-showcase-heading .afm-showcase-overlay .afm-showcase-logo {
+  width:min(80%,248px);height:min(78%,145px);min-width:0;min-height:0;
+  max-width:100%;max-height:100%;justify-self:center;align-self:center;object-fit:contain;object-position:center;
+}
+@media (max-width:700px){
+ .afm-showcase-heading .afm-showcase-overlay .afm-showcase-logo{width:min(78%,176px);height:min(76%,104px)}
+}
