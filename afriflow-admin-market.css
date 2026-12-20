@@ -1583,3 +1583,36 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing .afm-review-delivery fieldset p{font-size:11px;margin:3px 0}
 .afm-sourcing .afm-destination-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .afm-sourcing .afm-destination-fields label{min-width:0;font-size:12px}
+
+/* Compact catalogue cues: animate once in view, then leave both readable. */
+.afm-sourcing .afm-grid > .afm-card .afm-card-service{
+ display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px;
+ position:relative;min-width:0;margin:0 0 3px;color:var(--af-muted);
+ font-size:11px;line-height:1.35
+}
+.afm-sourcing .afm-card-service > small{font-size:inherit;min-width:0}
+.afm-sourcing .afm-card-service > small::before{
+ content:"";display:inline-block;width:5px;height:5px;margin-inline-end:4px;
+ border:1px solid currentColor;border-radius:50%;vertical-align:1px
+}
+.afm-sourcing .afm-card-service > .afm-card-return::before{border-radius:1px;transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){
+ .afm-sourcing .afm-grid > .afm-card .afm-card-service-motion{display:grid;grid-template-columns:minmax(0,1fr)}
+ .afm-sourcing .afm-card-service-motion > small{grid-area:1 / 1}
+ .afm-sourcing .afm-card-service-motion > .afm-card-delivery{
+  animation:afm-card-service-delivery 4.6s ease both
+ }
+ .afm-sourcing .afm-card-service-motion > .afm-card-return{
+  animation:afm-card-service-return 4.6s ease both
+ }
+ @keyframes afm-card-service-delivery{
+  0%,38%{opacity:1;transform:translateY(0)}
+  47%,87%{opacity:0;transform:translateY(-3px)}
+  100%{opacity:1;transform:translateY(0)}
+ }
+ @keyframes afm-card-service-return{
+  0%,42%{opacity:0;transform:translateY(3px)}
+  53%,85%{opacity:1;transform:translateY(0)}
+  95%,100%{opacity:0;transform:translateY(-3px)}
+ }
+}

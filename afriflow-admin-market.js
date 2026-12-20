@@ -651,16 +651,41 @@ window.AfriAdminMarketOpen=function(){origOpen();
   card.dataset.afmDeliveryRules=JSON.stringify(afmDeliveryRules(rules));
   paintCardDelivery(card);
  }
+ var cardServiceObservers=new WeakMap();
  function paintCardDelivery(card){
-  var root=card.closest(".afm-sourcing");if(!root)return;
-  var value=afmCardDeliveryRules(card)[afmDeliveryChoice(root)],node=card.querySelector(".afm-card-delivery");
-  if(!value){node?.remove();return}
-  if(!node){node=document.createElement("small");node.className="afm-card-delivery";card.querySelector(".afm-origin")?.append(node)}
-  node.dataset.fr="Livraison estimée : "+value+" j";node.dataset.en="Est. delivery: "+value+" days";
-  node.textContent=root.lang==="en"?node.dataset.en:node.dataset.fr;
+  var root=card.closest(".afm-sourcing");
+  if(!root||!card.parentElement?.matches(".afm-grid"))return;
+  var country=afmDeliveryChoice(root),value=afmCardDeliveryRules(card)[country],node=card.querySelector(".afm-card-service");
+  if(!node){
+   var title=card.querySelector("h3");if(!title)return;
+   node=document.createElement("div");node.className="afm-card-service";
+   node.innerHTML='<small class="afm-card-delivery"></small><small class="afm-card-return"></small>';
+   title.after(node);
+   var returns=node.querySelector(".afm-card-return");
+   returns.dataset.fr="Retours : à vérifier";returns.dataset.en="Returns: check terms";
+   returns.textContent=root.lang==="en"?returns.dataset.en:returns.dataset.fr;
+   if(window.IntersectionObserver&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var cardServiceObserver=cardServiceObservers.get(root);
+    if(!cardServiceObserver){
+     cardServiceObserver=new IntersectionObserver(function(entries,observer){
+      entries.forEach(function(entry){
+       if(!entry.target.isConnected){observer.unobserve(entry.target);return}
+       if(entry.isIntersecting){entry.target.classList.add("afm-card-service-motion");observer.unobserve(entry.target)}
+      });
+     },{root:root,threshold:.5});
+     cardServiceObservers.set(root,cardServiceObserver);
+     root.querySelector(".afm-close")?.addEventListener("click",function(){cardServiceObserver.disconnect()},{once:true});
+    }
+    cardServiceObserver.observe(node);
+   }
+  }
+  var label=node.querySelector(".afm-card-delivery"),days=value==="1"?" day":" days";
+  label.dataset.fr=value?"Livraison estimée : "+value+" j":country?"Délai à confirmer":"Délai selon le pays";
+  label.dataset.en=value?"Est. delivery: "+value+days:country?"Delivery to be confirmed":"Delivery depends on country";
+  label.textContent=root.lang==="en"?label.dataset.en:label.dataset.fr;
  }
  function refreshLocalDelivery(root){
-  root.querySelectorAll(".afm-grid [data-afm-delivery-rules]").forEach(paintCardDelivery);
+  root.querySelectorAll(".afm-grid > .afm-card").forEach(paintCardDelivery);
  }
  function previewDeliveryRead(){
   try{var x=JSON.parse(localStorage.getItem("afm_preview_delivery_v1")||"{}");return x&&typeof x==="object"?x:{}}catch(_){return {}}
