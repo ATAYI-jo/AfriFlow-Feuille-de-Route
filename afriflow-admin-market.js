@@ -253,7 +253,7 @@ function checkout(root){
   d.textContent="Paiement simulé confirmé — reçu d’exemple, aucun argent n’a bougé.";confetti(m)};
 }
 document.addEventListener("click",function(e){
- if(!admin())return;
+ if(!admin()||e.target.closest(".afm-sourcing"))return;
  var t=e.target.closest('[data-id="market"],[data-fdr-view="market"],a[href*="market"]');
  if(!t){var b=e.target.closest("#navList .nv,button");if(b&&/marketplace/i.test(b.getAttribute("aria-label")||b.textContent||""))t=b}
  if(t){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
