@@ -1189,7 +1189,7 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  .afm-sourcing .afm-theme-icons button:focus-visible { outline:2px dashed ButtonText; outline-offset:2px; }
 }
 
-/* La même couleur relie disponibilité et action d'achat, uniquement sur une offre achetable. */
+/* Bouton d’achat contrasté sur l’offre achetable ; les badges restent inchangés. */
 .afm-sourcing {
  --afm-cart-live:#174628;
  --afm-cart-live-ink:#fff;
@@ -1202,26 +1202,112 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  --afm-cart-live-hover:#b9e7be;
  --afm-cart-live-focus:#c0eccc;
 }
-.afm-sourcing .afm-grid .afm-card .afm-badge-available,
-.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) {
+.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-open-offer:not(:disabled) {
  background:var(--afm-cart-live);
  color:var(--afm-cart-live-ink);
 }
-.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) {
+.afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-open-offer:not(:disabled) {
  border:1px solid var(--afm-cart-live);
  border-radius:9px;
  min-height:44px;
  font-weight:800;
 }
 @media(hover:hover) {
- .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled):hover {
+ .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-open-offer:not(:disabled):hover {
   background:var(--afm-cart-live-hover);
  }
 }
-.afm-sourcing .afm-grid > .afm-card > .afm-add[data-add]:focus-visible {
+.afm-sourcing .afm-grid > .afm-card > .afm-open-offer:focus-visible {
  outline:2px solid var(--afm-cart-live-focus);
  outline-offset:2px;
 }
 @media(forced-colors:active) {
- .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-add[data-add]:not(:disabled) { border-color:ButtonText; }
+ .afm-sourcing .afm-grid > .afm-card:not(.afm-out) > .afm-open-offer:not(:disabled) { border-color:ButtonText; }
 }
+
+/* Les commandes de l’aperçu restent lisibles sur le textile et le décor animé. */
+.afm-sourcing {
+ --afm-action-panel:#fffdf6;
+ --afm-action-ink:#19392d;
+ --afm-action-border:#60796b;
+ --afm-action-primary:#173930;
+ --afm-action-primary-ink:#fff9eb;
+}
+.afm-sourcing.afm-night {
+ --afm-action-panel:#263630;
+ --afm-action-ink:#fff8e9;
+ --afm-action-border:#9bada3;
+ --afm-action-primary:#edbd6c;
+ --afm-action-primary-ink:#173028;
+}
+.afm-sourcing :is(.afm-add-product,.afm-add:not([data-add])) {
+ background:var(--afm-action-primary);
+ color:var(--afm-action-primary-ink);
+ -webkit-text-fill-color:currentColor;
+}
+.afm-sourcing :is(.afm-head > .afm-close,.afm-mango-views button) {
+ background:var(--afm-action-panel);
+ color:var(--afm-action-ink);
+ border:1px solid var(--afm-action-border);
+ -webkit-text-fill-color:currentColor;
+}
+.afm-sourcing .afm-mango-views button[aria-pressed="true"] {
+ background:var(--afm-action-primary);
+ color:var(--afm-action-primary-ink);
+ border-color:var(--afm-action-primary);
+}
+.afm-sourcing :is(.afm-origin-filter,.afm-quote-body input,.afm-addbox input:not([type="checkbox"]),.afm-addbox textarea,.afm-addbox select) {
+ background:var(--afm-action-panel);
+ color:var(--afm-action-ink);
+ border-color:var(--afm-action-border);
+ -webkit-text-fill-color:currentColor;
+}
+.afm-sourcing :is(.afm-quote-body,.afm-addbox) :is(input,textarea)::placeholder {
+ color:var(--af-muted);
+ -webkit-text-fill-color:currentColor;
+ opacity:1;
+}
+@media(forced-colors:active) {
+ .afm-sourcing :is(.afm-head > .afm-close,.afm-mango-views button) { border-color:ButtonText; }
+}
+
+.afm-sourcing .afm-offer-dialog {
+ width:min(92vw,540px);max-height:88dvh;overflow:auto;padding:0;border:1px solid var(--afm-action-border);
+ border-radius:16px;background:var(--afm-action-panel);color:var(--afm-action-ink)
+}
+.afm-sourcing .afm-offer-dialog::backdrop{background:#16241fb8}
+.afm-sourcing .afm-offer-body{position:relative;padding:20px}
+.afm-sourcing .afm-offer-body h3{margin:0 29px 8px 0;font-size:clamp(18px,3vw,24px);line-height:1.2}
+.afm-sourcing .afm-offer-body p{margin:6px 0;font-size:14px}
+.afm-sourcing .afm-offer-body .afm-offer-money{font-weight:800;font-size:18px}
+.afm-sourcing .afm-offer-stock{display:inline-block;padding:4px 8px;border-radius:999px;font-weight:750;background:#34465d;color:#fff}
+.afm-sourcing .afm-offer-stock[data-kind="available"]{background:#174628;color:#fff}
+.afm-sourcing .afm-offer-stock[data-kind="out"]{background:#f2c578;color:#243117}
+.afm-sourcing .afm-offer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.afm-sourcing :is(.afm-offer-confirm,.afm-offer-contact,.afm-offer-copy){
+ min-height:44px;padding:8px 12px;border:1px solid var(--afm-action-border);border-radius:8px;
+ background:var(--afm-action-panel);color:var(--afm-action-ink);font-weight:750;cursor:pointer
+}
+.afm-sourcing .afm-offer-confirm:not(:disabled){background:var(--afm-cart-live);color:var(--afm-cart-live-ink);border-color:var(--afm-cart-live)}
+.afm-sourcing .afm-offer-confirm:disabled{opacity:.72;cursor:default}
+.afm-sourcing .afm-offer-chat{margin-top:14px;padding-top:12px;border-top:1px solid var(--afm-action-border)}
+.afm-sourcing .afm-offer-chat label{display:block;font-weight:750;margin-bottom:6px}
+.afm-sourcing .afm-offer-chat textarea{
+ display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:76px;padding:10px;
+ border:1px solid var(--afm-action-border);border-radius:8px;background:var(--afm-action-panel);color:var(--afm-action-ink)
+}
+.afm-sourcing .afm-offer-chat-hint,.afm-sourcing .afm-offer-copy-status{font-size:12px}
+.afm-sourcing .afm-offer-receipt{font-weight:750}
+.afm-sourcing .afm-offer-dialog [hidden]{display:none!important}
+.afm-sourcing .afm-editorial-rhythm .afm-open-offer{background:var(--afm-cart-live);color:var(--afm-cart-live-ink);border:1px solid var(--afm-cart-live);border-radius:9px;min-height:44px}
+.afm-sourcing.afm-night .afm-market-mix{
+ background-image:linear-gradient(105deg,rgba(37,49,46,.97) 15%,rgba(37,49,46,.68) 63%,rgba(37,49,46,.28)),var(--afm-textile-7);
+ background-size:auto,clamp(184px,19vw,250px) auto;background-position:center,right 42%
+}
+.afm-sourcing.afm-night .afm-market-mix .afm-mix-heading{background:transparent}
+.afm-sourcing.afm-night .afm-market-mix .afm-mix-heading::before{content:none}
+.afm-sourcing.afm-night .afm-market-mix .afm-mix-credits{
+ display:inline-block;padding:4px 7px;border-radius:5px;background:var(--afm-action-panel);color:var(--afm-action-ink)
+}
+.afm-sourcing.afm-night .afm-trust::before{background-image:var(--afm-cloth-top);background-size:272px auto}
+@media(forced-colors:active){.afm-sourcing.afm-night .afm-market-mix{background-image:none}}
