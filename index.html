@@ -3151,21 +3151,22 @@ if ('serviceWorker' in navigator) {
  }
  #market-view>.afm-customer-dock.afm-customer-dock{
   color-scheme:light;background:#fffaf0!important;border-color:#ded6ca!important;
-  --af-dock-ink:#163d30;--af-dock-active:#e4eee3;
+  --af-dock-ink:#163d30;
  }
  #market-view>.afm-customer-dock.afm-night{
   color-scheme:dark;background:#24332f!important;border-color:#52645b!important;
-  --af-dock-ink:#eff5ed;--af-dock-active:#3a5146;
+  --af-dock-ink:#eff5ed;
  }
  #market-view>.afm-customer-dock>button{
-  background:transparent!important;color:var(--af-dock-ink)!important;
+  background:transparent!important;color:var(--af-dock-ink)!important;box-shadow:none!important;border-color:transparent!important;
  }
  #market-view>.afm-customer-dock>button[aria-current=page]{
-  background:var(--af-dock-active)!important;
+  background:transparent!important;font-weight:800;
  }
  #market-view>.afm-customer-dock>button :is(span,svg){
   color:inherit!important;opacity:1!important;
  }
+ #market-view>.afm-customer-dock>button[aria-current=page] svg{stroke-width:2.5}
  #market-view>.afm-customer-dock>button svg{
   stroke:currentColor!important;fill:none!important;
  }
