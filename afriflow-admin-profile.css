@@ -799,3 +799,56 @@ body.af-admin-v2 #profileMain .afv2-subnav > button:focus-visible{
   outline:2px solid currentColor;
   outline-offset:1px;
 }
+
+/* Quiet profile typography and translucent participation, in both themes. */
+body.af-admin-v2 #profileMain.afv-main,
+body.af-admin-v2 #profileMain.afv-main *{text-shadow:none!important}
+body.af-admin-v2 #profileMain .afv2-cardnote{
+  display:inline-block;
+  max-width:100%;
+  padding:4px 8px;
+  border-radius:7px;
+  background:var(--afv-glass-strong);
+  color:var(--afv-ink);
+}
+body.af-admin-v2 #profileMain :is([data-afv-panel="overview"],[data-afv-panel="parts"]){
+  --afv-part-surface:rgba(222,246,231,.84);
+  --afv-part-line:rgba(31,93,58,.23);
+  --afv-part-accent:#155b38;
+  --afv-part-hover:rgba(42,123,76,.12);
+}
+body.af-admin-v2.afv-night #profileMain :is([data-afv-panel="overview"],[data-afv-panel="parts"]){
+  --afv-part-surface:rgba(49,106,82,.75);
+  --afv-part-line:rgba(194,248,213,.27);
+  --afv-part-accent:#d0ffdf;
+  --afv-part-hover:rgba(195,252,215,.12);
+}
+body.af-admin-v2 #profileMain :is([data-afv-panel="overview"],[data-afv-panel="parts"]) :is(.afv2-card2,.afv2-tile,.afv2-empty){
+  background:var(--afv-part-surface)!important;
+  color:var(--afv-ink)!important;
+  border-color:var(--afv-part-line)!important;
+  box-shadow:none!important;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile.hero .t-value{color:var(--afv-part-accent)}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile.hero :is(.t-label,.t-sub){color:var(--afv-muted)}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-rows{gap:0}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-row,
+body.af-admin-v2 #profileMain [data-afv-panel="parts"] .afv2-dl > div{
+  background:transparent!important;
+  color:var(--afv-ink)!important;
+  border:0!important;
+  border-bottom:1px solid var(--afv-part-line)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-row:hover{
+  background:var(--afv-part-hover)!important;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-row .r-ic{
+  background:transparent!important;
+  color:var(--afv-part-accent);
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-row:focus-visible{
+  outline:2px solid currentColor;
+  outline-offset:-2px;
+}
