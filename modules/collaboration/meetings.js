@@ -165,7 +165,7 @@ function drawCard(){
       action=countdownMarkup(start);
     }
   }
-  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'">'+'<img src="./logo.png" alt="" width="48" height="48" style="object-fit:contain">'+'<span class="mt-txt"><b>'+esc(p?modes[p.m.mode]||modes.teams:"Réunions")+'</b><small>'+sub+'</small></span>'+action+'</div>';
+  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'">'+ICON+'<span class="mt-txt"><b>'+esc(p?modes[p.m.mode]||modes.teams:"Réunions")+'</b><small>'+sub+'</small></span>'+action+'</div>';
 }
 // Every AfriFlow entry point uses the same authenticated, server-timed join.
 // Opening an invitation never creates an attendance record.

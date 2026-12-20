@@ -1013,7 +1013,7 @@ collect();sched();
 <link rel="stylesheet" href="./modules/collaboration/notification-settings.css?v=20261126-notifications">
 <script src="./modules/collaboration/notification-settings.js?v=20261126-notifications"></script>
 <script src="./modules/collaboration/visio.js?v=20261216"></script>
-<script src="./modules/collaboration/meetings.js?v=20261216-health"></script>
+<script src="./modules/collaboration/meetings.js?v=20261220-camera-icon1"></script>
 
 
 
@@ -3036,10 +3036,62 @@ if ('serviceWorker' in navigator) {
 <link rel="stylesheet" href="./afriflow-market-hero.css?v=20261127-africa-gallery">
 <!-- Profil administrateur validé 2026-12-19 : actif uniquement si USER_ROLE=admin -->
 <link rel="stylesheet" href="./afriflow-admin-profile.css?v=20261219-admin-profile-v28-carre-blanc">
-<script src="./afriflow-admin-profile.js?v=20261219-admin-profile-v28-carre-blanc" defer></script>
+<script src="./afriflow-admin-profile.js?v=20261220-market-rotator1" defer></script>
 <link rel="stylesheet" href="./afriflow-doc-viewer.css?v=20261219-doc-viewer-v26">
 <script src="./afriflow-doc-viewer.js?v=20261219-doc-viewer-v26" defer></script>
 <link rel="stylesheet" href="./afriflow-admin-market.css?v=20261220-cats-swipe1">
 <script src="./afriflow-admin-market.js?v=20261220-copy-hd1" defer></script>
+<style id="af-device-safe-layout">
+/* Only the outer shell of an edge-to-edge surface owns the safe area. */
+:root{
+ --af-site-safe-t:env(safe-area-inset-top,0px);
+ --af-site-safe-r:env(safe-area-inset-right,0px);
+ --af-site-safe-b:env(safe-area-inset-bottom,0px);
+ --af-site-safe-l:env(safe-area-inset-left,0px);
+}
+@media (max-width:768px), (max-width:950px) and (pointer:coarse){
+ #view-home.wrap,#viewHost.wrap{
+  padding-block-start:calc(84px + var(--af-site-safe-t));
+  padding-inline-start:max(16px,var(--af-site-safe-l));
+  padding-inline-end:max(16px,var(--af-site-safe-r));
+ }
+ #menuBtn{left:calc(12px + var(--af-site-safe-l));}
+ /* The drawer scrolls inside the inset frame, not behind the status bar. */
+ #ov {box-sizing:border-box;padding-block:var(--af-site-safe-t) var(--af-site-safe-b);}
+ #ov > #pn {box-sizing:border-box;min-height:0;}
+ /* The member hub already applies its own insets as a container. */
+ body.af-admin-v2 #profilePanel:not(.member-hub-mode) .profile-top{
+  padding-top:calc(14px + var(--af-site-safe-t))!important;
+  padding-left:max(14px,var(--af-site-safe-l))!important;
+  padding-right:max(14px,var(--af-site-safe-r))!important;
+ }
+ .afdv-backdrop{
+  padding:var(--af-site-safe-t) var(--af-site-safe-r) var(--af-site-safe-b) var(--af-site-safe-l);
+ }
+ .afdv-head{flex:0 0 auto;min-width:0;gap:8px;flex-wrap:wrap;}
+ .afdv-head b{white-space:normal;overflow-wrap:anywhere;min-width:0;}
+ .afdv-actions{flex-wrap:wrap;}
+ #afExcel > header{
+  padding-top:calc(12px + var(--af-site-safe-t));
+  padding-left:max(18px,var(--af-site-safe-l));
+  padding-right:max(18px,var(--af-site-safe-r));
+ }
+ #mPreview.m-preview,#afPermOverlay,#afModal.af-modal{
+  box-sizing:border-box;
+  padding:max(8px,var(--af-site-safe-t)) max(8px,var(--af-site-safe-r))
+          max(8px,var(--af-site-safe-b)) max(8px,var(--af-site-safe-l));
+ }
+ #mPreview.m-preview .m-preview-card,#afPermOverlay .afPermBox,#afModal.af-modal .af-modal-box{
+  max-block-size:calc(100dvh - max(8px,var(--af-site-safe-t)) - max(8px,var(--af-site-safe-b)));
+ }
+ #mPreview.m-preview .m-preview-body{min-block-size:0;}
+ .afm-sourcing dialog.afm-offer-dialog[open]{
+  position:fixed;inset:calc(8px + var(--af-site-safe-t)) calc(8px + var(--af-site-safe-r))
+    calc(8px + var(--af-site-safe-b)) calc(8px + var(--af-site-safe-l));
+  margin:auto;max-height:calc(100dvh - 16px - var(--af-site-safe-t) - var(--af-site-safe-b));
+  max-width:calc(100vw - 16px - var(--af-site-safe-l) - var(--af-site-safe-r));
+ }
+}
+</style>
 </body>
 </html>

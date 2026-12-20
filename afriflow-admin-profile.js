@@ -132,11 +132,7 @@
     document.querySelectorAll("#navList .nv").forEach(function (b, idx) {
       var row = b.closest(".nvr");
       if (row) row.style.order = ORDER[labelIcon(b, idx)] || 50;
-      if (b.dataset.id === "market") {
-        if (!b.querySelector(":scope > .afv-ic"))
-          b.insertAdjacentHTML("afterbegin", icon("market", 20));
-        return;
-      }
+      if (b.dataset.id === "market") return; // Workspace owns the alternating label and icons.
       if (!b.querySelector(":scope > .afv-ic"))
         b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, idx)));
     });
