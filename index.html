@@ -913,7 +913,7 @@ body:not(.af-off) #scenery .ob.af-sky-hide{opacity:0}
 .af-mts{-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 
 /* ---------- 3. Verre partout ---------- */
-button:not(.p):not(.danger):not(#logout-btn):not(.fdr-head):not(.nv):not(.nx):not(#menuBtn):not(#afPwaInstallBtn):not(#sideClose):not(#profileOpen):not(:where(.afm-sourcing *)){
+button:not(.p):not(.danger):not(#logout-btn):not(.fdr-head):not(.nv):not(.nx):not(#menuBtn):not(#afPwaInstallBtn):not(#sideClose):not(#profileOpen):not(:where(.afm-sourcing *, .afm-public-sourcing *)){
  background:color-mix(in srgb,var(--card) 58%,transparent);
  -webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);
  border-color:color-mix(in srgb,#fff var(--g-edge,60%),transparent);
@@ -1024,7 +1024,7 @@ collect();sched();
 :root[data-theme="dark"]{--g-neutral-edge:rgba(255,255,255,.14);--g-neutral-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 .toolbar,.map-panel,.step-card,.dcard,.journal-article,.addrow,.stm,.ed-bar,.pubbar,.lock-banner,.auth-box,.customizer-box,.fdr-tbl,.xlw,
 .start-pill,.plus-card,.border-sign,#side,#menuBtn,.fdr-bar,.fdr-ban,.mt-card,.mt-adm,.mt-box,.mt-m,.brand,.fdr-hero,
-button:not(.p):not(.danger):not(#logout-btn):not(.fdr-head):not(.nv):not(.nx):not(#menuBtn):not(#afPwaInstallBtn):not(#sideClose):not(#profileOpen):not(:where(.afm-sourcing *)){
+button:not(.p):not(.danger):not(#logout-btn):not(.fdr-head):not(.nv):not(.nx):not(#menuBtn):not(#afPwaInstallBtn):not(#sideClose):not(#profileOpen):not(:where(.afm-sourcing *, .afm-public-sourcing *)){
  -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
  border-color:var(--g-neutral-edge)!important;box-shadow:var(--g-neutral-shadow)!important}
 /* les liserés de couleur disparaissent (le statut reste lisible dans les pastilles) */
