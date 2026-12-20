@@ -776,30 +776,6 @@ body.af-admin-v2 .afv2-mc-photo-stack > .afv2-photo-status{
  body.af-admin-v2 .afv2-hand svg{width:clamp(14px,6cqw,22px);height:auto;}
 }
 
-/* Profile section navigation: transparent buttons and an underline for the current section. */
-body.af-admin-v2 #profileMain .afv2-subnav > button,
-body.af-admin-v2 #profileMain .afv2-subnav > button:hover,
-body.af-admin-v2 #profileMain .afv2-subnav > button.on{
-  background:transparent!important;
-  color:var(--afv-ink)!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-}
-body.af-admin-v2 #profileMain .afv2-subnav > button .afv-ic{color:var(--afv-sel)}
-body.af-admin-v2.afv-night #profileMain .afv2-subnav > button .afv-ic{color:#a7e8ba}
-body.af-admin-v2 #profileMain .afv2-subnav > button[aria-current="true"] span:last-child{
-  font-weight:750;
-  text-decoration:underline;
-  text-decoration-color:var(--afv-sel);
-  text-decoration-thickness:2px;
-  text-underline-offset:.26em;
-}
-body.af-admin-v2.afv-night #profileMain .afv2-subnav > button[aria-current="true"] span:last-child{ text-decoration-color:#a7e8ba }
-body.af-admin-v2 #profileMain .afv2-subnav > button:focus-visible{
-  outline:2px solid currentColor;
-  outline-offset:1px;
-}
-
 /* Quiet profile typography and translucent participation, in both themes. */
 body.af-admin-v2 #profileMain.afv-main,
 body.af-admin-v2 #profileMain.afv-main *{text-shadow:none!important}
@@ -852,3 +828,59 @@ body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-row:focus-visibl
   outline:2px solid currentColor;
   outline-offset:-2px;
 }
+
+/* Retain the rounded selected button and legible boundaries without dark slabs. */
+body.af-admin-v2 #profileMain .afv2-subnav > button{background:transparent!important;color:var(--afv-ink)!important;box-shadow:none!important}
+body.af-admin-v2 #profileMain .afv2-subnav > button.on,
+body.af-admin-v2 #profileMain .afv2-subnav > button.on:hover{
+  background:#d7efe0!important;
+  color:#123e2a!important;
+  border-color:#70a988!important;
+  border-radius:14px;
+}
+body.af-admin-v2 #profileMain .afv2-subnav > button.on .afv-ic{color:#145335}
+body.af-admin-v2.afv-night #profileMain .afv2-subnav > button.on,
+body.af-admin-v2.afv-night #profileMain .afv2-subnav > button.on:hover{
+  background:#41765d!important;
+  color:#fff!important;
+  border-color:#9bd2ae!important;
+}
+body.af-admin-v2.afv-night #profileMain .afv2-subnav > button.on .afv-ic{color:#edfff3}
+body.af-admin-v2 #profileMain .afv2-subnav > button:focus-visible{
+  outline:2px solid currentColor;outline-offset:1px;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tiles{
+  gap:0;
+  background:var(--afv-part-surface);
+  border:1px solid var(--afv-part-line);
+  border-radius:20px;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile{
+  background:transparent!important;
+  border:0!important;
+  border-inline-end:1px solid var(--afv-part-line)!important;
+  border-radius:0;
+}
+body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile:nth-child(4n){border-inline-end:0!important}
+@media(max-width:980px){
+  body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile:nth-child(2n){border-inline-end:0!important}
+  body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile:nth-child(-n+2){border-block-end:1px solid var(--afv-part-line)!important}
+}
+/* Full recto only: a larger, clear portrait with soft edges, no frame. */
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-body{gap:2.5cqw;isolation:isolate}
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack{flex:0 0 32cqw}
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo{
+  width:100%;aspect-ratio:1 / 1.08;overflow:visible!important;
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;transform:none;
+}
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo img{
+  inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 30%;
+  transform:none;mix-blend-mode:normal;filter:none!important;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 20%,#000 73%,transparent),linear-gradient(to bottom,transparent,#000 14%,#000 65%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 20%,#000 73%,transparent),linear-gradient(to bottom,transparent,#000 14%,#000 65%,transparent);
+  mask-composite:intersect;
+}
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline:2px solid #145335!important;outline-offset:2px!important}
+body.af-admin-v2 #profileMain .afv2-front .afv2-mc-fields{z-index:2;position:relative}
