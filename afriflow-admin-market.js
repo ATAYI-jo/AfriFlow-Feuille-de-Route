@@ -296,7 +296,7 @@ function afmInitOffers(root,refreshCart){
   var mark=card.dataset.afmBadge||"none";
   made.hidden=mark!=="made"&&mark!=="verified";
   made.querySelector(".afm-made-badge").dataset.kind=mark;
-  made.querySelector(".afm-made-badge span").textContent=(mark==="verified"?t("Vérifié par AfriFlow","Verified by AfriFlow"):t("Fabriqué par AfriFlow","Made by AfriFlow"))+(card.dataset.afmBadgeScope==="preview"?t(" · Aperçu"," · Preview"):"");
+  made.querySelector(".afm-made-badge span").textContent=mark==="verified"?t("Validé par AfriFlow","Verified by AfriFlow"):t("Fabriqué par AfriFlow","Made by AfriFlow");
   price.textContent=p?money(won&&actual?p.p*.7:p.p)+(actual?t(" / sachet"," / pouch"):t(" · Prix indicatif"," · Indicative price")):
    (card.querySelector(".afm-price")||{}).textContent||"";
   price.hidden=!price.textContent;
@@ -452,7 +452,7 @@ function open(){
   ["kenya","Kenya · Plantations de thé","https://commons.wikimedia.org/wiki/File:Tea_Plantations_Kenya.jpg"]].map(function(r){return '<figure><img data-img="'+r[0]+'" alt="'+r[1]+'" loading="lazy"><figcaption><a href="'+r[2]+'" target="_blank" rel="noopener noreferrer">'+r[1]+'</a></figcaption></figure>'}).join("")+
  '</div><p class="afm-credits">Photos documentaires : auteur et licence sur Wikimedia Commons.</p></section>'+
  '<section class="afm-steps"><h3>Commander, c’est simple</h3><ol><li>Choisissez ou demandez un devis</li><li>Confirmez le total</li><li>Recevez et vérifiez</li></ol></section>'+
- '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Paiement mobile money et carte via SasPay (aperçu, aucun paiement réel) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
+ '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Essai SasPay en mode test (aucun encaissement) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
  '<footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde. Une marketplace qui met les origines et les savoir-faire au premier plan.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur : la disponibilité est précisée dans chaque fiche. Le paiement reste une simulation.</p></footer>'+
  '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="afmPack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c9624"/><stop offset="1" stop-color="#17551c"/></linearGradient><linearGradient id="afmRibbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ef6501"/></linearGradient></defs><ellipse cx="50" cy="92" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 26 C34 8 14 14 20 26 C25 36 42 32 50 28 C58 32 75 36 80 26 C86 14 66 8 50 26Z" fill="url(#afmRibbon)" stroke="#c24e00"/><rect x="14" y="34" width="72" height="14" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="18" y="48" width="64" height="42" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="43" y="34" width="14" height="56" fill="url(#afmRibbon)"/><path d="M18 62h64M18 76h64" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="50" cy="28" r="6" fill="#f8c206" stroke="#c24e00"/></svg></span><b>−30 %</b></button>'+
  '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
@@ -509,18 +509,62 @@ function wheel(root,manual){
 }
 function checkout(root){
  if(root.querySelector(".afm-pay"))return;
- var total=cart*(won?0.53*.7:0.53),fcfa=Math.round(total*655.957);
- var m=el('<div class="afm-pay"><div class="afm-pay-box"><button class="afm-x" aria-label="Fermer">×</button>'+
- '<h3>Paiement SasPay — aperçu</h3><p class="afm-warn">Aperçu administrateur : aucun paiement réel, aucune clé branchée.</p>'+
- '<p>'+cart+' sachet(s) de mangue séchée'+(won?" · −30 % appliqué":"")+'<br><strong>'+money(total)+'</strong> ≈ '+fcfa.toLocaleString("fr-FR")+' FCFA</p>'+
- '<label>Pays<select class="afm-country"><option>Bénin — MTN MoMo / Moov</option><option>Côte d’Ivoire — Orange Money / Wave</option><option>Sénégal — Wave / Orange Money</option><option>Togo — T-Money / Moov</option><option>Burkina Faso — Orange Money / Moov</option><option>Cameroun — MTN MoMo / Orange Money</option><option>France / international — carte Visa / Mastercard</option></select></label>'+
- '<label>Numéro mobile money<input inputmode="tel" placeholder="+229 …"></label>'+
- '<p class="afm-fees">Frais indicatifs SasPay : mobile money ≈ 1,75 % + 100 FCFA · carte ≈ 5 %.</p>'+
- '<button class="afm-add afm-pay-go">Simuler le paiement</button><p class="afm-pay-done" hidden></p></div></div>');
- root.appendChild(m);
- m.querySelector(".afm-x").onclick=function(){m.remove()};
- m.querySelector(".afm-pay-go").onclick=function(){var d=m.querySelector(".afm-pay-done");d.hidden=false;
-  d.textContent="Paiement simulé confirmé — reçu d’exemple, aucun argent n’a bougé.";confetti(m)};
+ var t=function(fr,en){return afmText(root,fr,en)};
+ var total=cart*(won?0.53*.7:0.53);
+ var m=el('<dialog class="afm-pay" aria-labelledby="afm-saspay-title"><div class="afm-pay-box"><button type="button" class="afm-x">×</button>'+
+ '<h3 id="afm-saspay-title"></h3><p class="afm-cart-recap"></p><p class="afm-cart-subtotal"></p>'+
+ '<p class="afm-warn"></p><p class="afm-pay-test-amount"></p>'+
+ '<button type="button" class="afm-add afm-pay-go"></button><p class="afm-pay-done" role="status" hidden></p>'+
+ '<a class="afm-add afm-pay-link" target="_blank" rel="noopener noreferrer" hidden></a></div></dialog>');
+ var q=function(s){return m.querySelector(s)},close=q(".afm-x"),go=q(".afm-pay-go"),link=q(".afm-pay-link"),status=q(".afm-pay-done");
+ var previous=document.activeElement;
+ q("h3").textContent=t("Ton panier","Your cart");
+ q(".afm-cart-recap").textContent=cart?t("Mangue séchée · "+cart+" sachet(s)","Dried mango · "+cart+" pouch(es)"):t("Ton panier est vide.","Your cart is empty.");
+ q(".afm-cart-subtotal").textContent=cart?t("Sous-total produits : ","Items subtotal: ")+money(total)+t(" · Livraison non comprise"," · Shipping not included"):"";
+ q(".afm-warn").textContent=t("SasPay · Mode test administrateur. Aucun débit, aucune commande réelle.","SasPay · Admin test mode. No charge, no real order.");
+ q(".afm-pay-test-amount").textContent=t("Commande fictive : 5 000 FCFA au Burkina Faso, indépendamment du total ci-dessus.","Test order: XOF 5,000 in Burkina Faso, independent of the total above.");
+ go.textContent=t("Préparer un paiement de test","Prepare a test checkout");
+ go.disabled=!cart;
+ link.textContent=t("Ouvrir la page de test SasPay","Open the SasPay test page");
+ close.setAttribute("aria-label",t("Fermer le panier","Close cart"));
+ function dismiss(){if(m.open)m.close()}
+ m.addEventListener("close",function(){m.remove();if(previous&&previous.isConnected)previous.focus({preventScroll:true})});
+ close.onclick=dismiss;
+ m.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dismiss()}
+  if(e.key==="Tab"){
+   var items=[close,go,link].filter(function(x){return !x.hidden&&!x.disabled});
+   if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus()}
+   if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}
+  }
+ });
+ root.appendChild(m);m.showModal();close.focus({preventScroll:true});
+ go.onclick=async function(){
+  if(go.disabled||!cart||window.USER_ROLE!=="admin")return;
+  go.disabled=true;link.hidden=true;link.removeAttribute("href");status.hidden=false;
+  status.textContent=t("Préparation du test…","Preparing test…");
+  try{
+   if(typeof window.__sb?.functions?.invoke!=="function")throw Error("connection");
+   var r=await window.__sb.functions.invoke("afriflow-saspay-test",{body:{}});
+   if(!m.isConnected)return;
+   if(r.error){
+    var parsed=await r.error.context?.json?.().catch(function(){return null});
+    throw Error(parsed?.code||"connection");
+   }
+   var d=r.data;if(d?.mode!=="sandbox"||d.amount!==5000||d.currency!=="XOF")throw Error("invalid");
+   var u=new URL(d.checkoutUrl);
+   if(u.origin!=="https://pay.saspay.me"||u.username||u.password||u.search||u.hash||!/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(u.pathname))throw Error("invalid");
+   link.href=u.href;link.hidden=false;link.focus();
+   status.textContent=t("Page de test prête. Utilise uniquement les données de test SasPay.","Test page ready. Use SasPay test data only.");
+  }catch(error){
+   if(!m.isConnected)return;
+   status.textContent=error.message==="test_key_required"?
+    t("La clé de test SasPay n’est pas encore configurée. Aucun paiement lancé.","The SasPay test key is not configured. No checkout was started."):
+    error.message==="access"?t("Vérifie ta session administrateur et la double authentification.","Check your administrator session and two-factor authentication."):
+    error.message==="wait"?t("Attends quelques secondes avant de recommencer.","Wait a few seconds before trying again."):
+    t("Impossible de préparer le test SasPay. Aucun paiement confirmé.","Could not prepare the SasPay test. No payment confirmed.");
+  }finally{if(m.isConnected&&link.hidden)go.disabled=false}
+ };
 }
 document.addEventListener("click",function(e){
  if(!admin()||e.target.closest(".afm-sourcing"))return;
@@ -668,6 +712,8 @@ window.AfriAdminMarketOpen=function(){origOpen();
    var action=card.querySelector(":scope > .afm-open-offer");if(!action)return;
    node=document.createElement("div");node.className="afm-card-service";
    node.innerHTML='<small class="afm-card-delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span></span></small><small class="afm-card-return"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 7H4v-4M4 7a8 8 0 1 1 0 10"/></svg><span></span></small>';
+   var badge=document.createElement("small");badge.className="afm-card-mark";badge.hidden=true;
+   badge.innerHTML='<img src="./logo.svg?v=2" alt="" width="15" height="15"><span></span>';node.append(badge);
    action.before(node);
    var returns=node.querySelector(".afm-card-return > span");
    returns.dataset.fr="Retours : à vérifier";returns.dataset.en="Returns: check terms";
@@ -691,6 +737,9 @@ window.AfriAdminMarketOpen=function(){origOpen();
   label.dataset.fr=value?(estimate.preview?"Exemple : ":"Livraison estimée : ")+value+" j":"10 j indicatifs · à confirmer";
   label.dataset.en=value?(estimate.preview?"Example: ":"Est. delivery: ")+value+days:"Indicative 10 days · to confirm";
   label.textContent=root.lang==="en"?label.dataset.en:label.dataset.fr;
+  var badge=node.querySelector(".afm-card-mark"),mode=card.dataset.afmBadge;
+  badge.hidden=mode!=="made"&&mode!=="verified";node.classList.toggle("afm-card-service-marked",!badge.hidden);
+  if(!badge.hidden){var info=badgeLabels[mode],name=badge.querySelector("span");name.dataset.fr=info[0];name.dataset.en=info[1];name.textContent=root.lang==="en"?info[1]:info[0]}
  }
  function refreshLocalDelivery(root){
   root.querySelectorAll(".afm-grid > .afm-card").forEach(paintCardDelivery);
@@ -715,14 +764,14 @@ window.AfriAdminMarketOpen=function(){origOpen();
  function localProducts(){try{return JSON.parse(localStorage.getItem("afm_local_products")||"[]")}catch(e){return[]}}
  function saveLocal(pr){var a=localProducts();a.unshift(pr);try{localStorage.setItem("afm_local_products",JSON.stringify(a.slice(0,24)))}catch(e){}}
  
- var badgeLabels={none:["Sans badge","No badge"],made:["Fabriqué par AfriFlow","Made by AfriFlow"],verified:["Vérifié par AfriFlow","Verified by AfriFlow"]};
+ var badgeLabels={none:["Sans badge","No badge"],made:["Fabriqué par AfriFlow","Made by AfriFlow"],verified:["Validé par AfriFlow","Verified by AfriFlow"]};
  function marketId(s){return typeof s==="string"&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(s)}
  function badgeMode(s){return s==="made"||s==="verified"?s:"none"}
  function badgeOptions(mode){return Object.keys(badgeLabels).map(function(v){return '<option value="'+v+'"'+(v===mode?' selected':'')+'>'+badgeLabels[v][0]+'</option>'}).join("")}
  function renderMark(root,id,mode){
   if(!marketId(id))return;
   root.querySelectorAll('[data-afm-market-id="'+id+'"]').forEach(function(card){
-   card.dataset.afmBadge=badgeMode(mode);
+   card.dataset.afmBadge=badgeMode(mode);paintCardDelivery(card);
    var frame=card.querySelector(".afm-price"),old=card.querySelector(".afm-made-badge");if(old)old.remove();if(!frame)return;
    if(card.dataset.afmBadge==="none")return;
    var k=card.dataset.afmBadge,l=badgeLabels[k],badge=document.createElement("div");
@@ -797,13 +846,13 @@ window.AfriAdminMarketOpen=function(){origOpen();
  }
  function previewMarks(){try{var x=JSON.parse(localStorage.getItem("afm_preview_marks_v2")||"{}");return x&&typeof x==="object"?x:{}}catch(_){return {}}}
  function paintPreview(root,card,mode){
-  mode=badgeMode(mode);card.dataset.afmBadge=mode;card.dataset.afmBadgeScope="preview";
+  mode=badgeMode(mode);card.dataset.afmBadge=mode;card.dataset.afmBadgeScope="preview";paintCardDelivery(card);
   var frame=card.querySelector(".afm-price");if(!frame)return;
   card.querySelector(".afm-made-badge")?.remove();if(mode==="none")return;
   var tag=document.createElement("div"),img=document.createElement("img"),label=document.createElement("span");
   tag.className="afm-made-badge";tag.dataset.kind=mode;
   img.src="./logo.svg?v=2";img.alt="";img.width=24;img.height=24;
-  label.dataset.fr=badgeLabels[mode][0]+" · Aperçu";label.dataset.en=badgeLabels[mode][1]+" · Preview";
+  label.dataset.fr=badgeLabels[mode][0];label.dataset.en=badgeLabels[mode][1];
   label.textContent=root.lang==="en"?label.dataset.en:label.dataset.fr;tag.append(img,label);frame.appendChild(tag);
  }
  function refreshPreview(root){

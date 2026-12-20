@@ -1638,3 +1638,27 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 @media(forced-colors:active){
  .afm-sourcing .afm-grid > .afm-card > .afm-card-service{border-color:CanvasText}
 }
+
+.afm-sourcing .afm-pay-box .afm-pay-link:not([hidden]){display:inline-flex;box-sizing:border-box;justify-content:center;text-decoration:none;margin-top:8px}
+.afm-sourcing .afm-pay-box .afm-pay-link[hidden]{display:none!important}
+.afm-sourcing .afm-pay-box .afm-pay-go:disabled{opacity:.62;cursor:default}
+
+.afm-sourcing .afm-grid > .afm-card:has(> .afm-card-service-marked) .afm-price > .afm-made-badge,
+.afm-sourcing .afm-card-service > .afm-card-mark[hidden]{display:none!important}
+.afm-sourcing .afm-card-service .afm-card-mark img{width:15px;height:15px;object-fit:contain;flex:none}
+@media(prefers-reduced-motion:no-preference){
+ .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-delivery{animation:afm-cue-three-delivery 4.8s ease both}
+ .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-return{animation:afm-cue-three-returns 4.8s ease both}
+ .afm-sourcing .afm-card-service-motion.afm-card-service-marked > .afm-card-mark{animation:afm-cue-three-brand 4.8s ease both}
+ @keyframes afm-cue-three-delivery{0%,25%,100%{opacity:1}32%,92%{opacity:0}}
+ @keyframes afm-cue-three-returns{0%,25%,62%,100%{opacity:0}33%,54%{opacity:1}}
+ @keyframes afm-cue-three-brand{0%,55%,94%,100%{opacity:0}63%,85%{opacity:1}}
+}
+
+.afm-sourcing dialog.afm-pay {
+ display:none;position:fixed;inset:0;margin:auto;padding:0;width:min(430px,calc(100vw - 24px));height:max-content;
+ max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:20px;background:var(--afm-action-panel)
+}
+.afm-sourcing dialog.afm-pay[open]{display:block}
+.afm-sourcing dialog.afm-pay::backdrop{background:rgba(8,24,16,.55)}
+.afm-sourcing dialog.afm-pay .afm-pay-box{width:100%;max-height:none;box-sizing:border-box}
