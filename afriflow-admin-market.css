@@ -1423,3 +1423,16 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
  background-image:linear-gradient(90deg,var(--afm-sheet-veil) 20%,var(--afm-sheet-veil) 64%,var(--afm-sheet-edge)),var(--afm-sheet-pattern)
 }
 @media(forced-colors:active){.afm-sourcing :is(.afm-offer-dialog,.afm-offer-top){background-image:none}}
+
+.afm-sourcing .afm-made-badge{
+ display:inline-flex;align-items:center;gap:6px;max-width:100%;width:fit-content;
+ padding:3px 8px 3px 4px;border:1px solid #526b55;border-radius:999px;
+ background:#fffaf0;color:#173b2b;font-size:11px;font-weight:800;line-height:1.2
+}
+.afm-sourcing .afm-made-badge img{width:24px;height:24px;object-fit:contain;display:block}
+.afm-sourcing .afm-img>.afm-made-badge{position:absolute;inset:7px auto auto 7px;z-index:2;max-width:calc(100% - 14px)}
+.afm-sourcing .afm-img>.afm-made-badge span{padding:0;background:none;color:inherit}
+.afm-sourcing .afm-offer-made{margin:3px 0 7px}
+.afm-sourcing .afm-addbox label.afm-made-field{display:flex;align-items:center;gap:8px;line-height:1.35}
+.afm-sourcing .afm-addbox .afm-made-field input{width:auto;flex:none;accent-color:#216b46}
+.afm-sourcing .afm-made-hint{display:block;color:var(--af-muted);margin:0 0 8px}
