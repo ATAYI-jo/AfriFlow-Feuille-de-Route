@@ -1735,7 +1735,7 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 #market-view .afm-public-shell .afm-market-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.85fr) minmax(0,1fr); align-items:center; }
 #market-view .afm-public-shell .afm-market-intro > div:first-child { grid-column:2; min-width:0; text-align:center; }
 #market-view .afm-public-shell .afm-market-intro .afm-intro-actions { grid-column:3; min-width:0; }
-#market-view .afm-public-shell .afm-market-intro h1 { margin:.18em 0 .24em; font-family:"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size:clamp(1.7rem,3.8vw,3.3rem); font-weight:700; line-height:1.04; letter-spacing:-.032em; text-align:center; text-wrap:balance; }
+#market-view .afm-public-shell .afm-market-intro h1 { margin:.18em 0 .24em; font-family:system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size:clamp(1.7rem,3.8vw,3.3rem); font-weight:650; line-height:1.12; letter-spacing:-.028em; text-align:center; text-wrap:balance; }
 @media (max-width:850px) {
   #market-view .afm-public-shell .afm-market-intro { grid-template-columns:minmax(0,1fr); }
   #market-view .afm-public-shell .afm-market-intro > div:first-child, #market-view .afm-public-shell .afm-market-intro .afm-intro-actions { grid-column:1; }
@@ -1746,7 +1746,7 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 .afm-sourcing .afm-market-band .afm-market-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.85fr) minmax(0,1fr); align-items:center; }
 .afm-sourcing .afm-market-band .afm-market-intro > div:first-child { grid-column:2; min-width:0; text-align:center; }
 .afm-sourcing .afm-market-band .afm-market-intro .afm-intro-actions { grid-column:3; min-width:0; }
-.afm-sourcing .afm-market-band .afm-market-intro h2 { margin:.18em 0 .24em; font-family:"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; font-size:clamp(1.7rem,3.8vw,3.3rem); font-weight:700; line-height:1.04; letter-spacing:-.032em; text-align:center; text-wrap:balance; }
+.afm-sourcing .afm-market-band .afm-market-intro h2 { margin:.18em 0 .24em; font-family:system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size:clamp(1.7rem,3.8vw,3.3rem); font-weight:650; line-height:1.12; letter-spacing:-.028em; text-align:center; text-wrap:balance; }
 @media (max-width:850px) {
   .afm-sourcing .afm-market-band .afm-market-intro { grid-template-columns:minmax(0,1fr); }
   .afm-sourcing .afm-market-band .afm-market-intro > div:first-child, .afm-sourcing .afm-market-band .afm-market-intro .afm-intro-actions { grid-column:1; }
