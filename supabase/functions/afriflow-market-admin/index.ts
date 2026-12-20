@@ -223,6 +223,21 @@ Deno.serve(async (req: Request) => {
     const admin = await service.from("afriflow_admins").select("email").eq("email", user.email.toLowerCase()).maybeSingle();
     if (admin.error || !admin.data) return out(req, { error: "Accès réservé à l'administrateur" }, 403);
     const body = await req.json(); const action = String(body.action || "status");
+
+    if (action === "review_thumbnail") {
+      const productId = String(body.productId || "");
+      if (!isUuid(productId)) return out(req, { error: "Produit invalide" }, 400);
+      const product = await service.from("afriflow_market_products").select("original_path")
+        .eq("listing_type", "product").eq("id", productId).maybeSingle();
+      if (product.error) return out(req, { error: "Photo indisponible" }, 503);
+      if (!product.data?.original_path) return out(req, { error: "Photo introuvable" }, 404);
+      try {
+        const url = await temporaryLink(await token(service), product.data.original_path);
+        return new Response(JSON.stringify({ url }), { headers: { ...cors(req), "Content-Type": "application/json", "Cache-Control": "private, no-store" } });
+      } catch {
+        return out(req, { error: "Photo indisponible" }, 503);
+      }
+    }
     if (action === "status") { const dropbox = await dropboxStatus(service); return out(req, { dropboxConfigured: true, dropboxConnected: dropbox.connected, dropboxMessage: dropbox.message, imageAI: imageProviderStatus(), aiConfigured: imageProvider() === "gemini", aiMode: imageProvider() }); }
     if (action === "dropbox_authorize") {
       const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))); await saveValue(service, "dropbox_oauth_verifier", verifier);

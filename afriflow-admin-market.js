@@ -595,6 +595,39 @@ window.AfriAdminMarketOpen=function(){origOpen();
   if(result.error||result.data?.id!==id||result.data?.afriflow_badge!==next)throw Error("Non enregistré");
   return result.data;
  }
+
+ function catalogReviewPhoto(dialog,slot,id){
+  function fallback(){slot.querySelector("img").hidden=true;slot.querySelector("span").textContent="Photo indisponible";}
+  async function load(){
+   if(!dialog.isConnected||!marketId(id)||!window.__sb?.functions){fallback();return}
+   try{
+    var r=await window.__sb.functions.invoke("afriflow-market-admin",{body:{action:"review_thumbnail",productId:id}});
+    if(!dialog.isConnected)return;
+    if(r.error||!r.data?.url){fallback();return}
+    var url=new URL(r.data.url);
+    if(url.protocol!=="https:"||!/(^|\.)dropbox(?:usercontent)?\.com$/i.test(url.hostname)){fallback();return}
+    var img=slot.querySelector("img");
+    img.onload=function(){img.hidden=false;slot.querySelector("span").hidden=true};
+    img.onerror=fallback;img.src=url.href;
+   }catch(_){if(dialog.isConnected)fallback()}
+  }
+  if("IntersectionObserver" in window){
+   var observer=new IntersectionObserver(function(items){if(items.some(function(i){return i.isIntersecting})){observer.disconnect();load()}},{root:dialog,rootMargin:"120px"});
+   observer.observe(slot);dialog.addEventListener("close",function(){observer.disconnect()},{once:true});
+  }else load();
+ }
+ function catalogReviewBadge(slot,mode){
+  var k=badgeMode(mode);
+  slot.replaceChildren();
+  if(k!=="none"){
+   var img=document.createElement("img");img.src="./logo.svg?v=2";img.alt="";img.width=24;img.height=24;
+   var text=document.createElement("span");text.textContent=badgeLabels[k][0];slot.append(img,text);
+   slot.className="afm-made-badge afm-mark-current";slot.dataset.kind=k;
+  }else{
+   slot.textContent="Sans badge";slot.className="afm-mark-current";slot.dataset.kind="none";
+  }
+ }
+
  function reviewMarks(root){
   if(root.querySelector(".afm-mark-admin"))return;
   var dialog=document.createElement("dialog");dialog.className="afm-offer-dialog afm-mark-admin";dialog.setAttribute("aria-labelledby","afm-mark-admin-title");
@@ -614,17 +647,18 @@ window.AfriAdminMarketOpen=function(){origOpen();
     status.textContent=rows.length?"":"Aucune fiche produit enregistrée.";
     rows.forEach(function(p){
      var form=document.createElement("form");form.className="afm-mark-row";
-     form.innerHTML='<div><strong>'+esc(p.name)+'</strong><small>'+esc(p.origin_country||"")+(p.origin_country?' · ':'')+(p.is_active?'En ligne':'Non publiée')+'</small></div>'+
+     form.innerHTML='<div class="afm-mark-product"><div class="afm-mark-thumb"><img alt="" hidden decoding="async" referrerpolicy="no-referrer"><span>Photo…</span></div><div><strong>'+esc(p.name)+'</strong><small>'+esc(p.origin_country||"")+(p.origin_country?' · ':'')+(p.is_active?'En ligne':'Non publiée')+'</small><div class="afm-mark-current" aria-label="Badge actuel"></div></div></div>'+
       '<label>Badge<select aria-label="Badge de '+esc(p.name)+'">'+badgeOptions(badgeMode(p.afriflow_badge))+'</select></label>'+
       '<button class="afm-offer-confirm" type="submit">Enregistrer</button><p role="status"></p>';
      var select=form.querySelector("select"),button=form.querySelector("button"),message=form.querySelector("p");
      form.addEventListener("submit",async function(e){
       e.preventDefault();var next=select.value;button.disabled=true;select.disabled=true;message.textContent="Enregistrement…";
-      try{await setMarketMark(p.id,next);renderMark(root,p.id,next);message.textContent=next==="none"?"Sans badge. Publication inchangée.":"Badge enregistré. Publication inchangée."}
+      try{await setMarketMark(p.id,next);renderMark(root,p.id,next);catalogReviewBadge(form.querySelector(".afm-mark-current"),next);message.textContent=next==="none"?"Sans badge. Publication inchangée.":"Badge enregistré. Publication inchangée."}
       catch(_){message.textContent="Badge non enregistré. Vérifie ta session administrateur."}
       finally{button.disabled=false;select.disabled=false}
      });
-     list.appendChild(form);
+     catalogReviewBadge(form.querySelector(".afm-mark-current"),p.afriflow_badge);
+     list.appendChild(form);catalogReviewPhoto(dialog,form.querySelector(".afm-mark-thumb"),p.id);
     });
    }).catch(function(){if(dialog.isConnected)status.textContent="Impossible de charger le catalogue. Vérifie ta session administrateur."});
  }

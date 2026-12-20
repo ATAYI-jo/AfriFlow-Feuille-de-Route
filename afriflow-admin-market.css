@@ -1454,3 +1454,12 @@ body.af-off .afm.afm-sourcing { background:var(--af-bg); }
 .afm-sourcing .afm-mark-row p{grid-column:1/-1;margin:0;font-size:12px}
 .afm-sourcing .afm-mark-row p:empty{display:none}
 @media(max-width:600px){.afm-sourcing .afm-mark-row{grid-template-columns:minmax(0,1fr)}}
+
+.afm-sourcing .afm-mark-product{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:10px;min-width:0}
+.afm-sourcing .afm-mark-product strong{display:block;overflow-wrap:anywhere;line-height:1.3}
+.afm-sourcing .afm-mark-thumb{width:66px;height:66px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:var(--afm-action-panel);border:1px solid var(--af-line)}
+.afm-sourcing .afm-mark-thumb img{width:100%;height:100%;object-fit:cover}
+.afm-sourcing .afm-mark-thumb span{font-size:10px;text-align:center;padding:3px;line-height:1.25;color:var(--af-muted)}
+.afm-sourcing .afm-mark-thumb [hidden]{display:none}
+.afm-sourcing .afm-mark-current{margin-top:5px}
+.afm-sourcing .afm-mark-current[data-kind="none"]{font-size:11px;color:var(--af-muted)}
