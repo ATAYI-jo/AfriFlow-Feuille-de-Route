@@ -458,6 +458,7 @@ function open(){
  '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
  document.body.appendChild(root);document.body.classList.add("afm-open");
  afmInitLayout(root);
+ root._afmCheckoutTab=function(panel){checkout(root,panel);};
  afmInitOffers(root,setCart);
  afmPrefillDestination(root);
  root.querySelectorAll("[data-afm-mango-view]").forEach(function(button){
@@ -507,15 +508,16 @@ function wheel(root,manual){
   p.querySelector(".afm-notify").onclick=function(){w.remove()};
  },2600);
 }
-function checkout(root){
+function checkout(root,panel){
  if(root.querySelector(".afm-pay"))return;
  var t=function(fr,en){return afmText(root,fr,en)};
  var total=cart*(won?0.53*.7:0.53);
- var m=el('<dialog class="afm-pay" aria-labelledby="afm-saspay-title"><div class="afm-pay-box"><button type="button" class="afm-x">×</button>'+
+ var tag=panel?"section":"dialog";
+ var m=el('<'+tag+' class="afm-pay" aria-labelledby="afm-saspay-title"><div class="afm-pay-box"><button type="button" class="afm-x">×</button>'+
  '<h3 id="afm-saspay-title"></h3><p class="afm-cart-recap"></p><p class="afm-cart-subtotal"></p>'+
  '<p class="afm-warn"></p><p class="afm-pay-test-amount"></p>'+
  '<button type="button" class="afm-add afm-pay-go"></button><p class="afm-pay-done" role="status" hidden></p>'+
- '<a class="afm-add afm-pay-link" target="_blank" rel="noopener noreferrer" hidden></a></div></dialog>');
+ '<a class="afm-add afm-pay-link" target="_blank" rel="noopener noreferrer" hidden></a></div></'+tag+'>');
  var q=function(s){return m.querySelector(s)},close=q(".afm-x"),go=q(".afm-pay-go"),link=q(".afm-pay-link"),status=q(".afm-pay-done");
  var previous=document.activeElement;
  q("h3").textContent=t("Ton panier","Your cart");
@@ -531,6 +533,7 @@ function checkout(root){
  m.addEventListener("close",function(){m.remove();if(previous&&previous.isConnected)previous.focus({preventScroll:true})});
  close.onclick=dismiss;
  m.addEventListener("keydown",function(e){
+  if(panel)return;
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();dismiss()}
   if(e.key==="Tab"){
    var items=[close,go,link].filter(function(x){return !x.hidden&&!x.disabled});
@@ -538,7 +541,7 @@ function checkout(root){
    if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}
   }
  });
- root.appendChild(m);m.showModal();close.focus({preventScroll:true});
+ if(panel){close.hidden=true;panel.appendChild(m);}else{root.appendChild(m);m.showModal();close.focus({preventScroll:true});}
  go.onclick=async function(){
   if(go.disabled||!cart||window.USER_ROLE!=="admin")return;
   go.disabled=true;link.hidden=true;link.removeAttribute("href");status.hidden=false;
@@ -1319,7 +1322,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
 const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
 const media=matchMedia("(prefers-reduced-motion: reduce)");
 const compactLogo=matchMedia("(max-width: 640px), (pointer: coarse)");
-const phases=["slogan","logo","product"], times=[4000,9000,3100];
+const phases=["slogan","logo","product"], times=[8000,9000,6500];
 const instances=new Map();
 let userPaused=false, scheduled=false, nextProduct=0;
 function node(tag, name){ const n=document.createElement(tag); if(name)n.className=name; return n; }
@@ -1416,5 +1419,127 @@ new MutationObserver(records=>{
 document.addEventListener("visibilitychange",()=>instances.forEach(i=>i.refresh()));
 if(typeof media.addEventListener==="function")media.addEventListener("change",()=>instances.forEach(i=>i.refresh()));
 document.addEventListener("click",e=>{if(e.target instanceof Element&&e.target.closest("[data-afm-lang]"))setTimeout(()=>instances.forEach(i=>i.labels()),0);});
+scan();
+})();
+
+/* Mobile admin marketplace: locally routed screens, without new pages. */
+(function(){
+"use strict";
+const mobile=matchMedia("(max-width: 700px)"), keys=["home","categories","cart","favorites","account"];
+const roots=new Map();
+const saved=new Set(); // This preview session only; nothing is sent to the server.
+let queued=false;
+function el(tag,css,text){const x=document.createElement(tag);if(css)x.className=css;if(text)x.textContent=text;return x;}
+function mount(root,bar){
+ const tabs=Array.from(bar.querySelectorAll("button")).slice(0,5);
+ if(tabs.length!==5||typeof root._afmCheckoutTab!=="function")return null;
+ const panel=el("section","afm-mobile-panel");panel.id="afm-mobile-panel";
+ panel.hidden=true;root.append(panel);
+ let active="home", homeScroll=0, homeFocus=null;
+ const t=(fr,en)=>root.lang==="en"?en:fr;
+ function catalog(){return Array.from(root.querySelectorAll(".afm-grid > .afm-card"));}
+ function key(card){return card.getAttribute("data-afm-offer-id")||card.querySelector("h3")?.textContent.trim()||"";}
+ function refreshHearts(){
+  if(!mobile.matches)return;
+  catalog().forEach(card=>{
+   const id=key(card),pic=card.querySelector(".afm-img");if(!id||!pic)return;
+   let b=pic.querySelector(".afm-preview-favorite");
+   if(!b){b=el("button","afm-preview-favorite");b.type="button";
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.6c0 3.8-8.8 9-8.8 9s-8.8-5.2-8.8-9a4.4 4.4 0 0 1 8.8-.5 4.4 4.4 0 0 1 8.8.5Z"/></svg>';
+    pic.append(b);
+    b.addEventListener("click",e=>{e.stopPropagation();if(saved.has(id))saved.delete(id);else saved.add(id);refreshHearts();});
+   }
+   const yes=saved.has(id);
+   b.setAttribute("aria-pressed",String(yes));
+   b.setAttribute("aria-label",yes?t("Retirer des favoris","Remove from favorites"):t("Ajouter aux favoris","Add to favorites"));
+  });
+ }
+ function pressed(next){tabs.forEach((b,i)=>{
+   const same=keys[i]===next;b.classList.toggle("afm-bottom-active",same);
+   if(same)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+ });}
+ function button(label,act){const b=el("button","afm-mobile-tab-button",label);b.type="button";b.onclick=act;return b;}
+ function route(next,focus=true){
+  if(!mobile.matches&&next!=="home")return;
+  if(active==="home"&&next!=="home"){homeScroll=root.scrollTop;homeFocus=document.activeElement;}
+  active=next;pressed(next);panel.replaceChildren();
+  if(next==="home"){
+   panel.hidden=true;delete root.dataset.afmMobileTab;
+   root.scrollTo({top:homeScroll,behavior:"instant"});
+   if(focus){const target=homeFocus&&root.contains(homeFocus)?homeFocus:tabs[0];target?.focus({preventScroll:true});}
+   return;
+  }
+  root.dataset.afmMobileTab=next;panel.hidden=false;
+  const labels={categories:t("Catégories","Categories"),cart:t("Panier","Cart"),favorites:t("Favoris","Favorites"),account:t("Compte","Account")};
+  const head=el("div","afm-mobile-tab-head");
+  const heading=el("h2","",labels[next]);heading.tabIndex=-1;heading.id="afm-mobile-tab-title";
+  panel.setAttribute("aria-labelledby",heading.id);
+  head.append(button(t("Retour","Back"),()=>route("home")),heading);
+  panel.append(head);
+  if(next==="cart"){
+   root._afmCheckoutTab(panel);
+  }else if(next==="categories"){
+   const options=el("div","afm-mobile-tab-list");panel.append(options);
+   root.querySelectorAll(".afm-cats > button").forEach(original=>{
+    options.append(button(original.textContent.trim(),()=>{
+     route("home",false);original.click();
+     root.querySelector(".afm-offers-heading")?.scrollIntoView({behavior:"instant",block:"start"});
+     tabs[0]?.focus({preventScroll:true});
+    }));
+   });
+  }else if(next==="favorites"){
+   const hits=catalog().filter(card=>saved.has(key(card)));
+   if(!hits.length){panel.append(el("p","afm-mobile-tab-copy",t("Tes favoris apparaîtront ici. Touche le cœur d’un produit pour l’ajouter.","Your favorites appear here. Tap the heart on a product to save it.")));}
+   else{
+    const list=el("div","afm-mobile-tab-list");panel.append(list);
+    hits.forEach(card=>{
+     const row=el("article","afm-mobile-favorite-row");
+     const name=card.querySelector("h3")?.textContent.trim()||t("Produit","Product");
+     const photo=card.querySelector(".afm-img img.afm-photo");
+     if(photo?.getAttribute("src")){const im=el("img","");im.alt="";im.src=photo.getAttribute("src");row.append(im);}
+     const copy=el("div","");copy.append(el("h3","",name));
+     copy.append(button(t("Voir la fiche","View product"),()=>{
+      route("home",false);card.querySelector("[data-afm-open-offer]")?.click();
+     }));
+     copy.append(button(t("Retirer","Remove"),()=>{saved.delete(key(card));refreshHearts();route("favorites");}));
+     row.append(copy);list.append(row);
+    });
+   }
+  }else if(next==="account"){
+   panel.append(el("p","afm-mobile-tab-copy",t("Tu es dans l’aperçu administrateur d’AfriFlow. Les réglages de ton compte restent dans ton espace AfriFlow.","You are in the AfriFlow admin preview. Account settings remain in the AfriFlow workspace.")));
+   panel.append(button(t("Revenir à mon espace AfriFlow","Return to my AfriFlow workspace"),()=>root.querySelector(".afm-close")?.click()));
+  }
+  root.scrollTo({top:0,behavior:"instant"});
+  if(focus)heading.focus({preventScroll:true});
+ }
+ function portalClick(e){
+  if(!mobile.matches||!(e.target instanceof Element))return;
+  const index=tabs.indexOf(e.target.closest("button"));if(index<0)return;
+  e.preventDefault();e.stopImmediatePropagation();route(keys[index]);
+ }
+ function topClick(e){
+  if(!mobile.matches||!(e.target instanceof Element)||!e.target.closest(".afm-head .afm-cart"))return;
+  e.preventDefault();e.stopImmediatePropagation();route("cart");
+ }
+ function responsive(){
+  if(!mobile.matches){if(active!=="home")route("home",false);}
+  else refreshHearts();
+ }
+ bar.addEventListener("click",portalClick,true);root.addEventListener("click",topClick,true);
+ mobile.addEventListener("change",responsive);
+ pressed("home");responsive();
+ return {bar,dispose:()=>{mobile.removeEventListener("change",responsive);bar.removeEventListener("click",portalClick,true);root.removeEventListener("click",topClick,true);}};
+}
+function scan(){
+ queued=false;
+ for(const [root,rec] of roots){if(!root.isConnected||!rec.bar.isConnected){rec.dispose();roots.delete(root);}}
+ const root=document.querySelector("body > .afm.afm-sourcing");
+ const bar=document.querySelector("body > .afm-sourcing-bottom");
+ if(root&&bar&&!roots.has(root)){const r=mount(root,bar);if(r)roots.set(root,r);}
+}
+new MutationObserver(records=>{
+ if(queued||!records.some(r=>r.target===document.body))return;
+ queued=true;requestAnimationFrame(scan);
+}).observe(document.body,{childList:true});
 scan();
 })();
