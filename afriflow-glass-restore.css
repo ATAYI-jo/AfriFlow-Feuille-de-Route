@@ -111,12 +111,6 @@ body .af-modal .af-announcement-detail :is(a,.af-product-cat) {color:var(--af-gl
   #profilePanel:not(.member-hub-mode) .profile-top {
     flex:none;height:auto;box-sizing:border-box;background:var(--af-glass-base)!important;
   }
-  /* Put these shortcuts after the content while keeping their original actions. */
-  body:has(#csT,#view-home:not([style*="none"]) .step-card):not(.af-market-mode)
-  :is(#aiBtn,#memberHub,#afIntroAdminPreviewBtn) {
-    position:relative!important;inset:auto!important;vertical-align:middle;
-    margin:6px 4px max(12px,env(safe-area-inset-bottom));
-  }
 }
 @media (display-mode:standalone) and (max-width:700px) {
   body:has(#csT)::after {
