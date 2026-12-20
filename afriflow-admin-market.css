@@ -2007,3 +2007,19 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  margin:0;padding:0;border:0;border-radius:8px;box-shadow:none;background:transparent!important;text-decoration:none;
 }
 :is(.afm-sourcing,.afm-public-shell) .afm-market-intro .afm-showcase-heading .afm-showcase-toggle:focus-visible {outline:2px solid currentColor;outline-offset:3px;}
+
+/* Mobile catalogue rail: a single row that scrolls independently of the page. */
+@media(max-width:700px){
+ :is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats{
+  display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:stretch;
+  max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-inline:contain;scroll-padding-inline:4px;
+  padding-inline:4px;box-sizing:border-box;-webkit-overflow-scrolling:touch;
+ }
+ :is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats > .afm-cat{
+  flex:0 0 auto;max-inline-size:none;white-space:nowrap;
+ }
+ :is(.afm-sourcing,.afm-public-sourcing) .afm-market-band .afm-cats .afm-cat-label{
+  white-space:nowrap;overflow-wrap:normal;
+ }
+}
