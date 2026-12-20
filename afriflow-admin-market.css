@@ -715,3 +715,39 @@ body > .afm-sourcing-bottom.afm-night { background:#171b17; }
   .afm-sourcing .afm-cat > .afm-cat-thumb { width:37px; height:34px; }
   .afm-sourcing .afm-cats .afm-cat { min-height:44px; }
 }
+
+/* Pagne en filigrane : de l’introduction jusqu’aux catégories, pas derrière le catalogue. */
+.afm-sourcing .afm-market-band {
+  position:relative; isolation:isolate; overflow:hidden; margin-block:8px;
+  padding:0 clamp(10px,2vw,24px); border:1px solid var(--af-line); border-radius:14px;
+  background:#fcf6e8;
+}
+.afm-sourcing .afm-market-band::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.30;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22260%22%20height%3D%22156%22%20viewBox%3D%220%200%20260%20156%22%3E%0A%3Cdefs%3E%3Cg%20id%3D%22sun%22%3E%3Ccircle%20r%3D%2242%22%20fill%3D%22%23263c53%22%2F%3E%3Ccircle%20r%3D%2236%22%20fill%3D%22%23c17d32%22%2F%3E%3Ccircle%20r%3D%2228%22%20fill%3D%22%23ac4d36%22%2F%3E%3Ccircle%20r%3D%2218%22%20fill%3D%22%23e3b557%22%2F%3E%3Ccircle%20r%3D%2210%22%20fill%3D%22%2324423a%22%2F%3E%3Ccircle%20r%3D%224%22%20fill%3D%22%23f3d9a1%22%2F%3E%3Ccircle%20r%3D%2240%22%20fill%3D%22none%22%20stroke%3D%22%23f4d492%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%222%205%22%2F%3E%3Cpath%20d%3D%22M0-51%208-44H-8zM0%2051-8%2044H8zM-51%200-44-8V8zM51%200%2044%208V-8z%22%20fill%3D%22%2324423a%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22diamond%22%3E%3Cpath%20d%3D%22M0-24%2021%200%200%2024-21%200z%22%20fill%3D%22%2324423a%22%2F%3E%3Cpath%20d%3D%22M0-17%2014%200%200%2017-14%200z%22%20fill%3D%22%23dfaa4c%22%2F%3E%3Cpath%20d%3D%22M0-9%207%200%200%209-7%200z%22%20fill%3D%22%23ac4d36%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%0A%3Cpath%20d%3D%22M0%2078Q65-16%20130%2078t130%200M0%2078q65%2094%20130%200t130%200%22%20fill%3D%22none%22%20stroke%3D%22%2324423a%22%20stroke-width%3D%229%22%2F%3E%3Cpath%20d%3D%22M0%2078Q65-16%20130%2078t130%200M0%2078q65%2094%20130%200t130%200%22%20fill%3D%22none%22%20stroke%3D%22%23e1af55%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%222%205%22%2F%3E%0A%3Cuse%20href%3D%22%23sun%22%20x%3D%2265%22%20y%3D%2278%22%2F%3E%3Cuse%20href%3D%22%23sun%22%20x%3D%22195%22%20y%3D%2278%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%220%22%20y%3D%2278%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%22130%22%20y%3D%2278%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%22260%22%20y%3D%2278%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%2265%22%20y%3D%220%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%22195%22%20y%3D%220%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%2265%22%20y%3D%22156%22%2F%3E%3Cuse%20href%3D%22%23diamond%22%20x%3D%22195%22%20y%3D%22156%22%2F%3E%0A%3Cpath%20d%3D%22M117%2022q13-18%2026%200-13%2018-26%200m0%20112q13-18%2026%200-13%2018-26%200%22%20fill%3D%22%23ac4d36%22%2F%3E%0A%3C%2Fsvg%3E") right 42% / 272px auto repeat;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.10),rgba(0,0,0,.28) 40%,#000 85%);
+  mask-image:linear-gradient(90deg,rgba(0,0,0,.10),rgba(0,0,0,.28) 40%,#000 85%);
+}
+.afm-sourcing.afm-night .afm-market-band { background:#20251f; }
+.afm-sourcing.afm-night .afm-market-band::before { opacity:.43; }
+.afm-sourcing .afm-market-band .afm-market-intro { padding-block-start:13px; }
+.afm-sourcing .afm-market-band .afm-cats { padding-bottom:12px; }
+.afm-sourcing .afm-market-band .afm-cat:not(.afm-cat-on) { background:var(--af-surface); }
+@media(max-width:700px) {
+  .afm-sourcing .afm-market-band::before {
+    background-size:214px auto;
+    -webkit-mask-image:linear-gradient(110deg,rgba(0,0,0,.12) 22%,rgba(0,0,0,.32) 56%,#000);
+    mask-image:linear-gradient(110deg,rgba(0,0,0,.12) 22%,rgba(0,0,0,.32) 56%,#000);
+  }
+}
+@media(forced-colors:active) { .afm-sourcing .afm-market-band::before { display:none; } }
+
+/* Mode sombre doux : surfaces opaques, sans aplat noir pur. */
+.afm.afm-sourcing.afm-night {
+  --af-bg:#252d2b; --af-panel:#303a36; --af-surface:#303a36;
+  --af-ink:#f7f5eb; --af-muted:#d1d8d0; --af-line:#596862;
+}
+.afm-sourcing.afm-night .afm-market-band { background:#34413b; }
+.afm-sourcing.afm-night .afm-market-band::before { opacity:.34; }
+body > .afm-sourcing-bottom.afm-night { background:#303a36; }
+.afm-sourcing .afm-cats .afm-cat > .afm-cat-label { background:none; color:inherit; }
