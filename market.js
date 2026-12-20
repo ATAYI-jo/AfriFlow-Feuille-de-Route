@@ -1573,6 +1573,10 @@
   function shareholderWaitContent() {
     return '<section class="af-market-wait"><h1>Validation actionnaire en attente</h1><p>Votre demande a bien été reçue. Un administrateur AfriFlow doit la valider avant l’ouverture de tout espace actionnaire. Vous pouvez consulter la Marketplace pendant ce temps.</p><button type="button" class="af-market-primary" id="afShareholderCatalog">Voir la Marketplace</button></section>';
   }
+  function marketInstallButton(css){
+    if(!window.AfriFlowInstall?.available())return "";
+    return '<button type="button" class="'+css+' af-market-install-trigger" data-af-market-install lang="'+publicLang()+'" aria-haspopup="dialog" aria-controls="afPwaHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 18.5H6a4 4 0 0 1-.6-7.95A7 7 0 0 1 19 9.9a4.3 4.3 0 0 1-.7 8.6H16.5M12 12v9m0 0-3.2-3.2M12 21l3.2-3.2"/></svg><span>'+mt("Installer AfriFlow","Install AfriFlow")+'</span></button>';
+  }
   function top() {
     var workspace = state.context.kind !== "public", partner = ["partner_waiting","partner_approved"].includes(roleMode(state.context.market));
     return '<header class="af-market-top"><div class="af-market-topline">'
@@ -1585,6 +1589,7 @@
       + (!partner ? '<button type="button" class="af-market-cart" id="afMarketCart" aria-label="Ouvrir le panier">' + icon("bag") + '<span>Panier</span><b>' + cartCount() + '</b></button>' : '')
       + (state.context.kind !== "public" ? '<button type="button" class="af-market-link" id="afCODOrders">'+icon("bag")+'<span>Commandes</span>'+(partner?'<b data-cod-count class="af-cod-count" hidden></b>':"")+'</button>' : "")
       + (state.context.kind === "authenticated" ? '<button type="button" class="af-market-link" id="afMarketSignOut">' + icon("logout") + '<span>Déconnexion</span></button>' : "")
+      + marketInstallButton("af-market-link")
       + '</div>' + (!partner ? '<nav class="af-market-nav" aria-label="Navigation Marketplace">' +
         '<button type="button" data-market-category="">' + icon("grid") + 'Tout le marché</button>' +
         '<button type="button" data-market-jump="categories">' + icon("categories") + 'Catégories</button>' +
@@ -1814,7 +1819,7 @@
       '<aside class="afm-welcome afm-welcome-strip">'+publicPhoto("mascotte")+'<div><h2 class="afm-welcome-word">'+mt("Bienvenue","Welcome")+'</h2><p>'+mt("Bienvenue sur la Marketplace, où que vous soyez.","Welcome to the marketplace, wherever you are.")+'</p></div>'+
       '<div class="afm-pub-account"><button type="button" class="afm-quote-trigger" data-market-favorites aria-pressed="'+!!state.favoriteOnly+'">'+icon("heart")+'<span data-favorite-count>'+mt("Favoris","Favourites")+' ('+state.favorites.length+')</span></button>'+
       (state.context.kind==="public"?'<button type="button" class="afm-quote-trigger" id="afMarketSignIn">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" class="afm-quote-trigger" id="afMarketAccount">'+mt("Mon compte","My account")+'</button><button type="button" class="afm-quote-trigger" id="afMarketSignOut">'+mt("Déconnexion","Sign out")+'</button>')+
-      (window.afriMarketSession?.access_mode==="shareholder_approved"?'<button type="button" class="afm-quote-trigger" id="afMarketBack">'+mt("Mon espace","My workspace")+'</button>':'')+'</div></aside>';
+      (window.afriMarketSession?.access_mode==="shareholder_approved"?'<button type="button" class="afm-quote-trigger" id="afMarketBack">'+mt("Mon espace","My workspace")+'</button>':'')+marketInstallButton("afm-quote-trigger")+'</div></aside>';
   }
   function publicBoard(items,fr,en){
     return '<div class="afm-mini-board"><strong class="afm-mini-heading">'+mt(fr,en)+'</strong>'+items.slice(0,4).map(function(p){

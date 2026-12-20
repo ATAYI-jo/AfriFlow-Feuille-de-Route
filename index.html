@@ -80,6 +80,13 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 .af-pwa-box h2{font-size:20px;margin:0 32px 12px 0;color:#1f5d3a}
 .af-pwa-box p{margin:0 0 12px}
 .af-pwa-box ol{padding-left:23px;margin:8px 0 0}
+#afPwaHelp .af-pwa-box{max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain}
+#afPwaHelp [hidden]{display:none!important}
+#afMarketInstallStatus{margin-top:12px;font-size:12px;color:#405648}
+#afMarketInstallOptions .af-download-ios{color:#1d2a22;background:#f4f8f5;border-color:#789382}
+#market-view .af-market-install-trigger{column-gap:5px;min-height:44px}
+#market-view .af-market-install-trigger svg{width:17px;height:17px;flex:none}
+#market-view .af-market-install-trigger[hidden]{display:none!important}
 .af-pwa-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#1d2a22;font-size:28px;cursor:pointer;width:40px;height:40px}
 @media(max-width:600px){.af-pwa-install-area{justify-content:center;margin:0 0 16px}.af-pwa-install-button{width:100%}}
 
@@ -2822,6 +2829,14 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   <div class="af-pwa-box">
     <button id="afPwaHelpClose" class="af-pwa-close" type="button" aria-label="Fermer les instructions">×</button>
     <h2 id="afPwaHelpTitle">Installer AfriFlow</h2>
+    <div id="afMarketInstallOptions" hidden>
+      <p id="afMarketInstallLead">Choisis ton appareil.</p>
+      <button id="afMarketInstallBrowser" class="af-download-ios" type="button" hidden>Installer dans ce navigateur</button>
+      <a id="afMarketInstallAndroid" class="af-download-link" hidden rel="noopener noreferrer">Android (.apk)</a>
+      <a id="afMarketInstallWindows" class="af-download-link" hidden rel="noopener noreferrer">Windows (.exe)</a>
+      <button id="afMarketInstallIos" class="af-download-ios" type="button" aria-controls="afPwaHelpText" aria-expanded="false">iPhone / iPad (Safari)</button>
+      <p id="afMarketInstallStatus" role="status"></p>
+    </div>
     <div id="afPwaHelpText"></div>
   </div>
 </div>
@@ -2834,7 +2849,17 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   var help = document.getElementById('afPwaHelp');
   var helpText = document.getElementById('afPwaHelpText');
   var close = document.getElementById('afPwaHelpClose');
-  var updateReady = false;
+  var installOptions = document.getElementById('afMarketInstallOptions');
+  var installLead = document.getElementById('afMarketInstallLead');
+  var installBrowser = document.getElementById('afMarketInstallBrowser');
+  var installAndroid = document.getElementById('afMarketInstallAndroid');
+  var installWindows = document.getElementById('afMarketInstallWindows');
+  var installIos = document.getElementById('afMarketInstallIos');
+  var installStatus = document.getElementById('afMarketInstallStatus');
+  var marketTrigger = null;
+  var returnFocus = null;
+  var english = false;
+  var releaseState = 'loading';
   var installedKey = 'afriflow_pwa_installed_v1';
   if (!area || !button || !help || !helpText || !close) return;
   function isStandalone() {
@@ -2849,18 +2874,80 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   function markInstalled() {
     try { localStorage.setItem(installedKey, 'yes'); } catch (ignore) {}
   }
+  function available() { return !isStandalone() && !previouslyInstalled(); }
+  window.AfriFlowInstall = {available: available};
   function updateVisibility() {
     if (isStandalone()) markInstalled();
     // Never show an installation/download invitation inside the installed app.
     // In browser tabs, also honor an appinstalled event recorded on this origin.
-    area.hidden = isStandalone() || previouslyInstalled();
+    area.hidden = !available();
+    document.querySelectorAll('[data-af-market-install]').forEach(function (trigger) {
+      trigger.hidden = area.hidden;
+    });
+    installBrowser.hidden = !promptEvent;
     if (area.hidden) {
       var panel = document.getElementById('afDownloadPanel');
       if (panel) panel.hidden = true;
       button.setAttribute('aria-expanded', 'false');
     }
   }
+  function finishDialog(restore) {
+    var focusTarget = returnFocus;
+    help.hidden = true;
+    marketTrigger = null;
+    returnFocus = null;
+    if (restore && focusTarget && focusTarget.isConnected && !focusTarget.hidden) focusTarget.focus();
+  }
+  function copyDownload(source, target) {
+    target.hidden = source.hidden;
+    if (source.href && !source.hidden) target.href = source.href;
+    else target.removeAttribute('href');
+  }
+  function marketText(fr, en) { return english ? en : fr; }
+  function refreshMarketOptions() {
+    copyDownload(androidLink, installAndroid);
+    copyDownload(windowsLink, installWindows);
+    installBrowser.hidden = !promptEvent;
+    installStatus.textContent = releaseState === 'loading'
+      ? marketText('Recherche des versions disponibles…', 'Checking available releases…')
+      : releaseState === 'available'
+      ? marketText('Android et Windows : versions de test, connexion Internet nécessaire.', 'Android and Windows: test versions require internet access.')
+      : marketText('Les fichiers Android et Windows ne sont pas disponibles pour le moment.', 'Android and Windows downloads are currently unavailable.');
+  }
+  function showMarketIos() {
+    var expanded = installIos.getAttribute('aria-expanded') === 'true';
+    installIos.setAttribute('aria-expanded', String(!expanded));
+    helpText.hidden = expanded;
+    helpText.innerHTML = marketText(
+      '<p>Dans <strong>Safari</strong>, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>. Active <strong>Ouvrir comme app web</strong> si proposé, puis touche <strong>Ajouter</strong>.</p>',
+      '<p>In <strong>Safari</strong>, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>.</p>');
+    if (!expanded) helpText.scrollIntoView({block:'nearest'});
+  }
+  function openMarketDialog(trigger) {
+    if (!available()) return;
+    english = trigger.lang === 'en';
+    marketTrigger = returnFocus = trigger;
+    help.lang = english ? 'en' : 'fr';
+    document.getElementById('afPwaHelpTitle').textContent = marketText('Installer AfriFlow','Install AfriFlow');
+    close.setAttribute('aria-label',marketText('Fermer la fenêtre','Close dialog'));
+    installLead.textContent = marketText('Choisis ton appareil.','Choose your device.');
+    installBrowser.textContent = marketText('Installer dans ce navigateur','Install in this browser');
+    installIos.textContent = marketText('iPhone / iPad (Safari)','iPhone / iPad (Safari)');
+    installIos.setAttribute('aria-expanded','false');
+    helpText.hidden = true;
+    installOptions.hidden = false;
+    refreshMarketOptions();
+    help.hidden = false;
+    close.focus();
+  }
   function openHelp() {
+    marketTrigger = null;
+    returnFocus = iosButton;
+    help.lang = 'fr';
+    close.setAttribute('aria-label','Fermer les instructions');
+    document.getElementById('afPwaHelpTitle').textContent = 'Installer AfriFlow';
+    installOptions.hidden = true;
+    helpText.hidden = false;
     var ua = navigator.userAgent || '';
     var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
@@ -2882,7 +2969,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   window.addEventListener('appinstalled', function () {
     promptEvent = null;
     markInstalled();
-    help.hidden = true;
+    finishDialog(false);
     updateVisibility();
   });
   var panel = document.getElementById('afDownloadPanel');
@@ -2896,6 +2983,28 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
     button.setAttribute('aria-expanded', String(!panel.hidden));
   });
   iosButton.addEventListener('click', openHelp);
+  installIos.addEventListener('click', showMarketIos);
+  document.getElementById('market-view').addEventListener('click', function (event) {
+    var trigger = event.target.closest('[data-af-market-install]');
+    if (trigger) openMarketDialog(trigger);
+  });
+  installBrowser.addEventListener('click', async function () {
+    if (!promptEvent) return;
+    var request = promptEvent;
+    promptEvent = null;
+    installBrowser.hidden = true;
+    try {
+      await request.prompt();
+      var choice = await request.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        markInstalled();
+        finishDialog(false);
+        updateVisibility();
+      } else if (marketTrigger) close.focus();
+    } catch (ignore) {
+      if (marketTrigger) close.focus();
+    }
+  });
   // Only show download buttons when actual release assets exist.
   fetch('https://api.github.com/repos/ATAYI-jo/AfriFlow-Feuille-de-Route/releases/latest', {
     headers: { Accept: 'application/vnd.github+json' }
@@ -2906,8 +3015,10 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
     var assets = release.assets || [];
     function setAsset(link, name) {
       var asset = assets.find(function (a) { return a.name === name && a.size > 0; });
-      if (asset && asset.browser_download_url) {
-        link.href = asset.browser_download_url;
+      var url = asset && typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
+      var releasePrefix = 'https://github.com/ATAYI-jo/AfriFlow-Feuille-de-Route/releases/download/';
+      if (url.startsWith(releasePrefix) && url.endsWith('/' + name) && /^[^/?#]+$/.test(url.slice(releasePrefix.length, -(name.length + 1)))) {
+        link.href = url;
         link.hidden = false;
         return true;
       }
@@ -2915,18 +3026,31 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
     }
     var a = setAsset(androidLink, 'AfriFloW-Android-test.apk');
     var w = setAsset(windowsLink, 'AfriFloW-Windows-Setup.exe');
+    releaseState = (a || w) ? 'available' : 'unavailable';
+    refreshMarketOptions();
     status.textContent = (a || w)
       ? 'Versions expérimentales : l’installation demande une confirmation. Certaines fonctions, notamment la connexion externe, peuvent ne pas fonctionner.'
       : 'Fichiers en cours de préparation : aucun téléchargement disponible pour le moment.';
   }).catch(function () {
+    releaseState = 'unavailable';
+    refreshMarketOptions();
     status.textContent = 'Les installateurs Android et Windows ne sont pas encore publiés. Réessayez plus tard.';
   });
-  close.addEventListener('click', function () { help.hidden = true; button.focus(); });
-  help.addEventListener('click', function (event) { if (event.target === help) { help.hidden = true; button.focus(); } });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !help.hidden) { help.hidden = true; button.focus(); } });
+  close.addEventListener('click', function () { finishDialog(true); });
+  help.addEventListener('click', function (event) { if (event.target === help) finishDialog(true); });
+  document.addEventListener('keydown', function (event) {
+    if (help.hidden) return;
+    if (event.key === 'Escape') { finishDialog(true); event.preventDefault(); return; }
+    if (event.key !== 'Tab') return;
+    var items = Array.from(help.querySelectorAll('button:not([disabled]),a[href]')).filter(function (item) {return item.getClientRects().length > 0;});
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {event.preventDefault();last.focus();}
+    else if (!event.shiftKey && document.activeElement === last) {event.preventDefault();first.focus();}
+  });
   var mode = window.matchMedia('(display-mode: standalone)');
   if (mode.addEventListener) mode.addEventListener('change', updateVisibility);
-  window.addEventListener('afriflow-update-ready', function () { updateReady = true; updateVisibility(); });
+  window.addEventListener('afriflow-update-ready', updateVisibility);
   updateVisibility();
 }());
 </script>
@@ -2949,7 +3073,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <!-- Public Market catalogue, loaded after the existing authenticated workspace -->
 <script src="./market-country-logo.js?v=20261123-country-fit-v5" defer></script>
 <script src="./afriflow-cod.js?v=20261124-order-alerts-v3" defer></script>
-<script src="./market.js?v=20261220-mobile-views2" defer></script>
+<script src="./market.js?v=20261220-market-install1" defer></script>
 
 <!-- AfriFlow PWA: registration without request interception -->
 <script>
