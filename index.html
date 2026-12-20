@@ -2860,26 +2860,18 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   var returnFocus = null;
   var english = false;
   var releaseState = 'loading';
-  var installedKey = 'afriflow_pwa_installed_v1';
   if (!area || !button || !help || !helpText || !close) return;
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches ||
       window.navigator.standalone === true ||
+      typeof window.AfriFlowNative?.openTeams === 'function' ||
+      typeof window.AfriFlowAndroid?.postMessage === 'function' ||
       /AfriFlow/i.test(navigator.userAgent || '');
   }
-  function previouslyInstalled() {
-    try { return localStorage.getItem(installedKey) === 'yes'; } catch (ignore) { return false; }
-  }
-  function markInstalled() {
-    try { localStorage.setItem(installedKey, 'yes'); } catch (ignore) {}
-  }
-  function available() { return !isStandalone() && !previouslyInstalled(); }
+  function available() { return !isStandalone(); }
   window.AfriFlowInstall = {available: available};
   function updateVisibility() {
-    if (isStandalone()) markInstalled();
-    // Never show an installation/download invitation inside the installed app.
-    // In browser tabs, also honor an appinstalled event recorded on this origin.
+    // Hide the invitation only in the app, not in an ordinary browser tab.
     area.hidden = !available();
     document.querySelectorAll('[data-af-market-install]').forEach(function (trigger) {
       trigger.hidden = area.hidden;
@@ -2968,8 +2960,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   });
   window.addEventListener('appinstalled', function () {
     promptEvent = null;
-    markInstalled();
-    finishDialog(false);
+    finishDialog(true);
     updateVisibility();
   });
   var panel = document.getElementById('afDownloadPanel');
@@ -2978,7 +2969,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
   var windowsLink = document.getElementById('afDownloadWindows');
   var status = document.getElementById('afDownloadStatus');
   button.addEventListener('click', function () {
-    if (isStandalone() || previouslyInstalled()) return;
+    if (!available()) return;
     panel.hidden = !panel.hidden;
     button.setAttribute('aria-expanded', String(!panel.hidden));
   });
@@ -2997,8 +2988,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
       await request.prompt();
       var choice = await request.userChoice;
       if (choice && choice.outcome === 'accepted') {
-        markInstalled();
-        finishDialog(false);
+        finishDialog(true);
         updateVisibility();
       } else if (marketTrigger) close.focus();
     } catch (ignore) {
