@@ -867,23 +867,32 @@ body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile:nth-child(4
   body.af-admin-v2 #profileMain [data-afv-panel="overview"] .afv2-tile:nth-child(-n+2){border-block-end:1px solid var(--afv-part-line)!important}
 }
 /* Full recto only: a larger, clear portrait with soft edges, no frame. */
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-body{gap:2.5cqw;isolation:isolate}
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack{flex:0 0 32cqw}
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo{
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-body{gap:2.5cqw;isolation:isolate}
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-photo-stack{flex:0 0 32cqw}
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo{
   width:100%;aspect-ratio:1 / 1.08;overflow:visible!important;
   background:none!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;transform:none;
 }
 /* A single uninterrupted feather, including older uploads flagged as already
    cut out. The original card background shows through at all four edges. */
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo img{
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-photo img{
   inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 30%;
   transform:none;mix-blend-mode:normal;filter:none!important;
   -webkit-mask:radial-gradient(ellipse 52% 52% at 50% 48%,#000 46%,rgba(0,0,0,.98) 54%,rgba(0,0,0,.76) 65%,rgba(0,0,0,.32) 77%,rgba(0,0,0,.04) 88%,transparent 91%) center / 100% 100% no-repeat!important;
   mask:radial-gradient(ellipse 52% 52% at 50% 48%,#000 46%,rgba(0,0,0,.98) 54%,rgba(0,0,0,.76) 65%,rgba(0,0,0,.32) 77%,rgba(0,0,0,.04) 88%,transparent 91%) center / 100% 100% no-repeat!important;
 }
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline:2px solid #145335!important;outline-offset:2px!important}
-body.af-admin-v2 #profileMain .afv2-front .afv2-mc-fields{z-index:2;position:relative}
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline:2px solid #145335!important;outline-offset:2px!important}
+body.af-admin-v2 :is(#profileMain,#afvSidePromo) .afv2-front .afv2-mc-fields{z-index:2;position:relative}
+
+/* The small menu viewport draws the same face without the flip control. */
+body.af-admin-v2 #afvSidePromo .afv-mini-match{position:relative;display:block;width:100%;aspect-ratio:1.586}
+body.af-admin-v2 #afvSidePromo .afv-mini-match > .afv2-face{transform:none}
+body.af-admin-v2 #afvSidePromo .afv2-mc-name,
+body.af-admin-v2 #afvSidePromo .afv2-mc-name.long{font-size:4.9cqw}
+body.af-admin-v2 #afvSidePromo .afv2-mc-poste{font-size:3.7cqw}
+body.af-admin-v2 #afvSidePromo .afv2-mc-poste small{font-size:2.45cqw}
+body.af-admin-v2 #afvSidePromo .afv2-mc-foot{padding-inline-end:5cqw}
 
 /* Présentation actionnaire : mêmes repères visuels, droits et données inchangés. */
 body.af-shareholder-ui {

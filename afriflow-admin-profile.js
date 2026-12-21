@@ -387,21 +387,9 @@
       .join("").slice(0, 2).toUpperCase();
     return '<span class="' + cls + ' afv-initials" aria-hidden="true">' + esc(initials) + "</span>";
   }
-  /* Mini-carte du menu : VRAIE carte paysage (ratio 1.586), même matière
-     verre de glace et même composition que le recto du profil, réduite par
-     container queries (unités cqw). Jamais un bloc carré empilé. */
+  // L’aperçu du menu reprend le recto, pas une seconde version de la carte.
   function miniCardHTML() {
-    var poste = memberPoste(), name = esc(displayName());
-    return motifHTML() +
-      '<div class="afv3-head"><span class="afv3-logo"><img src="logo.svg" alt="AfriFlow"></span>' +
-      '<span class="afv3-brand"><b>AfriFlow</b><small>CARTE DE MEMBRE</small></span>' +
-      '<span class="afv3-approved"><i></i>Approuvé</span></div>' +
-      '<div class="afv3-body">' + photoBtnHTML("afv3-photo", "afv3-img") +
-      '<div class="afv3-id"><h4 class="' + (name.length > 16 ? "long" : "") + '">' + name + '</h4>' +
-      '<span class="afv3-role">' + esc(poste ? poste.poste : "Membre AfriFlow") + '</span>' +
-      (poste && poste.detail ? "<p>" + esc(poste.detail) + "</p>" : "") +
-      "</div></div>" +
-      '<div class="afv3-foot"><span>Du territoire africain vers le monde</span></div>';
+    return '<div class="afv2-face afv2-front">' + cardFrontHTML(true) + '</div>';
   }
   /* ----- Profil : refonte fidèle à l'aperçu validé -----
      Carte de membre centrée, layout sous-navigation + contenu, rubriques
@@ -416,8 +404,8 @@
     ["attestation", "Attestation", "clipboard"], ["infos", "Mes infos", "pencil"],
     ["parametres", "Paramètres", "gear"]
   ];
-  function memberPhotoHTML() {
-    var status = customPhoto && !customPhotoCut
+  function memberPhotoHTML(mini) {
+    var status = !mini && customPhoto && !customPhotoCut
       ? '<button type="button" class="afv-photo-status afv2-photo-status" data-afv-retry ' +
         (photoBlendState === "working" ? "disabled " : "") +
         'title="Réessayer le détourage du personnage">' +
@@ -425,12 +413,12 @@
       : "";
     return '<div class="afv2-mc-photo-stack">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img", true) + status + "</div>";
   }
-  function cardFrontHTML() {
+  function cardFrontHTML(mini) {
     var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
-      '<div class="afv2-mc-body">' + memberPhotoHTML() +
+      '<div class="afv2-mc-body">' + memberPhotoHTML(mini) +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-poste">' +
@@ -720,7 +708,7 @@
     promo.id = "afvSidePromo"; promo.className = "afv-side-promo";
     promo.setAttribute("role", "button"); promo.setAttribute("aria-label", "Ouvrir mon profil");
     promo.innerHTML =
-      '<div class="afv-promo-slide on"><div class="afv-mini-wrap"><div class="afv-mini-card3">' + miniCardHTML() + "</div></div></div>" +
+      '<div class="afv-promo-slide on"><div class="afv-mini-wrap"><div class="afv-mini-match">' + miniCardHTML() + "</div></div></div>" +
       '<div class="afv-promo-slide afv-promo-mango">' + icon("market", 30) +
       "<div><strong>Mangue séchée</strong><br><small>Le produit disponible sur la Marketplace</small></div></div>" +
       '<div class="afv-promo-dots"><i class="on"></i><i></i></div>';
@@ -787,7 +775,7 @@
     /* Avatar/nom arrivés après coup : carte recto, verso et mini-carte à
        jour, jamais l'initiale « A » ni « Administrateur » à la place du nom.
        On re-rend aussi si le DOM affiche encore un ancien nom. */
-    document.querySelectorAll(".afv-mini-card3").forEach(function (f) {
+    document.querySelectorAll(".afv-mini-match").forEach(function (f) {
       f.innerHTML = miniCardHTML();
     });
     document.querySelectorAll("#afvCard .afv2-front").forEach(function (f) {
