@@ -256,7 +256,7 @@
   }
   /* Motifs pagne vivants fondus dans le verre de glace : hibiscus, oiseau,
      soleil et vagues wax, en filigrane aux bords, jamais sur les textes. */
-  function motifHTML() {
+  function motifHTML(omitHibiscus) {
     return '<svg class="afv-motif" viewBox="0 0 700 441" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<g opacity=".55"><circle cx="648" cy="42" r="54" fill="#f7a102" opacity=".28"/>' +
       '<circle cx="648" cy="42" r="34" fill="#f58200" opacity=".30"/>' +
@@ -264,12 +264,12 @@
       '<g transform="translate(548 118)" opacity=".5" fill="#206e1f">' +
       '<path d="M0 34c22-26 52-34 82-26-14 4-24 12-30 24 12-4 24-4 34 2-18 8-34 20-44 36-4-14-16-24-32-28 8 12 10 24 6 36-8-16-20-28-36-34 10-2 18-6 20-10z"/>' +
       '<circle cx="58" cy="22" r="4" fill="#f4fff8"/></g>' +
-      '<g transform="translate(618 330)" opacity=".52">' +
+      (omitHibiscus ? "" : '<g transform="translate(618 330)" opacity=".52">' +
       '<g fill="#e45c39"><ellipse cx="0" cy="-42" rx="24" ry="46"/><ellipse cx="40" cy="-14" rx="24" ry="46" transform="rotate(72 40 -14)"/>' +
       '<ellipse cx="25" cy="34" rx="24" ry="46" transform="rotate(144 25 34)"/><ellipse cx="-25" cy="34" rx="24" ry="46" transform="rotate(216 -25 34)"/>' +
       '<ellipse cx="-40" cy="-14" rx="24" ry="46" transform="rotate(288 -40 -14)"/></g>' +
       '<circle r="17" fill="#f8c206"/><path d="M0 0c14-20 30-32 48-38" stroke="#f7a102" stroke-width="6" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="50" cy="-39" r="7" fill="#f7a102"/></g>' +
+      '<circle cx="50" cy="-39" r="7" fill="#f7a102"/></g>') +
       '<g transform="translate(28 356)" opacity=".42"><g fill="#68b91c">' +
       '<ellipse cx="0" cy="-26" rx="15" ry="29"/><ellipse cx="25" cy="-8" rx="15" ry="29" transform="rotate(72 25 -8)"/>' +
       '<ellipse cx="15" cy="21" rx="15" ry="29" transform="rotate(144 15 21)"/><ellipse cx="-15" cy="21" rx="15" ry="29" transform="rotate(216 -15 21)"/>' +
@@ -489,7 +489,7 @@
       '<div class="afv2-face afv2-front">' + cardFrontHTML() +
       '<span class="afv2-hand" aria-hidden="true">' + icon("hand", 30) + '</span>' +
       '</div>' +
-      '<div class="afv2-face afv2-back" aria-hidden="true" inert>' + motifHTML() +
+      '<div class="afv2-face afv2-back" aria-hidden="true" inert>' + motifHTML(true) +
       '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
       '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
       '<div class="afv2-mc-backbody"><div class="afv2-mc-qr"><img src="logo.svg" alt="AfriFlow" style="width:72px;height:72px;object-fit:contain">' +
