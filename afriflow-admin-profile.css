@@ -1083,3 +1083,9 @@ body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready > img[data-afv-greeti
 body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready > :not([data-afv-greeting-photo]){
   opacity:0!important;visibility:hidden!important;
 }
+
+/* The synced portrait uses the old, softly tapered silhouette, not a circle. */
+body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready,
+body.af-admin-v2 #side .side-h #sideAvatar.afv-greeting-card-ready > img[data-afv-greeting-photo]{
+  border-radius:50% 50% 50% 50% / 62% 62% 38% 38%!important;
+}
