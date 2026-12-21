@@ -152,7 +152,7 @@
     return "Membre AfriFlow";
   }
   // Account details and registry figures come only from authenticated services.
-  var LIVE = { owner:"", name:"", postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+  var LIVE = { owner:"", name:"", cardRole:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
   var registryRun = 0, registryNext = 0, registryOwner = "";
   function displayName() {
     return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : memberName();
@@ -170,11 +170,15 @@
     if (words.size < 2) return null;
     var candidates = list.filter(function (row) {
       var candidate = nameWords(row?.name);
-      return candidate.size >= 2 && Array.from(candidate).every(function (word) { return words.has(word); });
+      return candidate.size >= 2 && (
+        Array.from(candidate).every(function (word) { return words.has(word); }) ||
+        Array.from(words).every(function (word) { return candidate.has(word); })
+      );
     });
     return candidates.length === 1 ? candidates[0] : null;
   }
   function memberPoste() {
+    if (LIVE.owner && LIVE.owner === portraitOwner() && LIVE.cardRole) return LIVE.cardRole;
     var entry = matchLive(LIVE.postes);
     if (!entry || typeof entry.poste !== "string") return null;
     var bits = entry.poste.split(";").map(function (x) { return x.trim(); }).filter(Boolean);
@@ -196,7 +200,7 @@
   }
   function clearRegistry() {
     registryRun++; registryNext = 0; registryOwner = "";
-    LIVE = { owner:"", name:"", postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+    LIVE = { owner:"", name:"", cardRole:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
   }
   async function syncRegistry() {
     var email = portraitOwner();
@@ -210,10 +214,19 @@
       var session = await verifiedPortraitSession();
       if (run !== registryRun || portraitOwner() !== email) return;
       if (!session) throw Error("Session non vérifiée");
-      var profile = await session.client.from("afriflow_profiles").select("first_name,last_name").eq("user_id",session.id).maybeSingle();
+      var results = await Promise.all([
+        session.client.from("afriflow_profiles").select("first_name,last_name").eq("user_id",session.id).maybeSingle(),
+        Promise.resolve(session.client.from("afriflow_private_card_roles").select("primary_title,title_detail").eq("owner_id",session.id).maybeSingle()).catch(function () { return {error:true}; })
+      ]);
+      var profile = results[0], assignment = results[1];
       if (run !== registryRun || portraitOwner() !== email) return;
       var p = !profile.error && profile.data;
       if (p) LIVE.name = [p.last_name,p.first_name].filter(Boolean).join(" ").trim();
+      var assigned = !assignment.error && assignment.data;
+      if (typeof assigned?.primary_title === "string" && assigned.primary_title.trim()) {
+        LIVE.cardRole = {poste:assigned.primary_title, detail:typeof assigned.title_detail === "string" ? assigned.title_detail : ""};
+      }
+      repaintRegistry();
       var result = await session.client.functions.invoke("afriflow-dropbox-admin",{body:{action:"registry"}});
       if (run !== registryRun || portraitOwner() !== email) return;
       var d = result?.data;
@@ -516,7 +529,7 @@
   function backFieldsHTML() {
     var since=backInfo.since?'<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span>' +
         '<div class="afv2-mc-value">' + esc(backInfo.since) + '</div></div>':"";
-    return since+'<p class="afv2-mc-backnote">Scanne le QR pour vérifier la carte AfriFlow.</p>';
+    return since+'<p class="afv2-mc-backnote">QR réservé aux actionnaires approuvés. Pour l’activer : « Partager ma carte membre ».</p>';
   }
   function loadBackInfo() {
     if (backInfoTried || !window.__sb || !window.loggedUserEmail) return;
