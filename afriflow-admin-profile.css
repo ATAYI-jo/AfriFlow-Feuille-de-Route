@@ -936,3 +936,19 @@ body.af-shareholder-ui #profileMain .profile-tabs button {
 body.af-shareholder-ui #profileMain .profile-tabs button.on {
   color:#fff!important;background:#1f5d3a!important;border-color:#1f5d3a!important;
 }
+
+/* The card surface is pale in both themes; do not inherit pale text from
+   the dark profile panel. Scope this to the job details on the recto. */
+body #profilePanel #profileMain .afv2-front .afv2-mc-poste small,
+body #afvSidePromo .afv2-front .afv2-mc-poste small{
+  color:#214331!important;
+  -webkit-text-fill-color:#214331!important;
+  font-weight:750;
+  line-height:1.28;
+}
+body #profilePanel #profileMain .afv2-front .afv2-mc-poste small{
+  font-size:clamp(11px,2.45cqw,18px);
+}
+body #afvSidePromo .afv2-front .afv2-mc-poste small{
+  font-size:clamp(9px,2.6cqw,13px);
+}
