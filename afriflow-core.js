@@ -226,7 +226,7 @@ async function verifyGlobalAuth(){
       if(!pwd){ err.textContent = "Entrez votre mot de passe."; return; }
       var r = await AFRI.login(email, pwd, intent, turnstileToken);
       if(!r.ok){ err.textContent = r.error; return; }
-      await enterApp(r.email, r.role, r.name, r.grants, r.market); recordUserAction(r.role === "admin" ? "Connexion administrateur" : "Connexion réussie");
+      await enterApp(r.email, r.role, r.name, r.grants, r.market, r.authUserId); recordUserAction(r.role === "admin" ? "Connexion administrateur" : "Connexion réussie");
     } else {
       var name = $("authName").value.trim(), p2 = $("authPassword2").value;
       if(name.length < 2){ err.textContent = "Indiquez votre nom complet."; return; }
@@ -235,7 +235,7 @@ async function verifyGlobalAuth(){
       var r2 = await AFRI.register(email, name, pwd, intent, turnstileToken);
       if(!r2.ok){ err.textContent = r2.error; return; }
       if(r2.confirm){ setAuthMode("login"); err.style.color = "#1f5d3a"; err.textContent = "Compte créé. Cliquez sur le lien reçu par email pour le confirmer, puis connectez-vous."; return; }
-      await enterApp(r2.email, r2.role, r2.name, r2.grants, r2.market); recordUserAction("Inscription et première connexion");
+      await enterApp(r2.email, r2.role, r2.name, r2.grants, r2.market, r2.authUserId); recordUserAction("Inscription et première connexion");
     }
   } catch(error) {
     err.textContent = error.message || "Impossible d’ouvrir votre espace. Veuillez réessayer.";
@@ -1117,13 +1117,14 @@ function saveSession(force){
   try { localStorage.setItem(SESSION_KEY, JSON.stringify({e:loggedUserEmail, t:lastAct, r:USER_ROLE, n:USER_NAME, g:USER_GRANTS})); } catch(e){}
 }
 function touch(){ lastAct = Date.now(); saveSession(false); }
-function enterApp(email, role, name, grants, market){
+function enterApp(email, role, name, grants, market, authUserId){
   var ready=window.AfriStartup?window.AfriStartup.whenDomReady:function(fn){return Promise.resolve().then(fn)};
   return ready(function(){
   document.body.classList.remove("af-auth-open");
   loggedUserEmail = email; USER_ROLE = role === "admin" ? "admin" : (role === "editor" ? "editor" : "reader");
   USER_NAME = name || ""; USER_GRANTS = Array.isArray(grants) ? grants : [];
   window.afriMarketSession = market || null;
+  window.AfriAppearance?.scope(authUserId || market?.user_id, USER_ROLE, true);
   lastAct = Date.now(); saveSession(true);
   var accessMode=market&&market.access_mode;
   if(accessMode==="onboarding_required"){
@@ -1151,6 +1152,7 @@ function enterApp(email, role, name, grants, market){
 function logout(msg){
   if(window.AFRI){ AFRI.stop(); AFRI.signOut(); }
   loggedUserEmail = ""; USER_ROLE = "reader"; USER_NAME = ""; USER_GRANTS = []; window.afriMarketSession = null; document.body.classList.add("ro");
+  window.AfriAppearance?.scope(null, 'reader', false);
   window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'reader'}}));
   try { localStorage.removeItem(SESSION_KEY); if(window.AfriNav)window.AfriNav.clear(); } catch(e){}
   closeDrawer(); $("customizer-modal").classList.remove("on");

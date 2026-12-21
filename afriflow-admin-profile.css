@@ -952,3 +952,122 @@ body #profilePanel #profileMain .afv2-front .afv2-mc-poste small{
 body #afvSidePromo .afv2-front .afv2-mc-poste small{
   font-size:clamp(9px,2.6cqw,13px);
 }
+
+/* One quiet dark surface behind the overview. Keep the existing light theme,
+   card artwork and profile behaviour, including the keyboard focus rings. */
+body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout){
+  --afv-ink:#f1f5ed;
+  --afv-muted:#c1cebf;
+  --afv-glass-strong:#203820;
+  --afv-edge:#3b533b;
+  --afv-dark-canvas:#172819;
+  --afv-dark-hover:#294729;
+  --afv-dark-accent:#c2e69c;
+  /* Deep greens and amber sampled from the official logo SVG. */
+  --afv-logo-deep:#206e1f;
+  --afv-logo-green:#277924;
+  --afv-logo-amber:#ed9306;
+  --afv-reference-green:linear-gradient(135deg,var(--afv-logo-green),var(--afv-logo-deep));
+  background:linear-gradient(150deg,#1c321e 0%,var(--afv-dark-canvas) 75%)!important;
+  color:var(--afv-ink)!important;
+}
+body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout) .profile-top{
+  background:#203522!important;border-bottom:1px solid #2d482f!important;
+}
+body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode) #profileMain.afv-main:has(.afv2-layout){
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main :is([data-afv-panel="overview"],[data-afv-panel="parts"]){
+  --afv-part-surface:var(--afv-glass-strong);
+  --afv-part-line:transparent;
+  --afv-part-accent:var(--afv-dark-accent);
+  --afv-part-hover:var(--afv-dark-hover);
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-subnav{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  padding:0;gap:4px;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-subnav > button{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:var(--afv-muted)!important;text-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-subnav > button:hover{
+  background:var(--afv-dark-hover)!important;color:var(--afv-ink)!important;
+}
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main .afv2-subnav > button.on{
+  background:var(--afv-reference-green)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:transparent!important;transition:none!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-subnav > button .afv-ic{
+  color:var(--afv-dark-accent);
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-subnav > button:focus-visible,
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-row:focus-visible{
+  outline:2px solid #b2ebc2!important;outline-offset:0;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tiles{
+  border:0;border-radius:20px;gap:0;overflow:hidden;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile,
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-row{
+  border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-row{
+  border-radius:12px!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-rows{gap:4px}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-card2{
+  border-color:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-cardnote{
+  background:transparent;color:var(--afv-muted);
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-af-card-sharing]{
+  color:var(--afv-ink);
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tiles + .afv2-card2{
+  margin-top:14px;
+}
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row{
+  background:none!important;
+}
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row:hover{
+  background:var(--afv-dark-hover)!important;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-pill{
+  color:#ffd799;
+  background:color-mix(in srgb,var(--afv-logo-amber) 14%,transparent);
+  border-color:transparent;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main .afv2-dot.amber{
+  background:var(--afv-logo-amber);
+}
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main .afv2-subnav > button::before,
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main .afv2-subnav > button::after,
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row::before,
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row::after{
+  content:none!important;display:none!important;
+}
+
+/* Vary logo accents without turning the summary into separate tiles. */
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tiles{
+  background:linear-gradient(112deg,#244325 0%,#23392a 48%,#373929 100%);
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile:nth-child(1) .t-value{
+  color:#c2e69c;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile:nth-child(2) .t-value{
+  color:#c3e9c9;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile:nth-child(3) .t-value{
+  color:#f1d88c;
+}
+body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile:nth-child(4) .t-value{
+  color:#f7d8ac;
+}
+body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row:nth-child(even) .r-ic{
+  color:#efbd76;
+}

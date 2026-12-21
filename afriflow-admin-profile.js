@@ -17,11 +17,14 @@
     });
   }
   function themePref() {
+    if (window.AfriAppearance) return window.AfriAppearance.choice();
     try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; }
   }
   function applyTheme() {
+    if (!isAdmin()) return;
+    window.AfriAppearance?.refresh();
     var pref = themePref(), h = new Date().getHours();
-    var night = pref === "dark" || (pref === "auto" && (h >= 19 || h < 7));
+    var night = window.AfriAppearance ? window.AfriAppearance.get() === "dark" : pref === "dark" || (pref === "auto" && (h >= 19 || h < 7));
     document.body.classList.toggle("afv-night", night);
     document.querySelectorAll(".afv-theme button").forEach(function (b) {
       b.classList.toggle("on", b.dataset.afvTheme === pref);
@@ -694,7 +697,8 @@
     });
     shell.querySelectorAll(".afv-theme button").forEach(function (b) {
       b.addEventListener("click", function () {
-        try { localStorage.setItem(THEME_KEY, b.dataset.afvTheme); } catch (e) {}
+        if (window.AfriAppearance) window.AfriAppearance.set(b.dataset.afvTheme);
+        else try { localStorage.setItem(THEME_KEY, b.dataset.afvTheme); } catch (e) {}
         applyTheme();
       });
     });
@@ -1218,6 +1222,7 @@
       box.addEventListener("click",function(ev){if(ev.target===box||ev.target.closest("[data-afv-docclose]"))box.remove()});
     });
   });
+  window.addEventListener("afriflow:appearance", applyTheme);
   var active = false, observer = null;
   function activate() {
     if (active || !isAdmin()) return;

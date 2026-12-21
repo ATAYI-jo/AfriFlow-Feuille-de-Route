@@ -74,7 +74,7 @@ async function finish(us,intent){
   }
   ensureMemberProfile(us);
   var g=isA?["all"]:(allowed?(u.grants||[]):[]);
-  return {ok:true,email:email,name:isA?"Administrateur":(u.name||nameOf(us)),grants:g,role:isA?"admin":(g.length?"editor":"reader"),market:market};
+  return {ok:true,email:email,name:isA?"Administrateur":(u.name||nameOf(us)),grants:g,role:isA?"admin":(g.length?"editor":"reader"),market:market,authUserId:us.id};
 }
 function readMarketIntent(){
   var v=document.getElementById("authMarketRole"); var role=v&&v.value;
@@ -116,7 +116,7 @@ AFRI.promptRoleChoice=async function(){
   var unconfirmedClient=Boolean(current.data && current.data.access_mode==="client" && !current.data.selection_confirmed_at);
   if(current.data && !unconfirmedClient){
     var existing=await finish(user);
-    await enterApp(existing.email,existing.role,existing.name,existing.grants,existing.market);
+    await enterApp(existing.email,existing.role,existing.name,existing.grants,existing.market,existing.authUserId);
     startupAuth("authenticated");
     return true;
   }
@@ -154,7 +154,7 @@ AFRI.promptRoleChoice=async function(){
           }
           if(!data||data.access_mode==="onboarding_required")throw new Error("Profil non enregistré");
           var info=await finish(user);
-          await enterApp(info.email,info.role,info.name,info.grants,info.market);
+          await enterApp(info.email,info.role,info.name,info.grants,info.market,info.authUserId);
           overlay.remove();
           startupAuth("authenticated");
         }catch(e){
@@ -236,7 +236,7 @@ AFRI.resume=async function(){
     if(!opened)throw new Error("Impossible de vérifier votre profil. Réessayez.");
     return true;
   }
-  await enterApp(x.email,x.role,x.name,x.grants,x.market);
+  await enterApp(x.email,x.role,x.name,x.grants,x.market,x.authUserId);
   startupAuth("authenticated");return true;
 };
 AFRI.signOut=function(){try{if(SB())SB().auth.signOut({scope:"local"})}catch(e){}};
@@ -439,7 +439,7 @@ function finishOAuthUser(user) {
         var opened=await startupDom(function(){return AFRI.promptRoleChoice()});
         if(!opened)throw new Error("Impossible de vérifier votre profil. Réessayez.");
       } else {
-        await enterApp(info.email, info.role, info.name, info.grants, info.market);
+        await enterApp(info.email, info.role, info.name, info.grants, info.market, info.authUserId);
         startupAuth("authenticated");
       }
       oauthHandled=true;clearOAuthPending();
