@@ -953,14 +953,13 @@ body #afvSidePromo .afv2-front .afv2-mc-poste small{
   font-size:clamp(9px,2.6cqw,13px);
 }
 
-/* One quiet dark surface behind the overview. Keep the existing light theme,
-   card artwork and profile behaviour, including the keyboard focus rings. */
+/* Smoked glass in the dark profile. The overview remains one continuous
+   surface; the light theme, card artwork and focus rings stay unchanged. */
 body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout){
   --afv-ink:#f1f5ed;
-  --afv-muted:#c1cebf;
-  --afv-glass-strong:#203820;
+  --afv-muted:#d8e6d5;
+  --afv-glass-strong:rgba(31,60,37,.56);
   --afv-edge:#3b533b;
-  --afv-dark-canvas:#172819;
   --afv-dark-hover:#294729;
   --afv-dark-accent:#c2e69c;
   /* Deep greens and amber sampled from the official logo SVG. */
@@ -968,11 +967,18 @@ body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode):has(#profileMain.
   --afv-logo-green:#277924;
   --afv-logo-amber:#ed9306;
   --afv-reference-green:linear-gradient(135deg,var(--afv-logo-green),var(--afv-logo-deep));
-  background:linear-gradient(150deg,#1c321e 0%,var(--afv-dark-canvas) 75%)!important;
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(142,196,113,.18),transparent 60%),
+    radial-gradient(ellipse at 95% 70%,rgba(181,128,63,.12),transparent 56%),
+    linear-gradient(150deg,rgba(17,44,28,.76),rgba(10,26,17,.91) 76%)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(128%);
+  backdrop-filter:blur(12px) saturate(128%);
   color:var(--afv-ink)!important;
 }
 body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout) .profile-top{
-  background:#203522!important;border-bottom:1px solid #2d482f!important;
+  background:linear-gradient(110deg,rgba(123,175,114,.26),rgba(31,57,38,.68))!important;
+  border-bottom:1px solid rgba(163,210,151,.21)!important;
+  box-shadow:inset 0 1px 0 rgba(198,229,182,.18)!important;
 }
 body.af-admin-v2.afv-night #profilePanel:not(.member-hub-mode) #profileMain.afv-main:has(.afv2-layout){
   background:transparent!important;border:0!important;box-shadow:none!important;
@@ -1019,8 +1025,11 @@ body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .af
 }
 body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-rows{gap:4px}
 body.af-admin-v2.afv-night #profileMain.afv-main .afv2-card2{
-  border-color:transparent!important;box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  background:linear-gradient(150deg,rgba(102,153,108,.19),rgba(26,54,34,.43))!important;
+  border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(177,218,162,.23),0 12px 28px rgba(0,0,0,.13)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(135%)!important;
+  backdrop-filter:blur(14px) saturate(135%)!important;
 }
 body.af-admin-v2.afv-night #profileMain.afv-main .afv2-cardnote{
   background:transparent;color:var(--afv-muted);
@@ -1054,7 +1063,12 @@ body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="
 
 /* Vary logo accents without turning the summary into separate tiles. */
 body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tiles{
-  background:linear-gradient(112deg,#244325 0%,#23392a 48%,#373929 100%);
+  background:
+    linear-gradient(168deg,rgba(179,222,155,.20),transparent 52%),
+    linear-gradient(112deg,rgba(50,108,50,.48),rgba(41,81,59,.40) 48%,rgba(126,89,47,.34));
+  box-shadow:inset 0 1px 0 rgba(193,232,174,.32),0 14px 28px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  backdrop-filter:blur(16px) saturate(140%);
 }
 body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .afv2-tile:nth-child(1) .t-value{
   color:#c2e69c;
