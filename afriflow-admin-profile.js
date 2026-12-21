@@ -393,7 +393,7 @@
   }
   // L’aperçu du menu reprend le recto, pas une seconde version de la carte.
   function miniCardHTML() {
-    return '<div class="afv2-face afv2-front">' + cardFrontHTML(true) + '</div>';
+    return '<div class="afv2-face afv2-front">' + cardFrontHTML() + '</div>';
   }
   /* ----- Profil : refonte fidèle à l'aperçu validé -----
      Carte de membre centrée, layout sous-navigation + contenu, rubriques
@@ -408,21 +408,15 @@
     ["attestation", "Attestation", "clipboard"], ["infos", "Mes infos", "pencil"],
     ["parametres", "Paramètres", "gear"]
   ];
-  function memberPhotoHTML(mini) {
-    var status = !mini && customPhoto && !customPhotoCut
-      ? '<button type="button" class="afv-photo-status afv2-photo-status" data-afv-retry ' +
-        (photoBlendState === "working" ? "disabled " : "") +
-        'title="Réessayer le détourage du personnage">' +
-        (photoBlendState === "working" ? "Fondu du fond en cours…" : "Réessayer le détourage") + "</button>"
-      : "";
-    return '<div class="afv2-mc-photo-stack">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img", true) + status + "</div>";
+  function memberPhotoHTML() {
+    return '<div class="afv2-mc-photo-stack">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img", true) + "</div>";
   }
-  function cardFrontHTML(mini) {
+  function cardFrontHTML() {
     var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
       '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
       '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
-      '<div class="afv2-mc-body">' + memberPhotoHTML(mini) +
+      '<div class="afv2-mc-body">' + memberPhotoHTML() +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Poste</span><div class="afv2-mc-poste">' +
