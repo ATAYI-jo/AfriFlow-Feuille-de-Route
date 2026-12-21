@@ -55,7 +55,7 @@ export function createTestHandler(deps: {
       const value = await response.json();
       const url = new URL(value.checkout_url);
       if (
-        url.origin !== "https://pay.saspay.me" || url.username || url.password ||
+        url.origin !== "https://sandbox-checkout.saspay.me" || url.username || url.password ||
         url.search || url.hash || !/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(url.pathname) ||
         value.status !== "PENDING" || value.currency !== "XOF" || Number(value.amount) !== AMOUNT
       ) return out(502, { code: "unexpected_checkout" });

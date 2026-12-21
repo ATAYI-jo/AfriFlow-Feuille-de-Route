@@ -6,7 +6,7 @@ const request=(t="admin",origin="https://afriflow.pages.dev")=>new Request("http
 const fake=async (url,options)=>{
  ++calls;assert.equal(url,"https://sandbox-api.saspay.me/api/v1/checkout-sessions/");assert.equal(options.redirect,"error");
  const b=JSON.parse(options.body);assert.equal(b.amount,"5000.00");assert.equal(b.currency,"XOF");assert.equal(b.country,"BF");assert.equal(b.customer_email,"afriflow-test@example.com");
- return Response.json({status:"PENDING",currency:"XOF",amount:"5000.00",checkout_url:"https://pay.saspay.me/checkout/example=="},{status:201});
+ return Response.json({status:"PENDING",currency:"XOF",amount:"5000.00",checkout_url:"https://sandbox-checkout.saspay.me/checkout/example=="},{status:201});
 };
 const h=createTestHandler({auth,key:()=>key,fetcher:fake});
 assert.equal((await h(request("client"))).status,403);
@@ -18,4 +18,8 @@ key="sk_test_mock";const res=await h(request());assert.equal(res.status,200);ass
 assert.equal((await h(request())).status,429);
 const bad=createTestHandler({auth,key:()=>key,fetcher:async()=>Response.json({status:"PENDING",currency:"XOF",amount:"5000",checkout_url:"https://example.org/checkout/test"},{status:201})});
 assert.equal((await bad(request())).status,502);
+const liveLink=createTestHandler({auth,key:()=>key,fetcher:async()=>Response.json({status:"PENDING",currency:"XOF",amount:"5000",checkout_url:"https://pay.saspay.me/checkout/example=="},{status:201})});
+const refused=await liveLink(request());
+assert.equal(refused.status,502);
+assert.deepEqual(await refused.json(),{code:"unexpected_checkout"});
 console.log("Auth, mode test, données fictives, URL, double-clic : OK");

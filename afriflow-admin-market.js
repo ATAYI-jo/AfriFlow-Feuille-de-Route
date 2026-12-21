@@ -562,7 +562,7 @@ function checkout(root,panel){
    }
    var d=r.data;if(d?.mode!=="sandbox"||d.amount!==5000||d.currency!=="XOF")throw Error("invalid");
    var u=new URL(d.checkoutUrl);
-   if(u.origin!=="https://pay.saspay.me"||u.username||u.password||u.search||u.hash||!/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(u.pathname))throw Error("invalid");
+   if(u.origin!=="https://sandbox-checkout.saspay.me"||u.username||u.password||u.search||u.hash||!/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(u.pathname))throw Error("invalid");
    link.href=u.href;link.hidden=false;link.focus();
    status.textContent=t("Page de test prête. Utilise uniquement les données de test SasPay.","Test page ready. Use SasPay test data only.");
   }catch(error){
