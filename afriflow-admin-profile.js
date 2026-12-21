@@ -289,6 +289,40 @@
   var PHOTO_CUT_KEY = "afriflow_admin_card_photo_cut_v1";
   var PHOTO_SOFT_KEY = "afriflow_admin_card_photo_soft_v25";
   var PHOTO_BLEND_KEY = "afriflow_admin_card_photo_blend_v28";
+  function cropSourceKey() {
+    var owner = String(window.loggedUserEmail || "").trim().toLowerCase();
+    return owner ? "afriflow_admin_card_crop_v1:" + encodeURIComponent(owner) : "";
+  }
+  function cardImageData(s) { return typeof s === "string" && /^data:image\/(png|jpe?g|webp);base64,/i.test(s); }
+  function loadCropSource() {
+    var key = cropSourceKey();
+    if (!key) return null;
+    try {
+      var draft = JSON.parse(localStorage.getItem(key) || "null");
+      return draft && cardImageData(draft.image) ? draft : null;
+    } catch (e) { return null; }
+  }
+  function storeCropSource(im, state, geom, wantCut, key, savedSource, sourceCut) {
+    if (!key) return;
+    try {
+      var data = savedSource;
+      if (!data) {
+        var ratio = Math.min(1, 960 / Math.max(im.naturalWidth, im.naturalHeight));
+        var original = document.createElement("canvas");
+        original.width = Math.max(1, Math.round(im.naturalWidth * ratio));
+        original.height = Math.max(1, Math.round(im.naturalHeight * ratio));
+        original.getContext("2d").drawImage(im, 0, 0, original.width, original.height);
+        data = cardPhotoData(original);
+      }
+      localStorage.setItem(key, JSON.stringify({
+        image:data, zoom:state.zoom, x:state.x / geom.fw, y:state.y / geom.fh, cut:wantCut, sourceCut:sourceCut === true
+      }));
+    } catch (e) { /* La photo affichée reste éditable si le quota est atteint. */ }
+  }
+  function cardPhotoData(canvas) {
+    var next = canvas.toDataURL("image/webp", 0.9);
+    return next.indexOf("data:image/webp") === 0 ? next : canvas.toDataURL("image/png");
+  }
   var photoBlendState = ""; /* "", "working", "done", "fallback" */
   var customPhoto = "", customPhotoCut = false, customPhotoCutKnown = true;
   try {
@@ -332,10 +366,11 @@
     return saved;
   }
   function photoBtnHTML(cls, imgCls, omitRetry) {
+    var action = customPhoto ? "Recadrer la photo" : "Charger votre photo professionnelle";
     return '<button type="button" class="' + cls + ' afv-photo-btn' + (customPhotoCut ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
-      'aria-label="Charger votre photo professionnelle" title="Charger votre photo professionnelle">' +
+      'aria-label="' + action + '" title="' + action + '" aria-haspopup="dialog">' +
       avatarHTML(imgCls) +
-      '<span class="afv-photo-label">Charger votre photo professionnelle</span>' +
+      '<span class="afv-photo-label">' + action + '</span>' +
       (customPhoto && !customPhotoCut && !omitRetry
         ? '<span class="afv-photo-status" data-afv-retry role="button" tabindex="0" ' +
           'title="Réessayer le détourage du personnage">' +
@@ -962,7 +997,11 @@
       var c = document.createElement("canvas");
       c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      var originalPhoto = customPhoto;
       cutoutPerson(c).then(function (cut) {
+        if (customPhoto !== originalPhoto || document.getElementById("afvCrop")) {
+          photoBlendState = ""; return;
+        }
         if (!cut) {
           photoBlendState = "fallback";
           try { localStorage.setItem(PHOTO_BLEND_KEY, "1"); } catch (e) {}
@@ -992,8 +1031,24 @@
     r.onerror = function () { if (window.toast) toast("Lecture de la photo impossible."); };
     r.readAsDataURL(file);
   }
-  function showCropper(im) {
-    closeCropper();
+  function recropCardPhoto(trigger) {
+    var stored = loadCropSource(), im = new Image(), owner = cropSourceKey();
+    var editingPhoto = customPhoto;
+    im.onload = function () {
+      if (isAdmin() && owner === cropSourceKey() && editingPhoto === customPhoto)
+        showCropper(im, stored, trigger, true);
+    };
+    im.onerror = function () {
+      if (stored) {
+        stored = null; im.src = editingPhoto;
+      } else if (window.toast) toast("Photo illisible. Vous pouvez choisir une autre photo.");
+    };
+    im.src = stored ? stored.image : editingPhoto;
+  }
+  function showCropper(im, stored, trigger, existing) {
+    if (!isAdmin()) return;
+    closeCropper(false);
+    var editorOwner = cropSourceKey();
     var box = document.createElement("div");
     box.className = "afv-crop"; box.id = "afvCrop";
     box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
@@ -1001,9 +1056,10 @@
     box.innerHTML =
       '<div class="afv-crop-card"><h3>Rogner votre photo professionnelle</h3>' +
       '<p>Déplacez la photo et zoomez pour la cadrer comme sur la carte.</p>' +
-      '<div class="afv-crop-frame"><img alt=""></div>' +
+      '<div class="afv-crop-frame" tabindex="0" aria-label="Déplacer la photo avec les flèches"><img alt=""></div>' +
       '<label class="afv-crop-zoom">Zoom<input type="range" min="1" max="3" step="0.01" value="1"></label>' +
       '<label class="afv-crop-cut"><input type="checkbox" checked> Détourer le personnage (effet remove BG, fond fondu dans la carte, traitement local dans votre navigateur, photo jamais envoyée)</label>' +
+      (existing ? '<button type="button" data-afv-crop="replace">Choisir une autre photo</button>' : '') +
       '<div class="afv-crop-actions"><button type="button" data-afv-crop="cancel">Annuler</button>' +
       '<button type="button" class="primary" data-afv-crop="ok">Valider</button></div></div>';
     document.body.appendChild(box);
@@ -1011,6 +1067,19 @@
         img = frame.querySelector("img"),
         range = box.querySelector("input[type=range]"),
         st = { zoom: 1, x: 0, y: 0 };
+    frame.style.aspectRatio = "1 / 1.08";
+    box.afvReturnFocus = trigger || document.activeElement;
+    var cutToggle = box.querySelector(".afv-crop-cut input");
+    if (existing) cutToggle.checked = stored ? stored.cut === true : false;
+    if (stored) {
+      st.zoom = Math.max(1, Math.min(3, Number(stored.zoom) || 1));
+      st.x = (Number(stored.x) || 0) * frame.clientWidth;
+      st.y = (Number(stored.y) || 0) * frame.clientHeight;
+      range.value = st.zoom;
+    } else if (existing) {
+      var baseFit = Math.max(frame.clientWidth / im.naturalWidth, frame.clientHeight / im.naturalHeight);
+      st.y = (im.naturalHeight * baseFit - frame.clientHeight) * 0.2;
+    }
     img.src = im.src; img.draggable = false;
     function geom() {
       var fw = frame.clientWidth, fh = frame.clientHeight,
@@ -1027,6 +1096,15 @@
       img.style.top = (g.fh / 2 - g.h / 2 + st.y) + "px";
     }
     paint();
+    range.focus();
+    frame.addEventListener("keydown", function (e) {
+      var move = {ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key];
+      if (!Array.isArray(move)) return;
+      e.preventDefault(); st.x += move[0]; st.y += move[1]; paint();
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCropper(); }
+    });
     range.addEventListener("input", function () { st.zoom = parseFloat(range.value) || 1; paint(); });
     var drag = null;
     frame.addEventListener("pointerdown", function (e) {
@@ -1050,8 +1128,9 @@
     box.addEventListener("click", function (e) {
       var b = e.target.closest("[data-afv-crop]");
       if (e.target === box || (b && b.dataset.afvCrop === "cancel")) closeCropper();
+      if (b && b.dataset.afvCrop === "replace") { ensurePhotoInput().click(); return; }
       if (b && b.dataset.afvCrop === "ok") {
-        var g = geom(), outW = 480, outH = Math.round(480 * 3.85 / 3),
+        var g = geom(), outW = 480, outH = Math.round(480 * g.fh / g.fw),
             c = document.createElement("canvas");
         c.width = outW; c.height = outH;
         var k = outW / g.fw;
@@ -1062,10 +1141,11 @@
         b.disabled = true; b.textContent = wantCut ? "Détourage…" : "Validation…";
         (wantCut ? cutoutPerson(c) : Promise.resolve(null)).then(function (cut) {
           try {
-            var url = cut ? (cut.toDataURL("image/webp", 0.88).indexOf("data:image/webp") === 0
-                    ? cut.toDataURL("image/webp", 0.88) : cut.toDataURL("image/png"))
-                  : c.toDataURL("image/jpeg", 0.88);
-            var saved = applyCardPhoto(url, !!cut, !wantCut);
+            if (!box.isConnected || !isAdmin() || editorOwner !== cropSourceKey()) return;
+            var url = cardPhotoData(cut || c);
+            var retainCut = existing && (stored ? stored.sourceCut === true : customPhotoCut);
+            var saved = applyCardPhoto(url, !!cut || retainCut, !wantCut);
+            if (saved) storeCropSource(im, st, g, wantCut, editorOwner, stored && stored.image, retainCut);
             closeCropper();
             if (window.toast) toast(!saved
               ? "Photo affichée sur votre carte, mais le navigateur n'a pas pu l'enregistrer (stockage plein ou bloqué) : elle disparaîtra au rechargement."
@@ -1082,8 +1162,15 @@
       }
     });
   }
-  function closeCropper() {
-    var b = document.getElementById("afvCrop"); if (b) b.remove();
+  function closeCropper(restore) {
+    var b = document.getElementById("afvCrop");
+    if (!b) return;
+    var last = b.afvReturnFocus;
+    b.remove();
+    if (restore !== false) {
+      var target = last && last.isConnected ? last : document.querySelector("#afvCard .afv2-front [data-afv-photo]");
+      if (target) target.focus({preventScroll:true});
+    }
   }
   function loadCardPhoto(file) { openCropper(file); }
   document.addEventListener("click", function (e) {
@@ -1095,7 +1182,8 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
     if (!btn || !isAdmin()) return;
     e.preventDefault(); e.stopPropagation();
-    ensurePhotoInput().click();
+    if (customPhoto) recropCardPhoto(btn);
+    else ensurePhotoInput().click();
   }, true);
 
   function escH(x){return String(x||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
