@@ -1,12 +1,4 @@
-/* AfriFlow — profil administrateur validé par Ayikoe (aperçu du 2026-12-19).
-   Réservé aux administrateurs : tout est gardé par
-   window.USER_ROLE === "admin", la même garde que le reste du site.
-   Un non-admin ne voit aucun changement. Réversible : retirer ce fichier,
-   afriflow-admin-profile.css et leurs deux lignes dans index.html.
-   Aucun émoji : icônes SVG modernes uniques (style WhatsApp/iOS), y compris
-   le masquage des émojis hérités du menu/profil pour l'administrateur.
-   Aucun chiffre inventé : parts du registre Dropbox (37 parts,
-   30 000 FCFA/part) ; seul Ayikoe (12 parts) est reconnu nommément. */
+/* AfriFlow — présentation du profil administrateur et de la carte de membre. */
 (function () {
   "use strict";
   var THEME_KEY = "afriflow_admin_theme_v1"; // auto | light | dark
@@ -159,104 +151,86 @@
     if (name && !/^(administrateur|membre)/i.test(name)) return name;
     return "Membre AfriFlow";
   }
-  function isAyikoe() {
-    var s = (memberName() + " " + String(window.loggedUserEmail || ""))
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    return s.indexOf("ayikoe") >= 0 || s.indexOf("atayi") >= 0;
-  }
+  // Account details and registry figures come only from authenticated services.
+  var LIVE = { owner:"", name:"", postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+  var registryRun = 0, registryNext = 0, registryOwner = "";
   function displayName() {
-    /* Nom du registre des parts pour Ayikoe reconnu ; aucun nom inventé
-       pour un autre administrateur. */
-    return isAyikoe() ? "ATAYI-AGBOBLY Ayikoé Joël" : memberName();
+    return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : memberName();
   }
-  /* Postes des associés : source Dropbox « /AfriFlow/A lire et à signer/
-     AFRIFLOW - Règlement Général des Associés et du Personnel (RGA & RGP).docx »,
-     Partie IV « Signatures et qualités des associés » (adopté 04/07/2026,
-     consolidé 31/10/2026, signatures 22–27/11/2026), lu le 19/12/2026.
-     Automatisation : correspondance par fragment de nom normalisé
-     (sans accents, minuscules) sur le nom affiché / l'e-mail connecté.
-     Pour ajouter un membre : une ligne ci-dessous, poste copié du document
-     source, jamais inventé. Postes laissés en blanc dans le RGA (Adama,
-     Fadel, Samira) : absents de la table, libellé honnête affiché. */
-  var POSTES = [
-    ["atayi", "Responsable du marché togolais",
-     "Chargé de la communication · Marketing · Développeur web & application"],
-    ["seni", "Directeur Général", ""],
-    ["saouadogo", "Directeur Général Adjoint", "RH · Censeur"],
-    ["saquadogo", "Directeur Général Adjoint", "RH · Censeur"],
-    ["quenum", "Responsable marketing", "Chargée du marché béninois"],
-    ["brice", "Responsable commercial", "Responsable du marché français"],
-    ["anselme", "Analyste financier", ""],
-    ["irvin", "Gestionnaire des risques", "Responsable du marché sénégalais"]
-  ];
-  function memberPoste() {
-    var live = livePoste(); if (live) return live;
-    var s = (displayName() + " " + memberName() + " " +
-      String(window.loggedUserEmail || ""))
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    for (var i = 0; i < POSTES.length; i++)
-      if (s.indexOf(POSTES[i][0]) >= 0)
-        return { poste: POSTES[i][1], detail: POSTES[i][2] };
-    return null;
-  }
-  /* Registre vivant Dropbox (validé par Ayikoe le 19/12/2026) : la
-     fonction serveur afriflow-dropbox-admin (action "registry", admin
-     uniquement) lit directement le RGA et l'état financier sur Dropbox.
-     En cas d'échec, repli silencieux sur les valeurs recopiées ci-dessus. */
-  var LIVE = { postes: null, parts: null, totalParts: 37, totalAmount: 1110000, syncedAt: null };
   function normName(x) {
     return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   }
-  function identityNorm() {
-    return normName(displayName() + " " + memberName() + " " +
-      String(window.loggedUserEmail || "").replace(/[@._-]/g, " "));
+  function nameWords(x) {
+    return new Set(normName(x).split(" ").filter(function (t) { return t.length > 2; }));
   }
   function matchLive(list) {
-    if (!list) return null;
-    var id = identityNorm(), best = null, bestScore = 0;
-    list.forEach(function (e) {
-      var tokens = normName(e.name).split(" ").filter(function (t) { return t.length > 2; });
-      var score = tokens.filter(function (t) { return id.indexOf(t) >= 0; }).length;
-      if (score > bestScore) { bestScore = score; best = e; }
+    if (!Array.isArray(list) || !LIVE.name || !LIVE.owner || LIVE.owner !== portraitOwner()) return null;
+    var words = nameWords(LIVE.name);
+    if (words.size < 2) return null;
+    var candidates = list.filter(function (row) {
+      var candidate = nameWords(row?.name);
+      return candidate.size >= 2 && Array.from(candidate).every(function (word) { return words.has(word); });
     });
-    return bestScore >= 1 ? best : null;
+    return candidates.length === 1 ? candidates[0] : null;
   }
-  function livePoste() {
-    var e = matchLive(LIVE.postes);
-    if (!e) return null;
-    var bits = String(e.poste).split(";").map(function (x) { return x.trim(); }).filter(Boolean);
-    return { poste: bits[0] || e.poste, detail: bits.slice(1).join(" · ") };
+  function memberPoste() {
+    var entry = matchLive(LIVE.postes);
+    if (!entry || typeof entry.poste !== "string") return null;
+    var bits = entry.poste.split(";").map(function (x) { return x.trim(); }).filter(Boolean);
+    return bits.length ? {poste:bits[0], detail:bits.slice(1).join(" · ")} : null;
   }
   function myParts() {
     var e = matchLive(LIVE.parts);
-    if (e) return { parts: e.parts, amount: e.amount,
-      pct: LIVE.totalParts ? e.parts / LIVE.totalParts * 100 : 0 };
-    if (isAyikoe()) return { parts: 12, amount: 360000, pct: 12 / 37 * 100 };
-    return null;
+    if (!e || !Number.isSafeInteger(e.parts) || e.parts < 0 || !Number.isSafeInteger(e.amount) || e.amount < 0 ||
+        !LIVE.totalParts || e.parts > LIVE.totalParts) return null;
+    return {parts:e.parts, amount:e.amount, pct:e.parts / LIVE.totalParts * 100};
   }
   function fmtFCFA(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
   function fmtPct(n) { return n.toFixed(1).replace(".", ","); }
-  var registrySyncStarted = false;
-  function syncRegistry() {
-    if (registrySyncStarted || !isAdmin() || !window.__sb) return;
-    registrySyncStarted = true;
-    window.__sb.functions.invoke("afriflow-dropbox-admin", { body: { action: "registry" } })
-      .then(function (r) {
-        if (r.error || !r.data || r.data.error || !r.data.postes) return;
-        LIVE.postes = r.data.postes; LIVE.parts = r.data.parts;
-        LIVE.totalParts = r.data.totalParts || LIVE.totalParts;
-        LIVE.totalAmount = r.data.totalAmount || LIVE.totalAmount;
-        LIVE.syncedAt = r.data.syncedAt || null;
-        identitySig = ""; refreshIdentity();
-        document.querySelectorAll(".afv2-tiles").forEach(function (el) {
-          el.outerHTML = tilesHTML();
-        });
-        document.querySelectorAll('[data-afv-panel="parts"]').forEach(function (el) {
-          el.innerHTML = panelHTML("parts");
-        });
-      }).catch(function () { /* repli : valeurs recopiées */ });
+  function registryIsReady() { return LIVE.state === "ready" && LIVE.owner === portraitOwner(); }
+  function repaintRegistry() {
+    identitySig = ""; refreshIdentity();
+    document.querySelectorAll("#profileMain .afv2-tiles").forEach(function (el) { el.outerHTML = tilesHTML(); });
+    document.querySelectorAll('#profileMain [data-afv-panel="parts"]').forEach(function (el) { el.innerHTML = panelHTML("parts"); });
   }
+  function clearRegistry() {
+    registryRun++; registryNext = 0; registryOwner = "";
+    LIVE = { owner:"", name:"", postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+  }
+  async function syncRegistry() {
+    var email = portraitOwner();
+    if (!email || !window.__sb?.functions?.invoke || !document.querySelector("#profileMain .afv2-layout")) return;
+    if (registryOwner === email && Date.now() < registryNext) return;
+    if (registryOwner !== email) clearRegistry();
+    registryOwner = email; registryNext = Date.now() + 30000;
+    var run = ++registryRun;
+    LIVE.state = "loading"; LIVE.owner = email;
+    try {
+      var session = await verifiedPortraitSession();
+      if (run !== registryRun || portraitOwner() !== email) return;
+      if (!session) throw Error("Session non vérifiée");
+      var profile = await session.client.from("afriflow_profiles").select("first_name,last_name").eq("user_id",session.id).maybeSingle();
+      if (run !== registryRun || portraitOwner() !== email) return;
+      var p = !profile.error && profile.data;
+      if (p) LIVE.name = [p.last_name,p.first_name].filter(Boolean).join(" ").trim();
+      var result = await session.client.functions.invoke("afriflow-dropbox-admin",{body:{action:"registry"}});
+      if (run !== registryRun || portraitOwner() !== email) return;
+      var d = result?.data;
+      if (result?.error || !d || d.error || !Array.isArray(d.postes) || !Array.isArray(d.parts) ||
+          !Number.isSafeInteger(d.totalParts) || d.totalParts <= 0 ||
+          !Number.isSafeInteger(d.totalAmount) || d.totalAmount < 0) throw Error("Registre indisponible");
+      LIVE.postes = d.postes; LIVE.parts = d.parts;
+      LIVE.totalParts = d.totalParts; LIVE.totalAmount = d.totalAmount; LIVE.syncedAt = d.syncedAt || null;
+      LIVE.state = "ready"; registryNext = Date.now() + 300000;
+    } catch (ignore) {
+      if (run !== registryRun || portraitOwner() !== email) return;
+      LIVE.state = "unavailable"; LIVE.postes = null; LIVE.parts = null;
+      LIVE.totalParts = null; LIVE.totalAmount = null; LIVE.syncedAt = null;
+    }
+    if (run === registryRun && portraitOwner() === email) repaintRegistry();
+  }
+
   /* Motifs pagne vivants fondus dans le verre de glace : hibiscus, oiseau,
      soleil et vagues wax, en filigrane aux bords, jamais sur les textes. */
   function motifHTML(omitHibiscus) {
@@ -338,14 +312,120 @@
     customPhotoCut = localStorage.getItem(PHOTO_CUT_KEY) === "1";
   } catch (e) {}
   if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(customPhoto)) customPhoto = "";
+  // Sync only the rendered crop, never the source draft or the directory photo.
+  var portraitTable = "afriflow_private_portrait_crops";
+  var sharedCrop = null, localCropPending = false, shareRun = 0, shareBusy = false;
+  function portraitOwner() {
+    return isAdmin() ? String(window.loggedUserEmail || "").trim().toLowerCase() : "";
+  }
+  function hasSharedCrop() {
+    return !!(sharedCrop && sharedCrop.email === portraitOwner());
+  }
+  function activeCardPhoto() {
+    return hasSharedCrop() && !localCropPending ? sharedCrop.image : customPhoto;
+  }
+  function activeCardCut() {
+    return hasSharedCrop() && !localCropPending ? sharedCrop.cut : customPhotoCut;
+  }
+  function validSharePhoto(src) {
+    return typeof src === "string" && src.length >= 32 && src.length <= 600000 &&
+      /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+  }
+  async function verifiedPortraitSession() {
+    var email = portraitOwner(), client = window.__sb;
+    if (!email || !client?.auth?.getUser || !client?.from) return null;
+    var auth = await client.auth.getUser();
+    var user = auth?.data?.user;
+    if (auth?.error || !user?.id || user.is_anonymous || client !== window.__sb ||
+        String(user.email || "").trim().toLowerCase() !== email || portraitOwner() !== email) return null;
+    return { client:client, id:user.id, email:email };
+  }
+  function updatePortraitControls(message) {
+    document.querySelectorAll("[data-afv-portrait-sync]").forEach(function (box) {
+      var upload = box.querySelector("[data-afv-portrait-action='save']");
+      var remove = box.querySelector("[data-afv-portrait-action='remove']");
+      var preview = box.querySelector("img");
+      var shown = box.open && /^data:image\/(webp|png|jpe?g);base64,/.test(customPhoto);
+      preview.hidden = !shown;
+      if (shown && preview.getAttribute("src") !== customPhoto) preview.src = customPhoto;
+      if (!shown) preview.removeAttribute("src");
+      upload.disabled = shareBusy || !validSharePhoto(customPhoto);
+      remove.hidden = !hasSharedCrop();
+      remove.disabled = shareBusy;
+      if (message !== undefined || !box.querySelector("[role=status]").textContent)
+        box.querySelector("[role=status]").textContent = message || (hasSharedCrop() ? "Un cadrage est déjà synchronisé." : "");
+    });
+  }
+  function portraitSyncHTML() {
+    return '<details data-afv-portrait-sync><summary>Synchroniser mon cadrage sur mes appareils</summary>' +
+      '<p>Dans l’appli PC, vérifiez l’aperçu puis utilisez ce cadrage. Seule la photo recadrée est sauvegardée dans votre compte privé. L’annuaire ne change pas.</p>' +
+      '<img alt="Aperçu de la photo recadrée sur cet appareil" width="72" height="78" hidden style="object-fit:contain;vertical-align:middle;margin:0 6px 6px 0">' +
+      '<button type="button" data-afv-portrait-action="save" disabled>Utiliser le cadrage de cet appareil</button> ' +
+      '<button type="button" data-afv-portrait-action="remove" hidden>Retirer le cadrage synchronisé</button>' +
+      '<p role="status"></p></details>';
+  }
+  async function readSharedCrop() {
+    if (shareBusy || !portraitOwner()) return;
+    var run = ++shareRun;
+    try {
+      var session = await verifiedPortraitSession();
+      if (!session || run !== shareRun) return;
+      var result = await session.client.from(portraitTable).select("portrait,cut").eq("owner_id",session.id).maybeSingle();
+      if (result.error || run !== shareRun || portraitOwner() !== session.email) return;
+      sharedCrop = validSharePhoto(result.data?.portrait) ? {image:result.data.portrait,cut:result.data.cut === true,email:session.email} : null;
+      refreshIdentity();
+      updatePortraitControls("");
+    } catch (ignore) { /* Network failure leaves the existing local portrait usable. */ }
+  }
+  async function writeSharedCrop(action, image, cut) {
+    if (shareBusy || (action === "save" && !validSharePhoto(image))) return;
+    var run = ++shareRun;
+    shareBusy = true; updatePortraitControls("Synchronisation…");
+    var message = "Synchronisation impossible. Le cadrage local est conservé.";
+    try {
+      var session = await verifiedPortraitSession();
+      if (!session || run !== shareRun) return;
+      var table = session.client.from(portraitTable);
+      var result = action === "save"
+        ? await table.upsert({owner_id:session.id,portrait:image,cut:cut},{onConflict:"owner_id"})
+        : await table.delete().eq("owner_id",session.id);
+      if (result.error || run !== shareRun || portraitOwner() !== session.email) return;
+      sharedCrop = action === "save" ? {image:image,cut:cut,email:session.email} : null;
+      localCropPending = false;
+      refreshIdentity();
+      message = action === "save" ? "Cadrage synchronisé. Ouvrez ou rechargez AfriFlow sur vos autres appareils." : "Cadrage synchronisé retiré. Votre photo locale reste sur cet appareil.";
+    } catch (ignore) {
+      // No upload or deletion is reported if the server doesn't confirm it.
+    } finally {
+      if (run === shareRun) { shareBusy = false; updatePortraitControls(message); }
+    }
+  }
+  document.addEventListener("toggle", function (e) {
+    if (e.target.matches?.("[data-afv-portrait-sync]")) updatePortraitControls();
+  }, true);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest?.("[data-afv-portrait-action]");
+    if (!b || !portraitOwner()) return;
+    var action = b.dataset.afvPortraitAction;
+    if (action === "save" || action === "remove") writeSharedCrop(action,customPhoto,customPhotoCut);
+  });
+  window.addEventListener("focus", readSharedCrop);
+  window.addEventListener("afriflow:verified-role", function () {
+    if (!portraitOwner() || (sharedCrop && sharedCrop.email !== portraitOwner())) {
+      shareRun++; sharedCrop = null; shareBusy = false; localCropPending = false;
+    }
+    readSharedCrop();
+  });
+
   /* v20 — BUG corrigé : applyCardPhoto était appelée à la validation du
      rognage mais n'existait pas (ReferenceError silencieuse, photo jamais
      affichée ni enregistrée). Elle applique la photo à la carte uniquement
      (recto + mini-carte), persiste en local, et signale tout échec. */
-  function applyCardPhoto(dataUrl, cutout, explicitNoCut) {
+  function applyCardPhoto(dataUrl, cutout, explicitNoCut, fromEditor) {
     if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(dataUrl || ""))
       throw new Error("photo-invalide");
     customPhoto = dataUrl; customPhotoCut = !!cutout;
+    if (fromEditor) localCropPending = true;
     greetingPhotoOwner = String(window.loggedUserEmail || "").trim().toLowerCase();
     var saved = true;
     try {
@@ -365,13 +445,14 @@
     /* Filet : si le re-rendu n'a pas eu lieu (carte pas encore injectée),
        mettre à jour directement les images de la carte présentes. */
     document.querySelectorAll("[data-afv-photo] img").forEach(function (im) {
-      im.src = dataUrl;
+      im.src = activeCardPhoto();
     });
+    updatePortraitControls(fromEditor && hasSharedCrop() ? "Cadrage enregistré sur cet appareil. Pour le partager, utilisez la synchronisation." : undefined);
     return saved;
   }
   function photoBtnHTML(cls, imgCls, omitRetry) {
-    var action = customPhoto ? "Recadrer la photo" : "Charger votre photo professionnelle";
-    return '<button type="button" class="' + cls + ' afv-photo-btn' + (customPhotoCut ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
+    var action = activeCardPhoto() ? "Recadrer la photo" : "Charger votre photo professionnelle";
+    return '<button type="button" class="' + cls + ' afv-photo-btn' + (activeCardCut() ? ' afv-photo-cut' : '') + '" data-afv-photo ' +
       'aria-label="' + action + '" title="' + action + '" aria-haspopup="dialog">' +
       avatarHTML(imgCls) +
       '<span class="afv-photo-label">' + action + '</span>' +
@@ -384,7 +465,7 @@
       "</button>";
   }
   function avatarHTML(cls) {
-    if (customPhoto) return '<img class="' + cls + '" src="' + esc(customPhoto) + '" alt="">';
+    if (activeCardPhoto()) return '<img class="' + cls + '" src="' + esc(activeCardPhoto()) + '" alt="">';
     var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
     if (img && img.src) return '<img class="' + cls + '" src="' + esc(img.src) + '" alt="">';
     var initials = memberName().split(/\s+/).map(function (w) { return w[0]; })
@@ -476,7 +557,7 @@
       '<div class="afv2-cardactions">' +
       '<button type="button" class="primary" data-afv-goto="attestation">Voir mon attestation</button>' +
       '<button type="button" data-afv-goto="infos">Modifier mes informations</button></div>' +
-      '<p class="afv2-cardnote">Touche la carte pour la retourner.</p>' +
+      '<p class="afv2-cardnote">Touche la carte pour la retourner.</p>' + portraitSyncHTML() +
       '<div data-af-card-sharing aria-label="Partager la vérification du statut">' +
       '<details><summary>Partager ma carte membre</summary>' +
       '<label><input type="checkbox" data-qr-consent> Je partage mon nom et mon statut d’actionnaire approuvé avec les actionnaires approuvés et connectés qui scannent ce QR.</label><br>' +
@@ -492,14 +573,15 @@
       '<div class="afv2-tile hero"><span class="t-label">Mes parts</span><span class="t-value">' +
       (mine ? mine.parts : "—") + '</span><span class="t-sub">' +
       (mine ? "<b>" + fmtPct(mine.pct) + "&nbsp;%</b> du capital<br>" + fmtFCFA(mine.amount) + " FCFA souscrits"
-            : "En cours de formalisation") + '</span></div>' +
+            : (registryIsReady() ? "Participation non retrouvée" : "Registre indisponible")) + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Statut</span>' +
       '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
       '<span class="t-sub">Administrateur approuvé dans AfriFlow.</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
-      '<span class="t-value">' + LIVE.totalParts + ' parts</span>' +
-      '<span class="t-sub">' + fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits au registre' +
-      (LIVE.syncedAt ? ' (Dropbox, synchronisé)' : '') + '.</span></div>' +
+      '<span class="t-value">' + (registryIsReady() ? LIVE.totalParts + ' parts' : '—') + '</span>' +
+      '<span class="t-sub">' + (registryIsReady()
+        ? fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits au registre.'
+        : 'Chiffres disponibles après consultation du registre privé.') + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Prochain dividende · Assemblée</span>' +
       '<span class="t-value long"><span class="afv2-dot amber"></span>En formalisation</span>' +
       '<span class="t-sub">Aucune date décidée pour le moment.</span></div></div>';
@@ -547,9 +629,9 @@
           '<div><dt>Part du capital</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
           '<div><dt>Montant souscrit</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
           '<div><dt>Statut</dt><dd>Administrateur approuvé</dd></div></dl>'
-        : '<span class="afv2-pill"><i></i>En cours de formalisation</span>' +
-          emptyHTML("Parts en cours d’enregistrement",
-            "Le nombre de parts et le pourcentage s’afficheront dès leur enregistrement officiel au registre.",
+        : emptyHTML(registryIsReady() ? "Participation non retrouvée" : "Registre indisponible",
+            registryIsReady() ? "Aucune ligne du registre n’a pu être rattachée sans ambiguïté à votre profil."
+              : "Les chiffres s’afficheront dès que le registre privé sera disponible.",
             ["Nombre de parts détenues ;", "Part du capital en pourcentage ;", "Montant souscrit."])) +
       '</section>';
     if (id === "dividendes") return formalCard("Dividendes",
@@ -648,6 +730,7 @@
     main.innerHTML = "";
     if (tabs) main.appendChild(tabs);
     main.appendChild(shell);
+    updatePortraitControls();
     hideEmojis(main);
     var card = shell.querySelector("#afvCard");
     if (card) {
@@ -747,24 +830,25 @@
   function syncGreetingPhoto() {
     var host = document.getElementById("sideAvatar");
     if (!host) return;
+    var image = activeCardPhoto(), remote = hasSharedCrop() && !localCropPending;
     var owner = String(window.loggedUserEmail || "").trim().toLowerCase();
-    if (!isAdmin() || !owner || !cardImageData(customPhoto) || (host.dataset.profileOwner && host.dataset.profileOwner !== owner)) {
+    if (!isAdmin() || !owner || !cardImageData(image) || (host.dataset.profileOwner && host.dataset.profileOwner !== owner)) {
       restoreGreetingPhoto(host); return;
     }
-    if (!greetingPhotoOwner) greetingPhotoOwner = owner;
-    if (greetingPhotoOwner !== owner || failedGreetingPhoto === customPhoto) {
+    if (!remote && !greetingPhotoOwner) greetingPhotoOwner = owner;
+    if ((!remote && greetingPhotoOwner !== owner) || failedGreetingPhoto === image) {
       restoreGreetingPhoto(host); return;
     }
     var next = host.querySelector("[data-afv-greeting-photo]");
-    if (next && next.getAttribute("src") === customPhoto) return;
+    if (next && next.getAttribute("src") === image) return;
     restoreGreetingPhoto(host);
     next = document.createElement("img");
     next.alt = "";
     next.setAttribute("aria-hidden", "true");
     next.setAttribute("data-afv-greeting-photo", "");
-    var src = customPhoto;
+    var src = image;
     next.addEventListener("load", function () {
-      if (next.parentNode === host && isAdmin() && src === customPhoto && owner === String(window.loggedUserEmail || "").trim().toLowerCase())
+      if (next.parentNode === host && isAdmin() && src === activeCardPhoto() && owner === String(window.loggedUserEmail || "").trim().toLowerCase())
         host.classList.add("afv-greeting-card-ready");
     }, {once:true});
     next.addEventListener("error", function () {
@@ -800,7 +884,7 @@
   function refreshIdentity() {
     syncGreetingPhoto();
     var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
-    var sig = displayName() + "|" + (customPhoto || (img ? img.src : ""));
+    var sig = displayName() + "|" + activeCardCut() + "|" + (activeCardPhoto() || (img ? img.src : ""));
     if (sig === identitySig) return;
     identitySig = sig;
     /* Avatar/nom arrivés après coup : carte recto, verso et mini-carte à
@@ -864,7 +948,7 @@
     return segPromise;
   }
   /* v25 — bords invisibles : le masque MediaPipe brut laisse un contour
-     dur et une frange du fond clair (Ayikoe : « on sent vraiment les
+     dur et une frange du fond clair (« on sent vraiment les
      bords », rectangle haut/gauche/droite sur l'ancienne photo).
      Traitement : seuil doux (érosion légère + feather large), flou
      alpha, décontamination des franges (retrait de la couleur du fond
@@ -1010,7 +1094,7 @@
     try { blended = localStorage.getItem(PHOTO_BLEND_KEY) === "1"; } catch (e) {}
     /* v28 : retraiter une fois toute photo non détourée, y compris si un
        échec passé avait écrit CUT_KEY="0" (bug qui bloquait v25 chez
-       Ayikoe : carré blanc toujours visible). */
+       carré blanc toujours visible). */
     if (!force && (customPhotoCut || blended)) return;
     storedPhotoTried = true;
     photoBlendState = "working"; identitySig = ""; refreshIdentity();
@@ -1056,9 +1140,10 @@
   }
   function recropCardPhoto(trigger) {
     var stored = loadCropSource(), im = new Image(), owner = cropSourceKey();
-    var editingPhoto = customPhoto;
+    var editingPhoto = activeCardPhoto();
+    if (editingPhoto !== customPhoto) stored = null;
     im.onload = function () {
-      if (isAdmin() && owner === cropSourceKey() && editingPhoto === customPhoto)
+      if (isAdmin() && owner === cropSourceKey() && editingPhoto === activeCardPhoto())
         showCropper(im, stored, trigger, true);
     };
     im.onerror = function () {
@@ -1166,8 +1251,8 @@
           try {
             if (!box.isConnected || !isAdmin() || editorOwner !== cropSourceKey()) return;
             var url = cardPhotoData(cut || c);
-            var retainCut = existing && (stored ? stored.sourceCut === true : customPhotoCut);
-            var saved = applyCardPhoto(url, !!cut || retainCut, !wantCut);
+            var retainCut = existing && (stored ? stored.sourceCut === true : activeCardCut());
+            var saved = applyCardPhoto(url, !!cut || retainCut, !wantCut, true);
             if (saved) storeCropSource(im, st, g, wantCut, editorOwner, stored && stored.image, retainCut);
             closeCropper();
             if (window.toast) toast(!saved
@@ -1205,7 +1290,7 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
     if (!btn || !isAdmin()) return;
     e.preventDefault(); e.stopPropagation();
-    if (customPhoto) recropCardPhoto(btn);
+    if (activeCardPhoto()) recropCardPhoto(btn);
     else ensurePhotoInput().click();
   }, true);
 
@@ -1254,11 +1339,16 @@
     if (event.detail?.role !== "admin") restoreGreetingPhoto(document.getElementById("sideAvatar"));
   });
   var active = false, observer = null;
+  window.addEventListener("afriflow:verified-role", function () {
+    if (!isAdmin() || (registryOwner && registryOwner !== portraitOwner())) deactivate();
+    if (isAdmin()) activate();
+  });
+  window.addEventListener("focus", syncRegistry);
   function activate() {
     if (active || !isAdmin()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto();
+    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncRegistry();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
       decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
@@ -1269,6 +1359,8 @@
   function deactivate() {
     if (!active) return;
     active = false;
+    clearRegistry();
+    shareRun++; sharedCrop = null; shareBusy = false; localCropPending = false;
     if (observer) observer.disconnect();
     restoreGreetingPhoto(document.getElementById("sideAvatar"));
     document.body.classList.remove("af-admin-v2", "afv-night");

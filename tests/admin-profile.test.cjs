@@ -19,9 +19,9 @@ test("Profil administrateur : garde admin stricte, aucun effet non-admin", () =>
 
 test("Aucun chiffre d'exemple, registre réel uniquement", () => {
   assert.doesNotMatch(js, /\b120 parts\b|(?<![\d,])2,4 %|Aperçu pour validation|Avec\/Sans/);
-  assert.match(js, /parts: 12/); // repli registre, remplacé par le direct Dropbox
+  assert.doesNotMatch(js, /\b(?:parts|amount|totalParts|totalAmount)\s*:\s*[1-9]\d*/);
   assert.match(js, /syncRegistry/);
-  assert.match(js, /action: "registry"/);
+  assert.match(js, /action:\s*"registry"/);
   assert.match(js, /En cours de formalisation/);
 });
 
@@ -53,7 +53,8 @@ test("Motifs pagne subtils, vrai nom, bouton lisible", () => {
   assert.match(js, /motifHTML/);
   assert.match(css, /\.afv-motif\{/);
   assert.match(css, /\.afv-frise\{/);
-  assert.match(js, /ATAYI-AGBOBLY Ayikoé Joël/);
+  assert.match(js, /select\("first_name,last_name"\)/);
+  assert.match(js, /displayName\(\)/);
   assert.match(css, /cardactions button\.primary\{[^}]*color:#fff!important/);
   assert.match(index, /admin-profile-v28-carre-blanc/);
 });
@@ -84,11 +85,10 @@ test("Bordure pagne opacité très faible (v10)", () => {
 
 test("Carte sans parts ni capital, poste depuis le RGA Dropbox (v11)", () => {
   const card = js.slice(js.indexOf("function miniCardHTML"), js.indexOf("function tilesHTML"));
-  assert.doesNotMatch(card, /12 parts|32,4|Capital souscrit|360 000|Administrateur approuvé/);
+  assert.doesNotMatch(card, /Capital souscrit|Montant souscrit|Administrateur approuvé/);
   assert.match(card, /Poste/);
-  assert.match(js, /Responsable du marché togolais/);
-  assert.match(js, /Directeur Général/);
-  assert.match(js, /Règlement Général des Associés/);
+  assert.match(js, /LIVE\.postes = d\.postes/);
+  assert.doesNotMatch(js, /var POSTES\b/);
   assert.match(js, /function memberPoste/);
   // Les parts restent dans le profil, hors carte
   assert.match(js, /Mes parts/);
