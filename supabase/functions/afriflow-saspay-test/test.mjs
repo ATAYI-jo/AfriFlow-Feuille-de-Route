@@ -22,4 +22,8 @@ const liveLink=createTestHandler({auth,key:()=>key,fetcher:async()=>Response.jso
 const refused=await liveLink(request());
 assert.equal(refused.status,502);
 assert.deepEqual(await refused.json(),{code:"unexpected_checkout"});
+const wrapped=createTestHandler({auth,key:()=>key,fetcher:async()=>Response.json({
+ success:true,code:201,data:{status:"PENDING",currency:"XOF",amount:"5000.00",checkout_url:"https://sandbox-checkout.saspay.me/checkout/example=="}
+},{status:201})});
+assert.equal((await wrapped(request())).status,200);
 console.log("Auth, mode test, données fictives, URL, double-clic : OK");

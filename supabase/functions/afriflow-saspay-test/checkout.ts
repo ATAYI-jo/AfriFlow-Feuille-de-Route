@@ -51,14 +51,29 @@ export function createTestHandler(deps: {
           customer_email: "afriflow-test@example.com", customer_name: "Client Test AfriFlow",
         }),
       });
-      if (response.status !== 201) return out(502, { code: "sandbox_unavailable" });
-      const value = await response.json();
+      if (response.status !== 201) {
+        console.warn("SasPay sandbox: provider request rejected", response.status);
+        return out(502, { code: "sandbox_unavailable" });
+      }
+      const payload = await response.json();
+      // SasPay documents both a checkout object and the standard success/data envelope.
+      const value = payload?.success === true && payload?.data && typeof payload.data === "object"
+        ? payload.data : payload;
+      if (typeof value?.checkout_url !== "string") {
+        console.warn("SasPay sandbox: no checkout URL in provider response");
+        return out(502, { code: "unexpected_checkout" });
+      }
       const url = new URL(value.checkout_url);
-      if (
-        url.origin !== "https://sandbox-checkout.saspay.me" || url.username || url.password ||
-        url.search || url.hash || !/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(url.pathname) ||
-        value.status !== "PENDING" || value.currency !== "XOF" || Number(value.amount) !== AMOUNT
-      ) return out(502, { code: "unexpected_checkout" });
+      if (url.origin !== "https://sandbox-checkout.saspay.me" || url.username || url.password ||
+          url.search || url.hash || !/^\/checkout\/[A-Za-z0-9_=-]+\/?$/.test(url.pathname)) {
+        console.warn("SasPay sandbox: checkout link failed the sandbox-only allowlist",
+          url.origin === "https://pay.saspay.me" ? "live_origin" : "other_format");
+        return out(502, { code: "unexpected_checkout" });
+      }
+      if (value.status !== "PENDING" || value.currency !== "XOF" || Number(value.amount) !== AMOUNT) {
+        console.warn("SasPay sandbox: invalid checkout metadata");
+        return out(502, { code: "unexpected_checkout" });
+      }
       return out(200, { mode: "sandbox", amount: AMOUNT, currency: "XOF", checkoutUrl: url.href });
     } catch { return out(502, { code: "sandbox_unavailable" }); }
   };
