@@ -1,0 +1,38 @@
+.af-card-verifier{
+  margin:0;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
+  min-height:100vh;box-sizing:border-box;display:grid;place-items:center;
+  font:1rem/1.5 system-ui,sans-serif;color:#142f23;background:linear-gradient(140deg,#e1f4eb,#f8f6ea);
+}
+.af-card-verifier main{
+  box-sizing:border-box;width:min(34rem,100%);padding:clamp(20px,5vw,36px);
+  border-radius:23px;border:1px solid #b9d1c4;background:#fff;
+}
+.af-card-wordmark{color:#246448;font-weight:800;margin:0}
+.af-card-verifier h1{font-size:clamp(1.35rem,5vw,1.9rem);line-height:1.15;margin:.25rem 0 1rem}
+.af-card-verifier [hidden],[data-af-card-sharing] [hidden]{display:none!important}
+.af-card-verifier [role=status]{color:#245c41;font-weight:750}
+.af-card-verifier dl>div{border-top:1px solid #d5e4dc;padding:.6rem 0}
+.af-card-verifier dt,.af-card-detail{font-size:.875rem;color:#355448}
+.af-card-verifier dd{margin:0;font-size:1.12rem;font-weight:750;overflow-wrap:anywhere}
+[data-af-card-qr]{
+  display:grid;place-items:center;margin:auto;width:min(100%,150px);aspect-ratio:1;
+  background:#fff;border-radius:8px;
+}
+[data-af-card-qr] img{width:100%!important;height:100%!important;max-width:none!important;display:block}
+[data-af-card-sharing]{margin-top:12px;padding:12px;color:var(--afv-ink,#123d27);font:inherit}
+[data-af-card-sharing] button{min-height:44px;margin:6px 6px 0 0}
+[data-af-card-sharing] input[type=checkbox]{width:1.25rem;height:1.25rem;vertical-align:middle}
+[data-af-card-sharing] [data-qr-link]{display:block;max-width:100%;margin-top:12px;overflow-wrap:anywhere}
+/* Override the small logo slot on the actual member-card verso. */
+body.af-admin-v2 #profileMain .afv2-mc-qr:has([data-af-card-qr]),
+#profileMain [data-holder-card] .afv2-mc-qr:has([data-af-card-qr]){
+  box-sizing:border-box;width:clamp(116px,32cqw,168px);padding:4px;
+}
+body.af-admin-v2 #profileMain .afv2-mc-qr [data-af-card-qr] img,
+#profileMain [data-holder-card] .afv2-mc-qr [data-af-card-qr] img{
+  width:100%!important;height:100%!important;max-inline-size:none!important;
+}
+body.af-admin-v2 #profileMain .afv2-mc-qr [data-af-card-qr-label],
+#profileMain [data-holder-card] .afv2-mc-qr [data-af-card-qr-label]{
+  font-size:clamp(9px,2.4cqw,14px);line-height:1.25;
+}

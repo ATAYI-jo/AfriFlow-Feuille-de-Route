@@ -22,9 +22,9 @@
     "/afriflow-core.js",
     "/afriflow-doc-viewer.css",
     "/afriflow-doc-viewer.js",
-  "/afriflow-admin-market.css",
-  "/afriflow-admin-market.js",
-  "/afriflow-admin-market-img.js",
+    "/afriflow-admin-market.css",
+    "/afriflow-admin-market.js",
+    "/afriflow-admin-market-img.js",
     "/afriflow-countries.js",
     "/afriflow-first-use.css",
     "/afriflow-first-use.js",
@@ -97,6 +97,14 @@
     "/vendor/DOMPurify-LICENSE.txt",
     "/vendor/purify.min.js",
     "/verify-certificate",
-    "/verify-certificate.html"
+    "/verify-certificate.html",
+    "/afriflow-member-card.css",
+    "/afriflow-member-card.js",
+    "/afriflow-holder-card.css",
+    "/afriflow-holder-card.js",
+    "/afriflow-card-session.js",
+    "/verifier-carte-membre",
+    "/verifier-carte-membre.html",
+    "/verifier-carte-membre.js"
   ]
 }

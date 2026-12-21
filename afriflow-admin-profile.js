@@ -447,38 +447,23 @@
      Aucune donnée inventée, plus de titulaire/poste répétés. */
   var backInfo = { loginId: "", since: "" }, backInfoTried = false;
   function backFieldsHTML() {
-    var rows = "";
-    if (backInfo.loginId)
-      rows += '<div class="afv2-mc-row"><span class="afv2-mc-label">Identifiant</span>' +
-        '<div class="afv2-mc-value afv2-mc-id">' + esc(backInfo.loginId) + "</div></div>";
-    if (backInfo.since)
-      rows += '<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span>' +
-        '<div class="afv2-mc-value">' + esc(backInfo.since) + "</div></div>";
-    if (!rows)
-      rows = '<p class="afv2-mc-backnote">Attestation officielle téléchargeable ' +
-        'dans l’onglet Attestation du profil.</p>';
-    return rows;
+    var since=backInfo.since?'<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span>' +
+        '<div class="afv2-mc-value">' + esc(backInfo.since) + '</div></div>':"";
+    return since+'<p class="afv2-mc-backnote">Scanne le QR pour vérifier la carte AfriFlow.</p>';
   }
   function loadBackInfo() {
     if (backInfoTried || !window.__sb || !window.loggedUserEmail) return;
     backInfoTried = true;
     window.__sb.auth.getUser().then(function (u) {
       var user = u && u.data && u.data.user;
-      if (!user) return;
-      if (user.created_at) {
-        var d = new Date(user.created_at);
-        if (isFinite(d.getTime()))
-          backInfo.since = d.toLocaleDateString("fr-FR",
-            { day: "numeric", month: "long", year: "numeric" });
-      }
-      return window.__sb.from("afriflow_member_ids")
-        .select("login_id").eq("user_id", user.id).maybeSingle();
-    }).then(function (q) {
-      if (q && q.data && q.data.login_id) backInfo.loginId = String(q.data.login_id);
+      if (!user || !user.created_at) return;
+      var d = new Date(user.created_at);
+      if (isFinite(d.getTime())) backInfo.since = d.toLocaleDateString("fr-FR",
+        { day: "numeric", month: "long", year: "numeric" });
       document.querySelectorAll("[data-afv-backfields]").forEach(function (el) {
         el.innerHTML = backFieldsHTML();
       });
-    }).catch(function () { /* verso sans identifiant, rien d'inventé */ });
+    }).catch(function () {});
   }
   function memberCardHTML() {
     var poste = memberPoste(), name = esc(displayName());
@@ -492,8 +477,8 @@
       '<div class="afv2-face afv2-back" aria-hidden="true" inert>' + motifHTML(true) +
       '<img class="afv2-mc-watermark" src="logo.svg" alt="" aria-hidden="true">' +
       '<div class="afv2-mc-stripe" aria-hidden="true"></div>' +
-      '<div class="afv2-mc-backbody"><div class="afv2-mc-qr"><img src="logo.svg" alt="AfriFlow" style="width:72px;height:72px;object-fit:contain">' +
-      '<b>Attestation</b><small>Document officiel téléchargeable dans l’onglet Attestation</small></div>' +
+       '<div class="afv2-mc-backbody"><div class="afv2-mc-qr"><div data-af-card-qr></div>' +
+      '<b data-af-card-qr-label>QR de vérification inactif</b></div>' +
       '<div class="afv2-mc-backfields" data-afv-backfields>' + backFieldsHTML() +
       '</div></div>' +
       '<div class="afv2-mc-mentions"><p>Carte personnelle et incessible. ' +
@@ -505,7 +490,14 @@
       '<div class="afv2-cardactions">' +
       '<button type="button" class="primary" data-afv-goto="attestation">Voir mon attestation</button>' +
       '<button type="button" data-afv-goto="infos">Modifier mes informations</button></div>' +
-      '<p class="afv2-cardnote">Touche la carte pour la retourner. Ton attestation officielle se télécharge dans l’onglet Attestation.</p>' +
+      '<p class="afv2-cardnote">Touche la carte pour la retourner.</p>' +
+      '<div data-af-card-sharing aria-label="Partager la vérification du statut">' +
+      '<details><summary>Partager ma carte membre</summary>' +
+      '<label><input type="checkbox" data-qr-consent> Je partage mon nom et mon statut d’actionnaire approuvé avec les actionnaires approuvés et connectés qui scannent ce QR.</label><br>' +
+      '<button type="button" data-qr-issue disabled>Générer le QR</button>' +
+      '<button type="button" data-qr-revoke disabled>Désactiver le lien</button>' +
+      '<a data-qr-link hidden target="_blank" rel="noopener noreferrer">Ouvrir la fiche de vérification</a>' +
+      '<p data-qr-status role="status"></p></details></div>' +
       '</section>';
   }
   function tilesHTML() {
@@ -673,6 +665,18 @@
     hideEmojis(main);
     var card = shell.querySelector("#afvCard");
     if (card) {
+      var controls=shell.querySelector("[data-af-card-sharing]");
+      if(controls&&window.AfriMemberCardSharing){
+        window.AfriMemberCardSharing(controls,card,async function(body){
+          if(!window.__sb)throw Error("Connexion indisponible.");
+          var result=await window.__sb.functions.invoke("afriflow-member-card",{body:body});
+          if(result.error){
+            var detail=null;try{detail=await result.error.context.json();}catch(_error){}
+            throw Error(detail&&detail.error||"Vérification indisponible.");
+          }
+          return result.data;
+        });
+      }
       var front=card.querySelector(".afv2-front"),back=card.querySelector(".afv2-back");
       var toggle = function () {
         var flipped=card.classList.toggle("flipped");

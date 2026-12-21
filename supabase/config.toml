@@ -5,3 +5,7 @@ verify_jwt = false
 # Custom member ID login authenticates users with Supabase Auth and validates credentials server-side.
 [functions.afriflow-member-login]
 verify_jwt = false
+
+# The handler validates every Supabase user token and the current shareholder role.
+[functions.afriflow-member-card]
+verify_jwt = false

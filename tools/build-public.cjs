@@ -7,7 +7,7 @@ const output = path.join(root,'dist','pages');
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.mkdirSync(output);
 for (const item of [...routes.exclude,'/_headers','/_redirects']) {
-  if (['/','/avatar-3d/','/avatar-3d','/verify-certificate'].includes(item)) continue;
+  if (['/','/avatar-3d/','/avatar-3d','/verify-certificate','/verifier-carte-membre'].includes(item)) continue;
   if (!/^\/[A-Za-z0-9._/-]+$/.test(item) || item.includes('..')) throw Error(item);
   const input = path.join(root,item);
   if (!fs.statSync(input).isFile() || fs.realpathSync(input) !== input) throw Error(item);

@@ -132,6 +132,21 @@ function profilePage(){
     +'<div id="pfIdentity" class="wide pf-certificates"><h3>Références personnelles</h3><p class="profile-note">Chargement des identifiants...</p></div>'
     +'<label class="wide">Présentation publique<textarea id="pf_bio" maxlength="360" placeholder="Présentez brièvement votre expertise ou votre rôle.">'+esc(d.bio||"")+'</textarea></label><div class="wide"><b style="font-size:.84rem;color:var(--muted)">Portrait DiceBear personnalisable *</b>'+avatarEditor()+'<label style="margin-top:10px">ou ajouter une photo publique<input id="pf_photo" type="file" accept="image/png,image/jpeg,image/webp"></label><small style="display:block;color:var(--muted);margin-top:5px">Vous pouvez ajuster le portrait à tout moment. Ajouter une photo remplace le portrait généré ; choisir une nouvelle proposition le réactive.</small></div></div><div id="pfErr" role="alert" style="color:#b43b35;min-height:1.3em;margin-top:12px"></div><div class="profile-actions"><button type="button" id="pfSave" class="p">Enregistrer mon profil</button></div></section><aside class="profile-card"><h3>Informations proposées</h3><p class="profile-note">Pour un profil professionnel utile, vous pouvez aussi renseigner :</p><ul style="line-height:1.65;margin:0;padding-left:19px"><li>fonction et département ;</li><li>organisation et langues ;</li><li>ville et pays ;</li><li>une courte présentation ;</li><li>un contact d’urgence privé.</li></ul><div id="pfCertificates" class="pf-certificates"><h3>Mes certificats AfriFlow</h3><p class="profile-note">Chargement...</p></div></aside></div>';
   bindProfile();loadIdentifiers();loadCertificatesProfile();
+  var access=window.afriMarketSession||{};
+  if(access.requested_role==="shareholder"&&access.access_mode==="shareholder_approved"&&window.AfriHolderCard){
+    var holder=document.createElement("section");holder.setAttribute("data-holder-card","");
+    var grid=$("profileMain").querySelector(".profile-grid");
+    if(grid){
+      grid.before(holder);
+      window.AfriHolderCard(holder,{
+        name:[p.first_name,p.last_name].filter(Boolean).join(" "),
+        job:p.job_title||d.job_title,
+        since:current.user.created_at,
+        photo:d.avatar_kind==="photo"&&photo(d.avatar_value)?d.avatar_value:"",
+        photoInput:$("pf_photo"),attestation:$("pfCertificates"),firstField:$("pf_first")
+      });
+    }
+  }
 }
 function directoryPage(){
   $("profileMain").innerHTML='<div class="profile-tabs"><button type="button" data-profile-tab="me">Mon profil</button><button type="button" class="on" data-profile-tab="directory">Annuaire des membres</button></div><section class="profile-card"><h3>Annuaire des membres</h3><p class="profile-note">Retrouvez les collègues inscrits et leur rôle. Les coordonnées personnelles ne sont pas affichées ici.</p><div id="memberDirectory" class="directory-grid"><p class="profile-note">Chargement…</p></div></section>';

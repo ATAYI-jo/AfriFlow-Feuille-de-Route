@@ -15,3 +15,8 @@
   Cache-Control: public, max-age=604800
 /logo.svg
   Cache-Control: public, max-age=86400
+
+/verifier-carte-membre*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

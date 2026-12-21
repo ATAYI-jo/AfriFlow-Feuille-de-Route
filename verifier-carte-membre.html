@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://jgvwdpzevghfavmpjbqp.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Vérifier une carte membre | AfriFlow</title>
+  <link rel="stylesheet" href="./afriflow-member-card.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js" crossorigin="anonymous" integrity="sha384-EEWG1PYA07wEJ6H4elS8joZ3gkqvl6aCK2/C7303O5v/px9//3rW+W9xtVMvqVpZ"></script>
+  <script defer src="./afriflow-card-session.js"></script>
+  <script defer src="./verifier-carte-membre.js"></script>
+</head>
+<body class="af-card-verifier">
+  <main>
+    <p class="af-card-wordmark">AfriFlow</p>
+    <h1>Vérification de la carte membre</h1>
+    <p id="afScanStatus" role="status">Vérification en cours…</p>
+    <div id="afScanAuth" hidden><a href="./" target="_blank" rel="noopener noreferrer">Se connecter à AfriFlow</a> <button type="button" id="afScanRetry">Vérifier après connexion</button></div>
+    <dl id="afScanResult" hidden>
+      <div><dt>Membre</dt><dd id="afScanName"></dd></div>
+      <div><dt>Statut AfriFlow</dt><dd id="afScanMemberStatus"></dd></div>
+    </dl>
+    <p class="af-card-detail" id="afScanNotice" hidden>Statut vérifié sur AfriFlow. Cette fiche ne constitue pas une attestation ni un titre de propriété.</p>
+  </main>
+</body>
+</html>

@@ -94,10 +94,19 @@ const publicRoutes = new Set([
   "/vendor/DOMPurify-LICENSE.txt",
   "/vendor/purify.min.js",
   "/verify-certificate",
-  "/verify-certificate.html"
+  "/verify-certificate.html",
+  "/afriflow-member-card.css",
+  "/afriflow-member-card.js",
+  "/afriflow-holder-card.css",
+  "/afriflow-holder-card.js",
+  "/afriflow-card-session.js",
+  "/verifier-carte-membre",
+  "/verifier-carte-membre.html",
+  "/verifier-carte-membre.js"
 ]);
 export default {
   async fetch(request, env) {
+    if(new URL(request.url).pathname==="/api/member-card-verify")return memberCardVerify({request,env});
     // The same list applies if a Pages environment routes a static path here.
     if (publicRoutes.has(new URL(request.url).pathname)) return env.ASSETS.fetch(request);
     return new Response('Introuvable', {
@@ -111,3 +120,39 @@ export default {
     });
   }
 };
+
+const headers={"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
+const answer=(data,status)=>new Response(JSON.stringify(data),{status,headers});
+async function memberCardVerify({request,env},fetchUpstream=fetch){
+  if(request.method!=="POST")return answer({error:"Méthode non autorisée."},405);
+  const origin=new URL(request.url).origin;
+  if(request.headers.get("origin")&&request.headers.get("origin")!==origin)return answer({error:"Origine non autorisée."},403);
+  const endpoint=env.AF_CARD_VERIFY_ENDPOINT || (origin==="https://afriflow.pages.dev"
+    ? "https://jgvwdpzevghfavmpjbqp.supabase.co/functions/v1/afriflow-member-card" : "");
+  if(typeof endpoint!=="string"||!/^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/afriflow-member-card$/.test(endpoint))return answer({error:"Vérification indisponible."},503);
+  // Forward only scans; the upstream validates the bearer independently.
+  const authorization=request.headers.get("authorization")||"";
+  if(!/^Bearer [^\s]+$/i.test(authorization))return answer({error:"Connexion AfriFlow requise."},401);
+  const reader=request.body?.getReader();
+  if(!reader)return answer({error:"Demande invalide."},400);
+  const decoder=new TextDecoder();
+  let raw="",size=0;
+  try{
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;
+      if(size>256){await reader.cancel();return answer({error:"Demande trop longue."},413);}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    raw+=decoder.decode();
+    const payload=JSON.parse(raw);
+    if(payload?.action!=="verify"||typeof payload.token!=="string"||!/^([a-f0-9]{48})$/.test(payload.token))return answer({error:"Lien invalide."},404);
+    const upstream=await fetchUpstream(endpoint,{method:"POST",redirect:"error",headers:{origin,authorization,"Content-Type":"application/json"},
+      body:JSON.stringify({action:"verify",token:payload.token}),signal:AbortSignal.timeout(6000)});
+    if(upstream.status===401)return answer({error:"Connexion AfriFlow requise."},401);
+    if(upstream.status===403)return answer({error:"Réservé aux actionnaires approuvés."},403);
+    if(upstream.status===404)return answer({error:"Lien invalide ou expiré."},404);
+    if(upstream.status===429)return new Response('{"error":"Réessaie dans une minute."}',{status:429,headers:{...headers,"Retry-After":"60"}});
+    if(!upstream.ok)return answer({error:"Vérification indisponible."},503);
+    const {name,status}=await upstream.json();
+    return answer({name,status},200);
+  }catch{return answer({error:"Vérification indisponible."},503);}
+}
