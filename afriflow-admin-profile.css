@@ -1071,3 +1071,15 @@ body.af-admin-v2.afv-night #profileMain.afv-main [data-afv-panel="overview"] .af
 body.af-admin-v2.afv-night #profilePanel #profileMain.afv-main [data-afv-panel="overview"] .afv2-row:nth-child(even) .r-ic{
   color:#efbd76;
 }
+
+/* Private greeting portrait: overlay the original fallback without changing it. */
+body.af-admin-v2 #side #sideAvatar{position:relative}
+body.af-admin-v2 #side #sideAvatar > img[data-afv-greeting-photo]{
+  position:absolute;inset:0;pointer-events:none;
+  object-position:50% 30%;transform:none;
+  opacity:0!important;
+}
+body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready > img[data-afv-greeting-photo]{opacity:1!important}
+body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready > :not([data-afv-greeting-photo]){
+  opacity:0!important;visibility:hidden!important;
+}

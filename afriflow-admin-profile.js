@@ -346,6 +346,7 @@
     if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(dataUrl || ""))
       throw new Error("photo-invalide");
     customPhoto = dataUrl; customPhotoCut = !!cutout;
+    greetingPhotoOwner = String(window.loggedUserEmail || "").trim().toLowerCase();
     var saved = true;
     try {
       localStorage.setItem(PHOTO_KEY, dataUrl);
@@ -384,7 +385,7 @@
   }
   function avatarHTML(cls) {
     if (customPhoto) return '<img class="' + cls + '" src="' + esc(customPhoto) + '" alt="">';
-    var img = document.querySelector("#sideAvatar img");
+    var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
     if (img && img.src) return '<img class="' + cls + '" src="' + esc(img.src) + '" alt="">';
     var initials = memberName().split(/\s+/).map(function (w) { return w[0]; })
       .join("").slice(0, 2).toUpperCase();
@@ -741,13 +742,44 @@
     }
   }
 
-  /* v17 — avatar du menu disparu (signalé par Ayikoe après v15/v16).
-     Causes possibles : classe af-profile-open restée collée (menu en
-     visibility:hidden alors que le profil est fermé), image avatar
-     cassée/vide (la v15 avait écrit la photo pro dans l'avatar), ou
-     styles hérités qui écrasent la taille. On réaffiche sans toucher
-     aux données : jamais d'écriture avatar, repli initiales visible
-     si l'image est cassée. */
+  // Reuse the locally saved card portrait in this signed-in user's greeting.
+  // Never update the profile/directory record or replace its fallback DOM.
+  var greetingPhotoOwner = "", failedGreetingPhoto = "";
+  function restoreGreetingPhoto(host) {
+    if (!host) return;
+    host.querySelector("[data-afv-greeting-photo]")?.remove();
+    host.classList.remove("afv-greeting-card-ready");
+  }
+  function syncGreetingPhoto() {
+    var host = document.getElementById("sideAvatar");
+    if (!host) return;
+    var owner = String(window.loggedUserEmail || "").trim().toLowerCase();
+    if (!isAdmin() || !owner || !cardImageData(customPhoto) || (host.dataset.profileOwner && host.dataset.profileOwner !== owner)) {
+      restoreGreetingPhoto(host); return;
+    }
+    if (!greetingPhotoOwner) greetingPhotoOwner = owner;
+    if (greetingPhotoOwner !== owner || failedGreetingPhoto === customPhoto) {
+      restoreGreetingPhoto(host); return;
+    }
+    var next = host.querySelector("[data-afv-greeting-photo]");
+    if (next && next.getAttribute("src") === customPhoto) return;
+    restoreGreetingPhoto(host);
+    next = document.createElement("img");
+    next.alt = "";
+    next.setAttribute("aria-hidden", "true");
+    next.setAttribute("data-afv-greeting-photo", "");
+    var src = customPhoto;
+    next.addEventListener("load", function () {
+      if (next.parentNode === host && isAdmin() && src === customPhoto && owner === String(window.loggedUserEmail || "").trim().toLowerCase())
+        host.classList.add("afv-greeting-card-ready");
+    }, {once:true});
+    next.addEventListener("error", function () {
+      failedGreetingPhoto = src;
+      if (next.parentNode === host) restoreGreetingPhoto(host);
+    }, {once:true});
+    host.appendChild(next);
+    next.src = src;
+  }
   function ensureSideAvatar() {
     var panel = document.getElementById("profilePanel");
     if (document.body.classList.contains("af-profile-open") &&
@@ -755,7 +787,7 @@
       document.body.classList.remove("af-profile-open");
     var a = document.getElementById("sideAvatar");
     if (!a) return;
-    var img = a.querySelector("img");
+    var img = a.querySelector("img:not([data-afv-greeting-photo])");
     if (img && !img.dataset.afvGuard) {
       img.dataset.afvGuard = "1";
       img.addEventListener("error", function () { avatarFallback(a); });
@@ -772,7 +804,8 @@
   }
   var identitySig = "";
   function refreshIdentity() {
-    var img = document.querySelector("#sideAvatar img");
+    syncGreetingPhoto();
+    var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
     var sig = displayName() + "|" + (customPhoto || (img ? img.src : ""));
     if (sig === identitySig) return;
     identitySig = sig;
@@ -1223,12 +1256,15 @@
     });
   });
   window.addEventListener("afriflow:appearance", applyTheme);
+  window.addEventListener("afriflow:verified-role", function (event) {
+    if (event.detail?.role !== "admin") restoreGreetingPhoto(document.getElementById("sideAvatar"));
+  });
   var active = false, observer = null;
   function activate() {
     if (active || !isAdmin()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); ensureSideAvatar(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto();
+    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto();
     observer = new MutationObserver(function () {
       if (!isAdmin()) return;
       decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
@@ -1240,6 +1276,7 @@
     if (!active) return;
     active = false;
     if (observer) observer.disconnect();
+    restoreGreetingPhoto(document.getElementById("sideAvatar"));
     document.body.classList.remove("af-admin-v2", "afv-night");
     var sh = document.querySelector(".afv2-shell"); if (sh) sh.remove();
     var s = document.getElementById("afvSidePromo"); if (s) s.remove();
