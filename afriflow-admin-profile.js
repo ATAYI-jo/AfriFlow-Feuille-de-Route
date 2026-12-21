@@ -152,7 +152,7 @@
     return "Membre AfriFlow";
   }
   // Account details and registry figures come only from authenticated services.
-  var LIVE = { owner:"", name:"", cardRole:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+  var LIVE = { owner:"", name:"", cardRole:null, verifiedParts:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
   var registryRun = 0, registryNext = 0, registryOwner = "";
   function displayName() {
     return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : memberName();
@@ -184,11 +184,30 @@
     var bits = entry.poste.split(";").map(function (x) { return x.trim(); }).filter(Boolean);
     return bits.length ? {poste:bits[0], detail:bits.slice(1).join(" · ")} : null;
   }
+  function privateStatement() {
+    return LIVE.owner && LIVE.owner === portraitOwner() ? LIVE.verifiedParts : null;
+  }
+  function statementData(row) {
+    if (!row || !Number.isSafeInteger(row.shares) || row.shares < 0 ||
+        !Number.isSafeInteger(row.total_shares) || row.total_shares < 1 || row.shares > row.total_shares ||
+        !Number.isSafeInteger(row.subscription_xof) || row.subscription_xof < 0 ||
+        !Number.isSafeInteger(row.total_capital_xof) || row.total_capital_xof < row.subscription_xof ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(row.source_date)) return null;
+    return {parts:row.shares,amount:row.subscription_xof,totalParts:row.total_shares,totalAmount:row.total_capital_xof,
+      pct:row.shares / row.total_shares * 100, sourceDate:row.source_date};
+  }
   function myParts() {
     var e = matchLive(LIVE.parts);
     if (!e || !Number.isSafeInteger(e.parts) || e.parts < 0 || !Number.isSafeInteger(e.amount) || e.amount < 0 ||
-        !LIVE.totalParts || e.parts > LIVE.totalParts) return null;
-    return {parts:e.parts, amount:e.amount, pct:e.parts / LIVE.totalParts * 100};
+        !LIVE.totalParts || e.parts > LIVE.totalParts) return privateStatement();
+    return {parts:e.parts, amount:e.amount,totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount,pct:e.parts / LIVE.totalParts * 100};
+  }
+  function capitalSummary(mine) {
+    if (mine) return mine;
+    return registryIsReady() ? {totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount} : null;
+  }
+  function statementLabel(date) {
+    return date ? "Copie vérifiée du registre (fichier du " + date.split("-").reverse().join("/") + ")" : "Registre privé";
   }
   function fmtFCFA(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
   function fmtPct(n) { return n.toFixed(1).replace(".", ","); }
@@ -200,7 +219,7 @@
   }
   function clearRegistry() {
     registryRun++; registryNext = 0; registryOwner = "";
-    LIVE = { owner:"", name:"", cardRole:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
+    LIVE = { owner:"", name:"", cardRole:null, verifiedParts:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
   }
   async function syncRegistry() {
     var email = portraitOwner();
@@ -216,9 +235,11 @@
       if (!session) throw Error("Session non vérifiée");
       var results = await Promise.all([
         session.client.from("afriflow_profiles").select("first_name,last_name").eq("user_id",session.id).maybeSingle(),
-        Promise.resolve(session.client.from("afriflow_private_card_roles").select("primary_title,title_detail").eq("owner_id",session.id).maybeSingle()).catch(function () { return {error:true}; })
+        Promise.resolve(session.client.from("afriflow_private_card_roles").select("primary_title,title_detail").eq("owner_id",session.id).maybeSingle()).catch(function () { return {error:true}; }),
+        Promise.resolve(session.client.from("afriflow_private_participation").select("shares,subscription_xof,total_shares,total_capital_xof,source_date").eq("owner_id",session.id).maybeSingle()).catch(function () { return {error:true}; })
       ]);
-      var profile = results[0], assignment = results[1];
+      var profile = results[0], assignment = results[1], snapshot = results[2];
+      LIVE.verifiedParts = !snapshot.error ? statementData(snapshot.data) : privateStatement();
       if (run !== registryRun || portraitOwner() !== email) return;
       var p = !profile.error && profile.data;
       if (p) LIVE.name = [p.last_name,p.first_name].filter(Boolean).join(" ").trim();
@@ -581,7 +602,7 @@
       '</section>';
   }
   function tilesHTML() {
-    var mine = myParts();
+    var mine = myParts(), capital = capitalSummary(mine);
     return '<div class="afv2-tiles" aria-label="Ma participation en un coup d’œil">' +
       '<div class="afv2-tile hero"><span class="t-label">Mes parts</span><span class="t-value">' +
       (mine ? mine.parts : "—") + '</span><span class="t-sub">' +
@@ -591,9 +612,9 @@
       '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
       '<span class="t-sub">Administrateur approuvé dans AfriFlow.</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
-      '<span class="t-value">' + (registryIsReady() ? LIVE.totalParts + ' parts' : '—') + '</span>' +
-      '<span class="t-sub">' + (registryIsReady()
-        ? fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits au registre.'
+      '<span class="t-value">' + (capital ? capital.totalParts + ' parts' : '—') + '</span>' +
+      '<span class="t-sub">' + (capital
+        ? fmtFCFA(capital.totalAmount) + ' FCFA souscrits. ' + statementLabel(capital.sourceDate) + '.'
         : 'Chiffres disponibles après consultation du registre privé.') + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Prochain dividende · Assemblée</span>' +
       '<span class="t-value long"><span class="afv2-dot amber"></span>En formalisation</span>' +
@@ -636,8 +657,7 @@
       (mine
         ? '<div class="afv2-big"><span class="n">' + mine.parts + '</span><span class="pct">parts · ' + fmtPct(mine.pct) + '&nbsp;% du capital</span></div>' +
           '<div class="afv2-bar" role="img" aria-label="' + fmtPct(mine.pct) + ' pour cent du capital"><i style="width:' + mine.pct.toFixed(1) + '%"></i></div>' +
-          '<p class="afv2-desc">Registre : ' + LIVE.totalParts + ' parts, soit ' + fmtFCFA(LIVE.totalAmount) + ' FCFA souscrits' +
-          (LIVE.syncedAt ? ', lu en direct sur Dropbox.' : '.') + '</p>' +
+          '<p class="afv2-desc">' + statementLabel(mine.sourceDate) + ' : ' + mine.totalParts + ' parts, soit ' + fmtFCFA(mine.totalAmount) + ' FCFA souscrits.</p>' +
           '<dl class="afv2-dl"><div><dt>Nombre de parts</dt><dd>' + mine.parts + ' parts</dd></div>' +
           '<div><dt>Part du capital</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
           '<div><dt>Montant souscrit</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
