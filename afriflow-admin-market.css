@@ -2287,3 +2287,9 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  /* Workspace shortcuts must not occupy the five store tab hit targets. They return on leaving the store. */
  body:is(.af-market-mode,.afm-open) :is(#aiBtn,#afIntroAdminPreviewBtn,#afCloudSyncBadge,#profileReminder){display:none!important}
 }
+
+/* Le titre de panneau reçoit le focus pour annoncer l'écran aux lecteurs d'écran.
+   Ce titre non interactif ne doit pas dessiner le cadre de focus Safari. */
+@media(max-width:700px){
+ #market-view #afMobileStoreTitle[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+}

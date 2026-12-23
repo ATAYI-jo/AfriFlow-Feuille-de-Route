@@ -426,6 +426,11 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
           for(const tab of ['categories','cart','favorites','account','home']){
             await page.locator('.afm-customer-dock [data-mobile-store="'+tab+'"]').click();
             assert.equal(await page.locator('.afm-customer-dock [aria-current=page]').getAttribute('data-mobile-store'),tab);
+            if(tab!=='home'){
+              const title=page.locator('#afMobileStoreTitle');
+              assert.equal(await title.evaluate(n=>document.activeElement===n),true,'heading focus preserved');
+              assert.equal(await title.evaluate(n=>getComputedStyle(n).outlineStyle),'none','no browser focus frame on heading');
+            }
           }
         }
         if(['partner_waiting','partner_approved','shareholder_pending'].includes(role)){
