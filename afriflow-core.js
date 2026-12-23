@@ -523,7 +523,32 @@ function openEditor(index){
 }
 
 /* ---------- Tracé SVG + véhicule ---------- */
+// The public store and hidden workspace routes must not generate the internal landscape.
+var homeVisualFrame=0, homeVisualWasActive=false, homeMtsBuilt=false, homeMapDirty=true;
+function homeVisualActive(){
+  var home=$("view-home"), access=window.afriMarketSession&&window.afriMarketSession.access_mode;
+  return !!(window.loggedUserEmail && (window.USER_ROLE==="admin"||access==="shareholder_approved"||access==="collaborator")
+    && !document.hidden && !document.documentElement.classList.contains("af-role-checking")
+    && !document.documentElement.classList.contains("af-startup-pending")
+    && !document.body.classList.contains("af-market-mode") && home && home.style.display!=="none");
+}
+function scheduleHomeVisuals(){
+  // Coalesce route and role changes; the navigation event can precede the DOM visibility change.
+  if(!homeVisualActive()){homeVisualWasActive=false;return;}
+  if(homeVisualWasActive||homeVisualFrame)return;
+  homeVisualFrame=requestAnimationFrame(function(){
+    homeVisualFrame=0;
+    if(!homeVisualActive()){homeVisualWasActive=false;return;}
+    if(homeVisualWasActive)return;
+    homeVisualWasActive=true;
+    drawRoad();
+    if(homeMapDirty||!WORLD)renderMap();
+    else if(!loopOn&&VEH.length){loopOn=true;requestAnimationFrame(tick);}
+  });
+}
 function drawRoad(){
+  if(!homeVisualActive())return;
+  if(!homeMtsBuilt){buildMts();homeMtsBuilt=true;}
   var container = $("roadContainer"), svg = $("roadSvg");
   var width = container.clientWidth, height = container.offsetHeight;
   if(width < 1 || height < 1) return;
@@ -557,6 +582,7 @@ function drawRoad(){
 }
 
 function updateCarPosition(){
+  if(!homeVisualActive())return;
   var car = $("car-marker"), container = $("roadContainer");
   if(!roadPath || !roadLength) return;
   var rect = container.getBoundingClientRect();
@@ -569,7 +595,7 @@ function updateCarPosition(){
 }
 
 window.addEventListener("scroll", function(){
-  if(scrollTicking) return;
+  if(!homeVisualActive()||scrollTicking) return;
   scrollTicking = true;
   requestAnimationFrame(function(){ updateCarPosition(); scrollTicking = false; });
 }, {passive:true});
@@ -738,7 +764,7 @@ function buildMts(){
 
 var WK = [], wkOn = false, wkLast = 0;
 function wkTick(ts){
-  if(document.hidden || (window.matchMedia&&matchMedia("(max-width:700px)").matches)){
+  if(!homeVisualActive() || (window.matchMedia&&matchMedia("(max-width:700px)").matches)){
     wkOn=false;return; // Pas d'animation coûteuse en boucle sur mobile ou en arrière-plan.
   }
   if(ts-wkLast<33){requestAnimationFrame(wkTick);return}
@@ -951,7 +977,7 @@ function mergeMap(s){
   });
   return m;
 }
-var WORLD = null, WMAP = {}, loadingWorld = false, VEH = [], loopOn = false;
+var WORLD = null, WMAP = {}, loadingWorld = false, pendingWorldTopology=null, VEH = [], loopOn = false;
 var VB = {x:0, y:0, w:960, h:500}, drag = null, moved = false;
 var ALIAS = {"United States of America":"US","Dem. Rep. Congo":"CD","Congo":"CG","Central African Rep.":"CF","Dominican Rep.":"DO","Bosnia and Herz.":"BA","S. Sudan":"SS","Eq. Guinea":"GQ","eSwatini":"SZ","N. Macedonia":"MK","W. Sahara":"EH","Falkland Is.":"FK","Solomon Is.":"SB","Fr. S. Antarctic Lands":"TF","Kosovo":"XK","Czechia":"CZ","Palestine":"PS","Côte d'Ivoire":"CI"};
 var fmt = function(n){ return Number(n || 0).toLocaleString("fr-FR"); };
@@ -961,14 +987,17 @@ function parseSh(k){
 function nm(k){ return WMAP[k] ? WMAP[k].name : k; }
 function loadJs(u){ return new Promise(function(ok, ko){ var s = document.createElement("script"); window.afPin(s,u);s.src = u; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
 function loadWorld(){
-  if(WORLD || loadingWorld) return;
+  if(!homeVisualActive() || WORLD || loadingWorld) return;
   loadingWorld = true;
   $("shSummary").textContent = "Chargement de la carte du monde…";
   Promise.all([
     loadJs("https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"),
     loadJs("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"),
     fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json",{integrity:window.afIntegrity("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json")}).then(function(r){ return r.json(); })
-  ]).then(function(res){ buildWorld(res[2]); renderMap(); })
+  ]).then(function(res){
+    loadingWorld=false;pendingWorldTopology=res[2];
+    if(homeVisualActive())renderMap();
+  })
     .catch(function(){ loadingWorld = false; $("shSummary").textContent = "Carte indisponible : une connexion internet est nécessaire pour charger le fond de carte. Rechargez la page en ligne."; });
 }
 function buildWorld(topo){
@@ -996,7 +1025,10 @@ function buildWorld(topo){
 }
 
 function renderMap(){
-  if(!WORLD){ loadWorld(); return; }
+  if(!homeVisualActive()){homeMapDirty=true;return;}
+  if(!WORLD&&pendingWorldTopology){buildWorld(pendingWorldTopology);pendingWorldTopology=null;}
+  if(!WORLD){homeMapDirty=true;loadWorld();return;}
+  homeMapDirty=false;
   var svg = $("flowMap"), s = $("shSel"), sel = s.value, cs = $("cSel");
   var names = [];
   Object.keys(MAP).forEach(function(k){ parseSh(k).forEach(function(x){ if(names.indexOf(x.name) < 0) names.push(x.name); }); });
@@ -1042,9 +1074,10 @@ function renderMap(){
       (act.length ? "Pays où nous commercialisons (" + act.length + ") : " + act.map(function(w){ return '<button type="button" class="chip" data-k="' + esc(w.k) + '">' + esc(w.name) + '</button>'; }).join("") : "Aucun pays marqué « commercialisé » : cliquez sur un pays pour renseigner sa situation.") +
       " Base de départ des flux : " + esc(nm(ORIGIN)) + ".";
   }
-  if(!loopOn){ loopOn = true; requestAnimationFrame(tick); }
+  if(!loopOn&&VEH.length){ loopOn = true; requestAnimationFrame(tick); }
 }
 function tick(t){
+  if(!homeVisualActive()||!VEH.length){loopOn=false;return;}
   VEH.forEach(function(v){
     var f = ((t / v.dur) + v.off) % 1, pt = v.path.getPointAtLength((v.dir ? f : 1 - f) * v.len);
     v.el.setAttribute("x", pt.x); v.el.setAttribute("y", pt.y);
@@ -1252,7 +1285,16 @@ function initIntro(){
 /* ---------- Démarrage : on charge AVANT toute écriture ---------- */
 loadLocal();
 restoreTheme();
-buildMts();
-renderMap();
+// The map, SVG landscape and their animation loops start only for the verified, visible home.
+// Observe only the two visibility gates so customer preview and workspace return also work.
+if(window.MutationObserver){
+  var homeVisualObserver=new MutationObserver(scheduleHomeVisuals);
+  homeVisualObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  homeVisualObserver.observe($("view-home"),{attributes:true,attributeFilter:["style"]});
+  homeVisualObserver.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+}
+["afriflow:verified-role","afriflow:startup-ready","afriflow:navigate"].forEach(function(ev){window.addEventListener(ev,scheduleHomeVisuals);});
+document.addEventListener("visibilitychange",scheduleHomeVisuals);
 resumeSession();
 initIntro();
+scheduleHomeVisuals();
