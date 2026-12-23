@@ -83,11 +83,27 @@ var activeView="home",navigationVersion=0,scrollInteraction=0;
 ["pointerdown","touchstart","wheel","keydown"].forEach(function(event){
   window.addEventListener(event,function(){scrollInteraction++},{passive:true});
 });
+// Use the central route, rather than whichever auxiliary module last changed
+// a button class, to identify the current workspace location.
+function syncCurrentNav(){
+  var nav=$("navList");if(!nav)return;
+  var auxiliary={documents:"data-dv-nav",marketing:"data-fdr-nav",censor:"data-cs-nav",personal:"data-jp-nav"};
+  nav.querySelectorAll(".nv").forEach(function(b){
+    var current=activeView===b.dataset.id||Boolean(auxiliary[activeView]&&b.hasAttribute(auxiliary[activeView]));
+    b.classList.toggle("on",current);
+    if(current&&b.dataset.id!=="home")b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
+  var homeIcon=$("sideClose");
+  if(homeIcon){if(activeView==="home")homeIcon.setAttribute("aria-current","page");else homeIcon.removeAttribute("aria-current");}
+  var footer=$("fdrFooter");
+  if(footer){if(activeView==="deadlines")footer.setAttribute("aria-current","page");else footer.removeAttribute("aria-current");}
+}
 function rememberView(id){
   var previous=activeView;
   activeView=id;navigationVersion++;
   if(!restoringView)viewRestored=true;
   if(previous!==id)window.dispatchEvent(new CustomEvent("afriflow:navigate",{detail:{id:id,previous:previous}}));
+  syncCurrentNav();
   if(!window.loggedUserEmail)return;
   window.AfriStartup?.layoutForRoute?.(id);
   try{
@@ -259,8 +275,9 @@ function buildNav(){
   renderMarketplaceLabel();
   $("admBox").innerHTML=isAdmin()?'<button type="button" class="p" id="addNav">＋ Ajouter un élément</button>':
     window.loggedUserEmail?'<button type="button" class="p" id="fdrFooter">Échéances et alertes</button>':'';
+  syncCurrentNav();
 }
-function openNav(){$("side").classList.add("on");$("scrim").classList.add("on");$("menuBtn").setAttribute("aria-expanded","true");startMarketplaceCycle()}
+function openNav(){syncCurrentNav();$("side").classList.add("on");$("scrim").classList.add("on");$("menuBtn").setAttribute("aria-expanded","true");startMarketplaceCycle()}
 function closeNav(){$("side").classList.remove("on");$("scrim").classList.remove("on");$("menuBtn").setAttribute("aria-expanded","false");stopMarketplaceCycle()}
 function show(id,options){
   options=options||{};
@@ -293,6 +310,9 @@ function show(id,options){
   buildNav(); closeNav();
   if(!preserving)window.scrollTo(0,0);
   if(window.AFRI)AFRI.page(pageName(id));
+}
+if(typeof MutationObserver!=="undefined"&&$("navList")){
+  new MutationObserver(syncCurrentNav).observe($("navList"),{childList:true,subtree:true});
 }
 $("menuBtn").onclick=openNav; $("scrim").onclick=closeNav; $("sideClose").onclick=closeNav;
 document.addEventListener("keydown",function(e){

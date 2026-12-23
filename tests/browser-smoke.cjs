@@ -92,9 +92,12 @@ test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 9000
       'Public Market should show the market mode');
     assert.equal(await page.locator('#afMarketBack').count(), 0,
       'A visitor must never see Retour à l’accueil or Retour à mon espace');
-    await page.evaluate(() => window.AfriMarket.open({
-      kind: 'authenticated', market: { access_mode: 'client' }
-    }));
+    await page.evaluate(() => {
+      // Model the verified client session, not merely an untrusted view label.
+      window.loggedUserEmail='fixture@example.invalid';
+      window.afriMarketSession={access_mode:'client'};
+      window.AfriMarket.open({kind:'authenticated',market:window.afriMarketSession});
+    });
     assert.equal(await page.locator('#afMarketBack').count(), 0,
       'A customer must not see the shareholder workspace navigation');
     assert.equal(await page.locator('#afMarketSignOut').count(), 1,
@@ -437,6 +440,11 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
           for(const tab of ['categories','cart','favorites','account','home']){
             await page.locator('.afm-customer-dock [data-mobile-store="'+tab+'"]').click();
             assert.equal(await page.locator('.afm-customer-dock [aria-current=page]').getAttribute('data-mobile-store'),tab);
+            assert.equal(await page.locator('.afm-customer-dock [aria-current=page]').evaluate(n=>getComputedStyle(n,'::after').display),'block','active tab has a visible line, not a square');
+            if(tab==='account'){
+              assert.equal(await page.locator('#afMarketSignIn').count(),role==='public'?1:0,role+' login presentation');
+              assert.equal(await page.locator('#afMarketAccount').count(),role==='public'?0:1,role+' own profile button');
+            }
             if(tab!=='home'){
               const title=page.locator('#afMobileStoreTitle');
               assert.equal(await title.evaluate(n=>document.activeElement===n),true,'heading focus preserved');

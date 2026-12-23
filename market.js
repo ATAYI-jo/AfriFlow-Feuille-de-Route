@@ -250,6 +250,15 @@
   function inCustomerPreview(){return state.context?.customerPreview===true;}
   function sb() { return inCustomerPreview()?customerPreviewClient:window.__sb; }
   function isAdmin() { return window.USER_ROLE === "admin"; }
+  // The customer catalogue in an administrator preview deliberately uses an
+  // anonymous client. Its visual account controls must still reflect the
+  // separately verified AfriFlow session, not that anonymous catalogue client.
+  function marketAccountSignedIn(){
+    if(!window.loggedUserEmail)return false;
+    if(inCustomerPreview())return isAdmin()&&window.AfriAdminMarketAuthorized?.()===true;
+    return ["authenticated","workspace"].includes(state.context.kind)&&window.afriMarketSession?.access_mode!=="onboarding_required";
+  }
+
   function notice(message) { if (window.toast) window.toast(message); else window.alert(message); }
   function okImg(d) { return typeof d === "string" && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(d); }
   function detectedCurrency() {
@@ -2115,7 +2124,7 @@
       '<button type="button" class="afm-cart" id="afMarketCart">'+icon("bag")+'<span>'+mt("Panier","Cart")+'</span> <b class="afm-count">'+cartCount()+'</b></button></div></header>'+
       '<aside class="afm-welcome afm-welcome-strip">'+publicPhoto("mascotte")+'<div><h2 class="afm-welcome-word">'+mt("Bienvenue","Welcome")+'</h2><p>'+mt("Bienvenue sur la Marketplace, où que vous soyez.","Welcome to the marketplace, wherever you are.")+'</p></div>'+
       '<div class="afm-pub-account"><button type="button" class="afm-quote-trigger" data-market-favorites aria-pressed="'+!!state.favoriteOnly+'">'+icon("heart")+'<span data-favorite-count>'+mt("Favoris","Favourites")+' ('+state.favorites.length+')</span></button>'+
-      (state.context.kind==="public"?'<button type="button" class="afm-quote-trigger" id="afMarketSignIn">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" class="afm-quote-trigger" id="afMarketAccount">'+mt("Mon compte","My account")+'</button><button type="button" class="afm-quote-trigger" id="afMarketSignOut">'+mt("Déconnexion","Sign out")+'</button>')+
+      (!marketAccountSignedIn()?'<button type="button" class="afm-quote-trigger" id="afMarketSignIn">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" class="afm-quote-trigger" id="afMarketAccount">'+mt("Mon compte","My account")+'</button><button type="button" class="afm-quote-trigger" id="afMarketSignOut">'+mt("Déconnexion","Sign out")+'</button>')+
       (window.afriMarketSession?.access_mode==="shareholder_approved"?'<button type="button" class="afm-quote-trigger" id="afMarketBack">'+mt("Mon espace","My workspace")+'</button>':'')+marketInstallButton("afm-quote-trigger")+'</div></aside>';
   }
   function publicBoard(items,fr,en){
@@ -2209,9 +2218,9 @@
       var saved=items.filter(function(p){return state.favorites.indexOf(p.id)!==-1;});
       body=mobileStoreGroup(mt("Mes produits enregistrés","Saved products")+' ('+saved.length+')',saved.length?'<div class="afm-grid">'+saved.map(publicCard).join("")+'</div>':'<div class="afm-mobile-empty">'+icon("heart")+'<h4>'+mt("Pas encore de favoris","No favourites yet")+'</h4><p>'+mt("Touche le cœur d’une fiche pour la retrouver ici.","Tap the heart on a product to save it here.")+'</p></div>')+(saved.length?"":mobileStoreDiscover(items));
     }else{
-      var guest=state.context.kind==="public";
+      var guest=!marketAccountSignedIn();
       intro=mt("Ton espace client AfriFlow","Your AfriFlow account");
-      body=roleActions()+mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Accède aux informations de ton profil.","Access your profile information."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
+      body=roleActions()+mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Tu es connecté à ton compte AfriFlow.","You are signed in to your AfriFlow account."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
       mobileStoreGroup(mt("Retrouver mes achats","Shopping shortcuts"),'<div class="afm-mobile-jumps">'+mobileStoreLink("cart","Mon panier","My cart","bag")+mobileStoreLink("favorites","Mes favoris","My favourites","heart")+mobileStoreLink("categories","Catégories","Categories","grid")+'</div>')+
       mobileStoreGroup(mt("Aide et contact","Help and contact"),'<div class="afm-mobile-account-links"><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a></div>');
     }
@@ -2440,7 +2449,7 @@
     var signIn = el("afMarketSignIn"); if (signIn) signIn.onclick = function () { if(inCustomerPreview())return notice("Tu es dans la vue client de prévisualisation.");openAuth("login"); };
     var sideIn = el("afSideSignIn"); if (sideIn) sideIn.onclick = function () { openAuth("login"); };
     var sideUp = el("afSideSignUp"); if (sideUp) sideUp.onclick = function () { openAuth("register"); };
-    [el("afMarketProfile"), el("afMarketAccount")].forEach(function (button) { if (button) button.onclick = function () { if (window.AfriProfileOpen) window.AfriProfileOpen(); else notice("Votre profil est indisponible pour le moment."); }; });
+    [el("afMarketProfile"), el("afMarketAccount")].forEach(function (button) { if (button) button.onclick = function () { if(!marketAccountSignedIn()){notice("Votre session n’est plus disponible. Rechargez AfriFlow.");return;} if (window.AfriProfileOpen) window.AfriProfileOpen(); else notice("Votre profil est indisponible pour le moment."); }; });
     var signOut = el("afMarketSignOut"); if (signOut) signOut.onclick = function () { if (window.logout) window.logout(); };
     var cart = el("afMarketCart"); if (cart) cart.onclick = function(){if(publicMode()&&mobileStoreMedia.matches&&mobileStoreView!=="cart")openMobileStore("cart");else openCart();};
     var currency = el("afCurrency"); if (currency) currency.onchange = function () { try { localStorage.setItem("afriflow_market_currency", currency.value); } catch (error) {} state.currency.code = currency.value; state.currency.rates = {}; render(); loadCurrencyRates(); };

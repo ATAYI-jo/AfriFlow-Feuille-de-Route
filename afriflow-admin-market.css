@@ -2298,3 +2298,23 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 }
 
 @media(max-width:700px){#view-home{touch-action:manipulation}}
+
+/* Current location: a colored underline on the continuous mobile dock,
+   and a clear inset marker on the actual workspace navigation route. */
+@media(max-width:700px){
+ .afm-customer-dock{--af-dock-active:#1f6b3f}
+ .afm-customer-dock.afm-night{--af-dock-active:#ffd08a}
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store][aria-current="page"]{
+  position:relative;color:var(--af-dock-active)!important;font-weight:800;
+ }
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store][aria-current="page"]::after{
+  content:""!important;display:block!important;position:absolute;inset:auto auto 0 50%;transform:translateX(-50%);
+  width:20px;height:3px;border-radius:4px;background:currentColor!important;box-shadow:none!important;pointer-events:none;
+ }
+}
+body #side #navList .nv[aria-current="page"],body #side #fdrFooter[aria-current="page"]{
+ box-shadow:inset 4px 0 currentColor!important;font-weight:800!important;
+}
+
+#side #sideClose[aria-current="page"]{color:var(--green,#1f6b3f)!important;box-shadow:inset 0 -3px currentColor!important}
+body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #side #sideClose[aria-current="page"]{color:#ffd08a!important}
