@@ -982,7 +982,7 @@
     var market=assignedPartnerMarket(), currency=partnerMarketCurrency(market.code,reports);
     var ready=Boolean(data&&data.enabled), toValidate=partnerEarningsHtml(reports,["pending_review"],currency);
     var validated=partnerEarningsHtml(reports,["validated"],currency);
-    return '<section class="af-partner-landing" aria-label="Tableau de bord partenaire">'
+    return '<section class="af-partner-landing" aria-label="Tableau de bord partenaire">' + catsHtml()
       + '<div class="af-partner-wallet" aria-label="Solde commercial du partenaire">'
       + '<div class="af-partner-wallet-top"><img class="af-partner-company-logo" src="logo.svg?v=2" alt="AfriFlow" loading="lazy"><span class="af-partner-market-tag" aria-label="Marché attribué">'+esc(market.name)+'</span></div>'
       + '<div class="af-partner-wallet-body">'
@@ -993,7 +993,7 @@
       + '</div></div>'
       + '<div class="af-partner-welcome" aria-label="Accueil du partenaire"><div class="af-partner-identity"><strong class="af-partner-full-name">'+esc(partnerDisplayName())+'</strong></div>'
       + '<h1 class="af-partner-welcome-title" aria-label="Bienvenue"><span class="af-welcome-animated af-partner-welcome-word" lang="fr" aria-hidden="true">Bienvenue</span></h1>'
-      + '<div class="af-partner-welcome-logo" id="afPartnerCountryLogo"><img src="logo.svg?v=2" alt="Logo officiel AfriFlow" loading="lazy"></div></div>'
+      + '<button type="button" data-market-scroll="products" class="af-role-browse">Explorer les produits →</button><div class="af-partner-welcome-logo" id="afPartnerCountryLogo"><img src="logo.svg?v=2" alt="Logo officiel AfriFlow" loading="lazy"></div></div>'
       + '</section>';
   }
   function partnerLandingProducts() {

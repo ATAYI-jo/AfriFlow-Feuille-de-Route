@@ -139,3 +139,118 @@ html body #market-view .af-shop.afm-night .afm-head .afm-head-actions .af-curren
 html body #market-view .af-shop.afm-night.afm-public-shell{
  background:linear-gradient(#10271fdd,#10271fdd),var(--afm-textile-2) center top / 230px auto repeat!important
 }
+
+/* Catalogue de gestion et espaces membres. Les actions gardent leurs gestionnaires. */
+body .afm.afm-sourcing, #market-view .af-market-main {
+ --role-ink:#142920;--role-panel:#fffffff2;--role-accent:#124d39;--role-base:#fff5e3;
+ --role-edge:#173d301a;--role-selected:#e2f2e7;
+}
+body .afm.afm-sourcing.afm-night,body.af-dark #market-view .af-market-main,html[data-theme=dark] #market-view .af-market-main {
+ --role-ink:#fff9e9;--role-panel:#18362e;--role-accent:#95dfb1;--role-base:#152f28;
+ --role-edge:#ffffff30;--role-selected:#27533e;--afm-cloth-top:var(--afm-textile-5);
+}
+body .afm.afm-sourcing .afm-market-band {
+ display:grid!important;grid-template-columns:218px minmax(0,1fr) clamp(220px,20vw,304px)!important;
+ grid-template-areas:"categories banner quote";gap:16px;padding:0!important;margin:18px 0!important;
+ background:none!important;overflow:visible!important;border:0!important;box-shadow:none!important;
+}
+body .afm.afm-sourcing .afm-market-band::before{display:none!important}
+body .afm.afm-sourcing .afm-market-band>.afm-cats,body .afm.afm-sourcing .af-role-trade{
+ box-sizing:border-box;min-width:0;background:var(--role-panel)!important;border:1px solid var(--role-edge)!important;
+ color:var(--role-ink);padding:16px!important;border-radius:20px;display:flex!important;flex-direction:column!important;
+}
+body .afm.afm-sourcing .afm-market-band>.afm-cats{
+ grid-area:categories;gap:2px!important;align-items:stretch!important;justify-content:center!important;
+ margin:0!important;width:100%!important;max-height:none!important;
+}
+body .afm.afm-sourcing .af-role-title{font:750 18px/1.3 system-ui;padding:0 8px 8px}
+body .afm.afm-sourcing .afm-market-band .afm-cats>.afm-cat{
+ display:flex!important;flex:0 0 auto!important;justify-content:flex-start!important;align-items:center!important;
+ gap:10px!important;padding:4px 8px!important;height:39px!important;min-height:0!important;
+ width:auto!important;min-width:0!important;max-width:none!important;background:transparent!important;
+ color:var(--role-ink)!important;border:none!important;border-radius:10px!important;box-shadow:none!important;
+}
+body .afm.afm-sourcing .afm-market-band .afm-cats>.afm-cat:is(:hover,.afm-cat-on){background:var(--role-selected)!important}
+body .afm.afm-sourcing .afm-cats .afm-cat .afm-cat-label{font:600 14px/1.25 system-ui!important;color:inherit!important;background:none!important;white-space:nowrap!important;padding:0!important}
+body .afm.afm-sourcing .afm-cats .afm-cat :is(.afm-cat-thumb,img){width:30px!important;height:30px!important;min-width:30px!important;flex:0 0 30px!important;object-fit:cover!important;border-radius:50%!important}
+body .afm.afm-sourcing .afm-market-band>.afm-market-intro{
+ grid-area:banner;display:flex!important;align-items:center;justify-content:flex-start;isolation:isolate;
+ position:relative;min-width:0;min-height:0!important;overflow:hidden;border-radius:20px;
+ padding:clamp(20px,2.4vw,40px)!important;background:var(--role-base)!important;margin:0!important;
+}
+body .afm.afm-sourcing .afm-market-band>.afm-market-intro::before,
+#market-view .af-market-main .af-partner-welcome::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:var(--afm-cloth-top) right 46% / 272px auto repeat;
+ mask-image:linear-gradient(102deg,#0001 9%,#0002 43%,#0004 59%,#000 82%);opacity:.94;
+}
+body .afm.afm-sourcing .afm-market-band .afm-market-intro>div:first-child{width:100%;text-align:left!important}
+body .afm.afm-sourcing .afm-market-intro .afm-showcase-heading{justify-items:start;min-block-size:clamp(118px,11vw,168px)}
+body .afm.afm-sourcing .afm-market-band .afm-market-intro h2{
+ font:750 clamp(30px,3.35vw,56px)/1.07 system-ui!important;letter-spacing:-.045em!important;
+ color:var(--role-ink)!important;text-align:left!important;margin:12px 0 20px!important;max-width:16ch!important;
+}
+body .afm.afm-sourcing .af-role-kicker{display:block;color:var(--role-accent)!important;text-transform:uppercase;font:750 12px/1.2 system-ui;letter-spacing:.14em}
+body .afm.afm-sourcing .af-role-browse,#market-view .af-market-main .af-role-browse,
+body .afm.afm-sourcing .af-role-trade .afm-quote-trigger{
+ border:none!important;padding:13px 18px!important;background:#124d39!important;color:white!important;
+ font:700 15px/1.25 system-ui!important;border-radius:28px!important;cursor:pointer;width:auto!important;
+}
+body .afm.afm-sourcing.afm-night .af-role-browse{background:#ffbf59!important;color:#142e23!important}
+body .afm.afm-sourcing .afm-market-band>.af-role-trade{grid-area:quote;justify-content:center;gap:16px;padding:20px!important}
+body .afm.afm-sourcing .af-role-trade strong{font:750 25px/1.1 system-ui;letter-spacing:-.04em}
+body .afm.afm-sourcing .af-role-trade p{font:400 15px/1.48 system-ui;margin:0}
+body .afm.afm-sourcing .af-role-trade .afm-intro-actions{display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:static!important}
+body .afm.afm-sourcing .af-role-trade .afm-quote-trigger{order:-1;flex:1 0 100%}
+body .afm.afm-sourcing .afm-head .afm-searchform{border-radius:40px!important;border:2px solid #19714e!important;overflow:hidden;padding:3px!important}
+body .afm.afm-sourcing .afm-searchform button{border-radius:40px!important}
+body .afm.afm-sourcing #afm-offers{scroll-margin-top:110px;flex-wrap:wrap}
+body .afm.afm-sourcing main.afm-grid,#market-view .af-market-main #afMarketGrid.af-market-grid{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:16px!important;
+}
+body .afm.afm-sourcing main.afm-grid>.afm-card{min-width:0!important;border-radius:18px!important;padding:10px!important}
+body .afm.afm-sourcing main.afm-grid>.afm-card>.afm-img{aspect-ratio:1.28!important;min-height:0!important;height:auto!important;border-radius:13px!important}
+#market-view .af-market-main .af-partner-landing{
+ display:grid!important;grid-template-columns:218px minmax(0,1fr) minmax(280px,26%)!important;
+ grid-template-areas:"categories banner wallet"!important;gap:16px!important;
+}
+#market-view .af-market-main .af-partner-landing>.af-ali-cats{grid-area:categories;min-width:0}
+#market-view .af-market-main .af-partner-landing>.af-partner-wallet{grid-area:wallet;min-width:0}
+#market-view .af-market-main .af-partner-landing>.af-partner-welcome{
+ grid-area:banner;position:relative;isolation:isolate;background:var(--role-base)!important;
+ color:var(--role-ink);border-radius:20px;overflow:hidden;min-width:0;
+}
+#market-view .af-market-main .af-ali #afHero>.af-slide:not(.af-product-slide){
+ background:linear-gradient(100deg,var(--role-base) 10%,transparent),var(--afm-cloth-top) right center/272px auto!important;
+}
+@media(max-width:1150px){
+ body .afm.afm-sourcing .afm-market-band{grid-template-columns:210px minmax(0,1fr)!important;grid-template-areas:"categories banner" "quote quote"}
+ body .afm.afm-sourcing .afm-market-band>.af-role-trade{padding:8px 14px!important;flex-direction:row!important;align-items:center;justify-content:space-between}
+ body .afm.afm-sourcing .af-role-trade :is(small,p){display:none}
+ body .afm.afm-sourcing .af-role-trade strong{font-size:19px}
+ body .afm.afm-sourcing .af-role-trade .afm-quote-trigger{flex:0 0 auto}
+ body .afm.afm-sourcing main.afm-grid,#market-view .af-market-main #afMarketGrid.af-market-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #market-view .af-market-main .af-partner-landing{grid-template-columns:210px minmax(0,1fr)!important;grid-template-areas:"categories banner" "wallet wallet"!important}
+}
+@media(max-width:800px){
+ body .afm.afm-sourcing .afm-market-band{grid-template-columns:100%!important;grid-template-areas:"categories" "banner" "quote";gap:10px;margin:10px 0!important}
+ body .afm.afm-sourcing .afm-market-band>.afm-cats{
+  flex-flow:row nowrap!important;justify-content:flex-start!important;overflow-x:auto!important;scrollbar-width:none;
+  padding:0!important;border:0!important;background:none!important;gap:6px!important;
+ }
+ body .afm.afm-sourcing .afm-market-band .afm-cats>.afm-cat:not(.afm-cat-on){background:var(--role-panel)!important}
+ body .afm.afm-sourcing .af-role-title,body .afm.afm-sourcing .af-role-trade strong{display:none}
+ body .afm.afm-sourcing .afm-market-band>.afm-market-intro{min-height:196px!important;padding:20px!important}
+ body .afm.afm-sourcing .afm-market-band>.afm-market-intro::before{background-size:186px auto}
+ body .afm.afm-sourcing .afm-market-band .afm-market-intro h2{font-size:clamp(23px,6.6vw,32px)!important;margin:10px 0 16px!important}
+ body .afm.afm-sourcing .afm-market-intro .afm-showcase-heading{min-block-size:90px}
+ body .afm.afm-sourcing .afm-market-band>.af-role-trade{padding:0!important;background:none!important;border:none!important}
+ body .afm.afm-sourcing .af-role-trade .afm-intro-actions{width:100%!important;gap:4px}
+ body .afm.afm-sourcing .af-role-trade .afm-quote-trigger,body .afm.afm-sourcing .af-role-browse{font-size:13px!important;padding:11px 12px!important}
+ body .afm.afm-sourcing main.afm-grid,#market-view .af-market-main #afMarketGrid.af-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body .afm.afm-sourcing main.afm-grid>.afm-card{padding:6px!important}
+ #market-view .af-market-main .af-partner-landing{grid-template-columns:100%!important;grid-template-areas:"categories" "banner" "wallet"!important}
+ #market-view .af-market-main .af-partner-landing>.af-ali-cats{display:block!important}
+ #market-view .af-market-main .af-partner-landing .af-cat-scroll{display:flex;overflow-x:auto}
+ #market-view .af-market-main .af-partner-landing .af-cat-scroll button{flex:none;width:auto}
+}
