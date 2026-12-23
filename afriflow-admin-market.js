@@ -187,7 +187,8 @@ function afmInitLayout(root){
   removalObserver.observe(document.body,{childList:true});
  }
 
- afmLanguage(root,"fr");
+ var initialLang="fr";try{if(localStorage.getItem("af_market_lang")==="en")initialLang="en"}catch(_){}
+ afmLanguage(root,initialLang);
 }
 
 
@@ -377,7 +378,7 @@ function afmInitOffers(root,refreshCart){
 
 function open(){
  if(!admin())return;var old=document.querySelector(".afm");if(old)old.remove();
- var savedTheme="";try{savedTheme=localStorage.getItem("afm_admin_theme")||""}catch(_){}
+ var savedTheme="";try{savedTheme=localStorage.getItem("af_market_theme")||localStorage.getItem("afm_admin_theme")||""}catch(_){}
  var night=savedTheme==="dark"||(savedTheme!=="light"&&(new Date().getHours()>=19||new Date().getHours()<7));
  var root=el('<section class="afm afm-wax afm-sourcing'+(night?" afm-night":"")+'" role="dialog" aria-label="Marketplace AfriFlow (aperçu administrateur)"></section>');
  var cards=PRODUCTS.map(function(p,i){
@@ -429,6 +430,7 @@ function open(){
  '<main class="afm-grid" aria-labelledby="afm-offers">'+cards.join("")+'</main>'+
 
 
+ (window.AfriMarket?.mountStorefront ? '<div data-store-selections></div>' : (
  '<section class="afm-market-mix" aria-labelledby="afm-mix-heading"><div class="afm-mix-heading"><div class="afm-mix-heading-copy">'+
  '<p class="afm-mix-kicker" data-en="SHOP & EXPLORE">ACHETER & DÉCOUVRIR</p><h3 id="afm-mix-heading" data-en="The market edit">Le marché en sélection</h3>'+
  '<p data-en="One offer and two discoveries from the catalogue.">Une offre et deux découvertes du catalogue.</p></div></div>'+
@@ -449,7 +451,7 @@ function open(){
  miniBoard([2,3,6,10],"Produits et savoir-faire","Products and craftsmanship")+
  selectionStory(3,"Le cacao du Ghana","Cocoa from Ghana","Retrouve son origine et sa fiche produit.","See the product’s origin and details.")+
  miniBoard([1,3,5,8],"La sélection épicerie","Pantry selection")+
- '</div></section>'+
+ '</div></section>'))+
  '<dialog class="afm-quote-dialog" aria-labelledby="afm-quote-title"><div class="afm-quote-body"><button class="afm-quote-close" type="button" aria-label="Fermer le devis">×</button><h3 id="afm-quote-title" data-en="Prepare a quote request">Préparer une demande de devis</h3><p data-en="Admin preview. Nothing will be sent, and delivery is not confirmed.">Aperçu admin. Rien ne sera envoyé. Les destinations de livraison ne sont pas confirmées.</p><form><label><span data-en="Product">Produit</span><input name="product" required maxlength="100"></label><label><span data-en="Quantity and unit">Quantité et unité</span><input name="quantity" required maxlength="60" placeholder="50 kg"></label><label><span data-en="Destination">Destination</span><input name="destination" required maxlength="100"></label><button class="afm-quote-trigger" type="submit" data-en="Preview request">Prévisualiser la demande</button><output hidden role="status"></output></form></div></dialog>'+
  '<section class="afm-regards"><h3>Regards d’Afrique · Les richesses de nos pays</h3><div class="afm-regards-grid">'+
  [["benin","Bénin · Patrimoine culturel","https://commons.wikimedia.org/wiki/File:Voodoo_Temple_(Ouidah,_Benin).jpg"],
@@ -461,7 +463,7 @@ function open(){
  '<section class="afm-trust"><h3>Acheter en confiance</h3><p>Origine et producteur affichés · Essai SasPay en mode test (aucun encaissement) · Retours accompagnés · Vendre sur AfriFlow bientôt.</p></section>'+
  '<footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>Du territoire africain vers le monde. Une marketplace qui met les origines et les savoir-faire au premier plan.</p><nav><a href="#" data-foot>Conditions de vente (à publier)</a> · <a href="#" data-foot>Confidentialité (à publier)</a> · <a href="#" data-foot>Livraison et retours</a> · <a href="#" data-foot>Contact</a> · <a href="#" data-foot>Vendre sur AfriFlow</a></nav><p>Aperçu administrateur : la disponibilité est précisée dans chaque fiche. Le paiement reste une simulation.</p></footer>'+
  '<button class="afm-gift" aria-label="Offre de bienvenue moins 30 pour cent"><span class="afm-gift-box"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="afmPack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c9624"/><stop offset="1" stop-color="#17551c"/></linearGradient><linearGradient id="afmRibbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ef6501"/></linearGradient></defs><ellipse cx="50" cy="92" rx="34" ry="5" fill="rgba(0,0,0,.25)"/><path d="M50 26 C34 8 14 14 20 26 C25 36 42 32 50 28 C58 32 75 36 80 26 C86 14 66 8 50 26Z" fill="url(#afmRibbon)" stroke="#c24e00"/><rect x="14" y="34" width="72" height="14" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="18" y="48" width="64" height="42" rx="3" fill="url(#afmPack)" stroke="#0f3d14"/><rect x="43" y="34" width="14" height="56" fill="url(#afmRibbon)"/><path d="M18 62h64M18 76h64" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="50" cy="28" r="6" fill="#f8c206" stroke="#c24e00"/></svg></span><b>−30 %</b></button>'+
- '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>';
+ (window.AfriMarket?.mountStorefront ? "" : '<nav class="afm-bottom"><button>Accueil</button><button>Catégories</button><button class="afm-bottom-cart">Panier <b class="afm-count">0</b></button><button>Favoris</button><button>Compte</button></nav>');
  document.body.appendChild(root);document.body.classList.add("afm-open");
  afmInitLayout(root);
  root._afmCheckoutTab=function(panel){checkout(root,panel);};
@@ -1476,6 +1478,6 @@ scan();
   var button=document.createElement("button");button.type="button";button.className="afm-quote-trigger";
   button.dataset.afmCustomerPreview="";button.textContent="Voir comme un client";
   button.onclick=function(){if(!window.AfriMarket?.openCustomerPreview?.())window.toast?.("L’aperçu client est indisponible.");};
-  actions.prepend(button);return outcome;
+  actions.prepend(button);window.AfriMarket?.mountStorefront?.(root);return outcome;
  };
 })();

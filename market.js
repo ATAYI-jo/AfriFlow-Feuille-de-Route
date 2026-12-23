@@ -329,21 +329,29 @@
   }
   function clearTimers() { disconnectMarketImageObserver(); state.timers.forEach(function (t) { clearTimeout(t); }); state.timers = []; if (state.rotationTimer) { clearInterval(state.rotationTimer); state.rotationTimer = null; } clearHero(); }
   function clearHero() { if (state.heroTimer) { clearInterval(state.heroTimer); state.heroTimer = null; } }
+  var rolePanel=false;
   function open(context) {
+    rolePanel=false;
+    state.products=[];state.adminProducts=[];state.partner=null;state.disputes=[];state.disputeFiles=[];
+    publicCatalogStatus="loading";
     state.context = context || { kind: "public" }; mobileStoreView="home"; state.favoriteOnly=false; state.category="";state.term="";clearCatalogFilters(); loadShop(); state.currency.code = preferredCurrency(); hideWorkspace(); render(); loadCurrencyRates();
     if (!inCustomerPreview() && window.AfriHasLinkedMessage && window.AfriHasLinkedMessage()) {
       if (state.context.kind === "public") openAuth("login");
       if (state.context.kind === "authenticated") window.AfriOpenLinkedMessage();
     }
     if (window.AfriStartup) window.AfriStartup.routeReady();
-    if (roleMode(state.context.market) === "partner_approved") { loadPartnerPortal(); loadCatalog(); return; }
+    if (roleMode(state.context.market) === "partner_approved") { loadCatalog(); return; }
     if (roleMode(state.context.market) === "partner_waiting") { loadCatalog(); return; }
-    if(!inCustomerPreview())loadHero(); loadCatalog();
+    if(!publicMode()&&!inCustomerPreview())loadHero(); loadCatalog();
   }
   function openPublic() { open({ kind: "public", market: { access_mode: "public" } }); }
-  function openCustomerPreview(viewName){
-    if(!isAdmin()||!window.supabase?.createClient||typeof SUPABASE_URL!=="string"||typeof SUPABASE_ANON_KEY!=="string")return false;
+  function previewDatabase(){
     customerPreviewClient=customerPreviewClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"afriflow_customer_preview"}});
+    return customerPreviewClient;
+  }
+  function openCustomerPreview(viewName, selection){
+    if(!isAdmin()||!window.supabase?.createClient||typeof SUPABASE_URL!=="string"||typeof SUPABASE_ANON_KEY!=="string")return false;
+    previewDatabase();
     var toolbar=document.createElement("div");toolbar.id="afCustomerPreviewExit";
     toolbar.setAttribute("role","group");toolbar.setAttribute("aria-label","Navigation administrateur");
     function action(label,manage){
@@ -370,7 +378,7 @@
     var view=el("market-view");if(!view)return false;
     document.body.classList.add("af-customer-preview");view.style.removeProperty("display");view.removeAttribute("aria-hidden");
     state.products=[];publicCatalogStatus="loading";
-    open({kind:"public",market:{access_mode:"public"},customerPreview:true});
+    open({kind:"public",market:{access_mode:"public"},customerPreview:true,selection:selection});
     document.body.append(toolbar);
     if(typeof viewName==="string"&&viewName!=="home"&&mobileStoreMedia.matches)openMobileStore(viewName);
     else manage.focus({preventScroll:true});
@@ -477,7 +485,7 @@
     return fallback;
   }
   function fallbackHtml(p) {
-    if(publicMode() && publicAssetUrl && p.name){
+    if((publicMode()||isAdmin()) && publicAssetUrl && p.name){
       var key=publicAssetKey(p);
       if(key!=="hero" && publicAssetUrl[key]) return '<span class="af-market-fallback afm-fallback-photo">'+publicPhoto(key,p.name)+'</span>';
     }
@@ -1050,8 +1058,9 @@
   }
   async function loadPartnerPortal() {
     if (!sb()) return;
-    try { state.partner = await partnerCall("dashboard"); render(); await loadPartnerDisputes(); }
-    catch (error) { state.partner = { enabled: false, error: error.message || "Portail indisponible" }; render(); notice(error.message || "Portail partenaire indisponible"); }
+    var context=state.context;
+    try { var dashboard=await partnerCall("dashboard");if(context!==state.context)return;state.partner=dashboard; render(); await loadPartnerDisputes(); }
+    catch (error) { if(context!==state.context)return;state.partner = { enabled: false, error: error.message || "Portail indisponible" }; render(); notice(error.message || "Portail partenaire indisponible"); }
   }
 
   function runPartnerSaleSimulation(){
@@ -1852,7 +1861,7 @@
     return '<button type="button" class="'+css+' af-market-install-trigger" data-af-market-install lang="'+publicLang()+'" aria-label="'+label+'" title="'+label+'" aria-haspopup="dialog" aria-controls="afPwaHelp"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 18.5H6a4 4 0 0 1-.6-7.95A7 7 0 0 1 19 9.9a4.3 4.3 0 0 1-.7 8.6H16.5"/><path d="M12 12v9m0 0-3.2-3.2M12 21l3.2-3.2"/></svg></button>';
   }
   function top() {
-    var workspace = state.context.kind !== "public", partner = ["partner_waiting","partner_approved"].includes(roleMode(state.context.market));
+    var workspace = state.context.kind !== "public", partner = !publicMode() && ["partner_waiting","partner_approved"].includes(roleMode(state.context.market));
     return '<header class="af-market-top"><div class="af-market-topline">'
       + '<a class="af-market-brand" href="#" id="afMarketHome"><img src="logo.svg?v=2" alt=""><b>Afri<span>FloW</span> Marketplace</b></a>'
       + (partner ? '<div class="af-market-search af-partner-top-label">Portail commercial partenaire</div>' : '<form class="af-market-search" id="afMarketSearch"><input id="afMarketSearchInput" value="' + esc(state.term) + '" type="search" placeholder="Rechercher un produit, une catégorie…" aria-label="Rechercher dans la Marketplace"><button type="submit" aria-label="Rechercher">' + icon("search") + '<span>Rechercher</span></button></form>')
@@ -2036,7 +2045,7 @@
   function publicCover(p){return p.id&&p.original_path?media(p):publicPhoto(p.key||publicAssetKey(p),"");}
   function publicMode(){
     var role=roleMode(state.context.market);
-    return inCustomerPreview()||(!["partner_approved","partner_waiting","shareholder_pending"].includes(role)&&!isAdmin());
+    return inCustomerPreview()||(!isAdmin()&&!rolePanel);
   }
   function marketPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(_){return fallback;}}
   function publicLang(){return marketPref("af_market_lang","fr")==="en"?"en":"fr";}
@@ -2105,8 +2114,8 @@
       return '<button type="button" class="afm-mini-tile"'+publicKey(p)+'><span class="afm-mini-picture af-media"'+publicImgSlot(p)+'>'+publicCover(p)+'</span><span class="afm-mini-name">'+esc(publicName(p))+'</span><span class="afm-mini-price">'+esc(publicPrice(p))+'</span></button>';
     }).join("")+'</div>';
   }
-  function publicEditorial(){
-    var items=publicOffers(state.products), byKey=new Map();
+  function publicEditorial(rows){
+    var items=publicOffers(rows||state.products), byKey=new Map();
     items.forEach(function(p){var key=publicAssetKey(p);if(!byKey.has(key))byKey.set(key,p);});
     function pick(keys){return keys.map(function(key){return byKey.get(key);}).filter(Boolean);}
     function board(keys,fr,en){var group=pick(keys);return group.length?publicBoard(group,fr,en):"";}
@@ -2193,7 +2202,7 @@
     }else{
       var guest=state.context.kind==="public";
       intro=mt("Ton espace client AfriFlow","Your AfriFlow account");
-      body=mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Accède aux informations de ton profil.","Access your profile information."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
+      body=roleActions()+mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Accède aux informations de ton profil.","Access your profile information."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
       mobileStoreGroup(mt("Retrouver mes achats","Shopping shortcuts"),'<div class="afm-mobile-jumps">'+mobileStoreLink("cart","Mon panier","My cart","bag")+mobileStoreLink("favorites","Mes favoris","My favourites","heart")+mobileStoreLink("categories","Catégories","Categories","grid")+'</div>')+
       mobileStoreGroup(mt("Aide et contact","Help and contact"),'<div class="afm-mobile-account-links"><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a></div>');
     }
@@ -2202,9 +2211,9 @@
   function openMobileStore(view,category){
     if(!mobileStoreMedia.matches||!mobileStoreTabs.some(function(t){return t[0]===view;}))return;
     if(view==="home"){
-      state.favoriteOnly=false;state.term="";clearCatalogFilters();state.category=category||"";
+      rolePanel=false;      state.favoriteOnly=false;state.term="";clearCatalogFilters();state.category=category||"";
     }
-    mobileStoreView=view;render();scheduleImages();
+    rolePanel=false;    mobileStoreView=view;render();scheduleImages();
     window.scrollTo(0,0);
     if(category)el("afProductsTop")?.scrollIntoView({block:"start"});
     else if(view==="home")document.querySelector('.afm-customer-dock [data-mobile-store="home"]')?.focus({preventScroll:true});
@@ -2213,6 +2222,33 @@
   mobileStoreMedia.addEventListener("change",function(){
     if(!mobileStoreMedia.matches&&mobileStoreView!=="home"){mobileStoreView="home";if(document.body.classList.contains("af-market-mode")&&publicMode())render();}
   });
+  function roleActions(){
+    var mode=roleMode(state.context.market);
+    if(inCustomerPreview())return "";
+    var approved=mode==="partner_approved";
+    var label=approved?mt("Espace partenaire","Partner dashboard"):
+      mode==="partner_waiting"?mt("Partenariat en attente","Partnership pending"):
+      mode==="shareholder_pending"?mt("Actionnariat en attente","Shareholder application pending"):"";
+    var back=mobileStoreMedia.matches&&window.afriMarketSession?.access_mode==="shareholder_approved"&&mobileStoreView==="account";
+    if(!label&&!back)return "";
+    return '<div class="af-role-links">'+
+      (label?'<button type="button" class="afm-quote-trigger" data-role-tools>'+label+'</button>':"")+
+      (back?'<button type="button" id="afMarketBack" class="afm-quote-trigger">'+mt("Mon espace","My workspace")+'</button>':"")+
+      (label?'<button type="button" class="afm-quote-trigger" id="afCODOrders">'+mt("Commandes","Orders")+'<b data-cod-count hidden></b></button>':"")+
+      '</div>'+(approved?orderNotice():"");
+  }
+  function orderNotice(){
+    return '<section id="afPartnerOrderAlert" class="af-cod-alert" hidden aria-live="polite">'+icon("bag")+'<div><b>Commandes à valider</b><p data-cod-alert-text></p></div><button type="button" id="afPartnerOrderAction" class="af-market-primary">Traiter</button></section>';
+  }
+  function showRolePanel(){
+    if(!["partner_approved","partner_waiting","shareholder_pending"].includes(roleMode(state.context.market))||inCustomerPreview())return;
+    rolePanel=true;mobileStoreView="home";state.favoriteOnly=false;state.category="";state.term="";clearCatalogFilters();
+    render();window.scrollTo(0,0);
+    if(roleMode(state.context.market)==="partner_approved")loadPartnerPortal();
+  }
+  function returnToStore(){
+    rolePanel=false;mobileStoreView="home";render();window.scrollTo(0,0);loadCatalog();
+  }
   function publicHome(){
     var filtered=catalogNarrowed(),products=publicOffers(filteredProducts());
     var loading=publicCatalogStatus==="loading";
@@ -2223,7 +2259,7 @@
     var shell='<section class="afm-public-shell afm-public-wax afm-public-sourcing'+(publicTheme()==="dark"?" afm-night":"")+'" lang="'+publicLang()+'">';
     if(mobileStoreMedia.matches&&mobileStoreView!=="home")return shell+mobileStorePanel()+'</section>'+mobileStoreDock();
     shell=shell.replace("afm-public-shell","afm-public-shell af-shop");
-    return shell+publicHeader()+publicIntro(filtered)+
+    return shell+publicHeader()+roleActions()+publicIntro(filtered)+
       '<main><div id="afProductsTop" tabindex="-1" class="af-results"><h2>'+esc(state.favoriteOnly?mt("Mes favoris","Favourites"):filtered?mt("Résultats","Results"):mt("À découvrir","Featured products"))+'</h2>'+
       (loading?'':'<span>'+products.length+' '+mt(products.length===1?"offre":"offres",products.length===1?"offer":"offers")+'</span>')+'</div>'+
       '<details class="af-refine"'+(state.catalogOrigin||state.catalogStock?' open':'')+'><summary>'+mt("Filtrer et trier","Filter and sort")+'</summary><div class="afm-pub-filters">'+catalogFiltersHtml()+'</div></details><section id="afMarketGrid" class="afm-grid" aria-busy="'+loading+'">'+
@@ -2290,9 +2326,11 @@
     clearWelcomeAnimation();
     var mode = roleMode(state.context.market);
     root.classList.toggle("af-market-public-layout", publicMode());
-    if(publicMode()){root.innerHTML=publicHome();bind();bindPublic(root);observeMarketImages();return;}
-    root.innerHTML = top() + '<main class="af-market-main">' + (mode === "partner_approved"
-      ? '<section id="afPartnerOrderAlert" class="af-cod-alert" hidden aria-live="polite">'+icon("bag")+'<div><b>Commandes à valider</b><p data-cod-alert-text></p></div><button type="button" id="afPartnerOrderAction" class="af-market-primary">Traiter</button></section><div class="af-partner-top-section">'+partnerLandingHeader()+'<button type="button" class="af-partner-scroll-cue" data-partner-scroll="afProductsTop" aria-label="Défiler vers les produits">'+icon("down")+'<span>Défiler</span></button></div>'
+    if(publicMode()){
+      root.innerHTML=publicHome();bind();bindPublic(root);bindOrderTools(mode);observeMarketImages();return;
+    }
+    root.innerHTML = (rolePanel?'<div class="af-role-links"><button type="button" class="af-market-primary" data-store-return>'+mt("Retour à la Marketplace","Back to marketplace")+'</button></div>':"")+top() + '<main class="af-market-main">' + (mode === "partner_approved"
+      ? orderNotice()+'<div class="af-partner-top-section">'+partnerLandingHeader()+'<button type="button" class="af-partner-scroll-cue" data-partner-scroll="afProductsTop" aria-label="Défiler vers les produits">'+icon("down")+'<span>Défiler</span></button></div>'
         + partnerLandingProducts()
         + partnerContent() + announcementsHtml()
       : mode === "partner_waiting"
@@ -2300,15 +2338,27 @@
       : mode === "shareholder_pending"
       ? '<section class="af-ali">' + catsHtml() + heroHtml() + sideHtml() + scrollCueHtml() + '</section>' + shareholderWaitContent() + announcementsHtml()
       : catalogContent()) + "</main>";
-    bind();
-    var codOrders=el("afCODOrders");if(codOrders)codOrders.onclick=function(){if(!window.AfriCOD)return notice("Module de commande indisponible.");var dialog=modal('<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div id="afCODList"></div>');dialog.querySelector(".af-modal-x").onclick=closeModal;window.AfriCOD.mount(dialog.querySelector("#afCODList"),false);dialog.querySelector("details").open=true;};
-    var orderAction=el("afPartnerOrderAction");if(orderAction&&codOrders)orderAction.onclick=function(){codOrders.click();};
-    if(mode==="partner_approved")refreshOrderAlerts();
+    if(rolePanel){
+      root.insertAdjacentHTML("beforeend",mobileStoreDock());
+      root.querySelectorAll("[data-mobile-store]").forEach(function(b){b.onclick=function(){openMobileStore(b.dataset.mobileStore);};});
+      root.querySelector("[data-store-return]").onclick=returnToStore;
+    }
+    bind();bindOrderTools(mode);
+
+
+
     if (mode === "partner_approved" && window.AfriMarketCountryLogo) {
       var market = assignedPartnerMarket();
       window.AfriMarketCountryLogo.mount(el("afPartnerCountryLogo"),market.code,market.name);
     }
     startHero(); startWelcomeAnimation(); startAfricaGallery();observeMarketImages();
+  }
+  function bindOrderTools(mode){
+    var trigger=document.querySelector("#market-view [data-role-tools]");
+    if(trigger)trigger.onclick=showRolePanel;
+    var codOrders=el("afCODOrders");if(codOrders)codOrders.onclick=function(){if(!window.AfriCOD)return notice("Module de commande indisponible.");var dialog=modal('<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div id="afCODList"></div>');dialog.querySelector(".af-modal-x").onclick=closeModal;window.AfriCOD.mount(dialog.querySelector("#afCODList"),false);dialog.querySelector("details").open=true;};
+    var orderAction=el("afPartnerOrderAction");if(orderAction&&codOrders)orderAction.onclick=function(){codOrders.click();};
+    if(mode==="partner_approved")refreshOrderAlerts();
   }
   function startHero() {
     var hero = el("afHero"); if (!hero) return;
@@ -2375,8 +2425,8 @@
     var signOut = el("afMarketSignOut"); if (signOut) signOut.onclick = function () { if (window.logout) window.logout(); };
     var cart = el("afMarketCart"); if (cart) cart.onclick = function(){if(publicMode()&&mobileStoreMedia.matches&&mobileStoreView!=="cart")openMobileStore("cart");else openCart();};
     var currency = el("afCurrency"); if (currency) currency.onchange = function () { try { localStorage.setItem("afriflow_market_currency", currency.value); } catch (error) {} state.currency.code = currency.value; state.currency.rates = {}; render(); loadCurrencyRates(); };
-    var partner = el("afPartnerCatalog"); if (partner) partner.onclick = function () { state.context.market = { access_mode: "client" }; render(); loadCatalog(); };
-    var shareholder = el("afShareholderCatalog"); if (shareholder) shareholder.onclick = function () { state.context.market = { access_mode: "client" }; render(); loadCatalog(); };
+    var partner = el("afPartnerCatalog"); if (partner) partner.onclick = returnToStore;
+    var shareholder = el("afShareholderCatalog"); if (shareholder) shareholder.onclick = returnToStore;
     var refreshPartner = el("afPartnerRefresh"); if (refreshPartner) refreshPartner.onclick = loadPartnerPortal;
     var orderForm=el("afPartnerOrder");
     if(orderForm)orderForm.onsubmit=async function(event){
@@ -2527,14 +2577,18 @@
       return await Promise.race([Promise.resolve(query),deadline]);
     } finally { clearTimeout(timer); }
   }
+  var catalogFields = "id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,original_path,news_sources,news_relevance,created_at,is_active,afriflow_badge";
+  function activeOffers(client){
+    return client.from("afriflow_market_products").select(catalogFields,{count:"exact"}).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
+  }
   async function loadCatalog(refresh) {
     var request=++catalogRequest, context=state.context;
     if (!sb()) { showCatalogError("Le catalogue sera disponible dès que le service est connecté."); return; }
     if(publicMode()&&publicCatalogStatus==="error"){publicCatalogStatus="loading";render();}
     var grid = el("afMarketGrid"); if (!publicMode()&&refresh !== false && grid) grid.innerHTML = '<div class="af-market-empty">Chargement de la Marketplace…</div>';
     try {
-      var fields = "id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,original_path,news_sources,news_relevance,created_at,is_active,afriflow_badge";
-      var publicCatalog = sb().from("afriflow_market_products").select(fields,{count:"exact"}).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
+    var fields=catalogFields;
+      var publicCatalog = activeOffers(sb());
       var allCatalog = isAdmin() && !publicMode() ? sb().from("afriflow_market_products").select(fields).order("created_at", { ascending: false }).limit(100) : null;
       function newsCatalog(){
         return sb().from("afriflow_market_products").select(fields).eq("is_active",true).eq("listing_type","announcement").order("created_at",{ascending:false}).limit(6);
@@ -2551,6 +2605,12 @@
         if(available.error)throw available.error;
         state.products=available.data||[];publicCatalogStatus="ready";
         if(!el("afModal"))render();scheduleImages();
+        if(inCustomerPreview()&&context.selection){
+          var action=context.selection;context.selection=null;
+          var selected=state.products.find(function(p){return p.id===action.id&&publicListed(p);});
+          if(selected){if(action.favorite)toggleFavorite(selected);else openDetail(selected);}
+          else notice(mt("Offre indisponible","Offer unavailable"));
+        }
         if(request!==catalogRequest||context!==state.context||!needsNewsFallback(available))return;
         var news=await readPublicCatalog(newsCatalog());
         if(request!==catalogRequest||context!==state.context||news.error)return;
@@ -2709,7 +2769,60 @@
     }
     return open(context);
   }
-  window.AfriMarket = { open: openRoleAware, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
+  // Management keeps its own tools. Only anonymous, published offers feed the shop sections.
+  function mountStorefront(root){
+    if(!isAdmin()||!window.AfriAdminMarketAuthorized?.()||!root?.isConnected)return;
+    var owner=window.loggedUserEmail;
+    function current(){return root.isConnected&&owner===window.loggedUserEmail&&window.AfriAdminMarketAuthorized?.();}
+    var host=root.querySelector("[data-store-selections]");
+    if(!host)return;
+    var rows=null;
+    function draw(){
+      if(!current())return;
+      if(rows)host.innerHTML=publicEditorial(rows);
+      var nav=root.querySelector(".afm-customer-dock");
+      if(nav)nav.remove();
+      root.insertAdjacentHTML("beforeend",mobileStoreDock());
+      nav=root.querySelector(".afm-customer-dock");
+      nav.classList.toggle("afm-night",root.classList.contains("afm-night"));
+      nav.querySelectorAll("button").forEach(function(b){
+        if(b.dataset.mobileStore==="home")b.setAttribute("aria-current","page");
+        else b.removeAttribute("aria-current");
+        b.onclick=function(){openCustomerPreview(b.dataset.mobileStore);};
+      });
+    }
+    root.querySelectorAll("[data-afm-lang],[data-afm-theme]").forEach(function(button){
+      button.addEventListener("click",function(){
+        try{localStorage.setItem(button.dataset.afmLang?"af_market_lang":"af_market_theme",button.dataset.afmLang||button.dataset.afmTheme);}catch(_){}
+        draw();
+      });
+    });
+    host.addEventListener("click",function(e){
+      var b=e.target.closest("[data-market-detail],[data-favorite]");
+      if(!b||!current())return;
+      e.stopPropagation();
+      var favorite=b.hasAttribute("data-favorite");
+      openCustomerPreview("home",{id:favorite?b.dataset.favorite:b.dataset.marketDetail,favorite:favorite});
+    });
+    draw();
+    async function refresh(){
+      host.textContent=mt("Chargement des sélections…","Loading selections…");
+      try{
+        var client=previewDatabase();
+        var result=await readPublicCatalog(activeOffers(client));
+        if(!current())return;
+        if(result.error)throw result.error;
+        rows=result.data||[];draw();
+      }catch(_){
+        if(!current())return;
+        var retry=document.createElement("button");retry.type="button";retry.className="afm-quote-trigger";
+        retry.textContent=mt("Recharger les sélections","Reload selections");retry.onclick=refresh;
+        host.replaceChildren(retry);
+      }
+    }
+    refresh();
+  }
+  window.AfriMarket = { mountStorefront:mountStorefront, open: openRoleAware, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
   window.afriMarketInitial = function () {
     var initial = window.afriMarketInitial;
     if (initial.done) return;
