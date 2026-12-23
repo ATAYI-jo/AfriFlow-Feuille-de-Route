@@ -90,3 +90,23 @@ test("Only a non-sensitive visual route hint is retained; verified guest and onb
  assert.deepEqual([...stored],[["afriflow_startup_layout_v1","neutral"]]);
  assert.match(css,/data-af-start-layout="home"/);assert.match(css,/data-af-start-layout="workspace"/);
 });
+
+test("Stored viewport is bounded geometry, restores only matching public or verified member scope",()=>{
+ const vm=require("node:vm"),script=fs.readFileSync(path.join(root,"modules/ui/startup.js"),"utf8");
+ const sample={v:1,scope:"public",layout:"market",tab:"favorites",w:375,h:812,y:1300,at:Date.now(),boxes:[[10,0,160,300,2]]};
+ function boot(snapshot,owner="",user=""){
+  const stored=new Map([["afriflow_startup_layout_v1","market"],["afriflow_startup_position_v1",JSON.stringify(snapshot)]]);
+  const nodes=new Map(),target={scrollHeight:4000,clientHeight:812,scrollTop:0};
+  const document={readyState:"complete",documentElement:{clientWidth:375,classList:{remove(){}},setAttribute(){}},body:{classList:{contains:s=>s==="af-market-mode"}},scrollingElement:target,querySelector(){return null;},
+   getElementById(id){if(id==="market-view")return {...target,scrollHeight:812};if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:"",addEventListener(){},setAttribute(){},removeAttribute(){}});return nodes.get(id);}};
+  const window={innerWidth:375,innerHeight:812,loggedUserEmail:user,dispatchEvent(){},AfriMarket:{viewportContext:()=>({ready:true,tab:"favorites"})}};
+  vm.runInNewContext(script,{document,window,sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},localStorage:{getItem:()=>JSON.stringify({e:owner})},getComputedStyle:()=>({overflowY:"visible"}),CustomEvent:function(){},setTimeout(){return 1},clearTimeout(){}});
+  return {api:window.AfriStartup,target,stored};
+ }
+ let b=boot(sample);assert.equal(b.api.marketTab(),"favorites");b.api.resolveAuth("guest");b.api.routeReady();assert.equal(b.target.scrollTop,1300);
+ b=boot({...sample,at:Date.now()-1900000});assert.equal(b.api.marketTab(),"home");
+ b=boot({...sample,boxes:[[0,0,9999,30,2]]});assert.equal(b.api.marketTab(),"home");
+ b=boot({...sample,scope:"member"},"fixture@example.invalid","");assert.equal(b.api.marketTab(),"home");b.api.resolveAuth("guest");assert.equal(b.stored.has("afriflow_startup_position_v1"),false);
+ b=boot({...sample,scope:"member"},"fixture@example.invalid","another@example.invalid");b.api.resolveAuth("authenticated");assert.equal(b.api.marketTab(),"home");
+ b=boot({...sample,scope:"member"},"fixture@example.invalid","fixture@example.invalid");assert.equal(b.api.marketTab(),"favorites");b.api.resolveAuth("authenticated");b.api.routeReady();assert.equal(b.target.scrollTop,1300);
+});

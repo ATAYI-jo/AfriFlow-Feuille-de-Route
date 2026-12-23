@@ -335,7 +335,7 @@
     rolePanel=false;
     state.products=[];state.adminProducts=[];state.partner=null;state.disputes=[];state.disputeFiles=[];
     publicCatalogStatus="loading";
-    state.context = context || { kind: "public" }; mobileStoreView="home"; state.favoriteOnly=false; state.category="";state.term="";clearCatalogFilters(); loadShop(); state.currency.code = preferredCurrency(); hideWorkspace(); render(); loadCurrencyRates();
+    state.context = context || { kind: "public" }; mobileStoreView=mobileStoreMedia.matches?(window.AfriStartup?.marketTab?.()||"home"):"home"; state.favoriteOnly=false; state.category="";state.term="";clearCatalogFilters(); loadShop(); state.currency.code = preferredCurrency(); hideWorkspace(); render(); loadCurrencyRates();
     if (!inCustomerPreview() && window.AfriHasLinkedMessage && window.AfriHasLinkedMessage()) {
       if (state.context.kind === "public") openAuth("login");
       if (state.context.kind === "authenticated") window.AfriOpenLinkedMessage();
@@ -2844,7 +2844,11 @@
     }
     refresh();
   }
-  window.AfriMarket = { mountStorefront:mountStorefront, open: openRoleAware, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
+  function viewportContext(){
+    if(!publicMode()||!document.body.classList.contains("af-market-mode"))return null;
+    return {tab:mobileStoreView,ready:publicCatalogStatus!=="loading",filtered:mobileStoreView==="home"&&catalogNarrowed()};
+  }
+  window.AfriMarket = { viewportContext:viewportContext, mountStorefront:mountStorefront, open: openRoleAware, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
   window.afriMarketInitial = function () {
     var initial = window.afriMarketInitial;
     if (initial.done) return;

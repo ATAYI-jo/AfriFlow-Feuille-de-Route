@@ -158,7 +158,7 @@ function restorePreviousView(){
 }
 window.AfriNav={
   remember:rememberView,
-  clear:function(){viewRestored=false;navigationVersion++;try{sessionStorage.removeItem(LAST_VIEW_KEY)}catch(ignore){}},
+  clear:function(){window.AfriStartup?.clearPosition?.();viewRestored=false;navigationVersion++;try{sessionStorage.removeItem(LAST_VIEW_KEY)}catch(ignore){}},
   saved:previousView,
   current:function(){return activeView;}
 };

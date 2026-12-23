@@ -118,3 +118,12 @@ html[data-af-start-layout="timeline"] #afStartup .af-start-cards>i::after{height
  html[data-af-start-layout="statement"] #afStartup .af-start-cards,html[data-af-start-layout="dashboard"] #afStartup .af-start-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  html[data-af-start-layout="files"] #afStartup .af-start-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* A saved viewport is a bounded local wireframe, not an image of the page. */
+#afStartup .af-start-layout.af-start-positioned{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#afStartup .af-start-positioned>:not(.af-start-viewport){display:none}
+#afStartup .af-start-viewport{display:block;width:100%;height:100%;overflow:hidden}
+#afStartup .af-start-shape-panel{fill:var(--af-start-panel);stroke:var(--af-start-line);stroke-width:1}
+#afStartup .af-start-shape-line{fill:var(--af-start-line)}
+
+html.af-start-restoring,html.af-start-restoring body,html.af-start-restoring #market-view{overflow-anchor:none}
