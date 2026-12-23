@@ -36,3 +36,23 @@
   Cache-Control: public, max-age=300, must-revalidate
 /afriflow-admin-profile.js
   Cache-Control: public, max-age=300, must-revalidate
+
+# Content-addressed public pagne images.
+/assets/storefront/pagne-f17c616ce378f1b1.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-b0a3d7253c24628c.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-010a02575755160a.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-161b087da574f1de.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-dfb3d0eb0226c9c0.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-b762e9fdcbe59ef2.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-9f34a973a909a93d.webp
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-1d42983d05fc5fba.svg
+  Cache-Control: public, max-age=31536000, immutable
+/assets/storefront/pagne-60a7d18b75b43958.svg
+  Cache-Control: public, max-age=31536000, immutable
