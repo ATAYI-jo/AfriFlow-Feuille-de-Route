@@ -104,9 +104,22 @@ test("Stored viewport is bounded geometry, restores only matching public or veri
   return {api:window.AfriStartup,target,stored};
  }
  let b=boot(sample);assert.equal(b.api.marketTab(),"favorites");b.api.resolveAuth("guest");b.api.routeReady();assert.equal(b.target.scrollTop,1300);
+ b=boot({...sample,y:0});b.api.resolveAuth("guest");b.api.routeReady();assert.equal(b.target.scrollTop,0);
+ b=boot({...sample,tone:"invalid"});assert.equal(b.api.marketTab(),"home");
  b=boot({...sample,at:Date.now()-1900000});assert.equal(b.api.marketTab(),"home");
  b=boot({...sample,boxes:[[0,0,9999,30,2]]});assert.equal(b.api.marketTab(),"home");
  b=boot({...sample,scope:"member"},"fixture@example.invalid","");assert.equal(b.api.marketTab(),"home");b.api.resolveAuth("guest");assert.equal(b.stored.has("afriflow_startup_position_v1"),false);
  b=boot({...sample,scope:"member"},"fixture@example.invalid","another@example.invalid");b.api.resolveAuth("authenticated");assert.equal(b.api.marketTab(),"home");
  b=boot({...sample,scope:"member"},"fixture@example.invalid","fixture@example.invalid");assert.equal(b.api.marketTab(),"favorites");b.api.resolveAuth("authenticated");b.api.routeReady();assert.equal(b.target.scrollTop,1300);
+});
+
+test("Returning member wireframe is only anonymous local geometry and the auth gate stays closed",()=>{
+ const script=fs.readFileSync(path.join(root,"modules/ui/startup.js"),"utf8");
+ assert.match(script,/function canPaintEarly\(\)/);
+ assert.match(script,/!!initialOwner && \(position\.layout==="market" \|\| \(!!initialRoute && layoutForRoute\(initialRoute\)===position\.layout\)\)/);
+ assert.match(script,/if\(verified \? !selectionMatches\(\) : !canPaintEarly\(\)\)return/);
+ assert.match(script,/position\.boxes\.forEach/);
+ assert.match(script,/createElementNS\(ns,"rect"\)/);
+ assert.match(script,/mode === "pending" \|\| mode === "error"/);
+ assert.doesNotMatch(script,/outerHTML|innerHTML|toDataURL|\.textContent\s*[:=]\s*el\./);
 });

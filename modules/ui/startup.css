@@ -127,3 +127,11 @@ html[data-af-start-layout="timeline"] #afStartup .af-start-cards>i::after{height
 #afStartup .af-start-shape-line{fill:var(--af-start-line)}
 
 html.af-start-restoring,html.af-start-restoring body,html.af-start-restoring #market-view{overflow-anchor:none}
+
+/* Match the last visible surface's visual theme, without changing application theme or access. */
+#afStartup[data-af-start-tone="dark"]{--af-start-bg:#14251e;--af-start-panel:#20392e;--af-start-line:#345345;--af-start-accent:#4b4934;--af-start-ink:#dce9df}
+#afStartup[data-af-start-tone="light"]{--af-start-bg:#edf2eb;--af-start-panel:#fbfcf9;--af-start-line:#d8e5d8;--af-start-accent:#e8ddc4;--af-start-ink:#254f38}
+@media(prefers-reduced-motion:no-preference){
+ html.af-startup-pending #afStartup[data-af-start-tone="dark"]:not([data-af-start-failed]) .af-start-layout::after{background:linear-gradient(90deg,transparent 0%,rgba(201,239,214,.18) 50%,transparent 100%)}
+ html.af-startup-pending #afStartup[data-af-start-tone="light"]:not([data-af-start-failed]) .af-start-layout::after{background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.52) 50%,transparent 100%)}
+}

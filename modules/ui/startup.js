@@ -49,8 +49,9 @@
       ["market","home","workspace","files","statement","dashboard","timeline"].includes(s.layout) &&
       (s.scope !== "public" || s.layout === "market") &&
       ["home","categories","cart","favorites","account",""].includes(s.tab) &&
+      (s.tone===undefined||s.tone==="light"||s.tone==="dark") &&
       number(s.w, 200, 4096) && number(s.h, 200, 4096) && (ignoreSize || (s.w === size[0] && Math.abs(s.h-size[1]) <= 100)) &&
-      number(s.y, 1, 200000) && number(s.at, Date.now()-positionExpiry, Date.now()+1000) &&
+      number(s.y, 0, 200000) && number(s.at, Date.now()-positionExpiry, Date.now()+1000) &&
       Array.isArray(s.boxes) && s.boxes.length > 0 && s.boxes.length <= 48 &&
       s.boxes.every(function(b){return Array.isArray(b)&&b.length===5&&number(b[0],0,s.w)&&number(b[1],0,s.h)&&number(b[2],1,s.w-b[0])&&number(b[3],1,s.h-b[1])&&number(b[4],0,4);});
   }
@@ -88,13 +89,23 @@
     if(layout==="market")return !!document.body?.classList.contains("af-market-mode");
     return !!initialRoute && window.AfriNav?.current?.()===initialRoute;
   }
+  function canPaintEarly() {
+    // The local hint is just a clipped wireframe, with no text, prices,
+    // pictures, account identifiers or actual record contents. It does NOT
+    // authorize rendering the real page; the verified-session gate remains.
+    if(!position)return false;
+    if(position.scope==="public")return !initialOwner;
+    return !!initialOwner && (position.layout==="market" || (!!initialRoute && layoutForRoute(initialRoute)===position.layout));
+  }
   function paintPosition(verified) {
     var shell=document.querySelector?.("#afStartup .af-start-layout");
     if(!shell)return;
     shell.querySelector(".af-start-viewport")?.remove();
     shell.classList.remove("af-start-positioned");
+    shell.parentElement?.removeAttribute("data-af-start-tone");
     if(!position||position.layout!==layout||!safePosition(position))return;
-    if(verified ? !selectionMatches() : position.scope!=="public"||initialOwner)return;
+    if(verified ? !selectionMatches() : !canPaintEarly())return;
+    if(position.tone)shell.parentElement?.setAttribute("data-af-start-tone",position.tone);
     var ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg");
     svg.setAttribute("class","af-start-viewport");svg.setAttribute("viewBox","0 0 "+position.w+" "+position.h);
     svg.setAttribute("preserveAspectRatio","xMinYMin meet");svg.setAttribute("aria-hidden","true");
@@ -123,10 +134,11 @@
     var market=root.id==="market-view", ctx=market?window.AfriMarket?.viewportContext?.():null;
     if(market&&(!ctx||!ctx.ready||ctx.filtered)){forgetPosition();return;}
     var target=scrollTarget(root), y=Math.round(target?.scrollTop||0);
-    if(y<1||y>200000){forgetPosition();return;}
+    if(y<0||y>200000){forgetPosition();return;}
     var owner=String(window.loggedUserEmail||"").toLowerCase(), scope=owner?"member":"public";
     if(!market&&!owner){forgetPosition();return;}
     var shape=market?"market":root.id==="view-home"?"home":layoutForRoute(window.AfriNav?.current?.());
+    try{sessionStorage.setItem(layoutKey,shape);}catch(_){}
     var boxes=[], chosen=[];
     function clipBox(el,kind,limit) {
       var r=el.getBoundingClientRect(), left=Math.max(0,Math.round(r.left)), top=Math.max(0,Math.round(r.top)),
@@ -136,25 +148,37 @@
       return [left,top,width,height,kind];
     }
     var elements=Array.from(root.querySelectorAll(selectors));
+    if(shape==="home"){
+      // The road is a simple anonymous strip; never copy map paths, country
+      // labels, stock figures, photos, or internal project text.
+      var road=root.querySelector("#roadContainer");
+      var rb=road&&clipBox(road,3);
+      if(rb){var lineWidth=Math.min(16,rb[2]);boxes.push([rb[0]+Math.round((rb[2]-lineWidth)/2),rb[1],lineWidth,rb[3],3]);}
+      var menu=document.getElementById("menuBtn");if(menu)elements.push(menu);
+    }
     // Include the fixed Marketplace bar if it is portalled outside of the root.
     if(market) {var dock=document.querySelector(".afm-customer-dock");if(dock&&!root.contains(dock))elements.push(dock);}
     elements.slice(0,480).forEach(function(el){
       if(boxes.length>=48||chosen.some(function(parent){return parent.contains(el);}))return;
-      var product=el.matches(".afm-card"), kind=el.matches(".afm-selection-feature,.map-panel,.brand")?2:el.matches(".toolbar,.afm-head,.afm-customer-dock,.af-home-tools,.stm tr")?1:0;
-      var b=clipBox(el,product?4:kind);if(!b)return;
+      var product=el.matches(".afm-card"), map=el.matches(".map-panel"), brand=el.matches(".brand"), kind=el.matches(".afm-selection-feature")?2:el.matches(".toolbar,.afm-head,.afm-customer-dock,.af-home-tools,.stm tr")?1:0;
+      var b=clipBox(el,(product||map||brand)?4:kind);if(!b)return;
       // Product panels and their image/title regions retain their actual viewport
       // coordinates, including when a card is partially cut off by the top edge.
-      if(product){
+      if(product||map||brand){
         b[4]=4;boxes.push(b);chosen.push(el);
-        [".afm-img","h3",".afm-card-service",".afm-add"].forEach(function(sel,i){
-          var child=el.querySelector(sel), box=child&&clipBox(child,3,i===0?0:14);
+        var parts=product?[[".afm-img",0],["h3",14],[".afm-card-service",14],[".afm-add",14]]:
+          map?[[".map-head",26],[".legend",30],["#flowMap",0],["#shSummary",16]]:
+          [[".logo-img",0],["h1",18],[".sub",14],["#afHomeUrgent",25]];
+        parts.forEach(function(part){
+          var child=el.querySelector(part[0]), box=child&&clipBox(child,3,part[1]);
           if(box&&boxes.length<48)boxes.push(box);
         });
       }else{boxes.push(b);chosen.push(el);}
     });
     // For a sparse viewport, preserve the page location even if no card intersects.
     if(!boxes.length)boxes.push([Math.round(size[0]*.1),Math.round(size[1]*.4),Math.round(size[0]*.8),Math.min(56,Math.round(size[1]*.15)),0]);
-    var saved={v:1,scope:scope,layout:shape,tab:ctx?.tab||"",y:y,w:size[0],h:size[1],at:Date.now(),boxes:boxes};
+    var dark=market?!!root.querySelector(".afm-night"):document.documentElement.getAttribute("data-theme")==="dark"||document.body.classList.contains("afv-night");
+    var saved={v:1,scope:scope,layout:shape,tab:ctx?.tab||"",tone:dark?"dark":"light",y:y,w:size[0],h:size[1],at:Date.now(),boxes:boxes};
     if(safePosition(saved)){try{sessionStorage.setItem(positionKey,JSON.stringify(saved));}catch(_){}}
   }
   function scheduleCapture(){if(!released)return;clearTimeout(captureTimer);captureTimer=setTimeout(capturePosition,250);}
@@ -189,7 +213,7 @@
       if(interacted||!selectionMatches()){docRoot.classList.remove("af-start-restoring");finishRelease();return;}
       var root=visibleRoot(), target=scrollTarget(root), ctx=market?window.AfriMarket?.viewportContext?.():null;
       if(market&&ctx&&ctx.tab!==position.tab){docRoot.classList.remove("af-start-restoring");finishRelease();return;}
-      var ready=!market||(ctx&&ctx.ready);
+      var ready=desired===0||!market||(ctx&&ctx.ready);
       if(ready&&target){
         if(!readySince)readySince=Date.now();
         target.scrollTop=desired;
@@ -259,6 +283,8 @@
       if (next === "guest") setLayout("market", true);
       else if (next === "onboarding" || next === "login" || next === "recovery") setLayout("neutral", true);
       else if (next === "authenticated" && layout === "neutral") setLayout("home", true);
+      // A stale local hint must immediately disappear on a failed or changed session.
+      paintPosition(true);
       window.dispatchEvent(new CustomEvent("afriflow:auth-ready", { detail: { mode: mode } }));
       reveal();
     },
@@ -272,7 +298,7 @@
       paint();
     }
   };
-  if(typeof MutationObserver!=="undefined"&&position?.scope==="public"&&!initialOwner){
+  if(typeof MutationObserver!=="undefined"&&canPaintEarly()){
     var early=new MutationObserver(function(){if(document.querySelector("#afStartup .af-start-layout")){early.disconnect();paintPosition(false);}});
     if(document.querySelector("#afStartup .af-start-layout"))paintPosition(false);
     else early.observe(document.documentElement,{childList:true,subtree:true});
