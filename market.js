@@ -3028,3 +3028,112 @@ scan();
     });
   });
 })();
+
+/* Actualisation mobile : une traction volontaire au sommet du catalogue.
+   Aucun rechargement au milieu d'un défilement, d'un formulaire ou d'un paiement. */
+(function(){
+  "use strict";
+  if(typeof window.matchMedia!=="function"||typeof document.addEventListener!=="function")return;
+  const mobile=window.matchMedia("(max-width: 700px) and (pointer: coarse)");
+  const ROOT="#market-view .afm-public-shell, body > .afm.afm-sourcing";
+  const BLOCK="dialog[open], #afModal, #auth-screen:not(.off), #afPwaHelp:not([hidden]), #xm.on, #customizer-modal.on, .afm-pay:not([hidden]), .afm-draft-panel, .af-partner-landing, #afMobileStoreTitle, #afm-mobile-panel:not([hidden])";
+  const INTERACTIVE="input, select, textarea, button, a, label, [contenteditable]:not([contenteditable=false]), form, .afm-cats, #afMarketCategories, .afm-customer-dock, .afm-bottom";
+  const THRESHOLD=92;
+  let gesture=null, indicator=null, reloading=false, reloadTimer=null;
+
+  function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
+  function blocked(root){
+    if(!mobile.matches||!visible(root)||document.documentElement.classList.contains("af-startup-pending"))return true;
+    if(Array.from(document.querySelectorAll(BLOCK)).some(visible))return true;
+    const active=document.activeElement;
+    if(root.contains(active)&&active?.matches?.("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return true;
+    if(window.visualViewport?.scale>1.01)return true;
+    // The local administrator demo basket is not persistent; never discard it.
+    if(root.matches(".afm-sourcing")&&!root.matches(".afm-public-shell")&&Array.from(root.querySelectorAll(".afm-cart .afm-count")).some(n=>Number(n.textContent)>0))return true;
+    return false;
+  }
+  function scrollAtTop(target,root){
+    if(!target?.isConnected||!root.contains(target))return false;
+    if(!root.matches("body > .afm.afm-sourcing")&&Math.max(0,window.scrollY||0,document.scrollingElement?.scrollTop||0)>1)return false;
+    for(let n=target;n&&n!==document.body;n=n.parentElement){
+      if(n.scrollTop>1)return false;
+      if(n!==root&&n.scrollHeight>n.clientHeight+2&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
+      if(n!==root&&n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;
+    }
+    return root.scrollTop<=1;
+  }
+  function show(root,distance,stage){
+    if(!indicator){
+      indicator=document.createElement("div");
+      indicator.id="afPullRefresh";
+      indicator.setAttribute("role","status");
+      indicator.setAttribute("aria-live","polite");
+      const icon=document.createElement("span");
+      icon.className="af-ptr-icon";icon.setAttribute("aria-hidden","true");icon.textContent="↓";
+      const label=document.createElement("span");label.className="af-ptr-label";
+      indicator.append(icon,label);document.body.append(indicator);
+    }
+    indicator.classList.toggle("af-ptr-dark",root.classList.contains("afm-night"));
+    indicator.dataset.stage=stage;
+    indicator.style.setProperty("--af-ptr-progress",Math.min(distance/THRESHOLD,1).toFixed(3));
+    const en=root.lang==="en",label=indicator.querySelector(".af-ptr-label");
+    const text=stage==="refresh"?(en?"Refreshing…":"Actualisation…"):stage==="ready"?(en?"Release to refresh":"Relâche pour actualiser"):(en?"Pull to refresh":"Tire pour actualiser");
+    if(label.textContent!==text)label.textContent=text;
+  }
+  function detachMove(){document.removeEventListener("touchmove",move,true);}
+  function reset(){
+    detachMove();gesture=null;
+    if(indicator){indicator.remove();indicator=null;}
+  }
+  function start(e){
+    if(reloading)return;
+    reset();
+    if(!mobile.matches||e.touches.length!==1)return;
+    const target=e.target instanceof Element?e.target:e.target?.parentElement;
+    const root=target?.closest(ROOT);
+    if(!root||target.closest(INTERACTIVE)||blocked(root)||!scrollAtTop(target,root))return;
+    const t=e.touches[0];
+    gesture={root,target,id:t.identifier,x:t.clientX,y:t.clientY,claimed:false,ready:false};
+    document.addEventListener("touchmove",move,{capture:true,passive:false});
+  }
+  function move(e){
+    const g=gesture;
+    if(!g||e.touches.length!==1||blocked(g.root)||!scrollAtTop(g.target,g.root)){reset();return;}
+    const t=e.touches[0];
+    if(t.identifier!==g.id){reset();return;}
+    const dy=t.clientY-g.y,dx=Math.abs(t.clientX-g.x);
+    if(!g.claimed){
+      if(dy < -5||dx>10&&dx>Math.max(0,dy)*1.15){reset();return;}
+      if(dy<6||dy<dx*1.35)return;
+      if(!e.cancelable){reset();return;}
+      g.claimed=true;
+    }
+    if(!e.cancelable||dx>Math.max(dy,10)*1.25){reset();return;}
+    e.preventDefault();
+    g.ready=dy>=THRESHOLD;
+    show(g.root,Math.max(0,dy),g.ready?"ready":"pull");
+  }
+  function end(e){
+    const g=gesture;
+    if(!g)return;
+    if(!g.claimed||!g.ready||e.touches.length||!Array.from(e.changedTouches).some(t=>t.identifier===g.id&&t.clientY-g.y>=THRESHOLD)||blocked(g.root)||!scrollAtTop(g.target,g.root)){reset();return;}
+    if(e.cancelable)e.preventDefault();
+    detachMove();gesture=null;reloading=true;show(g.root,THRESHOLD,"refresh");
+    // Give the indicator one paint; preserve normal navigation/auth restoration on reload.
+    reloadTimer=setTimeout(function(){
+      if(!g.root.isConnected||blocked(g.root)){reloading=false;reset();return;}
+      window.location.reload();
+    },180);
+  }
+  function cancel(){
+    if(reloadTimer!==null){clearTimeout(reloadTimer);reloadTimer=null;}
+    reloading=false;reset();
+  }
+  document.addEventListener("touchstart",start,{capture:true,passive:true});
+  document.addEventListener("touchend",end,{capture:true,passive:false});
+  document.addEventListener("touchcancel",cancel,{capture:true,passive:true});
+  window.addEventListener("afriflow:navigate",cancel);
+  window.addEventListener("afriflow:verified-role",cancel);
+  window.addEventListener("pagehide",cancel);
+  mobile.addEventListener?.("change",cancel);
+})();
