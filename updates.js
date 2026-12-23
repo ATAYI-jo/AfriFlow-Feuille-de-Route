@@ -1,131 +1,137 @@
-/* AfriFlow: notify open website, Windows, Android and PWA sessions about updates.
-   Reload only after the visitor explicitly chooses Actualiser. Background checks
-   must never interrupt reading, navigation, authentication or document editing. */
+/* AfriFlow: apply web releases automatically in the shared website, desktop app,
+   Android WebView and installed PWA. Wait for a safe, idle browsing surface;
+   never refresh a live editor, order, call, authentication or active navigation. */
 (function () {
   'use strict';
-
-  var WATCH = [
-    './', './updates.js', './document-excel-editor.js',
-    './document-permissions.js', './document-urgency.js',
-    './afriflow-push.js', './afriflow-alerts.js',
-    './afriflow-first-use.js'
-  ];
+  var WATCH = ['./', './updates.js', './document-excel-editor.js',
+    './document-permissions.js', './document-urgency.js', './afriflow-push.js',
+    './afriflow-alerts.js', './afriflow-first-use.js'];
   WATCH = Array.from(new Set(WATCH));
-  var checking = false, pending = null, baseline = null, announced = null;
-  var inProgress = false, lastFetch = 0, notice = null, message = null;
-  var deferred = new Set();
+  var IDLE_MS = 60000, STABLE_MS = 5000, RETRY_MS = 30000;
+  var ATTEMPT_KEY = 'afriflow_web_update_attempt_v1', ATTEMPT_TTL = 600000;
+  var checking=false, pending=null, baseline=null, announced=null, pendingSince=0;
+  var inProgress=false, lastFetch=0, lastInteraction=Date.now(), retryAt=0, pointerHeld=false;
 
+  function visible(node) {
+    return Boolean(node && !node.hidden && node.getClientRects().length &&
+      getComputedStyle(node).visibility !== 'hidden');
+  }
+  function anyVisible(selector) {
+    return Array.from(document.querySelectorAll(selector)).some(visible);
+  }
   function editing() {
-    var focused = document.activeElement;
-    if (focused && (focused.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))) return true;
-    if (document.querySelector('[contenteditable="true"]:focus, [contenteditable=""]:focus')) return true;
-    if (document.querySelector('#dwApp:not([hidden]), .dw-app:not([hidden]), .dw-modal.on, #xm.on, #ov.on, #afExcel:not([hidden]), #afPermOverlay, #af-first-use:not([hidden]), #auth-screen:not(.off)')) return true;
-    return false;
+    var focused=document.activeElement;
+    if(focused&&(focused.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)))return true;
+    if(anyVisible('[contenteditable="true"]:focus,[contenteditable=""]:focus'))return true;
+    // Visible or active overlays remain blockers even when their fields blur.
+    return anyVisible('#dwApp:not([hidden]),.dw-app:not([hidden]),.dw-modal.on,#xm.on,#ov.on,#afExcel:not([hidden]),#afPermOverlay,#af-first-use:not([hidden]),#af-first-use-overlay,#afFirstUseOverlay,#auth-screen:not(.off),#afRoleChooser,#afModal,dialog[open],[role="dialog"][aria-modal="true"],#intro,#afVisio,#af-meet-call,#aiBox,#msgBox,#profilePanel[aria-hidden="false"],#profilePanel.open,#customizer-modal.on,#side.on,#scrim.on,#afDownloadPanel:not([hidden]),#afPwaHelp:not([hidden]),.afm-pub-sheet,.afm.afm-sourcing');
   }
   function authenticating() {
-    return /(?:^|[?#&])(?:code|access_token|refresh_token|token_hash|error_description)=/.test(location.search + '&' + location.hash);
+    return /(?:^|[?#&])(?:code|access_token|refresh_token|token_hash|error_description|meeting|message)=/.test(location.search+'&'+location.hash);
   }
-  function createNotice() {
-    var style = document.createElement('style');
-    style.textContent = '#afUpdateNotice{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:980;box-sizing:border-box;width:calc(100% - 32px);max-width:410px;padding:16px;border:1px solid var(--line,#d9e5dc);border-radius:18px;background:var(--card,#fff);background:color-mix(in srgb,var(--card,#fff) 94%,transparent);color:var(--ink,#1d2a22);box-shadow:0 12px 36px rgba(12,44,26,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font:400 1rem/1.5 system-ui,sans-serif}#afUpdateNotice[hidden]{display:none!important}#afUpdateNotice p{margin:0 0 12px}#afUpdateNotice .af-update-actions{display:flex;gap:8px;flex-wrap:wrap}#afUpdateNotice button{min-height:44px;padding:9px 16px;border:1px solid var(--line,#d9e5dc);border-radius:12px;background:transparent;color:inherit;font:600 .9rem/1.3 system-ui,sans-serif;cursor:pointer}#afUpdateNotice button:first-child{background:#1f5d3a;border-color:#1f5d3a;color:#fff}#afUpdateNotice button:focus-visible{outline:3px solid var(--green,#1f5d3a);outline-offset:3px}#afUpdateNotice button:disabled{opacity:.6;cursor:default}';
-    document.head.appendChild(style);
-    notice = document.createElement('section');
-    notice.id = 'afUpdateNotice';
-    notice.hidden = true;
-    notice.setAttribute('role', 'region');
-    notice.setAttribute('aria-label', 'Mise à jour AfriFlow');
-    message = document.createElement('p');
-    message.setAttribute('role', 'status');
-    message.setAttribute('aria-live', 'polite');
-    notice.appendChild(message);
-    var actions = document.createElement('div');
-    actions.className = 'af-update-actions';
-    var refresh = document.createElement('button');
-    refresh.type = 'button';
-    refresh.textContent = 'Actualiser';
-    refresh.addEventListener('click', function () {
-      if (inProgress || !pending || document.hidden) return;
-      if (editing() || authenticating()) {
-        message.textContent = 'Terminez et fermez votre document ou votre formulaire avant d’actualiser.';
-        return;
-      }
-      if (!navigator.onLine) {
-        message.textContent = 'La connexion est interrompue. Vous pourrez actualiser une fois reconnecté.';
-        return;
-      }
-      inProgress = true;
-      refresh.disabled = true;
-      // This click is the sole reload path. Idle, focus and polling only notify.
-      location.reload();
-    });
-    var later = document.createElement('button');
-    later.type = 'button';
-    later.textContent = 'Plus tard';
-    later.addEventListener('click', function () {
-      if (pending) deferred.add(pending);
-      notice.hidden = true;
-    });
-    actions.appendChild(refresh);
-    actions.appendChild(later);
-    notice.appendChild(actions);
-    document.body.appendChild(notice);
-  }
-  function showPendingNotice() {
-    if (!pending || deferred.has(pending)) {
-      if (notice) notice.hidden = true;
-      return;
+  function safeSurface() {
+    if(!document.body||document.documentElement.classList.contains('af-startup-pending')||
+      document.documentElement.classList.contains('af-role-checking'))return false;
+    var state=window.AfriStartup?.state?.();
+    if(state&&state!=='guest'&&state!=='authenticated')return false;
+    if(document.body.classList.contains('af-market-mode')){
+      var context=window.AfriMarket?.viewportContext?.();
+      // Search filters and open cart/account/favourites are not restored by every client.
+      // Let the user finish the task and return to the ordinary catalogue.
+      if(!context||context.ready!==true||context.filtered||context.tab!=='home')return false;
+      if(document.body.classList.contains('af-customer-preview')&&window.AfriNav?.current?.()!=='market')return false;
+      return visible(document.getElementById('market-view'));
     }
-    if (inProgress || document.hidden || editing() || authenticating() || !document.body) return;
-    if (!notice) createNotice();
-    notice.hidden = false;
-    var text = 'Une mise à jour d’AfriFlow est disponible. Vous pouvez actualiser quand vous êtes prêt.';
-    if (message.textContent !== text) message.textContent = text;
+    // Treasury, member administration and all document routes are conservatively
+    // excluded, even if they have no visibly focused input.
+    return Boolean(window.loggedUserEmail&&window.AfriNav?.current?.()==='home'&&
+      visible(document.getElementById('view-home'))&&!visible(document.getElementById('viewHost')));
+  }
+  function safeToReload() {
+    return !inProgress&&navigator.onLine&&!document.hidden&&!pointerHeld&&
+      Date.now()-lastInteraction>=IDLE_MS&&!authenticating()&&!editing()&&safeSurface();
+  }
+  function touch(){lastInteraction=Date.now();}
+  function startPointer(){pointerHeld=true;touch();}
+  function endPointer(){pointerHeld=false;touch();}
+  function attemptedRecently(version) {
+    try {
+      var a=JSON.parse(sessionStorage.getItem(ATTEMPT_KEY)||'null');
+      return Boolean(a&&a.version===version&&Number.isFinite(a.at)&&a.at<=Date.now()&&Date.now()-a.at<ATTEMPT_TTL);
+    } catch(_){return false;}
+  }
+  function markAttempt(version) {
+    try {
+      sessionStorage.setItem(ATTEMPT_KEY,JSON.stringify({version:version,at:Date.now()}));
+      return attemptedRecently(version);
+    } catch(_){return false;} // no automatic loop if the browser blocks storage
   }
   async function fingerprint(content) {
-    var bytes = new TextEncoder().encode(content);
-    var dig = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(dig)).map(function (b) {return b.toString(16).padStart(2,'0')}).join('');
+    var bytes=new TextEncoder().encode(content);
+    var dig=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(dig)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
   }
   async function fetchFingerprint() {
-    // Only watch same-origin source files: the installed app always uses the live site.
-    // If deployment temporarily returns 404/500, do NOT consider that an update.
-    var values = await Promise.all(WATCH.map(async function (name) {
-      var url = new URL(name, location.href);
-      if (url.origin !== location.origin) throw new Error('cross-origin update source');
-      var res = await fetch(url.href, {cache:'no-store', credentials:'same-origin'});
-      if (!res.ok) throw new Error('update source unavailable: ' + res.status);
-      return name + ':' + await fingerprint(await res.text());
+    // All sources remain same-origin. A partial failed deploy is not an update.
+    var values=await Promise.all(WATCH.map(async function(name){
+      var url=new URL(name,location.href);
+      if(url.origin!==location.origin)throw new Error('cross-origin update source');
+      var res=await fetch(url.href,{cache:'no-store',credentials:'same-origin'});
+      if(!res.ok)throw new Error('update source unavailable: '+res.status);
+      return name+':'+await fingerprint(await res.text());
     }));
     return fingerprint(values.join('|'));
   }
-  async function check(force) {
-    if (inProgress || checking || !navigator.onLine || document.hidden) return;
-    if (!force && Date.now()-lastFetch < 30000) {showPendingNotice();return}
-    checking = true;
-    try {
-      var current = await fetchFingerprint();
-      lastFetch=Date.now();
-      // The baseline belongs to this open page. Yesterday's localStorage value
-      // cannot tell whether today's freshly loaded page is already up to date.
-      if (baseline === null) baseline = current;
-      pending = current === baseline ? null : current;
-      if (pending && pending !== announced) {
-        announced = pending;
-        window.dispatchEvent(new CustomEvent('afriflow-update-ready'));
-      }
-      showPendingNotice();
-    } catch (_) {
-      // A partially deployed site or poor connectivity must not close a document.
-    } finally {checking=false}
+  function observe(current) {
+    if(baseline===null)baseline=current;
+    var next=current===baseline?null:current;
+    if(next!==pending){pending=next;pendingSince=Date.now();}
+    if(pending&&pending!==announced){
+      announced=pending;
+      window.dispatchEvent(new CustomEvent('afriflow-update-ready'));
+    }
   }
-  window.addEventListener('online', function () {check(true)});
-  window.addEventListener('focus', function () {check(true);showPendingNotice()});
-  window.addEventListener('afriflow:refresh', function () {check(true)});
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) {check(true);showPendingNotice()}
+  async function check(force) {
+    if(inProgress||checking||!navigator.onLine||document.hidden)return;
+    if(!force&&Date.now()-lastFetch<30000)return;
+    checking=true;
+    try{var current=await fetchFingerprint();lastFetch=Date.now();observe(current);}
+    catch(_){/* poor connectivity is not a reason to interrupt the user */}
+    finally{checking=false;}
+  }
+  async function maybeApply() {
+    // No network confirmation while a form or meeting is open, or while reading,
+    // typing, dragging, scrolling, returning from background or moving between tabs.
+    if(!pending||checking||Date.now()<retryAt||Date.now()-pendingSince<STABLE_MS||
+      attemptedRecently(pending)||!safeToReload())return;
+    var target=pending;
+    checking=true;retryAt=Date.now()+RETRY_MS;
+    try {
+      var current=await fetchFingerprint();lastFetch=Date.now();observe(current);
+      // A second independent read confirms the same release. Recheck safety
+      // AFTER the wait: a user may have started interacting during the fetch.
+      if(current!==target||pending!==target||!safeToReload()||attemptedRecently(target))return;
+      if(!markAttempt(target))return;
+      inProgress=true;
+      location.reload();
+    } catch(_){/* a transient network failure or denied storage never reloads */}
+    finally{checking=false;}
+  }
+
+  ['input','change','keydown','wheel','scroll','touchmove'].forEach(function(ev){
+    window.addEventListener(ev,touch,{passive:true,capture:true});
   });
-  setInterval(function () {check(false);showPendingNotice()}, 120000);
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {check(true)}, {once:true});
-  } else check(true);
+  window.addEventListener('pointerdown',startPointer,{passive:true,capture:true});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){window.addEventListener(ev,endPointer,{passive:true,capture:true});});
+  window.addEventListener('online',function(){check(true);});
+  window.addEventListener('focus',function(){pointerHeld=false;touch();check(true);});
+  window.addEventListener('afriflow:refresh',function(){touch();check(true);});
+  window.addEventListener('afriflow:navigate',touch);
+  document.addEventListener('visibilitychange',function(){
+    pointerHeld=false;touch();if(!document.hidden)check(true);
+  });
+  setInterval(function(){check(false);},120000);
+  setInterval(maybeApply,5000);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){check(true);},{once:true});
+  else check(true);
 })();
