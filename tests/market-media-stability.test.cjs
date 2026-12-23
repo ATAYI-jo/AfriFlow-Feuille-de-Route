@@ -60,7 +60,7 @@ function harness({ admin = true, visible = true } = {}) {
   const state = { products: [{ id: 'cacao', name: 'Cacao' }], context: { kind: 'authenticated' }, imgs: {}, imgErr: {} };
   const context = vm.createContext({
     state, catalogRequest: 1, EXT: ['jpg', 'jpeg', 'webp', 'png'], document, Image,
-    isAdmin: () => admin, isAnnouncement: p => p.listing_type === 'announcement', esc: String,
+    isAdmin: () => admin, publicMode: () => !admin, isAnnouncement: p => p.listing_type === 'announcement', esc: String,
     sb: () => ({ functions: { invoke: () => new Promise(resolve => requests.push(resolve)) } }),
     render() { renders++; root.children = []; search.value = ''; form.draft = ''; },
     console: { warn() {} }
