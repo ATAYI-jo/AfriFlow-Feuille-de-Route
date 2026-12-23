@@ -7,6 +7,13 @@
   var dom = new Promise(function (resolve) { resolveDom = resolve; });
 
   function paint() {
+    var shell = document.getElementById("afStartup");
+    if (shell) {
+      if (mode === "error") shell.setAttribute("data-af-start-failed", "");
+      else shell.removeAttribute("data-af-start-failed");
+      if (retry) shell.setAttribute("data-af-start-retry", "");
+      else shell.removeAttribute("data-af-start-retry");
+    }
     var label = document.getElementById("afStartupMessage");
     var button = document.getElementById("afStartupRetry");
     if (label) label.textContent = message;
