@@ -19,7 +19,7 @@ const points={
  'coffre':js.includes('afm-chest'),
  'grattage':js.includes('afm-scratch'),
  'salutations':js.includes('afm-welcome-word')&&js.includes('Bienvenue'),
- 'rejouer animations':js.includes('Rejouer les animations'),
+ 'pas de bouton de rejeu':!js.includes('Rejouer les animations'),
  'mangue seule dispo':js.includes('Mangue séchée')&&js.includes('Rupture de stock'),
 };
 Object.entries(points).forEach(([k,v])=>{console.log((v?'OK  ':'FAIL')+' '+k);assert(v,k)});

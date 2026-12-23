@@ -376,16 +376,16 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
         if(url.origin!==origin)return route.abort();
         if(url.pathname!=='/fixture')return route.continue();
         return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8">'+styles+
-          '<body><div id="market-view"></div><div hidden id="afAdminMarketAssets" data-market-src="./afriflow-admin-market.js?v=fixture"></div>'});
+          '<body><button id="aiBtn" style="position:fixed;bottom:0;right:60px;z-index:900;width:64px;height:60px">Assistant</button><button id="profileReminder" style="position:fixed;bottom:55px;right:10px;z-index:900">Profil</button><div id="market-view"></div><div hidden id="afAdminMarketAssets" data-market-src="./afriflow-admin-market.js?v=fixture"></div>'});
       });
       await page.goto(origin+'/fixture');
       await page.evaluate(()=>{
         const data=['Mangue séchée','Cacao en poudre','Noix de cajou','Beurre de karité','Café arabica','Pagne wax','Panier tissé','Hibiscus','Ananas','Moringa','Baobab','Miel'].map((name,i)=>({name,id:'row'+i,price:7,is_active:true,is_in_stock:true,category:'Épicerie',currency:'EUR'}));
-        const client={functions:{invoke:async()=>({data:{rates:{},enabled:false}})},from(table){
+        const client={supabaseUrl:'https://mock.invalid',supabaseKey:'sb_publishable_fixture',functions:{invoke:async()=>({data:{rates:{},enabled:false}})},from(table){
           const rows=table==='afriflow_market_products'?data:[];
           return {select(){return this},eq(){return this},order(){return this},limit(){return this},then(ok){ok({data:rows,count:rows.length})}};
         }};
-        Object.assign(window,{__sb:client,supabase:{createClient:()=>client},SUPABASE_URL:'https://mock.invalid',SUPABASE_ANON_KEY:'test',
+        Object.assign(window,{__sb:client,supabase:{createClient:(url,key,opts)=>{if(url!==client.supabaseUrl||key!==client.supabaseKey||opts.auth.persistSession!==false||opts.auth.autoRefreshToken!==false||opts.auth.detectSessionInUrl!==false)throw Error('Unsafe preview client');return client;}},
           AfriStartup:{state:()=>'loading',routeReady(){}},loggedUserEmail:'test@example.invalid'});
       });
       await page.addScriptTag({url:origin+'/market.js'});
@@ -399,7 +399,17 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
         assert.deepEqual(keys,baseline,role+' selection order');
         assert.equal(await page.locator('.afm-customer-dock:visible').count(),width<=700?1:0,role+' navigation');
         assert.equal(await page.locator('.afm-bottom:visible').count(),0);
-        if(width<=700)assert.deepEqual(await page.locator('.afm-customer-dock:visible button').allTextContents(),['Accueil','Catégories','Panier','Favoris','Compte']);
+        if(width<=700){
+          assert.deepEqual(await page.locator('.afm-customer-dock:visible button').allTextContents(),['Accueil','Catégories','Panier','Favoris','Compte']);
+          assert.equal(await page.locator('#aiBtn:visible,#profileReminder:visible').count(),0,'workspace floating controls cannot overlay Marketplace');
+          assert.ok(await page.locator('.afm-customer-dock:visible button').evaluateAll(nodes=>nodes.every(n=>{
+            const b=n.getBoundingClientRect();
+            const hits=[.18,.5,.82].every(f=>{const el=document.elementFromPoint(b.x+b.width*f,b.y+b.height/2);return el===n||n.contains(el)});
+            return hits&&b.height>=44&&getComputedStyle(n).touchAction==='manipulation';
+          })),'all tab touch regions reachable without double-tap zoom');
+          if(role!=='management')assert.ok(await page.evaluate(()=>getComputedStyle(document.body,'::before').position==='fixed'&&getComputedStyle(document.body,'::before').backgroundImage.includes('pagne-')),'fixed public pagne layer');
+          else assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('body>.afm.afm-sourcing')).backgroundAttachment.split(',').every(x=>x.trim()==='scroll')),'fixed-scroller pagne stationary');
+        }
         console.log('Shared storefront',width,role,keys.length);
       }
       for(const role of ['public','client','collaborator','shareholder_approved','shareholder_pending','partner_waiting','partner_approved','admin']){

@@ -41,9 +41,9 @@ function probe(source, width, reduced, click = false) {
 }
 
 const source = fs.readFileSync(path.join(__dirname,'..','afriflow-admin-market.js'),'utf8');
-test('Manual mobile replay is available and does not start a promotion or animation automatically',()=>{
+test('Replay button is removed from mobile without starting promotions or animations',()=>{
   const result=probe(source,390,false,true);
-  assert.deepEqual(result,{buttons:1,beforeClick:0,animations:6,timers:0,giftClicks:0,events:0,storageWrites:0});
+  assert.deepEqual(result,{buttons:0,beforeClick:0,animations:0,timers:0,giftClicks:0,events:0,storageWrites:0});
 });
 test('Manual replay remains unavailable on desktop and with reduced motion',()=>{
   for(const [width,reduced] of [[1024,false],[390,true]]) {

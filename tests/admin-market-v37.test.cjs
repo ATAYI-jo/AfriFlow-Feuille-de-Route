@@ -10,10 +10,9 @@ t(js.includes('function wheel(root,manual){\n if(!afmAnimated())return;'),'wheel
 t(js.includes('function promo(root,kind){\n if(window.innerWidth>700)return;'),'promo guard');
 const socialGuard=js.split('function social(){')[1]?.split('return;')[0]||'';
 t(socialGuard.includes('window.innerWidth>700')&&socialGuard.includes('!document.body.contains(root)'),'social disabled on desktop and after close');
-const replayGuard=js.split('/* Bouton admin discret pour tester')[1]?.split('var b=document.createElement')[0]||'';
-t(replayGuard.includes('window.innerWidth<=700')&&replayGuard.includes('head'),'replay restricted to mobile');
+t(!js.includes('Rejouer les animations'),'replay removed from all devices');
 t(socialGuard.includes('(max-width: 700px)'),'example social notifications remain disabled on mobile');
-t(!replayGuard.includes('(max-width: 700px)')&&replayGuard.includes('(prefers-reduced-motion: reduce)'),'manual mobile replay respects reduced motion');
+t(!js.includes('b.className="afm-replay"'),'no replay button constructed');
 t(js.includes('afm-calm'),'calm class desktop');
 t(css.includes('@media(min-width:701px)')&&css.includes(':is(.afm,.afm-public-shell) .afm-gift,:is(.afm,.afm-public-shell) .afm-social,:is(.afm,.afm-public-shell) .afm-promo,:is(.afm,.afm-public-shell) .afm-wheel-wrap,:is(.afm,.afm-public-shell) .afm-replay{display:none!important}'),'desktop hides offers');
 t(css.includes(':is(.afm,.afm-public-shell) .afm-ticker{display:none!important}'),'desktop no ticker');

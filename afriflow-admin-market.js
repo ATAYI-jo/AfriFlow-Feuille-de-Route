@@ -1071,8 +1071,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
  window.AfriAdminMarketOpen=function(){orig();var root=document.querySelector(".afm");if(root)inject(root)};
 })();
 
-/* v33 — rejeu visuel volontaire pour l'aperçu administrateur,
-   sans promotion fictive ni animation automatique. */
+/* v33 — conserver le bandeau, sans bouton de rejeu ni animation promotionnelle. */
 (function(){
  var orig=window.AfriAdminMarketOpen;
  window.AfriAdminMarketOpen=function(){orig();
@@ -1080,24 +1079,6 @@ window.AfriAdminMarketOpen=function(){origOpen();
   var tick=root.querySelector(".afm-ticker");
   if(window.innerWidth<=700&&tick&&!tick.querySelector(".afm-ticker-track")){
    var txt=tick.textContent;tick.innerHTML='<span class="afm-ticker-track">'+txt+' &nbsp;·&nbsp; '+txt+' &nbsp;·&nbsp; </span>';}
-  /* Bouton admin discret pour tester, sans harceler les futurs clients. */
-  var head=root.querySelector(".afm-head");
-  if(window.innerWidth<=700&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&head&&!head.querySelector(".afm-replay")){
-   var b=document.createElement("button");b.className="afm-replay";b.type="button";
-   b.textContent="Rejouer les animations";
-   (head.querySelector(".afm-head-actions")||head).appendChild(b);
-   var running=[];
-   b.onclick=function(){
-    if(window.innerWidth>700||matchMedia("(prefers-reduced-motion: reduce)").matches||!document.body.contains(root))return;
-    running.forEach(function(animation){animation.cancel()});running=[];
-    Array.from(root.querySelectorAll(".afm-market-intro,.afm-offers-heading,.afm-card")).filter(function(node){
-     var rect=node.getBoundingClientRect();
-     return typeof node.animate==="function"&&rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight;
-    }).slice(0,6).forEach(function(node,i){
-     running.push(node.animate([{opacity:.55,transform:"translateY(8px)"},{opacity:1,transform:"none"}],
-      {duration:280,delay:i*35,easing:"ease-out"}));
-    });
-   };}
  };
 })();
 

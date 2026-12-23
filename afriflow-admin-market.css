@@ -979,7 +979,7 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 }
 
 /* AfriFlow admin — photos textiles fournies par le propriétaire, sans redessin ni recolorisation. */
-:is(.afm-sourcing,.afm-public-sourcing,.af-market-main) {
+:is(.afm-sourcing,.afm-public-sourcing,.af-market-main,body.af-market-mode) {
  --afm-textile-1:url("./assets/storefront/pagne-f17c616ce378f1b1.webp");
  --afm-textile-2:url("./assets/storefront/pagne-b0a3d7253c24628c.webp");
  --afm-textile-3:url("./assets/storefront/pagne-010a02575755160a.webp");
@@ -2241,4 +2241,49 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  #afPullRefresh[data-stage="refresh"] .af-ptr-icon{font-size:0;border-right-color:transparent;animation:afPullRefreshSpin .8s linear infinite}
  @keyframes afPullRefreshSpin{to{transform:rotate(360deg)}}
  @media(prefers-reduced-motion:reduce){#afPullRefresh[data-stage="refresh"] .af-ptr-icon{animation:none}}
+}
+
+/* Sur téléphone : le textile appartient au viewport, pas à la liste qui défile.
+   Le zoom par double pression est désactivé sans supprimer le zoom volontaire à deux doigts. */
+@media(max-width:700px){
+ body>.afm.afm-sourcing{background-attachment:scroll!important}
+ body.af-market-mode:not(.afm-open):has(#market-view>.af-shop)::before{
+  content:"";display:block!important;z-index:0;pointer-events:none;position:fixed;inset:0;
+  background:linear-gradient(#fffaf0c9,#fffaf0c9),var(--afm-textile-3) center top / 220px auto repeat!important
+ }
+ body.af-market-mode:not(.afm-open):has(#market-view>.af-shop.afm-night)::before{
+  background:linear-gradient(#10271fdd,#10271fdd),var(--afm-textile-2) center top / 230px auto repeat!important
+ }
+ body.af-market-mode:not(.afm-open):has(#market-view>.af-shop) #market-view{z-index:1;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html body #market-view .af-shop.afm-public-shell,html body #market-view .af-shop.afm-night.afm-public-shell{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ :is(body>.afm.afm-sourcing,#market-view,.afm-customer-dock,#afCustomerPreviewExit){touch-action:manipulation}
+ :is(body>.afm.afm-sourcing,#market-view,.afm-customer-dock,#afCustomerPreviewExit) :is(button,a,select,input,textarea,[role=button]){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ :is(body>.afm.afm-sourcing,#market-view) :is(input:not([type=checkbox],[type=radio],[type=hidden]),textarea,select){font-size:16px!important}
+ :is(body>.afm.afm-sourcing,#market-view) :is(.afm-social-links a,.afm-theme-control button,.afm-theme-icons button,.afm-languages button,.af-tools button,.af-tools a,.afm-head-actions button,.afm-searchform button){min-inline-size:44px!important;min-block-size:44px!important}
+ :is(body>.afm.afm-sourcing,#market-view) .afm-searchform{min-height:44px}
+ body.af-customer-preview>#afCustomerPreviewExit{
+  position:relative!important;z-index:2;inset:auto!important;margin:max(8px,env(safe-area-inset-top,0px)) 12px 0;
+  width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap
+ }
+ body.af-customer-preview>#afCustomerPreviewExit button{
+  min-height:44px;touch-action:manipulation;background:#124b38!important;color:#fffaf0!important;
+  border:1px solid #124b38!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+ }
+ body.af-customer-preview>#afCustomerPreviewExit button:last-child{background:#fffaf0!important;color:#124b38!important}
+ body.af-customer-preview:has(#market-view>.af-shop.afm-night)>#afCustomerPreviewExit{
+  background:#24332f!important;color:#eff5ed!important
+ }
+ body.af-customer-preview:has(#market-view>.af-shop.afm-night)>#afCustomerPreviewExit button{
+  background:#ffbf59!important;color:#142e23!important;border-color:#ffbf59!important
+ }
+ body.af-customer-preview:has(#market-view>.af-shop.afm-night)>#afCustomerPreviewExit button:last-child{
+  background:#24332f!important;color:#eff5ed!important;border-color:#eff5ed!important
+ }
+ :is(body>nav[data-af-management-dock],#market-view>nav.afm-customer-dock){pointer-events:auto!important}
+ :is(body>nav[data-af-management-dock],#market-view>nav.afm-customer-dock)>button{min-height:46px;pointer-events:auto!important}
+ body:has(#market-view>.af-shop :is(input:focus,textarea:focus,select:focus,[contenteditable=true]:focus)) #market-view>nav.afm-customer-dock{visibility:hidden!important}
+}
+@media(max-width:700px){
+ /* Workspace shortcuts must not occupy the five store tab hit targets. They return on leaving the store. */
+ body:is(.af-market-mode,.afm-open) :is(#aiBtn,#afIntroAdminPreviewBtn,#afCloudSyncBadge,#profileReminder){display:none!important}
 }

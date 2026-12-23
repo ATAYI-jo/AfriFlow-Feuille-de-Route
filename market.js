@@ -345,12 +345,18 @@
   }
   function openPublic() { open({ kind: "public", market: { access_mode: "public" } }); }
   function previewDatabase(){
-    customerPreviewClient=customerPreviewClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"afriflow_customer_preview"}});
+    if(customerPreviewClient)return customerPreviewClient;
+    // The main SDK was initialized inside a private closure. Its URL and publishable
+    // key are public configuration, NOT its access token or authenticated session.
+    var configured=window.__sb,url=configured?.supabaseUrl,key=configured?.supabaseKey;
+    if(!window.supabase?.createClient||typeof url!=="string"||!url.startsWith("https://")||
+        typeof key!=="string"||!key.startsWith("sb_publishable_"))throw new Error("Configuration publique du catalogue indisponible.");
+    customerPreviewClient=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"afriflow_customer_preview"}});
     return customerPreviewClient;
   }
   function openCustomerPreview(viewName, selection){
-    if(!isAdmin()||!window.supabase?.createClient||typeof SUPABASE_URL!=="string"||typeof SUPABASE_ANON_KEY!=="string")return false;
-    previewDatabase();
+    if(!isAdmin()||!window.loggedUserEmail||window.AfriAdminMarketAuthorized?.()!==true)return false;
+    try{previewDatabase();}catch(_){return false;}
     var toolbar=document.createElement("div");toolbar.id="afCustomerPreviewExit";
     toolbar.setAttribute("role","group");toolbar.setAttribute("aria-label","Navigation administrateur");
     function action(label,manage){
@@ -378,7 +384,7 @@
     document.body.classList.add("af-customer-preview");view.style.removeProperty("display");view.removeAttribute("aria-hidden");
     state.products=[];publicCatalogStatus="loading";
     open({kind:"public",market:{access_mode:"public"},customerPreview:true,selection:selection});
-    document.body.append(toolbar);
+    view.before(toolbar);
     if(typeof viewName==="string"&&viewName!=="home"&&mobileStoreMedia.matches)openMobileStore(viewName);
     else manage.focus({preventScroll:true});
     return true;
@@ -2798,7 +2804,11 @@
       nav.querySelectorAll("button").forEach(function(b){
         if(b.dataset.mobileStore==="home")b.setAttribute("aria-current","page");
         else b.removeAttribute("aria-current");
-        b.onclick=function(){if(current())openCustomerPreview(b.dataset.mobileStore);};
+        b.onclick=function(){
+          if(!current())return;
+          if(b.dataset.mobileStore==="home"){root.scrollTo({top:0,behavior:"instant"});return;}
+          if(!openCustomerPreview(b.dataset.mobileStore))window.toast?.(mt("Marketplace indisponible. Réessaie.","Marketplace unavailable. Try again."));
+        };
       });
     }
     root.querySelectorAll("[data-afm-lang],[data-afm-theme]").forEach(function(button){
@@ -3094,7 +3104,10 @@ scan();
     const text=stage==="refresh"?(en?"Refreshing…":"Actualisation…"):stage==="ready"?(en?"Release to refresh":"Relâche pour actualiser"):(en?"Pull to refresh":"Tire pour actualiser");
     if(label.textContent!==text)label.textContent=text;
   }
-  function detachMove(){document.removeEventListener("touchmove",move,true);}
+  function detachMove(){
+    document.removeEventListener("touchmove",move,true);
+    document.removeEventListener("touchend",end,true);
+  }
   function reset(){
     detachMove();gesture=null;
     if(indicator){indicator.remove();indicator=null;}
@@ -3109,6 +3122,7 @@ scan();
     const t=e.touches[0];
     gesture={root,target,id:t.identifier,x:t.clientX,y:t.clientY,claimed:false,ready:false};
     document.addEventListener("touchmove",move,{capture:true,passive:false});
+    document.addEventListener("touchend",end,{capture:true,passive:false});
   }
   function move(e){
     const g=gesture;
@@ -3144,7 +3158,6 @@ scan();
     reloading=false;reset();
   }
   document.addEventListener("touchstart",start,{capture:true,passive:true});
-  document.addEventListener("touchend",end,{capture:true,passive:false});
   document.addEventListener("touchcancel",cancel,{capture:true,passive:true});
   window.addEventListener("afriflow:navigate",cancel);
   window.addEventListener("afriflow:verified-role",cancel);
