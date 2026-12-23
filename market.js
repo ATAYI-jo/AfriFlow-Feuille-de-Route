@@ -348,7 +348,19 @@
     toolbar.setAttribute("role","group");toolbar.setAttribute("aria-label","Navigation administrateur");
     function action(label,manage){
       var button=document.createElement("button");button.type="button";button.className="af-market-secondary";button.textContent=label;
-      button.onclick=function(){if(el("afModal"))closeModal();clearTimers();state.context={kind:"public"};showWorkspace();if(manage&&isAdmin())window.AfriAdminMarketOpen?.();};
+      button.onclick=async function(){
+        if(manage){
+          var owner=String(window.loggedUserEmail||"").toLowerCase();
+          if(!isAdmin()||!owner||button.disabled)return;
+          button.disabled=true;button.setAttribute("aria-busy","true");
+          var ready=await window.AfriAdminMarketLoad?.();
+          if(!toolbar.isConnected||!isAdmin()||String(window.loggedUserEmail||"").toLowerCase()!==owner)return;
+          button.disabled=false;button.removeAttribute("aria-busy");
+          if(!ready||window.AfriAdminMarketAuthorized?.()!==true){notice("Gestion du catalogue indisponible. Réessayez.");return;}
+        }
+        if(el("afModal"))closeModal();clearTimers();state.context={kind:"public"};showWorkspace();
+        if(manage&&isAdmin())window.AfriAdminMarketOpen?.();
+      };
       toolbar.append(button);return button;
     }
     var manage=action("Gestion du catalogue",true);
@@ -2688,7 +2700,16 @@
     } finally {if(stillHere())list.removeAttribute("aria-busy");}
   }
 
-  window.AfriMarket = { open: open, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
+  // A restored admin route may precede the verified-role event. The existing public preview
+  // is usable immediately; management is exposed only when the verified loader is ready.
+  function openRoleAware(context){
+    if(isAdmin()&&window.loggedUserEmail){
+      if(openCustomerPreview())return;
+      return window.AfriAdminMarketOpen?.();
+    }
+    return open(context);
+  }
+  window.AfriMarket = { open: openRoleAware, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };
   window.afriMarketInitial = function () {
     var initial = window.afriMarketInitial;
     if (initial.done) return;
@@ -2711,4 +2732,189 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", window.afriMarketInitial); else window.afriMarketInitial();
   window.addEventListener("afriflow:auth-ready", window.afriMarketInitial);
+})();
+
+/* AfriFlow market showcase: independent from catalogue and payments. */
+(function(){
+"use strict";
+const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
+const media=matchMedia("(prefers-reduced-motion: reduce)");
+const bannerLogo="./logo.svg?v=2";
+let warmed=false;
+function warmLogo(){if(warmed)return;warmed=true;const link=document.createElement("link");link.rel="preload";link.as="image";link.href=bannerLogo;document.head.append(link);}
+const phases=["slogan","logo","product"], times=[8000,12000,6500], fade=680;
+const instances=new Map();
+let userPaused=false, scheduled=false, nextProduct=0;
+function node(tag, name){ const n=document.createElement(tag); if(name)n.className=name; return n; }
+function cards(root) {
+ const result=[], seen=new Set();
+ root.querySelectorAll(".afm-grid > .afm-card").forEach(card=>{
+  if(card.hidden||card.getClientRects().length===0)return;
+  const name=card.querySelector("h3")?.textContent.trim();
+  const img=card.querySelector(".afm-img img.afm-photo, .afm-img > img, .afm-img picture img");
+  const src=img?.currentSrc||img?.getAttribute("src");
+  if(!name||!src||/\/logo\.svg(?:\?|$)/i.test(src)||seen.has(name))return;
+  seen.add(name);result.push({name,src});
+ });
+ const ordered=[];[/mangue|mango/i,/caf[eé]|coffee/i,/bissap|hibiscus/i].forEach(re=>{const pick=result.find(p=>re.test(p.name));if(pick&&!ordered.includes(pick))ordered.push(pick);});
+ return ordered.concat(result.filter(p=>!ordered.includes(p)));
+}
+function mount(root,heading){
+ const parent=heading.parentNode, intro=heading.closest('.afm-market-intro');
+ intro.dataset.afmShowcase='';
+ const wrap=node("div","afm-showcase-heading"); wrap.dataset.phase="slogan";
+ heading.before(wrap); wrap.append(heading);
+ const overlay=node("div","afm-showcase-overlay");overlay.setAttribute("aria-hidden","true");wrap.append(overlay);
+ const logo=node("img","afm-showcase-logo");logo.decoding="async";logo.alt="";overlay.append(logo);
+ const product=node("div","afm-showcase-product");
+ const photo=node("img","");photo.alt="";photo.decoding="async";const caption=node("span","");
+ const photoFrame=node("div","afm-showcase-photo");photoFrame.setAttribute("aria-hidden","true");
+ photoFrame.append(photo);intro.append(photoFrame);product.append(caption);overlay.append(product);
+ const button=node("button","afm-showcase-toggle");button.type="button";wrap.append(button);
+ let timer=0, unloadLogo=0, step=0, inView=true;
+ const state={heading,refresh,dispose,labels};
+ function labels(){
+  const en=(root.lang||document.documentElement.lang).toLowerCase().startsWith("en");
+  button.hidden=media.matches;
+  button.setAttribute("aria-label",userPaused?(en?"Resume the banner animation":"Reprendre l’animation du bandeau"):(en?"Pause the banner animation":"Mettre l’animation du bandeau en pause"));
+ }
+ function paint(phase){
+  wrap.dataset.phase=phase;
+  intro.dataset.afmScene=phase;
+ }
+ function draw(phase,ready){
+  clearTimeout(unloadLogo);logo.onload=null;logo.onerror=null;
+  if(phase==="logo"){
+   const asset=bannerLogo;
+   let begun=false;
+   const showLogo=()=>{
+    if(begun||step!==1||userPaused||media.matches||!heading.isConnected||!logo.naturalWidth)return;
+    begun=true;paint("logo");ready(times[1]);
+   };
+   logo.onload=showLogo;
+   logo.onerror=()=>{if(!begun){begun=true;ready(0);}};
+   logo.src=asset;if(logo.complete)showLogo();
+   return;
+  }
+  if(phase==="product"){
+   const products=cards(root);
+   if(!products.length){phase="slogan";}else{
+    const selected=products[nextProduct++%products.length];
+    photo.src=selected.src;caption.textContent=selected.name;
+   }
+  }
+  paint(phase);
+  unloadLogo=setTimeout(function(){logo.removeAttribute("src");},fade+40);
+ }
+ function tick(){
+  if(!heading.isConnected||media.matches||userPaused||!inView||document.hidden){refresh();return;}
+  step=(step+1)%phases.length;
+  if(step===1){
+   timer=setTimeout(tick,9000);
+   draw("logo",function(duration){clearTimeout(timer);timer=setTimeout(tick,duration);});
+  }else{
+   draw(phases[step]);timer=setTimeout(tick,times[step]);
+  }
+ }
+ function refresh(){
+  clearTimeout(timer);step=0;labels();draw("slogan");
+  if(!media.matches&&!userPaused&&inView&&!document.hidden){warmLogo();timer=setTimeout(tick,times[0]);}
+ }
+ button.addEventListener("click",()=>{userPaused=!userPaused;instances.forEach(i=>i.refresh());});
+ photo.addEventListener("error",()=>{if(wrap.dataset.phase==="product")draw("slogan");});
+ const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
+  const v=es[0].isIntersecting;if(inView!==v){inView=v;refresh();}
+ }):null;
+ if(observer)observer.observe(wrap);
+ function dispose(){
+  clearTimeout(timer);clearTimeout(unloadLogo);observer?.disconnect();photoFrame.remove();delete intro.dataset.afmShowcase;delete intro.dataset.afmScene;
+  if(heading.isConnected){wrap.before(heading);wrap.remove();}
+ }
+ refresh();return state;
+}
+function scan(){
+ scheduled=false;
+ for(const [root,i] of instances){
+  if(!root.isConnected||!i.heading.isConnected){i.dispose();instances.delete(root);}
+ }
+ document.querySelectorAll(roots).forEach(root=>{
+  if(instances.has(root))return;
+  const h=root.querySelector(title);if(h)instances.set(root,mount(root,h));
+ });
+}
+new MutationObserver(records=>{
+ if(scheduled||!records.some(r=>Array.from(r.addedNodes).concat(Array.from(r.removedNodes)).some(n=>n.nodeType===1&&(n.matches(roots)||n.matches(".afm-market-intro")||n.querySelector(roots+", .afm-market-intro")))))return;
+ scheduled=true;requestAnimationFrame(scan);
+}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("visibilitychange",()=>instances.forEach(i=>i.refresh()));
+if(typeof media.addEventListener==="function")media.addEventListener("change",()=>instances.forEach(i=>i.refresh()));
+document.addEventListener("click",e=>{if(e.target instanceof Element&&e.target.closest("[data-afm-lang]"))setTimeout(()=>instances.forEach(i=>i.labels()),0);});
+scan();
+})();
+
+
+/* AF_ADMIN_MARKET_LOADER — do not download catalogue-management code for public or member sessions. */
+(function(){
+  "use strict";
+  var owner="",role="",loaded=false,pending=null,queuedOpen=null;
+  function account(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
+  function allowed(){return !!owner&&owner===account()&&role==="admin"&&window.USER_ROLE==="admin";}
+  function fetchAdmin(){
+    if(!allowed())return Promise.resolve(false);
+    if(loaded)return Promise.resolve(true);
+    if(pending)return pending.then(function(ready){return ready&&allowed();});
+    var slot=document.getElementById("afAdminMarketAssets"),src=slot?.dataset.marketSrc||"";
+    if(!/^\.\/afriflow-admin-market\.js\?v=[A-Za-z0-9._-]+$/.test(src))return Promise.resolve(false);
+    pending=new Promise(function(resolve){
+      var script=document.createElement("script");script.src=src;
+      script.onload=function(){loaded=window.AfriAdminMarketOpen!==openWhenReady&&typeof window.AfriAdminMarketOpen==="function";resolve(loaded);};
+      script.onerror=function(){script.remove();resolve(false);};
+      document.head.appendChild(script);
+    }).finally(function(){pending=null;});
+    return pending.then(function(ready){return ready&&allowed();});
+  }
+  function route(){return window.AfriNav?.current();}
+  function openWhenReady(){
+    var expected=account(),expectedRoute=route();
+    if(!allowed()){
+      // The verified-role event follows the initial route restoration.
+      if(expected&&window.USER_ROLE==="admin")queuedOpen={owner:expected,route:expectedRoute};
+      return Promise.resolve(false);
+    }
+    return fetchAdmin().then(function(ready){
+      if(!ready||!allowed()||account()!==expected||route()!==expectedRoute||window.AfriAdminMarketOpen===openWhenReady){
+        if(!ready&&allowed()&&account()===expected)window.toast?.("Gestion du catalogue indisponible. Réessayez.");
+        return false;
+      }
+      window.AfriAdminMarketOpen();return true;
+    });
+  }
+  window.AfriAdminMarketAuthorized=allowed;
+  window.AfriAdminMarketLoad=fetchAdmin;
+  window.AfriAdminMarketReady=function(){return loaded&&allowed();};
+  window.AfriAdminMarketOpen=openWhenReady;
+  function closePreviousAdminView(){
+    // A loaded script stays cached, but a seller overlay must never survive an account change.
+    var roots=Array.from(document.querySelectorAll("body > .afm.afm-sourcing"));
+    roots.forEach(function(root){root.querySelector(".afm-close")?.click();if(root.isConnected)root.remove();});
+    var bars=Array.from(document.querySelectorAll("body > .afm-sourcing-bottom"));
+    bars.forEach(function(bar){bar.remove();});
+    if(roots.length||bars.length)document.body.classList.remove("afm-open");
+  }
+  window.addEventListener("afriflow:verified-role",function(event){
+    var nextOwner=account(),nextRole=String(event.detail?.role||"");
+    if(owner&&role==="admin"&&(owner!==nextOwner||nextRole!=="admin"))closePreviousAdminView();
+    owner=nextOwner;role=nextRole;
+    var queued=queuedOpen;queuedOpen=null;
+    window.AfriAdminMarketLoadFailed=false;
+    if(!allowed())return;
+    var expected=owner;
+    fetchAdmin().then(function(ready){
+      if(!allowed()||account()!==expected)return;
+      window.AfriAdminMarketLoadFailed=!ready;
+      // Preserve direct restored routes: the workspace waits until the wrappers are installed.
+      window.dispatchEvent(new CustomEvent("afriflow:navigation-ready"));
+      if(ready&&queued?.owner===expected&&queued.route===route())window.AfriAdminMarketOpen();
+    });
+  });
 })();

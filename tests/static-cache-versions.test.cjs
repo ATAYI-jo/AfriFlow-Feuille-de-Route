@@ -33,12 +33,12 @@ test("all cached URLs match content and a build refuses stale references",()=>{
 });
 test("a repeat visit within short freshness skips revalidation; changing URL misses cache",()=>{
  // Deterministic HTTP freshness model, not a browser latency measurement.
- const publicAssets=files.filter(f=>!f.startsWith("afriflow-admin-profile"));
+ const publicAssets=files.filter(f=>!f.startsWith("afriflow-admin-profile")&&f!=="afriflow-admin-market.js");
  function calls(maxAge,age,changed){
   return publicAssets.filter(f=>changed===f||age>=maxAge).length;
  }
- assert.equal(calls(0,120),4);
+ assert.equal(calls(0,120),3);
  assert.equal(calls(300,120),0);
  assert.equal(calls(300,120,"market.js"),1);
- assert.equal(calls(300,300),4);
+ assert.equal(calls(300,300),3);
 });

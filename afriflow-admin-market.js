@@ -84,7 +84,7 @@ var PRODUCTS=[
  {n:"Panier tissé main",o:"Kenya",p:18.00,ok:0,c:"#b07d4f",e:"Panier",img:"panier",cat:"Artisanat"}];
 var cart=0,won=false,shown={};
 function afmAnimated(){return window.innerWidth<=700}
-function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
+function admin(){return window.USER_ROLE==="admin"&&window.AfriAdminMarketAuthorized?.()===true}
 function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function money(v){return v.toFixed(2).replace(".",",")+" €"}
 function confetti(host){if(matchMedia("(max-width: 700px), (prefers-reduced-motion: reduce)").matches)return;var c=document.createElement("canvas");c.className="afm-confetti";host.appendChild(c);
@@ -685,7 +685,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
 /* v31 — remplacement total pour l'admin : l'ancienne Marketplace ne s'affiche plus.
    Données produits en base intactes, seul l'ancien affichage est remplacé. */
 (function(){
- function admin(){return window.USER_ROLE==="admin"||document.body.classList.contains("af-admin-v2")||/administrateur/i.test((document.getElementById("editStatusIndicator")||{}).textContent||"")}
+ function admin(){return window.USER_ROLE==="admin"&&window.AfriAdminMarketAuthorized?.()===true}
  function openNew(){try{if(window.USER_ROLE!=="admin"||!window.AfriMarket?.openCustomerPreview?.())window.AfriAdminMarketOpen()}catch(e){}}
  function hideOld(){var v=document.getElementById("market-view");if(v&&admin()&&!document.body.classList.contains("af-customer-preview")){v.style.display="none";v.setAttribute("aria-hidden","true")}}
  /* Intercepter show("market") quel que soit le chemin d'entrée. */
@@ -1320,124 +1320,6 @@ window.AfriAdminMarketOpen=function(){origOpen();
  window.addEventListener("afriflow:navigation-ready",resumeAfterHost);
  window.addEventListener("pageshow",resumeAfterHost);
  if(window.USER_ROLE==="admin"&&document.getElementById("auth-screen")?.classList.contains("off"))resumeAfterHost();
-})();
-
-/* AfriFlow market showcase: independent from catalogue and payments. */
-(function(){
-"use strict";
-const roots=".afm-sourcing, .afm-public-shell", title=".afm-market-intro h1, .afm-market-intro h2";
-const media=matchMedia("(prefers-reduced-motion: reduce)");
-const bannerLogo="./logo.svg?v=2";
-let warmed=false;
-function warmLogo(){if(warmed)return;warmed=true;const link=document.createElement("link");link.rel="preload";link.as="image";link.href=bannerLogo;document.head.append(link);}
-const phases=["slogan","logo","product"], times=[8000,12000,6500], fade=680;
-const instances=new Map();
-let userPaused=false, scheduled=false, nextProduct=0;
-function node(tag, name){ const n=document.createElement(tag); if(name)n.className=name; return n; }
-function cards(root) {
- const result=[], seen=new Set();
- root.querySelectorAll(".afm-grid > .afm-card").forEach(card=>{
-  if(card.hidden||card.getClientRects().length===0)return;
-  const name=card.querySelector("h3")?.textContent.trim();
-  const img=card.querySelector(".afm-img img.afm-photo, .afm-img > img, .afm-img picture img");
-  const src=img?.currentSrc||img?.getAttribute("src");
-  if(!name||!src||/\/logo\.svg(?:\?|$)/i.test(src)||seen.has(name))return;
-  seen.add(name);result.push({name,src});
- });
- const ordered=[];[/mangue|mango/i,/caf[eé]|coffee/i,/bissap|hibiscus/i].forEach(re=>{const pick=result.find(p=>re.test(p.name));if(pick&&!ordered.includes(pick))ordered.push(pick);});
- return ordered.concat(result.filter(p=>!ordered.includes(p)));
-}
-function mount(root,heading){
- const parent=heading.parentNode, intro=heading.closest('.afm-market-intro');
- intro.dataset.afmShowcase='';
- const wrap=node("div","afm-showcase-heading"); wrap.dataset.phase="slogan";
- heading.before(wrap); wrap.append(heading);
- const overlay=node("div","afm-showcase-overlay");overlay.setAttribute("aria-hidden","true");wrap.append(overlay);
- const logo=node("img","afm-showcase-logo");logo.decoding="async";logo.alt="";overlay.append(logo);
- const product=node("div","afm-showcase-product");
- const photo=node("img","");photo.alt="";photo.decoding="async";const caption=node("span","");
- const photoFrame=node("div","afm-showcase-photo");photoFrame.setAttribute("aria-hidden","true");
- photoFrame.append(photo);intro.append(photoFrame);product.append(caption);overlay.append(product);
- const button=node("button","afm-showcase-toggle");button.type="button";wrap.append(button);
- let timer=0, unloadLogo=0, step=0, inView=true;
- const state={heading,refresh,dispose,labels};
- function labels(){
-  const en=(root.lang||document.documentElement.lang).toLowerCase().startsWith("en");
-  button.hidden=media.matches;
-  button.setAttribute("aria-label",userPaused?(en?"Resume the banner animation":"Reprendre l’animation du bandeau"):(en?"Pause the banner animation":"Mettre l’animation du bandeau en pause"));
- }
- function paint(phase){
-  wrap.dataset.phase=phase;
-  intro.dataset.afmScene=phase;
- }
- function draw(phase,ready){
-  clearTimeout(unloadLogo);logo.onload=null;logo.onerror=null;
-  if(phase==="logo"){
-   const asset=bannerLogo;
-   let begun=false;
-   const showLogo=()=>{
-    if(begun||step!==1||userPaused||media.matches||!heading.isConnected||!logo.naturalWidth)return;
-    begun=true;paint("logo");ready(times[1]);
-   };
-   logo.onload=showLogo;
-   logo.onerror=()=>{if(!begun){begun=true;ready(0);}};
-   logo.src=asset;if(logo.complete)showLogo();
-   return;
-  }
-  if(phase==="product"){
-   const products=cards(root);
-   if(!products.length){phase="slogan";}else{
-    const selected=products[nextProduct++%products.length];
-    photo.src=selected.src;caption.textContent=selected.name;
-   }
-  }
-  paint(phase);
-  unloadLogo=setTimeout(function(){logo.removeAttribute("src");},fade+40);
- }
- function tick(){
-  if(!heading.isConnected||media.matches||userPaused||!inView||document.hidden){refresh();return;}
-  step=(step+1)%phases.length;
-  if(step===1){
-   timer=setTimeout(tick,9000);
-   draw("logo",function(duration){clearTimeout(timer);timer=setTimeout(tick,duration);});
-  }else{
-   draw(phases[step]);timer=setTimeout(tick,times[step]);
-  }
- }
- function refresh(){
-  clearTimeout(timer);step=0;labels();draw("slogan");
-  if(!media.matches&&!userPaused&&inView&&!document.hidden){warmLogo();timer=setTimeout(tick,times[0]);}
- }
- button.addEventListener("click",()=>{userPaused=!userPaused;instances.forEach(i=>i.refresh());});
- photo.addEventListener("error",()=>{if(wrap.dataset.phase==="product")draw("slogan");});
- const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>{
-  const v=es[0].isIntersecting;if(inView!==v){inView=v;refresh();}
- }):null;
- if(observer)observer.observe(wrap);
- function dispose(){
-  clearTimeout(timer);clearTimeout(unloadLogo);observer?.disconnect();photoFrame.remove();delete intro.dataset.afmShowcase;delete intro.dataset.afmScene;
-  if(heading.isConnected){wrap.before(heading);wrap.remove();}
- }
- refresh();return state;
-}
-function scan(){
- scheduled=false;
- for(const [root,i] of instances){
-  if(!root.isConnected||!i.heading.isConnected){i.dispose();instances.delete(root);}
- }
- document.querySelectorAll(roots).forEach(root=>{
-  if(instances.has(root))return;
-  const h=root.querySelector(title);if(h)instances.set(root,mount(root,h));
- });
-}
-new MutationObserver(records=>{
- if(scheduled||!records.some(r=>Array.from(r.addedNodes).concat(Array.from(r.removedNodes)).some(n=>n.nodeType===1&&(n.matches(roots)||n.matches(".afm-market-intro")||n.querySelector(roots+", .afm-market-intro")))))return;
- scheduled=true;requestAnimationFrame(scan);
-}).observe(document.body,{childList:true,subtree:true});
-document.addEventListener("visibilitychange",()=>instances.forEach(i=>i.refresh()));
-if(typeof media.addEventListener==="function")media.addEventListener("change",()=>instances.forEach(i=>i.refresh()));
-document.addEventListener("click",e=>{if(e.target instanceof Element&&e.target.closest("[data-afm-lang]"))setTimeout(()=>instances.forEach(i=>i.labels()),0);});
-scan();
 })();
 
 /* Mobile admin marketplace: locally routed screens, without new pages. */

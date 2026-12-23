@@ -10,8 +10,11 @@ function versionedMarketAssets(html) {
     .map(([, src]) => new URL(src, base));
   const styles = [...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']([^"']+)["']/gi)]
     .map(([, href]) => new URL(href, base));
+  const deferred = [...html.matchAll(/<div\b[^>]*\bid="afAdminMarketAssets"[^>]*\bdata-market-src="([^"]+)"/gi)]
+    .map(([, src]) => new URL(src, base));
+  assert.equal(scripts.filter(url => url.pathname === '/afriflow-admin-market.js').length, 0, 'admin script must not be loaded eagerly');
   for (const [file, entries] of [
-    ['afriflow-admin-market.js', scripts],
+    ['afriflow-admin-market.js', deferred],
     ['afriflow-admin-market.css', styles]
   ]) {
     const matches = entries.filter(url => url.origin === base.origin && url.pathname === '/' + file);

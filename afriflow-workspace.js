@@ -147,6 +147,10 @@ function restorePreviousView(){
     restoreHome();return;
   }
   if(saved.id==="market"&&!window.AfriMarket)return;
+  if(saved.id==="market"&&isAdmin()&&window.AfriAdminMarketLoad&&!window.AfriAdminMarketReady?.()){
+    if(window.AfriAdminMarketLoadFailed)restoreHome();
+    return;
+  }
   restoringView=true;
   try{show(saved.id,{restore:true,scrollY:saved.y});viewRestored=true;restoreScroll();startupViewReady();}
   finally{restoringView=false;}
