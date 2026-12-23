@@ -64,3 +64,29 @@ test("normal loading keeps its live message offscreen, slow loading can retry, a
  assert.equal(doc.getElementById("afStartupMessage").textContent,"Erreur simulée");
  assert.equal(doc.getElementById("afStartupRetry").hidden,false);
 });
+
+test("Only a non-sensitive visual route hint is retained; verified guest and onboarding override it",()=>{
+ const vm=require("node:vm"),stored=new Map(),attrs=new Map(),nodes=new Map();
+ stored.set("afriflow_startup_layout_v1","home");
+ const document={
+   readyState:"complete",documentElement:{classList:{remove(){}},setAttribute(k,v){attrs.set(k,v)}},
+   getElementById(id){if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:"",addEventListener(){},setAttribute(){},removeAttribute(){}});return nodes.get(id)}
+ };
+ const context={document,window:{dispatchEvent(){}},sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},CustomEvent:function(){},setTimeout(){return 1},clearTimeout(){}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,"modules/ui/startup.js"),"utf8"),context);
+ const api=context.window.AfriStartup;
+ assert.equal(attrs.get("data-af-start-layout"),"home");
+ assert.equal(api.state(),"pending");
+ api.resolveAuth("guest");assert.equal(attrs.get("data-af-start-layout"),"market");
+ api.resolveAuth("onboarding");assert.equal(attrs.get("data-af-start-layout"),"neutral");
+ api.layout("workspace");assert.equal(attrs.get("data-af-start-layout"),"workspace");
+ for(const [route,shape] of Object.entries({home:"home",market:"market",documents:"files",direction:"files",pabc123:"files",treasury:"statement",admin:"dashboard",partners:"dashboard",censor:"dashboard",personal:"dashboard",deadlines:"timeline",marketing:"timeline",unknown:"workspace"})){
+   api.layoutForRoute(route);assert.equal(attrs.get("data-af-start-layout"),shape,route);
+   assert.equal(stored.get("afriflow_startup_layout_v1"),shape,route);
+   if(shape!=="market")assert.ok(css.includes('data-af-start-layout="'+shape+'"'),shape);
+ }
+ api.resolveAuth("guest");assert.equal(attrs.get("data-af-start-layout"),"market");
+ api.layout("private@example.invalid");assert.equal(attrs.get("data-af-start-layout"),"neutral");
+ assert.deepEqual([...stored],[["afriflow_startup_layout_v1","neutral"]]);
+ assert.match(css,/data-af-start-layout="home"/);assert.match(css,/data-af-start-layout="workspace"/);
+});

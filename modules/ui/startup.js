@@ -5,6 +5,29 @@
   var domReady = document.readyState === "complete", resolveDom;
   var message = "Chargement de votre espace…", retry = false;
   var dom = new Promise(function (resolve) { resolveDom = resolve; });
+  // The only retained hint is a layout category, never an identity or permission.
+  var layoutKey = "afriflow_startup_layout_v1", layout = "neutral";
+  function setLayout(next, remember) {
+    if (["market", "home", "workspace", "neutral", "files", "statement", "dashboard", "timeline"].indexOf(next) === -1) next = "neutral";
+    layout = next;
+    document.documentElement.setAttribute?.("data-af-start-layout", next);
+    if (remember) { try { sessionStorage.setItem(layoutKey, next); } catch (_) {} }
+  }
+  try { setLayout(sessionStorage.getItem(layoutKey), false); } catch (_) { setLayout("neutral", false); }
+
+
+  // Shape families correspond to actual page structures, not roles or account records.
+  function layoutForRoute(id) {
+    switch (id) {
+      case "home": return "home";
+      case "market": return "market";
+      case "treasury": return "statement";
+      case "documents": case "direction": return "files";
+      case "admin": case "partners": case "censor": case "personal": return "dashboard";
+      case "deadlines": case "marketing": return "timeline";
+      default: return typeof id === "string" && /^p[a-z0-9]+$/.test(id) ? "files" : "workspace";
+    }
+  }
 
   function paint() {
     var shell = document.getElementById("afStartup");
@@ -46,8 +69,13 @@
   window.AfriStartup = {
     whenDomReady: function (fn) { return dom.then(fn); },
     state: function () { return mode; },
+    layout: function (next) { setLayout(next, true); },
+    layoutForRoute: function (id) { setLayout(layoutForRoute(id), true); },
     resolveAuth: function (next) {
       mode = next;
+      if (next === "guest") setLayout("market", true);
+      else if (next === "onboarding" || next === "login" || next === "recovery") setLayout("neutral", true);
+      else if (next === "authenticated" && layout === "neutral") setLayout("home", true);
       window.dispatchEvent(new CustomEvent("afriflow:auth-ready", { detail: { mode: mode } }));
       reveal();
     },

@@ -331,6 +331,7 @@
   function clearHero() { if (state.heroTimer) { clearInterval(state.heroTimer); state.heroTimer = null; } }
   var rolePanel=false;
   function open(context) {
+    window.AfriStartup?.layout?.("market");
     rolePanel=false;
     state.products=[];state.adminProducts=[];state.partner=null;state.disputes=[];state.disputeFiles=[];
     publicCatalogStatus="loading";
@@ -3059,15 +3060,26 @@ scan();
   "use strict";
   if(typeof window.matchMedia!=="function"||typeof document.addEventListener!=="function")return;
   const mobile=window.matchMedia("(max-width: 700px) and (pointer: coarse)");
-  const ROOT="#market-view .afm-public-shell, body > .afm.afm-sourcing";
+  const ROOT="#market-view .afm-public-shell, body > .afm.afm-sourcing, #view-home";
   const BLOCK="dialog[open], #afModal, #auth-screen:not(.off), #afPwaHelp:not([hidden]), #xm.on, #customizer-modal.on, .afm-pay:not([hidden]), .afm-draft-panel, .af-partner-landing, #afMobileStoreTitle, #afm-mobile-panel:not([hidden])";
-  const INTERACTIVE="input, select, textarea, button, a, label, [contenteditable]:not([contenteditable=false]), form, .afm-cats, #afMarketCategories, .afm-customer-dock, .afm-bottom";
+  const INTERACTIVE="input, select, textarea, button, a, label, [contenteditable]:not([contenteditable=false]), form, .afm-cats, #afMarketCategories, .afm-customer-dock, .afm-bottom, .map-panel, #flowMap";
+  const HOME_BLOCK="#side.on,#scrim.on,#profilePanel.open,#profilePanel[aria-hidden=false],#aiBox,#af-meet-call,#mPreview,#msgBox,#afRoleChooser,#afDownloadPanel:not([hidden]),.af-modal";
   const THRESHOLD=92;
   let gesture=null, indicator=null, reloading=false, reloadTimer=null;
 
   function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
   function blocked(root){
     if(!mobile.matches||!visible(root)||document.documentElement.classList.contains("af-startup-pending"))return true;
+    if(root.matches("#view-home")){
+      var route=window.AfriNav?.current?.();
+      // Closing the Marketplace can reveal the home page before the saved route
+      // is updated. Only allow the gesture when the actual home is visible.
+      if(!window.loggedUserEmail||!["home","market"].includes(route)||
+        visible(document.getElementById?.("viewHost"))||
+        document.documentElement.classList.contains("af-role-checking")||
+        document.body.matches(".af-market-mode,.afm-open,.af-auth-open,.af-mail-open")||
+        window.W?.open||Array.from(document.querySelectorAll(HOME_BLOCK)).some(visible))return true;
+    }
     if(Array.from(document.querySelectorAll(BLOCK)).some(visible))return true;
     const active=document.activeElement;
     if(root.contains(active)&&active?.matches?.("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return true;
@@ -3097,7 +3109,7 @@ scan();
       const label=document.createElement("span");label.className="af-ptr-label";
       indicator.append(icon,label);document.body.append(indicator);
     }
-    indicator.classList.toggle("af-ptr-dark",root.classList.contains("afm-night"));
+    indicator.classList.toggle("af-ptr-dark",root.classList.contains("afm-night")||(root.matches("#view-home")&&document.documentElement.getAttribute("data-theme")==="dark"));
     indicator.dataset.stage=stage;
     indicator.style.setProperty("--af-ptr-progress",Math.min(distance/THRESHOLD,1).toFixed(3));
     const en=root.lang==="en",label=indicator.querySelector(".af-ptr-label");
@@ -3117,10 +3129,14 @@ scan();
     reset();
     if(!mobile.matches||e.touches.length!==1)return;
     const target=e.target instanceof Element?e.target:e.target?.parentElement;
-    const root=target?.closest(ROOT);
-    if(!root||target.closest(INTERACTIVE)||blocked(root)||!scrollAtTop(target,root))return;
+    let root=target?.closest(ROOT),origin=target;
+    // The sky above the home cards is part of the home viewport, not a second page.
+    if(!root&&(target===document.body||target===document.documentElement||target?.closest("#afBg"))){
+      root=document.getElementById("view-home");origin=root;
+    }
+    if(!root||target?.closest(INTERACTIVE)||blocked(root)||!scrollAtTop(origin,root))return;
     const t=e.touches[0];
-    gesture={root,target,id:t.identifier,x:t.clientX,y:t.clientY,claimed:false,ready:false};
+    gesture={root,target:origin,id:t.identifier,x:t.clientX,y:t.clientY,claimed:false,ready:false};
     document.addEventListener("touchmove",move,{capture:true,passive:false});
     document.addEventListener("touchend",end,{capture:true,passive:false});
   }
@@ -3150,6 +3166,7 @@ scan();
     // Give the indicator one paint; preserve normal navigation/auth restoration on reload.
     reloadTimer=setTimeout(function(){
       if(!g.root.isConnected||blocked(g.root)){reloading=false;reset();return;}
+      if(g.root.matches("#view-home")){window.AfriNav?.remember?.("home");window.AfriStartup?.layout?.("home");}
       window.location.reload();
     },180);
   }

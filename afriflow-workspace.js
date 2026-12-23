@@ -89,6 +89,7 @@ function rememberView(id){
   if(!restoringView)viewRestored=true;
   if(previous!==id)window.dispatchEvent(new CustomEvent("afriflow:navigate",{detail:{id:id,previous:previous}}));
   if(!window.loggedUserEmail)return;
+  window.AfriStartup?.layoutForRoute?.(id);
   try{
     var old=previousView(),same=old&&old.id===id;
     sessionStorage.setItem(LAST_VIEW_KEY,JSON.stringify({
@@ -103,7 +104,7 @@ function previousView(){
     return v&&v.email===String(window.loggedUserEmail||"").toLowerCase()?v:null;
   }catch(ignore){return null}
 }
-function startupViewReady(){if(window.AfriStartup)window.AfriStartup.routeReady();}
+function startupViewReady(){if(window.AfriStartup){window.AfriStartup.layoutForRoute?.(activeView);window.AfriStartup.routeReady();}}
 function restoreHome(){show("home",{restore:true});viewRestored=true;startupViewReady();}
 function restorePreviousView(){
   if(viewRestored||restoringView||!navigationReady||!window.loggedUserEmail)return;

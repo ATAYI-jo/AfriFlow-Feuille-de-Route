@@ -2293,3 +2293,5 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 @media(max-width:700px){
  #market-view #afMobileStoreTitle[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
 }
+
+@media(max-width:700px){#view-home{touch-action:manipulation}}

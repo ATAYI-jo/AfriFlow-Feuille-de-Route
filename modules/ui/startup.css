@@ -49,3 +49,72 @@ html.af-role-checking #memberHub { visibility:hidden!important; }
 
 /* Keep the live message for assistive technology; show controls only when retry is available. */
 #afStartup:not([data-af-start-retry]) .af-start-status{inset:auto;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;box-shadow:none}
+
+/* Only neutral placeholders: adapt to the intended destination without showing any account data. */
+html[data-af-start-layout="neutral"] #afStartup .af-start-cards,
+html[data-af-start-layout="home"] #afStartup .af-start-cards,
+html[data-af-start-layout="workspace"] #afStartup .af-start-cards{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+html[data-af-start-layout="home"] #afStartup .af-start-head img,
+html[data-af-start-layout="workspace"] #afStartup .af-start-head img{display:none}
+html[data-af-start-layout="home"] #afStartup .af-start-head,
+html[data-af-start-layout="workspace"] #afStartup .af-start-head{justify-content:space-between;background:none;border:0;padding:4px 0}
+html[data-af-start-layout="home"] #afStartup .af-start-head i:first-of-type,
+html[data-af-start-layout="workspace"] #afStartup .af-start-head i:first-of-type{flex:0 0 46px;height:46px;background:var(--af-start-panel)}
+html[data-af-start-layout="home"] #afStartup .af-start-head i:last-child,
+html[data-af-start-layout="workspace"] #afStartup .af-start-head i:last-child{flex:0 0 104px;height:46px;border-radius:999px}
+html[data-af-start-layout="home"] #afStartup .af-start-banner{
+ align-items:center;min-height:clamp(210px,30vh,270px);gap:10px;
+}
+html[data-af-start-layout="home"] #afStartup .af-start-banner::before{
+ content:"";width:clamp(72px,18vw,120px);height:clamp(72px,18vw,120px);
+ border-radius:20px;background:var(--af-start-line);
+}
+html[data-af-start-layout="home"] #afStartup .af-start-cards>i,
+html[data-af-start-layout="workspace"] #afStartup .af-start-cards>i,
+html[data-af-start-layout="neutral"] #afStartup .af-start-cards>i{
+ min-height:82px;padding:12px;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px
+}
+html:is([data-af-start-layout="home"],[data-af-start-layout="workspace"],[data-af-start-layout="neutral"]) #afStartup .af-start-cards>i::before{height:48px}
+html:is([data-af-start-layout="home"],[data-af-start-layout="workspace"],[data-af-start-layout="neutral"]) #afStartup .af-start-cards>i::after{height:16px;width:78%;margin:0;box-shadow:0 22px 0 -4px var(--af-start-line)}
+html[data-af-start-layout="workspace"] #afStartup .af-start-banner,
+html[data-af-start-layout="neutral"] #afStartup .af-start-banner{min-height:100px}
+@media(max-width:700px){
+ #afStartup{padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+ html:is([data-af-start-layout="home"],[data-af-start-layout="workspace"],[data-af-start-layout="neutral"]) #afStartup .af-start-cards{grid-template-columns:1fr}
+ html[data-af-start-layout="home"] #afStartup .af-start-banner{margin-top:24px;min-height:clamp(205px,31vh,270px)}
+}
+
+/* File cards, account-statement rows, dashboard metrics and chronological items
+   match the destination's geometry. No private labels, values or icons. */
+html:is([data-af-start-layout="files"],[data-af-start-layout="statement"],[data-af-start-layout="dashboard"],[data-af-start-layout="timeline"]) #afStartup .af-start-head img{display:none}
+html:is([data-af-start-layout="files"],[data-af-start-layout="statement"],[data-af-start-layout="dashboard"],[data-af-start-layout="timeline"]) #afStartup .af-start-head{justify-content:space-between;background:none;border:0;padding:4px 0}
+html:is([data-af-start-layout="files"],[data-af-start-layout="statement"],[data-af-start-layout="dashboard"],[data-af-start-layout="timeline"]) #afStartup .af-start-head i:first-of-type{flex:0 0 46px;height:46px;background:var(--af-start-panel)}
+html:is([data-af-start-layout="files"],[data-af-start-layout="statement"],[data-af-start-layout="dashboard"],[data-af-start-layout="timeline"]) #afStartup .af-start-head i:last-child{flex:0 0 104px;height:46px;border-radius:999px}
+html:is([data-af-start-layout="files"],[data-af-start-layout="timeline"]) #afStartup .af-start-banner{min-height:80px;padding:14px 18px;gap:12px}
+html[data-af-start-layout="files"] #afStartup .af-start-cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+html[data-af-start-layout="files"] #afStartup .af-start-cards>i{min-height:115px;padding:14px}
+html[data-af-start-layout="files"] #afStartup .af-start-cards>i::before{height:28px;width:50px;border-radius:7px;background:var(--af-start-accent)}
+html[data-af-start-layout="files"] #afStartup .af-start-cards>i::after{height:14px;width:90%;margin-top:16px;box-shadow:none}
+html[data-af-start-layout="statement"] #afStartup .af-start-banner{min-height:104px}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i{min-height:68px;padding:11px}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i::before{height:10px;width:64%}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i::after{height:20px;width:85%;margin-top:13px;box-shadow:none}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i:nth-child(n+5){grid-column:1/-1;min-height:42px;border-radius:3px;display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:20px}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i:nth-child(n+5)::before{width:80%;height:12px;margin:0}
+html[data-af-start-layout="statement"] #afStartup .af-start-cards>i:nth-child(n+5)::after{height:12px;margin:0;width:74%}
+html[data-af-start-layout="dashboard"] #afStartup .af-start-banner{min-height:92px}
+html[data-af-start-layout="dashboard"] #afStartup .af-start-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-af-start-layout="dashboard"] #afStartup .af-start-cards>i{min-height:90px;padding:14px}
+html[data-af-start-layout="dashboard"] #afStartup .af-start-cards>i::before{height:14px;width:76%}
+html[data-af-start-layout="dashboard"] #afStartup .af-start-cards>i::after{height:25px;width:45%;box-shadow:none;background:var(--af-start-accent)}
+html[data-af-start-layout="timeline"] #afStartup .af-start-cards{grid-template-columns:1fr;gap:9px}
+html[data-af-start-layout="timeline"] #afStartup .af-start-cards>i{min-height:67px;padding:14px;display:grid;grid-template-columns:8px minmax(0,1fr);align-items:center;gap:15px}
+html[data-af-start-layout="timeline"] #afStartup .af-start-cards>i::before{height:36px;border-radius:4px;background:var(--af-start-accent)}
+html[data-af-start-layout="timeline"] #afStartup .af-start-cards>i::after{height:14px;margin:0;box-shadow:0 19px 0 -3px var(--af-start-line)}
+@media(max-width:700px){
+ html[data-af-start-layout="statement"] #afStartup .af-start-cards,html[data-af-start-layout="dashboard"] #afStartup .af-start-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-af-start-layout="files"] #afStartup .af-start-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
