@@ -13,6 +13,8 @@
   Cache-Control: public, max-age=604800
 /afriflow-intro-white.mp4
   Cache-Control: public, max-age=604800
+/afriflow-intro-mobile-540.mp4
+  Cache-Control: public, max-age=604800
 /logo.svg
   Cache-Control: public, max-age=86400
 
@@ -20,3 +22,17 @@
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+# Short browser cache for the six content-versioned, static assets only.
+/market.js
+  Cache-Control: public, max-age=300, must-revalidate
+/afriflow-profile.js
+  Cache-Control: public, max-age=300, must-revalidate
+/afriflow-admin-market.css
+  Cache-Control: public, max-age=300, must-revalidate
+/afriflow-admin-market.js
+  Cache-Control: public, max-age=300, must-revalidate
+/afriflow-admin-profile.css
+  Cache-Control: public, max-age=300, must-revalidate
+/afriflow-admin-profile.js
+  Cache-Control: public, max-age=300, must-revalidate

@@ -190,9 +190,9 @@ function openMsg(i,linked){
   if(v.att)showAtt(v,x).catch(function(){if($("mAtt"))$("mAtt").textContent="Pièces jointes indisponibles."});
 }
 async function compose(to,subj){
-  var h=msgHost(),U=[],F=[],sel={},epoch=++mailEpoch;
+  var h=msgHost(),U=[],F=[],sel={},epoch=++mailEpoch,owner=me();
   try{U=await AFRI.listMembers()}catch(e){if(window.toast)toast("Annuaire indisponible : "+(e.message||e))}
-  if(!h.isConnected||epoch!==mailEpoch)return;
+  if(!h.isConnected||epoch!==mailEpoch||!owner||me()!==owner)return;
   U=U.filter(function(u){return u.email&&u.email!==me()});
   if(to)sel[to]=1;
   h.innerHTML='<div class="toolbar"><b>Nouveau message</b><div class="toolbar-actions"><button type="button" id="mBack">← Annuler</button></div></div><div class="journal-article"><div class="fm">'
@@ -204,15 +204,28 @@ async function compose(to,subj){
   +'<label for="mFiles">Pièces jointes <span style="font-weight:400">(5 max · 2,5 Mo au total)</span></label><input type="file" id="mFiles" multiple><div id="mFl" style="margin-top:6px"></div>'
   +'<div id="mErr" role="alert" style="color:#c0392b;min-height:1.2em"></div><button type="button" class="p" id="mSend">Envoyer</button></div></div>';
   if(subj)$("mSubj").value=subj;
+  var search=$("mQ"),list=$("mList"),searchTimer=null,canDefer="inert" in list;
+  function currentSearch(){return h.isConnected&&epoch===mailEpoch&&owner===me()&&$("mQ")===search&&$("mList")===list}
   function drawList(){
-    var q=$("mQ").value.trim().toLowerCase();
+    if(searchTimer!==null){clearTimeout(searchTimer);searchTimer=null}
+    if(!currentSearch())return;
+    if(canDefer)list.inert=false;list.removeAttribute("aria-busy");
+    var q=search.value.trim().toLowerCase();
     var L=U.filter(function(u){return !q||(String(u.name||"")+" "+u.email).toLowerCase().indexOf(q)>-1});
     $("mList").innerHTML=L.length?L.map(function(u){return '<label class="rq"><input type="checkbox" value="'+esc(u.email)+'"'+(sel[u.email]?' checked':'')+'> '+esc(u.name||u.email)+(u.name&&u.name!==u.email?' · '+esc(u.email):'')+'</label>'}).join(""):'<small style="color:var(--muted)">'+(U.length?"Aucun résultat.":"Aucun autre compte inscrit pour le moment.")+'</small>';
     cnt();
   }
   function cnt(){var n=Object.keys(sel).length;$("mCnt").textContent=n?"· "+n+" sélectionné"+(n>1?"s":""):""}
-  $("mList").onchange=function(e){var c=e.target;if(c.type!=="checkbox")return;if(c.checked)sel[c.value]=1;else delete sel[c.value];cnt()};
-  $("mQ").oninput=drawList;
+  list.onchange=function(e){var c=e.target;if(!currentSearch()||searchTimer!==null||c.type!=="checkbox")return;if(c.checked)sel[c.value]=1;else delete sel[c.value];cnt()};
+  search.oninput=function(){
+    if(!currentSearch())return;
+    if(!canDefer||!search.value.trim()){drawList();return}
+    if(searchTimer!==null)clearTimeout(searchTimer);
+    list.inert=true;list.setAttribute("aria-busy","true");
+    searchTimer=setTimeout(drawList,150);
+  };
+  search.onblur=function(){if(searchTimer!==null)drawList()};
+  search.addEventListener("keydown",function(e){if(e.key==="Enter"&&searchTimer!==null){e.preventDefault();drawList()}});
   $("mAll").onclick=function(){var q=$("mQ").value.trim().toLowerCase();U.forEach(function(u){if(!q||(String(u.name||"")+" "+u.email).toLowerCase().indexOf(q)>-1)sel[u.email]=1});drawList()};
   $("mNone").onclick=function(){sel={};drawList()};
   drawList();

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'market.js'), 'utf8');
 const mediaSource = source.slice(source.indexOf('  function slug(s)'), source.indexOf('  /* ---------- Bandeau éditable'));
 
-function harness({ admin = true, visible = true } = {}) {
+function harness({ admin = true, visible = true, publicPreview = false } = {}) {
   const requests = [], images = [];
   let renders = 0;
   class Element {
@@ -60,7 +60,7 @@ function harness({ admin = true, visible = true } = {}) {
   const state = { products: [{ id: 'cacao', name: 'Cacao' }], context: { kind: 'authenticated' }, imgs: {}, imgErr: {} };
   const context = vm.createContext({
     state, catalogRequest: 1, EXT: ['jpg', 'jpeg', 'webp', 'png'], document, Image,
-    isAdmin: () => admin, isAnnouncement: p => p.listing_type === 'announcement', esc: String,
+    isAdmin: () => admin, publicMode: () => publicPreview || !admin, isAnnouncement: p => p.listing_type === 'announcement', esc: String,
     sb: () => ({ functions: { invoke: () => new Promise(resolve => requests.push(resolve)) } }),
     render() { renders++; root.children = []; search.value = ''; form.draft = ''; },
     console: { warn() {} }
@@ -107,10 +107,12 @@ test('An image failure for a filtered or absent card does not rebuild the page',
 });
 
 test('Image diagnostics remain restricted to administrators', async () => {
-  const app = harness({ admin: false });
-  app.load(); app.fail(); await app.settle();
-  assert.equal(app.fallback.querySelector('.af-fb-hint'), null);
-  assert.equal(app.renders, 0);
+  for (const options of [{ admin: false }, { admin: true, publicPreview: true }]) {
+    const app = harness(options);
+    app.load(); app.fail(); await app.settle();
+    assert.equal(app.fallback.querySelector('.af-fb-hint'), null);
+    assert.equal(app.renders, 0);
+  }
 });
 
 test('Results from a previous catalogue or account context do not change the current cards', async () => {

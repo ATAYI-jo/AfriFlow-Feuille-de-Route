@@ -44,10 +44,15 @@ test('Tous les scripts JavaScript applicatifs sont syntaxiquement valides', () =
 });
 
 test('Les scripts essentiels sont déclarés une seule fois dans index.html', () => {
+  // Compare exact local paths: afriflow-admin-market.js is not market.js.
+  const base = new URL('https://example.test/');
+  const paths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)]
+    .map(([, src]) => new URL(src, base))
+    .filter(url => url.origin === base.origin)
+    .map(url => url.pathname);
   for (const file of essentialScripts) {
-    const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp('<script\\b[^>]*\\bsrc=["\\\'][^"\\\']*' + escaped + '(?:\\?[^"\\\']*)?["\\\']', 'gi');
-    assert.equal([...html.matchAll(regex)].length, 1, file + ': chargement absent ou dupliqué');
+    assert.equal(paths.filter(src => src === '/' + file).length, 1,
+      file + ': chargement absent ou dupliqué');
   }
 });
 

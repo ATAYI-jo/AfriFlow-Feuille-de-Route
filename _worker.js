@@ -28,11 +28,13 @@ const publicRoutes = new Set([
   "/afriflow-glass-restore.css",
   "/afriflow-home-animation.js",
   "/afriflow-intro-white.mp4",
+  "/afriflow-intro-mobile-540.mp4",
   "/afriflow-market-hero.css",
   "/afriflow-order-cards.css",
   "/afriflow-overlay-isolation.css",
   "/afriflow-payment-simulation.js",
   "/afriflow-profile.js",
+  "/afriflow-perf-rum.js",
   "/afriflow-push.js",
   "/afriflow-theme-favorites.css",
   "/afriflow-ux-polish.css",
@@ -107,6 +109,7 @@ const publicRoutes = new Set([
 export default {
   async fetch(request, env) {
     if(new URL(request.url).pathname==="/api/member-card-verify")return memberCardVerify({request,env});
+    if(new URL(request.url).pathname==="/api/performance")return collectPerformance(request,env);
     // The same list applies if a Pages environment routes a static path here.
     if (publicRoutes.has(new URL(request.url).pathname)) return env.ASSETS.fetch(request);
     return new Response('Introuvable', {
@@ -155,4 +158,54 @@ async function memberCardVerify({request,env},fetchUpstream=fetch){
     const {name,status}=await upstream.json();
     return answer({name,status},200);
   }catch{return answer({error:"Vérification indisponible."},503);}
+}
+
+// Disabled by default; no identity or raw navigation information reaches storage.
+// Never add an authentication/user lookup here. Inputs are untrusted estimates.
+async function collectPerformance(request,env){
+  const done=status=>new Response(null,{status,headers:{
+    "Cache-Control":"no-store","Referrer-Policy":"no-referrer",
+    "X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"
+  }});
+  if(env?.AF_PERF_ENABLED!=="1"||typeof env?.AF_PERF?.writeDataPoint!=="function"||
+     !/^[a-z0-9-]{1,32}$/.test(env?.AF_PERF_RELEASE||""))return done(404);
+  if(request.method!=="POST")return done(405);
+  const url=new URL(request.url);
+  if(url.search||request.headers.get("origin")!==url.origin||
+     (request.headers.has("sec-fetch-site")&&request.headers.get("sec-fetch-site")!=="same-origin"))return done(403);
+  if(request.headers.get("sec-gpc")==="1"||request.headers.get("dnt")==="1")return done(204);
+  if(request.headers.has("authorization")||request.headers.has("cookie")||
+     request.headers.has("referer"))return done(400);
+  if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get("content-type")||""))return done(415);
+  if(Number(request.headers.get("content-length"))>128)return done(413);
+  const reader=request.body?.getReader();
+  if(!reader)return done(400);
+  let raw="",size=0;
+  try{
+    const decoder=new TextDecoder();
+    while(true){
+      const {done:finished,value}=await reader.read();
+      if(finished)break;
+      size+=value.length;
+      if(size>128){await reader.cancel();return done(413);}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    raw+=decoder.decode();
+    const p=JSON.parse(raw);
+    if(!p||Array.isArray(p)||Object.keys(p).sort().join(",")!=="bucket,metric,release,v"||
+       p.v!==1||p.release!==env.AF_PERF_RELEASE)return done(400);
+    const rules={LCP:[100,600],INP:[25,400],CLS:[0.01,100]};
+    if(typeof p.metric!=="string"||!Object.prototype.hasOwnProperty.call(rules,p.metric))return done(400);
+    const [step,max]=rules[p.metric];
+    if(!Number.isInteger(p.bucket)||p.bucket<0||p.bucket>max)return done(400);
+    // Country comes from Cloudflare edge metadata, never a browser location API.
+    // Only three coarse country groups and Other; no IP stored in this dataset.
+    const country=["BF","TG","FR"].includes(request.cf?.country)?request.cf.country:"OTHER";
+    env.AF_PERF.writeDataPoint({
+      indexes:[p.metric],
+      blobs:[p.metric,country,env.AF_PERF_RELEASE],
+      doubles:[p.bucket*step]
+    });
+    return done(204);
+  }catch{return done(400);}
 }

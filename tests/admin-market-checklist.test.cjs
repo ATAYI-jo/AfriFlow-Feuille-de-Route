@@ -11,7 +11,8 @@ const points={
  'animations cascade':css.includes('@keyframes afm-in2'),
  'badges pulsants':css.includes('@keyframes afm-pulse2'),
  'cadeau remuant':css.includes('@keyframes afm-wiggle2')&&js.includes('afm-gift'),
- 'hero photo':js.includes('afm-hero-img'),
+ // L’ancien hero a été remplacé par le marché en sélection illustré.
+ 'sélection illustrée':js.includes('id="afm-mix-heading"') && js.includes('Le marché en sélection') && /class="afm-mix-offer"><img src="data:image\/webp;base64,/.test(js) && (js.match(/class="afm-mix-discovery"[^>]*><img src="data:image\/webp;base64,/g)||[]).length>=2,
  'categories photos':js.includes('afm-cat')&&js.includes('data-catbtn'),
  'grille produits':js.includes('afm-grid')&&js.includes('afm-card'),
  'roue':js.includes('afm-wheel')&&js.includes('Félicitations'),
