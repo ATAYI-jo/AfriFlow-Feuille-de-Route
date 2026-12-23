@@ -2219,13 +2219,15 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 .afm.afm-sourcing.afm-filtering [data-store-selections]{display:none}
 .afm [data-store-selections] .afm-img img{width:100%;height:100%;object-fit:cover}
 @media(max-width:700px){
- body>nav.afm-customer-dock[data-af-management-dock]{
+ body>nav.afm-customer-dock:is([data-af-management-dock],[data-af-customer-dock]){
   position:fixed!important;inset:auto 0 env(safe-area-inset-bottom,0px)!important;
   z-index:100020!important;margin-inline:auto!important;transform:none!important;
   transition:none!important;animation:none!important;will-change:auto;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
  }
  body:not(:has(>.afm.afm-sourcing))>nav[data-af-management-dock]{display:none!important}
+ body:not(.af-market-mode)>nav[data-af-customer-dock]{display:none!important}
+ body:has(>.afm.afm-sourcing)>nav[data-af-customer-dock]{display:none!important}
  body:has(>.afm.afm-sourcing :is(input:focus,textarea:focus,select:focus,[contenteditable=true]:focus))>nav[data-af-management-dock],
  body:has(>.afm.afm-sourcing dialog[open],#afModal,#auth-screen:not(.off),#afPwaHelp:not([hidden]),#xm.on)>nav[data-af-management-dock]{visibility:hidden!important}
  #market-view>.af-role-links~main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -2262,8 +2264,8 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  :is(body>.afm.afm-sourcing,#market-view) :is(.afm-social-links a,.afm-theme-control button,.afm-theme-icons button,.afm-languages button,.af-tools button,.af-tools a,.afm-head-actions button,.afm-searchform button){min-inline-size:44px!important;min-block-size:44px!important}
  :is(body>.afm.afm-sourcing,#market-view) .afm-searchform{min-height:44px}
  body.af-customer-preview>#afCustomerPreviewExit{
-  position:relative!important;z-index:2;inset:auto!important;margin:max(8px,env(safe-area-inset-top,0px)) 12px 0;
-  width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap
+  position:relative!important;z-index:2;inset:auto!important;margin:max(8px,env(safe-area-inset-top,0px)) auto 0;
+  width:max-content;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center
  }
  body.af-customer-preview>#afCustomerPreviewExit button{
   min-height:44px;touch-action:manipulation;background:#124b38!important;color:#fffaf0!important;
@@ -2279,9 +2281,10 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  body.af-customer-preview:has(#market-view>.af-shop.afm-night)>#afCustomerPreviewExit button:last-child{
   background:#24332f!important;color:#eff5ed!important;border-color:#eff5ed!important
  }
- :is(body>nav[data-af-management-dock],#market-view>nav.afm-customer-dock){pointer-events:auto!important}
- :is(body>nav[data-af-management-dock],#market-view>nav.afm-customer-dock)>button{min-height:46px;pointer-events:auto!important}
- body:has(#market-view>.af-shop :is(input:focus,textarea:focus,select:focus,[contenteditable=true]:focus)) #market-view>nav.afm-customer-dock{visibility:hidden!important}
+ :is(body>nav[data-af-management-dock],body>nav[data-af-customer-dock],#market-view>nav.afm-customer-dock){pointer-events:auto!important}
+ :is(body>nav[data-af-management-dock],body>nav[data-af-customer-dock],#market-view>nav.afm-customer-dock)>button{min-height:46px;pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ body:has(#market-view :is(input:focus,textarea:focus,select:focus,[contenteditable=true]:focus))>nav[data-af-customer-dock],
+ body:has(#afModal,#auth-screen:not(.off),#afPwaHelp:not([hidden]),#xm.on,dialog[open],#profilePanel.open,#msgBox)>nav[data-af-customer-dock]{visibility:hidden!important}
 }
 @media(max-width:700px){
  /* Workspace shortcuts must not occupy the five store tab hit targets. They return on leaving the store. */

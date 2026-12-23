@@ -321,6 +321,7 @@
     var auth = el("auth-screen"); if (auth&&!auth.classList.contains("off")) {auth.classList.add("off");if(window.cleanupCaptcha)window.cleanupCaptcha();}
   }
   function showWorkspace() {
+    removeCustomerDock();
     disconnectMarketImageObserver();catalogRequest++;
     deliveryCountryDraft="";
     document.getElementById("afCustomerPreviewExit")?.remove();
@@ -2327,8 +2328,20 @@
   }
   var publicCueObserver=null;
 
+  function removeCustomerDock(){
+    document.querySelectorAll("body>nav[data-af-customer-dock]").forEach(function(nav){nav.remove();});
+  }
+  function portalCustomerDock(root){
+    // Like the management dock, the public dock must be a viewport sibling,
+    // not a child of a scrolling/composited storefront (notably iOS PWA).
+    var nav=root.querySelector(":scope > nav.afm-customer-dock");
+    if(!nav)return;
+    nav.dataset.afCustomerDock="";
+    document.body.appendChild(nav);
+  }
   function render() {
     var root = el("market-view"); if (!root) return;
+    removeCustomerDock();
     clearHero();
     if (africaGalleryTimer) clearInterval(africaGalleryTimer);
     africaGalleryTimer = null;
@@ -2336,7 +2349,7 @@
     var mode = roleMode(state.context.market);
     root.classList.toggle("af-market-public-layout", publicMode());
     if(publicMode()){
-      root.innerHTML=publicHome();bind();bindPublic(root);bindOrderTools(mode);observeMarketImages();return;
+      root.innerHTML=publicHome();bind();bindPublic(root);portalCustomerDock(root);bindOrderTools(mode);observeMarketImages();return;
     }
     root.innerHTML = (rolePanel?'<div class="af-role-links"><button type="button" class="af-market-primary" data-store-return>'+mt("Retour à la Marketplace","Back to marketplace")+'</button></div>':"")+top() + '<main class="af-market-main">' + (mode === "partner_approved"
       ? orderNotice()+'<div class="af-partner-top-section">'+partnerLandingHeader()+'<button type="button" class="af-partner-scroll-cue" data-partner-scroll="afProductsTop" aria-label="Défiler vers les produits">'+icon("down")+'<span>Défiler</span></button></div>'
@@ -2350,7 +2363,7 @@
     if(rolePanel){
       root.insertAdjacentHTML("beforeend",mobileStoreDock());
       root.querySelectorAll("[data-mobile-store]").forEach(function(b){b.onclick=function(){openMobileStore(b.dataset.mobileStore);};});
-      root.querySelector("[data-store-return]").onclick=returnToStore;
+      root.querySelector("[data-store-return]").onclick=returnToStore;portalCustomerDock(root);
     }
     bind();bindOrderTools(mode);
     if (mode === "partner_approved" && window.AfriMarketCountryLogo) {
@@ -2775,6 +2788,7 @@
   // Management keeps its own tools. Only anonymous, published offers feed the shop sections.
   function mountStorefront(root){
     if(!isAdmin()||!window.AfriAdminMarketAuthorized?.()||!root?.isConnected)return;
+    removeCustomerDock();
     var owner=window.loggedUserEmail;
     function current(){return root.isConnected&&owner===window.loggedUserEmail&&window.AfriAdminMarketAuthorized?.();}
     var host=root.querySelector("[data-store-selections]");

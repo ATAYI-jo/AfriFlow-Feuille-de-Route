@@ -400,6 +400,17 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
         assert.equal(await page.locator('.afm-customer-dock:visible').count(),width<=700?1:0,role+' navigation');
         assert.equal(await page.locator('.afm-bottom:visible').count(),0);
         if(width<=700){
+          if(role!=='management'){
+            assert.equal(await page.locator('body>nav[data-af-customer-dock]').count(),1,'customer dock outside storefront');
+            assert.equal(await page.locator('#market-view>nav.afm-customer-dock').count(),0);
+            await page.evaluate(()=>{document.querySelector('#market-view').style.transform='translateZ(0)';});
+            for(const scroll of [0,400,850]){
+              await page.evaluate(y=>window.scrollTo(0,y),scroll);
+              const bottom=await page.locator('body>nav[data-af-customer-dock]').evaluate(n=>n.getBoundingClientRect().bottom);
+              assert.ok(Math.abs(bottom-812)<=2,'customer dock remains on viewport under a composited storefront');
+            }
+            await page.evaluate(()=>{document.querySelector('#market-view').style.removeProperty('transform');window.scrollTo(0,0);});
+          }
           assert.deepEqual(await page.locator('.afm-customer-dock:visible button').allTextContents(),['Accueil','Catégories','Panier','Favoris','Compte']);
           assert.equal(await page.locator('#aiBtn:visible,#profileReminder:visible').count(),0,'workspace floating controls cannot overlay Marketplace');
           assert.ok(await page.locator('.afm-customer-dock:visible button').evaluateAll(nodes=>nodes.every(n=>{
@@ -440,6 +451,13 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
           await page.locator('[data-store-return]').click();
           await compare(role+' return');
         }
+      }
+      if(width<=700) {
+        const toolbar=page.locator('#afCustomerPreviewExit');
+        const center=await toolbar.evaluate(n=>{const b=n.getBoundingClientRect();return b.left+b.width/2});
+        assert.ok(Math.abs(center-width/2)<=1,'management and exit group centered within mobile viewport');
+        assert.equal(await toolbar.locator('button').count(),2);
+        assert.ok(await toolbar.locator('button').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().height>=44)));
       }
       await page.locator('#afCustomerPreviewExit button').first().click();
       await page.locator('.afm-add-product').waitFor();
