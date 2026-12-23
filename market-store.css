@@ -58,7 +58,7 @@
  #market-view .af-shop #afMarketGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 @media(max-width:800px){
- #market-view .af-shop.afm-public-shell{padding:6px 10px 104px!important}
+ #market-view .af-shop.afm-public-shell{padding:calc(6px + var(--afm-device-top,env(safe-area-inset-top,0px))) 10px 104px!important}
  #market-view .af-shop .af-hub{grid-template-columns:100%;gap:10px;margin:10px 0}
  #market-view .af-shop .af-depts{padding:0;border:0;background:none}
  #market-view .af-shop .af-depts>strong,#market-view .af-shop .af-trade strong{display:none}
