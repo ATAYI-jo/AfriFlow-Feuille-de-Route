@@ -24,14 +24,15 @@ function avatar(kind,value,label){
   if(kind==="photo"&&photo(value))return '<span class="pf-avatar"><img src="'+value+'" alt="'+esc(label||"Photo de profil")+'"></span>';
   return '<span class="pf-avatar pf-dicebear"><img src="'+diceUrl(value)+'" alt="'+esc(label||"Portrait généré")+'" referrerpolicy="no-referrer"></span>';
 }
-function close(){var p=$("profilePanel");p.classList.remove("member-hub-mode");p.classList.remove("open");p.setAttribute("aria-hidden","true");document.body.classList.remove("af-profile-open");var b=$("profileOpen");if(b)b.focus()}
+var profileViewRun=0;
+function close(){profileViewRun++;$("profileMain").removeAttribute("aria-busy");var p=$("profilePanel");p.classList.remove("member-hub-mode");p.classList.remove("open");p.setAttribute("aria-hidden","true");document.body.classList.remove("af-profile-open");var b=$("profileOpen");if(b)b.focus()}
 function dayText(d){var n=Math.ceil((new Date(d).getTime()-Date.now())/86400000);return n<0?"Le délai est dépassé.":n===0?"Le délai se termine aujourd’hui.":"Il reste "+n+" jour"+(n>1?"s":"")+"."}
 function localName(){return String(window.USER_NAME||"").trim().split(/\s+/)[0]||""}
 function shareholderProfileRequired(){var market=window.afriMarketSession||{};return market.requested_role==="shareholder"||["shareholder_pending","shareholder_approved"].indexOf(market.access_mode)>=0}
-function updateHeader(p,d){
+function updateHeader(p,d,user){
   var first=(p&&p.first_name)||localName(),g=$("sideGreeting"),a=$("sideAvatar"),b=$("profileOpen");
   if(g)g.textContent=first?"Hey "+first:"Hey";
-  if(a){a.dataset.profileOwner=String(current&&current.user&&current.user.email||"").trim().toLowerCase();a.innerHTML=avatar((d&&d.avatar_kind)||"dicebear",(d&&d.avatar_value)||"afriflow",first);}
+  if(a){a.dataset.profileOwner=String(user&&user.email||"").trim().toLowerCase();a.innerHTML=avatar((d&&d.avatar_kind)||"dicebear",(d&&d.avatar_value)||"afriflow",first);}
   var incomplete=shareholderProfileRequired()&&!(p&&p.profile_completed_at);if(b)b.classList.toggle("needs-profile",!!window.loggedUserEmail&&incomplete);
   updateReminder(incomplete,p&&p.profile_due_at);
 }
@@ -40,16 +41,63 @@ function updateReminder(incomplete,due){
   r.hidden=!incomplete||!window.loggedUserEmail;if(r.hidden)return;
   r.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span><strong>Profil à compléter</strong><span>'+esc(dayText(due||new Date(Date.now()+15*86400000).toISOString()))+' Cliquez pour ouvrir le questionnaire.</span></span>';
 }
-async function load(){
-  var sb=window.__sb;if(!sb||!window.loggedUserEmail)throw new Error("Connectez-vous pour consulter votre profil.");
-  var u=await sb.auth.getUser();if(u.error||!u.data.user)throw new Error("Session introuvable.");
-  var user=u.data.user,pr=await sb.from("afriflow_profiles").select("*").eq("user_id",user.id).maybeSingle(),di=await sb.from("afriflow_member_directory").select("*").eq("user_id",user.id).maybeSingle();
+// The sidebar only needs five columns. Keep private form data out of
+// the startup path; load it only on an explicit profile opening.
+var HEADER_PROFILE_FIELDS="first_name,profile_completed_at,profile_due_at";
+var HEADER_DIRECTORY_FIELDS="avatar_kind,avatar_value";
+var FORM_PROFILE_FIELDS="first_name,last_name,email,phone,address,birth_date,country,country_code,city,job_title,department,organization,languages,emergency_name,emergency_phone,profile_completed_at,profile_due_at";
+var FORM_DIRECTORY_FIELDS="avatar_kind,avatar_value,job_title,department,organization,country,country_code,city,bio";
+var sessionOwner="",sessionGeneration=0,headerOwner="",headerPending=null,headerRevision=0;
+function profileEmail(){return String(window.loggedUserEmail||"").trim().toLowerCase()}
+function resetProfileSession(owner){
+  sessionOwner=owner;sessionGeneration++;headerRevision++;headerOwner="";headerPending=null;current=null;chosen={kind:"dicebear",value:""};
+}
+function profileSession(){
+  var owner=profileEmail();
+  if(sessionOwner!==owner)resetProfileSession(owner);
+  return {owner:owner,generation:sessionGeneration};
+}
+function sameProfileSession(session){
+  return !!session.owner&&session.owner===profileEmail()&&session.generation===sessionGeneration;
+}
+async function profileRows(full,session){
+  var sb=window.__sb;if(!sb||!sameProfileSession(session))throw new Error("Connectez-vous pour consulter votre profil.");
+  var u=await sb.auth.getUser();
+  if(u.error||!u.data.user||String(u.data.user.email||"").trim().toLowerCase()!==session.owner||!sameProfileSession(session))throw new Error("Session introuvable.");
+  var user=u.data.user;
+  // Both projections are keyed by the already verified user ID, not by each
+  // other's results. Keep session checks on both sides of the parallel wait.
+  if(window.__sb!==sb||!sameProfileSession(session))throw new Error("Session expirée.");
+  var results=await Promise.all([
+    sb.from("afriflow_profiles").select(full?FORM_PROFILE_FIELDS:HEADER_PROFILE_FIELDS).eq("user_id",user.id).maybeSingle(),
+    sb.from("afriflow_member_directory").select(full?FORM_DIRECTORY_FIELDS:HEADER_DIRECTORY_FIELDS).eq("user_id",user.id).maybeSingle()
+  ]),pr=results[0],di=results[1];
+  if(window.__sb!==sb||!sameProfileSession(session))throw new Error("Session expirée.");
+  // A partial response must not overwrite an existing portrait or form.
   if(pr.error)throw pr.error;if(di.error)throw di.error;
-  current={user:user,profile:pr.data||{},directory:di.data||{}};
+  return {user:user,profile:pr.data||{},directory:di.data||{}};
+}
+function loadHeader(){
+  var session=profileSession(),revision=headerRevision;
+  if(!session.owner)return Promise.resolve();
+  if(headerPending&&headerPending.owner===session.owner)return headerPending.promise;
+  var pending={owner:session.owner};
+  pending.promise=profileRows(false,session).then(function(data){
+    if(!sameProfileSession(session)||revision!==headerRevision)return;
+    updateHeader(data.profile,data.directory,data.user);
+    headerOwner=session.owner;
+  }).finally(function(){if(headerPending===pending)headerPending=null});
+  headerPending=pending;return pending.promise;
+}
+async function load(viewRun){
+  var session=profileSession(),data=await profileRows(true,session);
+  if(!sameProfileSession(session)||(viewRun!==undefined&&viewRun!==profileViewRun))throw new Error("Session expirée.");
+  current=data;
   var name=String((current.profile.first_name||"")+" "+(current.profile.last_name||"")).trim()||String(window.USER_NAME||"");
   var storedValue=current.directory.avatar_value||"",kind=current.directory.avatar_kind||"dicebear",stored=diceConfig(storedValue);
   if(kind!=="photo"&&(!storedValue||stored.seed===current.user.id)){stored.seed=current.user.id+"-lorelei-01";storedValue=diceValue(stored)}
-  chosen={kind:kind,value:storedValue};updateHeader(current.profile,current.directory);
+  chosen={kind:kind,value:storedValue};
+  headerRevision++;headerOwner=session.owner;updateHeader(current.profile,current.directory,current.user);
   return {name:name};
 }
 function field(label,id,value,type,wide,ph){return '<label class="'+(wide?"wide":"")+'">'+label+'<input id="pf_'+id+'" type="'+(type||"text")+'" value="'+esc(value||"")+'" placeholder="'+esc(ph||"")+'"></label>'}
@@ -179,9 +227,10 @@ async function sendDirect(peer,text){
 }
 async function openMemberHub(){
   if(!window.loggedUserEmail){if(window.toast)toast("Connectez-vous pour consulter les membres.");return}
+  profileViewRun++;$("profileMain").removeAttribute("aria-busy");
   var panel=$("profilePanel");panel.classList.remove("member-selected");panel.classList.add("member-hub-mode","open");panel.setAttribute("aria-hidden","false");document.body.classList.add("af-profile-open");panel.scrollTop=0;
   $("profileMain").innerHTML='<section class="profile-card"><div class="profile-tabs"><button type="button" class="on">Membres et messages</button><button type="button" id="memberHubProfile">Mon profil</button></div><div class="member-shell"><section class="profile-card member-list-card"><h3>Membres AfriFlow</h3><p class="profile-note">Sélectionnez un membre pour consulter son profil professionnel ou lui écrire.</p><div id="memberHubList" class="member-list"><p class="profile-note">Chargement…</p></div></section><section id="memberHubDetail" class="profile-card member-detail-card"><div class="member-detail-empty">Choisissez un membre dans l’annuaire.</div></section></div></section>';
-  $("memberHubProfile").onclick=async function(){try{panel.classList.remove("member-hub-mode");await load();profilePage()}catch(e){if(window.toast)toast("Profil indisponible.")}};
+  $("memberHubProfile").onclick=function(){panel.classList.remove("member-hub-mode","member-selected");openProfileContent()};
   try{
     var list=(await window.AFRI.listMembers()).filter(function(m){return m.email&&m.email!==String(window.loggedUserEmail||"").toLowerCase()});
     var box=$("memberHubList");box.innerHTML=list.length?list.map(function(m,i){return '<button type="button" class="member-list-item" data-member="'+i+'">'+avatar(m.avatar_kind,m.avatar_value,m.name)+'<span><b>'+esc(m.name||"Membre AfriFlow")+'</b><small>'+esc([m.job_title,m.department].filter(Boolean).join(" · ")||"Membre AfriFlow")+'</small></span></button>'}).join(""):'<p class="profile-note">Aucun autre membre inscrit pour le moment.</p>';
@@ -221,17 +270,79 @@ async function saveProfile(){
     var profile={user_id:current.user.id,email:String(current.user.email).toLowerCase(),first_name:first,last_name:last,phone:phone,address:address,birth_date:birth,country:country,country_code:countryCode||null,city:city,job_title:v("job"),department:v("department"),organization:v("organization"),languages:v("languages"),emergency_name:v("emergencyName"),emergency_phone:v("emergencyPhone"),profile_completed_at:required?now:(p.profile_completed_at||null),profile_due_at:due,updated_at:now};
     var pub={user_id:current.user.id,email:String(current.user.email).toLowerCase(),first_name:first,last_name:last,display_name:display,avatar_kind:chosen.kind,avatar_value:chosen.value,job_title:v("job"),department:v("department"),organization:v("organization"),country:country,country_code:countryCode||null,city:city,bio:v("bio"),updated_at:now};
     var a=await window.__sb.from("afriflow_profiles").upsert(profile,{onConflict:"user_id"});if(a.error)throw a.error;var b=await window.__sb.from("afriflow_member_directory").upsert(pub,{onConflict:"user_id"});if(b.error)throw b.error;
-    current.profile=profile;current.directory=pub;window.USER_NAME=display;updateHeader(profile,pub);if(window.toast)toast("Profil enregistré.");profilePage();
+    current.profile=profile;current.directory=pub;window.USER_NAME=display;headerRevision++;headerOwner=profileEmail();updateHeader(profile,pub,current.user);if(window.toast)toast("Profil enregistré.");profilePage();
   }catch(e){err.textContent="Enregistrement impossible : "+(e.message||e)}finally{btn.disabled=false}
 }
-async function open(){var p=$("profilePanel");p.classList.add("open");p.setAttribute("aria-hidden","false");document.body.classList.add("af-profile-open");p.scrollTop=0;try{await load();profilePage()}catch(e){$("profileMain").innerHTML='<section class="profile-card"><h3>Profil indisponible</h3><p class="profile-note">'+esc(e.message||e)+'</p></section>'}}
+// Only present a neutral loading shape; never reuse an old member's form.
+function profileLoadingHTML(){
+  return '<section class="af-profile-loading" role="status"><p class="profile-note">Chargement du profil…</p><div aria-hidden="true" class="af-profile-loading-card"><i></i><div><b></b><span></span><span></span></div></div><div class="af-profile-loading-lines" aria-hidden="true"><span></span><span></span><span></span></div></section>';
+}
+async function openProfileContent(){
+  var run=++profileViewRun,main=$("profileMain");
+  var owner=profileEmail();
+  main.innerHTML=profileLoadingHTML();
+  main.setAttribute("aria-busy","true");
+  function live(){return run===profileViewRun&&owner===profileEmail()&&$("profilePanel").classList.contains("open");}
+  try{await load(run);if(live())profilePage();}
+  catch(e){if(live())main.innerHTML='<section class="profile-card"><h3>Profil indisponible</h3><p class="profile-note">'+esc(e.message||e)+'</p></section>';}
+  finally{if(run===profileViewRun)main.removeAttribute("aria-busy");}
+}
+async function open(){var p=$("profilePanel");p.classList.remove("member-hub-mode","member-selected");p.classList.add("open");p.setAttribute("aria-hidden","false");document.body.classList.add("af-profile-open");p.scrollTop=0;await openProfileContent()}
+
 $("profileOpen").onclick=open;$("profileClose").onclick=close;window.AfriProfileOpen=open;document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("profilePanel").classList.contains("open"))close()});
-var prior=window.onRole;window.onRole=function(){if(prior)prior();if(window.loggedUserEmail)load().catch(function(){});mountMemberHub()};
-var priorLogout=window.logout;window.logout=function(message){current=null;updateReminder(false);mountMemberHub();if(priorLogout)priorLogout(message)};
+var prior=window.onRole;window.onRole=function(){if(prior)prior();if(window.loggedUserEmail)loadHeader().catch(function(){});mountMemberHub()};
+var priorLogout=window.logout;window.logout=function(message){profileViewRun++;resetProfileSession("");$("profileMain").removeAttribute("aria-busy");$("profileMain").innerHTML='<p class="profile-note">Chargement du profil…</p>';updateReminder(false);mountMemberHub();if(priorLogout)priorLogout(message)};
 /* A two-second global refresh kept rebuilding the member hub even when nothing
    changed. Authentication and role events above already refresh immediately. */
-setInterval(function(){if(window.loggedUserEmail&&(!current||current.user.email!==window.loggedUserEmail))load().catch(function(){});mountMemberHub()},30000);
+setInterval(function(){if(window.loggedUserEmail&&headerOwner!==profileEmail())loadHeader().catch(function(){});mountMemberHub()},30000);
 /* Efface un ancien marqueur de test affiché littéralement dans certaines installations. */
 Array.prototype.slice.call(document.body.childNodes).forEach(function(n){if(n.nodeType===3&&String(n.nodeValue||"").trim()==="\\n")n.remove()});
 mountMemberHub();
+})();
+
+// AF_PROFILE_DESIGN_LOADER — UI-only asset loading after a verified workspace
+// role. The profile module and server authorization remain independent.
+(function(){
+  "use strict";
+  var verifiedOwner="",verifiedRole="",styleReady=false,loaded=false,pending=null;
+  function email(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
+  function allowed(){
+    return !!verifiedOwner&&verifiedOwner===email()&&verifiedRole===window.USER_ROLE&&
+      (verifiedRole==="admin"||window.afriMarketSession?.access_mode==="shareholder_approved");
+  }
+  function loadStyles(link){
+    if(styleReady)return Promise.resolve();
+    return new Promise(function(resolve,reject){
+      link.onload=function(){link.onload=link.onerror=null;styleReady=true;resolve();};
+      link.onerror=function(){link.onload=link.onerror=null;link.removeAttribute("href");reject(new Error("Style indisponible"));};
+      link.href=link.dataset.profileHref;
+    });
+  }
+  function loadDesign(){
+    if(!allowed()||loaded)return Promise.resolve();
+    if(pending)return pending;
+    var link=document.getElementById("afAdminProfileAssets");
+    if(!link||!/^\.\/afriflow-admin-profile\.css\?v=[A-Za-z0-9._-]+$/.test(link.dataset.profileHref||"")||
+       !/^\.\/afriflow-admin-profile\.js\?v=[A-Za-z0-9._-]+$/.test(link.dataset.profileSrc||""))return Promise.resolve();
+    pending=loadStyles(link).then(function(){
+      // Logout or an unapproved account during CSS loading cannot request JS.
+      if(!allowed()||loaded)return;
+      return new Promise(function(resolve,reject){
+        var script=document.createElement("script");script.src=link.dataset.profileSrc;
+        script.onload=function(){loaded=true;resolve();};
+        script.onerror=function(){script.remove();reject(new Error("Présentation indisponible"));};
+        document.head.appendChild(script);
+      });
+    }).catch(function(){/* The base profile stays usable; retry on next profile opening. */})
+      .finally(function(){pending=null;});
+    return pending;
+  }
+  window.addEventListener("afriflow:verified-role",function(event){
+    verifiedOwner=email();verifiedRole=String(event.detail?.role||"");
+    loadDesign();
+  });
+  document.addEventListener("DOMContentLoaded",loadDesign,{once:true});
+  document.addEventListener("click",function(event){
+    if(event.target.closest?.("#profileOpen,#memberHubProfile"))loadDesign();
+  });
 })();

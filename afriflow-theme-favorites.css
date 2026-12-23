@@ -1,4 +1,37 @@
 
+@media(max-width:640px){#view-home .brand>.logo-img{max-width:76vw!important;object-fit:contain!important}}
+/* Accueil : le logo centré est conservé ; le bandeau titre illustré est retiré. */
+#view-home .brand{justify-content:center!important;padding:30px 20px!important;gap:0!important}
+#view-home .brand>div:not(.logo-img){display:none!important}
+@media(max-width:640px),(pointer:coarse){#view-home .brand>#afHomeLogoPlayer{filter:none!important;will-change:transform}}
+#afHomeLogoPlayer picture{display:block}
+#afLogoMotionToggle:not([hidden]){display:block;margin:4px auto 0;padding:6px 12px;border:1px solid currentColor;border-radius:16px;background:#fff;color:#205e33;font:inherit;font-size:.85rem;cursor:pointer}
+#view-home .brand #afHomeLogoPlayer img{display:block;width:100%;height:auto;aspect-ratio:744/612;object-fit:contain}
+@media(max-width:640px),(pointer:coarse){#view-home .brand #afHomeLogoPlayer img{aspect-ratio:16/9}}
+#view-home .brand>.logo-img{width:min(350px,80vw)!important;height:auto!important;max-height:350px!important;margin:0 auto!important;padding:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 4px 12px rgba(0,0,0,.16));mix-blend-mode:normal}
+#auth-screen .auth-wizard-actions #authNext{background:var(--green)!important;color:#fff!important;border-color:var(--green)!important}
+#auth-screen .auth-wizard-actions .auth-wizard-back{background:transparent!important;color:var(--green)!important;border-color:color-mix(in srgb,var(--green) 55%,transparent)!important}
+#auth-screen .auth-password-row input{min-height:48px;padding-right:56px!important}
+#auth-screen .auth-password-toggle{right:8px!important;width:44px!important;height:44px!important;opacity:.85!important;color:var(--muted)!important}
+#auth-screen .auth-password-toggle:hover,#auth-screen .auth-password-toggle:focus-visible{opacity:.9!important;color:var(--green)!important}
+#auth-screen .auth-password-toggle .ic{width:15px!important;height:15px!important}
+/* Sur mobile, les outils d'édition restent accessibles mais ne prennent plus la page entière. */
+@media(max-width:640px){
+  #view-home .brand{padding:22px 14px!important}#view-home .brand>.logo-img{width:min(280px,76vw)!important;height:auto!important}
+  .ed-bar{position:static!important;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;align-items:center!important;gap:7px!important;padding:8px!important;margin:8px 0 12px!important;border-radius:12px!important;max-width:100%!important;scroll-snap-type:x proximity!important}
+  .ed-bar>*{flex:0 0 auto!important;scroll-snap-align:start!important}
+  .ed-bar button,.ed-bar select{min-height:40px!important;padding:8px 11px!important;font-size:.82rem!important}
+  .ed-bar label{min-height:40px!important;padding:0 7px!important;background:rgba(255,255,255,.38)!important;border-radius:9px!important}
+  .ed-bar .danger{color:#b53a31!important;border-color:rgba(181,58,49,.35)!important}
+}
+/* Navigation Marketplace : une seule bande continue, sans cadres ni interstices gris. */
+#market-view .af-market-nav{gap:0!important;background:linear-gradient(105deg,rgba(17,93,63,.44),rgba(13,96,64,.29))!important;-webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important;border:0!important;border-bottom:1px solid rgba(255,202,102,.32)!important}
+#market-view .af-market-nav button{background:transparent!important;border:0!important;border-right:1px solid rgba(255,255,255,.16)!important;border-radius:0!important;color:#fff!important;margin:0!important;padding-left:18px!important;padding-right:18px!important}
+#market-view .af-market-nav button:last-of-type{border-right:0!important}
+#market-view .af-market-nav button:hover,#market-view .af-market-nav button:focus-visible{background:rgba(255,191,74,.13)!important;color:#ffd78b!important}
+@media(max-width:700px){#market-view .af-market-nav{padding:0!important}#market-view .af-market-nav button{padding-left:13px!important;padding-right:13px!important}}
+
+
 
 /* Contrast contract: pair opaque, theme-specific surfaces and text.
    The decorative landscape remains unchanged outside these components. */

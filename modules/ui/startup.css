@@ -1,19 +1,34 @@
-/* Keep layout available for route/scroll restoration while hiding every intermediate view. */
-html.af-startup-pending,html.af-startup-pending body{background:#fff!important}
-html.af-startup-pending{overflow:hidden}
+/* Keep layout available for route/scroll restoration while hiding all unverified views. */
+html.af-startup-pending{--af-start-bg:#edf2eb;--af-start-panel:#fbfcf9;--af-start-line:#d8e5d8;--af-start-accent:#e8ddc4;--af-start-ink:#254f38;overflow:hidden}
+html.af-startup-pending[data-theme="dark"]{--af-start-bg:#14251e;--af-start-panel:#20392e;--af-start-line:#345345;--af-start-accent:#4b4934;--af-start-ink:#dce9df}
+html.af-startup-pending,html.af-startup-pending body{background:var(--af-start-bg)!important}
 html.af-startup-pending body > :not(#afStartup):not(#intro),
 html.af-startup-pending body > :not(#afStartup):not(#intro) *,
 html.af-startup-pending body::before,html.af-startup-pending body::after{visibility:hidden!important}
-#afStartup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:28px;background:#fff;color:#183d2b;text-align:center;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-#afStartup > div{max-width:420px}
-#afStartup img{display:block;width:72px;height:72px;margin:0 auto 14px;object-fit:contain}
-#afStartup strong{font-size:22px}
-#afStartupMessage{margin:12px 0;color:#4b6255}
-#afStartupRetry{min-height:44px;padding:11px 22px;border:0;border-radius:12px;background:#1f5d3a;color:#fff;font:600 15px system-ui;cursor:pointer}
+#afStartup{position:fixed;top:0;left:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;z-index:9999;box-sizing:border-box;overflow:hidden;padding:clamp(12px,2.4vw,36px);background:var(--af-start-bg);color:var(--af-start-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#afStartup .af-start-layout{width:min(100%,1440px);margin:0 auto}
+#afStartup .af-start-head,#afStartup .af-start-banner,#afStartup .af-start-cards>i{box-sizing:border-box;background:var(--af-start-panel);border:1px solid var(--af-start-line);border-radius:16px}
+#afStartup .af-start-head{display:flex;align-items:center;gap:clamp(10px,2vw,24px);min-height:72px;padding:12px 18px}
+#afStartup .af-start-head img{display:block;width:48px;height:48px;object-fit:contain;flex:0 0 48px}
+#afStartup .af-start-layout i{display:block;font-style:normal}
+#afStartup .af-start-head i{height:38px;border-radius:12px;background:var(--af-start-line);flex:1}
+#afStartup .af-start-head i:last-child{flex:0 0 clamp(58px,15%,180px);background:var(--af-start-accent)}
+#afStartup .af-start-banner{min-height:clamp(132px,23vh,245px);margin-top:16px;padding:clamp(18px,4vw,54px);display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(110deg,var(--af-start-panel),var(--af-start-accent))}
+#afStartup .af-start-banner i{height:24px;width:min(62%,460px);border-radius:8px;background:var(--af-start-line)}
+#afStartup .af-start-banner i:last-child{height:15px;width:min(40%,290px)}
+#afStartup .af-start-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+#afStartup .af-start-cards>i{min-width:0;padding:12px 12px 30px;min-height:clamp(122px,24vh,240px)}
+#afStartup .af-start-cards>i::before,#afStartup .af-start-cards>i::after{content:"";display:block;background:var(--af-start-line);border-radius:10px}
+#afStartup .af-start-cards>i::before{height:clamp(72px,14vh,150px)}
+#afStartup .af-start-cards>i::after{height:14px;width:62%;margin-top:12px;box-shadow:0 24px 0 -3px var(--af-start-line)}
+#afStartup .af-start-status{position:absolute;inset:auto 12px clamp(12px,3vh,30px);max-width:560px;margin:0 auto;border:1px solid var(--af-start-line);border-radius:14px;padding:10px 18px;background:var(--af-start-panel);text-align:center;box-shadow:0 4px 18px rgba(30,58,43,.08)}
+#afStartupMessage{margin:0;color:var(--af-start-ink)}
+#afStartupRetry{min-height:44px;margin-top:10px;padding:11px 22px;border:0;border-radius:12px;background:#1f5d3a;color:#fff;font:600 15px system-ui;cursor:pointer}
 #afStartupRetry:focus-visible{outline:3px solid #d98a1b;outline-offset:3px}
 #afStartup[hidden],#afStartupRetry[hidden],html:not(.af-startup-pending) #afStartup{display:none!important}
-
-/* Avoid flashing shareholder-only content before validated routing. */
+@media(max-width:700px){#afStartup .af-start-head{min-height:60px;padding:8px 10px}#afStartup .af-start-head img{width:38px;height:38px;flex-basis:38px}#afStartup .af-start-head i{height:32px}#afStartup .af-start-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#afStartup .af-start-cards>i{padding:9px 9px 28px;min-height:144px}#afStartup .af-start-banner{min-height:118px;margin-top:12px}#afStartup .af-start-banner i{width:75%}#afStartup .af-start-banner i:last-child{width:52%}}
+@media(min-width:1100px){#afStartup .af-start-cards{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Never show authenticated workspace data before verified routing. */
 html.af-role-checking #view-home,
 html.af-role-checking #viewHost,
 html.af-role-checking #side,

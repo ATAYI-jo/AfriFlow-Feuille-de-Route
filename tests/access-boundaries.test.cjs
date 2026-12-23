@@ -13,14 +13,23 @@ test('Only explicitly published files are routed to Pages assets', async () => {
     assert.doesNotMatch(path,/^\/(supabase|tools|docs|tests|desktop|android|\.github)\//);
     assert.doesNotMatch(path,/\.(sql|ts|cjs|md|key|pem|bin)$/);
   }
+  // These specific assets are intentionally served through the worker,
+  // not directly through the Pages route exclusions. No wildcard paths.
+  const workerAssets = ['/afriflow-holder-card.css', '/afriflow-holder-card.js', '/afriflow-card-session.js', '/afriflow-perf-rum.js', '/afriflow-intro-mobile-540.mp4', '/market-store.css', '/assets/storefront/ananas.webp', '/assets/storefront/baobab.webp', '/assets/storefront/benin.webp', '/assets/storefront/cacao-pays.webp', '/assets/storefront/cacao.webp', '/assets/storefront/cafe.webp', '/assets/storefront/cajou.webp', '/assets/storefront/dattes.webp', '/assets/storefront/hero.webp', '/assets/storefront/hibiscus.webp', '/assets/storefront/karite.webp', '/assets/storefront/kenya.webp', '/assets/storefront/mango.webp', '/assets/storefront/mascotte.webp', '/assets/storefront/miel.webp', '/assets/storefront/moringa.webp', '/assets/storefront/panier.webp', '/assets/storefront/senegal.webp', '/assets/storefront/wax.webp'];
+  for (const asset of workerAssets) {
+    assert.ok(!routes.exclude.includes(asset), asset + ': must use the worker route');
+    assert.ok(fs.existsSync(require('node:path').join(__dirname, '..', asset)), asset + ': missing');
+  }
   for(const entry of read('index.html').matchAll(/<(?:script|link)\b[^>]+(?:src|href)="(?:\.\/)?([\w./-]+\.(?:js|css|webmanifest|svg|png))/g))
-    assert.ok(routes.exclude.includes('/'+entry[1]),entry[1]);
+    assert.ok(routes.exclude.includes('/'+entry[1]) || workerAssets.includes('/'+entry[1]),entry[1]);
   const worker=vm.runInNewContext(read('_worker.js').replace('export default {','const worker = {')+'\nworker',{Response,URL,Set});
-  for (const path of routes.exclude) {
+  for (const path of [...routes.exclude, ...workerAssets]) {
     const probe = { ASSETS: { fetch: () => 'public' } };
     assert.equal(await worker.fetch(new Request('https://example.test'+path),probe),'public',path);
   }
-  assert.equal((await worker.fetch(new Request('https://example.test/docs/file'))).status,404);
+  for (const path of ['/docs/file', '/tests/access-boundaries.test.cjs', '/supabase/private.sql', '/af-private-check.txt']) {
+    assert.equal((await worker.fetch(new Request('https://example.test' + path))).status,404,path);
+  }
 });
 
 test('Enrolled TOTP users require elevated assurance before admin work', () => {

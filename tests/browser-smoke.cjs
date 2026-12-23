@@ -53,13 +53,19 @@ test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 9000
       'Installer ou télécharger AfriFlow');
     assert.equal(await page.locator('#afPwaInstallBtn svg').count(), 1);
     assert.equal((await page.locator('#afPwaInstallBtn').textContent()).trim(), '');
-    // The install flag survives a reload and hides the invitation.
+    // A legacy install flag must never hide the invitation in a normal browser.
     await page.evaluate(() => { localStorage.setItem('afriflow_pwa_installed_v1','yes'); });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    assert.equal(await page.locator('#afPwaInstallArea').evaluate(el => el.hidden), true);
+    assert.equal(await page.locator('#afPwaInstallArea').evaluate(el => el.hidden), false);
     await page.evaluate(() => { localStorage.removeItem('afriflow_pwa_installed_v1'); });
     await page.reload({ waitUntil: 'domcontentloaded' });
     assert.equal(await page.locator('#afPwaInstallArea').evaluate(el => el.hidden), false);
+    const installedPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await installedPage.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }));
+      await installedPage.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
+      assert.equal(await installedPage.locator('#afPwaInstallArea').evaluate(el => el.hidden), true);
+    } finally { await installedPage.close(); }
 
     assert.equal(await page.locator('#navList').count(), 1);
     assert.deepEqual(failedScripts, [], 'Local JavaScript returned HTTP errors');
@@ -93,8 +99,17 @@ test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 9000
       'A customer must not see the shareholder workspace navigation');
     assert.equal(await page.locator('#afMarketSignOut').count(), 1,
       'Authenticated customers need a logout button');
-    assert.equal(await page.locator('#afMarketSignOut').isVisible(), true,
-      'Logout must remain visible on mobile screens');
+    // The compact mobile storefront places account actions in the Compte tab.
+    if (!await page.locator('#afMarketSignOut').isVisible()) {
+      const accountDock = page.locator('.afm-customer-dock [data-mobile-store="account"]');
+      assert.equal(await accountDock.isVisible(), true, 'Mobile account tab must remain accessible');
+      await accountDock.click();
+      assert.equal(await page.locator('#afMarketSignOut').isVisible(), true,
+        'Logout must be visible from the mobile account tab');
+      await page.locator('.afm-customer-dock [data-mobile-store="home"]').click();
+    } else {
+      assert.equal(await page.locator('#afMarketSignOut').isVisible(), true);
+    }
     await page.evaluate(() => window.AfriMarket.open({
       kind: 'authenticated', market: { access_mode: 'shareholder_pending' }
     }));
@@ -271,7 +286,8 @@ test('Account recovery accepts an AF login and returns to the email field', asyn
     await page.evaluate(()=>window.AfriMarket.openPublic());
     await page.waitForFunction(() => document.querySelector('#afMarketCart b')?.innerText === '2', null, {timeout: 10000});
     assert.equal(await page.locator('#afMarketCart b').innerText(),'2');
-    assert.equal(await page.locator('.af-buyer-guide').count(),1);
+    assert.equal(await page.locator('.afm-public-shell').count(),1);
+    assert.equal(await page.locator('#afMarketSearchInput').count(),1);
     await page.evaluate(()=>window.AfriMarket.openAuth('login'));
     await page.locator('#authNext').evaluate(button=>button.click());
     await page.locator('#authEmailInput').fill('AF-000001');

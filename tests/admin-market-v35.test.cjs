@@ -1,3 +1,4 @@
+const {versionedMarketAssets}=require('./market-test-helpers.cjs');
 const fs=require('fs'),assert=require('assert');
 const js=fs.readFileSync(__dirname+'/../afriflow-admin-market.js','utf8');
 const css=fs.readFileSync(__dirname+'/../afriflow-admin-market.css','utf8');
@@ -14,7 +15,7 @@ const points={
  'desktop max-width 1240':css.includes('max-width:1240px'),
  'barre basse centree 560':css.includes('width:min(560px'),
  'prix grand badges ship':css.includes('.afm-price{font-size:22px}')&&js.includes('afm-ship'),
- 'cache v35':idx.includes('market-v35'),
+ 'cache v35':versionedMarketAssets(idx),
  'mangue seule ok':(js.match(/ok:1/g)||[]).length===1,
 };
 Object.entries(points).forEach(([k,v])=>{console.log((v?'OK  ':'FAIL')+' '+k);assert(v,k)});

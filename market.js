@@ -318,16 +318,16 @@
   function hideWorkspace() {
     document.body.classList.add("af-market-mode");
     document.documentElement.classList.remove("af-role-checking");
-    var auth = el("auth-screen"); if (auth) auth.classList.add("off");
+    var auth = el("auth-screen"); if (auth&&!auth.classList.contains("off")) {auth.classList.add("off");if(window.cleanupCaptcha)window.cleanupCaptcha();}
   }
   function showWorkspace() {
-    catalogRequest++;
+    disconnectMarketImageObserver();catalogRequest++;
     deliveryCountryDraft="";
     document.getElementById("afCustomerPreviewExit")?.remove();
     document.body.classList.remove("af-market-mode","af-customer-preview");
     var box = el("market-view"); if (box) box.innerHTML = "";
   }
-  function clearTimers() { state.timers.forEach(function (t) { clearTimeout(t); }); state.timers = []; if (state.rotationTimer) { clearInterval(state.rotationTimer); state.rotationTimer = null; } clearHero(); }
+  function clearTimers() { disconnectMarketImageObserver(); state.timers.forEach(function (t) { clearTimeout(t); }); state.timers = []; if (state.rotationTimer) { clearInterval(state.rotationTimer); state.rotationTimer = null; } clearHero(); }
   function clearHero() { if (state.heroTimer) { clearInterval(state.heroTimer); state.heroTimer = null; } }
   function open(context) {
     state.context = context || { kind: "public" }; mobileStoreView="home"; state.favoriteOnly=false; state.category="";state.term="";clearCatalogFilters(); loadShop(); state.currency.code = preferredCurrency(); hideWorkspace(); render(); loadCurrencyRates();
@@ -383,7 +383,7 @@
     document.body.classList.add("af-auth-open");
     auth.classList.remove("off");
   }
-  function closeAuth() { var auth = el("auth-screen"); if (auth) auth.classList.add("off"); document.body.classList.remove("af-auth-open"); }
+  function closeAuth() { var auth = el("auth-screen"); if (auth) auth.classList.add("off"); if(window.cleanupCaptcha)window.cleanupCaptcha(); document.body.classList.remove("af-auth-open"); }
   function categoryList() { var seen = {}; state.products.forEach(function (product) { if (product.category) seen[product.category] = true; }); return Object.keys(seen).sort(); }
   function searchKey(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu," ").trim();}
   function clearCatalogFilters(){state.catalogOrigin="";state.catalogStock=false;state.catalogSort="default";state.maxUnitPrice="";state.wantedUnits="";state.buyingMode="";}
@@ -507,9 +507,67 @@
       im.onload = function () { if (!box.isConnected) return; fitMedia(box, im); box.querySelectorAll(".af-market-fallback, .af-showcase-placeholder").forEach(function (n) { n.remove(); }); box.insertBefore(im, box.firstChild); };
     });
   }
-  var catalogImageObserver;
-  function loadInitialImages() {
-    var request = catalogRequest, context = state.context;
+  var marketImageObserver=null,marketImagePending=new Map();
+  function disconnectMarketImageObserver(){
+    if(marketImageObserver)marketImageObserver.disconnect();
+    marketImageObserver=null;
+  }
+  function marketImageOwner(){return typeof window==="undefined"?"":String(window.loggedUserEmail||"").toLowerCase();}
+  function requestMarketImage(p,rotation,force){
+    if(!p||(!force&&state.imgs[p.id]))return;
+    var request=catalogRequest,context=state.context,owner=marketImageOwner();
+    var pending=marketImagePending.get(p.id);
+    if(pending&&pending.request===request&&pending.context===context&&pending.owner===owner)return;
+    var token={request:request,context:context,owner:owner};
+    marketImagePending.set(p.id,token);
+    resolveImage(p,rotation||0).then(function(url){
+      if(request!==catalogRequest||context!==state.context||owner!==marketImageOwner())return;
+      if(url){applyImage(p.id,url);return;}
+      if(!isAdmin()||publicMode()||!state.imgErr[p.id])return;
+      // A missing photo must not replace the catalogue or reset an open form.
+      document.querySelectorAll('[data-market-image="'+p.id+'"] .af-market-fallback').forEach(function(fallback){
+        var hint=fallback.querySelector(".af-fb-hint");
+        if(!hint){hint=document.createElement("small");hint.className="af-fb-hint";fallback.appendChild(hint);}
+        hint.textContent="Photo non chargée (visible par vous seul) : "+state.imgErr[p.id];
+      });
+    }).catch(function(){}).finally(function(){
+      if(marketImagePending.get(p.id)===token)marketImagePending.delete(p.id);
+    });
+  }
+  function observeMarketImages(){
+    if(typeof IntersectionObserver!=="function")return false;
+    disconnectMarketImageObserver();
+    var request=catalogRequest,context=state.context,owner=marketImageOwner();
+    function current(){return request===catalogRequest&&context===state.context&&owner===marketImageOwner();}
+    function load(node){
+      if(!current()||!node.isConnected)return;
+      var id=node.dataset.marketImage||node.dataset.marketHero;
+      var p=productById(id);
+      if(!p||!state.products.some(function(row){return row.id===id;})&&(!isAdmin()||publicMode()))return;
+      requestMarketImage(p,0,false);
+    }
+    var observer=new IntersectionObserver(function(entries){
+      if(marketImageObserver!==observer||!current())return;
+      entries.forEach(function(entry){
+        if(!entry.isIntersecting)return;
+        observer.unobserve(entry.target);load(entry.target);
+      });
+    },{root:null,rootMargin:"160px 80px",threshold:0});
+    marketImageObserver=observer;
+    document.querySelectorAll("[data-market-image], .af-product-slide.on[data-market-hero]").forEach(function(node){
+      if(!node.isConnected)return;
+      var id=node.dataset.marketImage||node.dataset.marketHero;
+      if(!id||state.imgs[id])return;
+      var r=node.getBoundingClientRect();
+      // Visible images and open detail dialogs do not wait for the observer.
+      if(r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<window.innerHeight&&r.left<window.innerWidth)load(node);
+      else observer.observe(node);
+    });
+    return true;
+  }
+  function loadInitialImages(){
+    if(observeMarketImages())return;
+    // Compatibility fallback for browsers without IntersectionObserver.
     /* Only load the first visible cards. Loading every Dropbox link repeatedly
        made a large catalogue perform needless requests on every ten-second turn. */
     // Include all visible welcome-panel headlines, even when they fall beyond
@@ -529,43 +587,20 @@
     additional.forEach(function (item) {
       if (!batch.some(function (p) { return p.id === item.id; })) batch.push(item);
     });
-    if(catalogImageObserver)catalogImageObserver.disconnect();
-    if(typeof IntersectionObserver!=="undefined" && publicMode() && document.querySelector(".af-shop #afMarketGrid")){
-      var byId=new Map(state.products.map(function(p){return [String(p.id),p];}));
-      var queued=new Set();
-      catalogImageObserver=new IntersectionObserver(function(entries,observer){
-        if(request!==catalogRequest || context!==state.context || observer!==catalogImageObserver)return;
-        entries.forEach(function(entry){
-          if(!entry.isIntersecting)return;
-          observer.unobserve(entry.target);
-          var id=entry.target.dataset.marketImage;
-          if(!queued.has(id)&&byId.has(id)){queued.add(id);loadOne(byId.get(id));}
-        });
-      },{rootMargin:"320px 0px"});
-      document.querySelectorAll(".af-shop [data-market-image]").forEach(function(node){catalogImageObserver.observe(node);});
-      return;
-    }
-    batch.forEach(loadOne);
-    function loadOne(p){
-      if (state.imgs[p.id]) return;
-      resolveImage(p, 0).then(function (url) {
-        if (request !== catalogRequest || context !== state.context) return;
-        if (url) { applyImage(p.id, url); return; }
-        if (!isAdmin() || publicMode() || !state.imgErr[p.id]) return;
-        // A missing photo must not replace the catalogue or reset an open form.
-        document.querySelectorAll('[data-market-image="' + p.id + '"] .af-market-fallback').forEach(function (fallback) {
-          var hint = fallback.querySelector(".af-fb-hint");
-          if (!hint) { hint = document.createElement("small"); hint.className = "af-fb-hint"; fallback.appendChild(hint); }
-          hint.textContent = "Photo non chargée (visible par vous seul) : " + state.imgErr[p.id];
-        });
-      });
-    }
+    batch.forEach(function(p){requestMarketImage(p,0,false);});
   }
-  function rotateVisibleHero() {
-    var slide = document.querySelector(".af-product-slide.on[data-market-hero]");
-    if (!slide) return;
-    var p = productById(slide.dataset.marketHero); if (!p) return;
-    resolveImage(p, state.rotationStep).then(function (url) { if (url) applyImage(p.id, url); });
+  function rotateVisibleHero(){
+    var slide=document.querySelector(".af-product-slide.on[data-market-hero]");
+    if(!slide)return;
+    var p=productById(slide.dataset.marketHero);if(!p)return;
+    if(typeof IntersectionObserver==="function"){
+      var r=slide.getBoundingClientRect();
+      if(r.width<=0||r.height<=0||r.bottom< -160||r.top>window.innerHeight+160||r.right< -80||r.left>window.innerWidth+80){
+        if(marketImageObserver)marketImageObserver.observe(slide);
+        return;
+      }
+    }
+    requestMarketImage(p,state.rotationStep,true);
   }
   function scheduleImages() {
     loadInitialImages();
@@ -677,12 +712,13 @@
     if (isAnnouncement(p)) {
       var announcementVisual = p.original_path ? '<div class="af-media" data-market-image="' + esc(p.id) + '" data-alt="' + esc(p.name) + '">' + media(p) + '</div>' : '<div class="af-media af-announcement-placeholder"><img src="logo.svg?v=2" alt=""><span>Veille AfriFlow</span><small>Illustration en préparation</small></div>';
       var announcement = modal('<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div class="af-detail af-announcement-detail">' + announcementVisual + '<div class="af-detail-body"><span class="af-product-cat">ACTUALITÉ AFRIFLOW</span>' + relevantBell(p) + '<h2>' + esc(p.name) + '</h2><p>' + esc(p.description || "") + '</p>' + announcementSources(p) + '<div class="af-actions"><button type="button" class="af-market-secondary" data-x>Fermer</button></div></div></div>');
-      announcement.querySelector(".af-modal-x").onclick = closeModal; announcement.querySelector("[data-x]").onclick = closeModal; if (p.original_path) scheduleImages(); return;
+      announcement.querySelector(".af-modal-x").onclick = closeModal; announcement.querySelector("[data-x]").onclick = closeModal; if (p.original_path) requestMarketImage(p,0,false); return;
     }
     var discount = discountPercent(p), facts = salesFacts(p);
     var available = inStock(p), min=Math.max(1,Math.ceil(Number(p.minimum_order_quantity)||1)), priced=hasUnitPrice(p);
     var m = modal('<button type="button" class="af-modal-x" aria-label="Fermer">×</button><div class="af-detail' + (available ? '' : ' is-out-of-stock') + '"><div class="af-media" data-market-image="' + esc(p.id) + '" data-alt="' + esc(p.name) + '">' + media(p) + (available ? '' : '<span class="af-stock-badge">Rupture de stock</span>') + '</div><div class="af-detail-body">' + (p.promotion_label || discount ? '<span class="af-promo">' + esc(p.promotion_label || "Offre spéciale") + '</span>' : '') + '<div class="af-product-cat">' + esc(p.category) + "</div><h2>" + esc(p.name) + '</h2><div class="af-price-line"><div class="af-product-price">' + esc(hasUnitPrice(p)?formatPrice(p.price, p.currency):"Prix sur devis") + "</div>" + (discount ? '<span class="af-old-price">' + esc(formatPrice(p.compare_at_price, p.currency)) + '</span><span class="af-discount">-' + discount + '%</span>' : '') + '</div><p>' + esc(p.description || "Produit sélectionné par AfriFlow.") + '</p>' + (facts.length ? '<ul class="af-sales-facts">' + facts.map(function (fact) { return '<li>' + esc(fact) + '</li>'; }).join('') + '</ul>' : '') + (available&&priced?'<div class="af-detail-order"><label for="afDetailQty">Quantité (minimum '+min+')</label><input id="afDetailQty" type="number" min="'+min+'" max="1000000" step="1" value="'+Math.max(min,Number(state.wantedUnits)||min)+'" inputmode="numeric"><p id="afDetailTotal" role="status">Sous-total indicatif : '+esc(formatPrice(Number(p.price)*Math.max(min,Number(state.wantedUnits)||min),p.currency))+'</p><button type="button" class="af-market-primary" id="afDetailAdd">Ajouter au panier</button></div>':'') + '<div class="af-actions">' + (available ? '<button type="button" class="af-market-secondary" data-q>Demander un devis</button>' : '<span class="af-stock-note">Indisponible pour le moment</span>') + '<button type="button" class="af-market-secondary" data-x>Fermer</button></div></div></div>');
     m.querySelector(".af-modal-x").onclick = closeModal; m.querySelector("[data-x]").onclick = closeModal;
+    requestMarketImage(p,0,false);
     var quote = m.querySelector("[data-q]"); if (quote) quote.onclick = function () {
       if(qty&&!qty.reportValidity())return;
       closeModal();openQuote(p,qty?qty.value:state.wantedUnits);
@@ -2204,7 +2240,7 @@
     updateDeliveryDraft();
     var q=m.querySelector("#afDetailQty"),a=m.querySelector("#afDetailAdd");
     if(a&&q){a.onclick=function(){if(!q.reportValidity()||!publicCanBuy(p))return;addToCart(p,Number(q.value));closeModal();};}
-    if(p.id&&p.original_path)scheduleImages();
+    if(p.id&&p.original_path)requestMarketImage(p,0,false);
   }
   function bindPublic(root){
     var browse=root.querySelector("[data-browse-offers]");
@@ -2242,7 +2278,7 @@
     clearWelcomeAnimation();
     var mode = roleMode(state.context.market);
     root.classList.toggle("af-market-public-layout", publicMode());
-    if(publicMode()){root.innerHTML=publicHome();bind();bindPublic(root);if(root.querySelector(".af-shop #afMarketGrid") && window.IntersectionObserver)loadInitialImages();return;}
+    if(publicMode()){root.innerHTML=publicHome();bind();bindPublic(root);observeMarketImages();return;}
     root.innerHTML = top() + '<main class="af-market-main">' + (mode === "partner_approved"
       ? '<section id="afPartnerOrderAlert" class="af-cod-alert" hidden aria-live="polite">'+icon("bag")+'<div><b>Commandes à valider</b><p data-cod-alert-text></p></div><button type="button" id="afPartnerOrderAction" class="af-market-primary">Traiter</button></section><div class="af-partner-top-section">'+partnerLandingHeader()+'<button type="button" class="af-partner-scroll-cue" data-partner-scroll="afProductsTop" aria-label="Défiler vers les produits">'+icon("down")+'<span>Défiler</span></button></div>'
         + partnerLandingProducts()
@@ -2260,7 +2296,7 @@
       var market = assignedPartnerMarket();
       window.AfriMarketCountryLogo.mount(el("afPartnerCountryLogo"),market.code,market.name);
     }
-    startHero(); startWelcomeAnimation(); startAfricaGallery();
+    startHero(); startWelcomeAnimation(); startAfricaGallery();observeMarketImages();
   }
   function startHero() {
     var hero = el("afHero"); if (!hero) return;
@@ -2465,6 +2501,20 @@
   }
 
   var catalogRequest=0;
+  // Bound only public, read-only catalogue operations. Keep write/payment flows unchanged.
+  async function readPublicCatalog(query) {
+    var controller=typeof AbortController==="function"?new AbortController():null, timer;
+    try {
+      if(controller&&typeof query.abortSignal==="function")query=query.abortSignal(controller.signal);
+      var deadline=new Promise(function(resolve){
+        timer=setTimeout(function(){
+          resolve({data:null,error:new Error("Délai de chargement du catalogue dépassé.")});
+          if(controller)controller.abort();
+        },15000);
+      });
+      return await Promise.race([Promise.resolve(query),deadline]);
+    } finally { clearTimeout(timer); }
+  }
   async function loadCatalog(refresh) {
     var request=++catalogRequest, context=state.context;
     if (!sb()) { showCatalogError("Le catalogue sera disponible dès que le service est connecté."); return; }
@@ -2472,28 +2522,39 @@
     var grid = el("afMarketGrid"); if (!publicMode()&&refresh !== false && grid) grid.innerHTML = '<div class="af-market-empty">Chargement de la Marketplace…</div>';
     try {
       var fields = "id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,original_path,news_sources,news_relevance,created_at,is_active,afriflow_badge";
-      var publicCatalog = sb().from("afriflow_market_products").select(fields).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
+      var publicCatalog = sb().from("afriflow_market_products").select(fields,{count:"exact"}).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
       var allCatalog = isAdmin() && !publicMode() ? sb().from("afriflow_market_products").select(fields).order("created_at", { ascending: false }).limit(100) : null;
-      var newsCatalog=sb().from("afriflow_market_products").select(fields).eq("is_active",true).eq("listing_type","announcement").order("created_at",{ascending:false}).limit(6);
+      function newsCatalog(){
+        return sb().from("afriflow_market_products").select(fields).eq("is_active",true).eq("listing_type","announcement").order("created_at",{ascending:false}).limit(6);
+      }
+      // Only skip the duplicate lookup when the exact, RLS-filtered total
+      // proves the initial response contains the whole active catalogue.
+      function needsNewsFallback(catalog){
+        var rows=catalog.data||[];
+        return rows.length>=100||!Number.isSafeInteger(catalog.count)||catalog.count!==rows.length;
+      }
       if(publicMode()){
-        var available=await publicCatalog;
+        var available=await readPublicCatalog(publicCatalog);
         if(request!==catalogRequest||context!==state.context)return;
         if(available.error)throw available.error;
         state.products=available.data||[];publicCatalogStatus="ready";
         if(!el("afModal"))render();scheduleImages();
-        var news=await newsCatalog;
+        if(request!==catalogRequest||context!==state.context||!needsNewsFallback(available))return;
+        var news=await readPublicCatalog(newsCatalog());
         if(request!==catalogRequest||context!==state.context||news.error)return;
         var seen=new Set(state.products.map(function(p){return p.id;})),extra=(news.data||[]).filter(function(p){return isAnnouncement(p)&&!seen.has(p.id);});
         if(extra.length){state.products=state.products.concat(extra);if(!el("afModal"))render();scheduleImages();}
         return;
       }
-      var result=await Promise.all([publicCatalog,allCatalog,newsCatalog]);
+      var result=await Promise.all([publicCatalog,allCatalog]);
       if(request!==catalogRequest||context!==state.context)return;
       if (result[0].error) throw result[0].error;
       if (result[1] && result[1].error) throw result[1].error;
+      var supplement=needsNewsFallback(result[0])?await newsCatalog():null;
+      if(request!==catalogRequest||context!==state.context)return;
       state.products = result[0].data || [];
       var ids=new Set(state.products.map(function(item){return item.id}));
-      var extraNews=(result[2].data||[]).filter(function(item){return isAnnouncement(item)&&!ids.has(item.id)});
+      var extraNews=(supplement&&!supplement.error?supplement.data||[]:[]).filter(function(item){return isAnnouncement(item)&&!ids.has(item.id)});
       state.products=state.products.concat(extraNews);
       state.adminProducts = result[1] ? result[1].data || [] : [];
       render(); scheduleImages(); if (isAdmin()) loadAdminList();
@@ -2554,17 +2615,47 @@
       box.innerHTML = "<h3>Demandes de devis (" + rows.length + ")</h3>" + (rows.length ? rows.map(function (x) { var v = x.value || {}; return '<div class="af-market-admin-row"><div><b>' + esc(v.product) + "</b><small>" + esc(v.name || "") + " · " + esc(v.email) + " · " + new Date(v.ts || x.updated_at).toLocaleString("fr-FR") + "</small><small>" + esc(v.qty ? "Quantité : " + v.qty : "") + "</small><small>" + esc(v.message || "") + "</small></div></div>"; }).join("") : "<small>Aucune demande pour le moment.</small>");
     } catch (error) { box.innerHTML = ""; }
   }
-  async function loadAdminList() {
-    var list = el("afMarketAdminList"); if (!list || !sb()) return;
-    loadQuotes(); loadPartnerAdmin(); loadAccessAdmin();
+  var ADMIN_LIST_PAGE_SIZE=20, adminListPage=0, adminListRequest=0, adminListContext=null, adminListOwner="";
+  function adminProductPageQuery(client,page){
+    var offset=page*ADMIN_LIST_PAGE_SIZE;
+    return client.from("afriflow_market_products").select("id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,is_active,created_at",{count:"exact"})
+      .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+ADMIN_LIST_PAGE_SIZE-1);
+  }
+  function adminListPager(page,total){
+    var pages=Math.max(1,Math.ceil(total/ADMIN_LIST_PAGE_SIZE));
+    if(pages===1)return "";
+    return '<nav class="af-market-admin-actions" aria-label="Pages du catalogue administrateur">'
+      +'<button type="button" class="af-market-secondary" data-admin-list-page="'+(page-1)+'"'+(page===0?' disabled':'')+'>Précédent</button>'
+      +'<span role="status">Page '+(page+1)+' / '+pages+' · '+total+' entrées</span>'
+      +'<button type="button" class="af-market-secondary" data-admin-list-page="'+(page+1)+'"'+(page+1>=pages?' disabled':'')+'>Suivant</button></nav>';
+  }
+  async function loadAdminList(page) {
+    var list=el("afMarketAdminList"),client=sb(),context=state.context,owner=String(window.loggedUserEmail||"").toLowerCase();
+    if(!list||!client||!isAdmin()||publicMode()||!owner)return;
+    var navigation=Number.isSafeInteger(page)&&page>=0;
+    if(adminListContext!==context||adminListOwner!==owner){adminListPage=0;adminListContext=context;adminListOwner=owner;}
+    var requested=navigation?page:adminListPage,request=++adminListRequest;
+    adminListPage=requested; // Refreshes during navigation retain the requested page.
+    function stillHere(){return request===adminListRequest&&context===state.context&&list===el("afMarketAdminList")&&client===sb()&&isAdmin()&&!publicMode()&&owner===String(window.loggedUserEmail||"").toLowerCase();}
+    if(!navigation){loadQuotes(); loadPartnerAdmin(); loadAccessAdmin();}
+    list.setAttribute("aria-busy","true");
     try {
       var both = await Promise.all([
-        sb().from("afriflow_market_products").select("id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,is_active,created_at").order("created_at", { ascending: false }).limit(100),
+        adminProductPageQuery(client,requested),
         sb().from("afriflow_market_variants").select("id,product_id,approval_status,source,created_at").order("created_at", { ascending: false }).limit(200),
         sb().from("afriflow_market_variant_jobs").select("id,product_id,status,error_message,created_at").order("created_at", { ascending: false }).limit(100)
       ]);
-      if (both[0].error) throw both[0].error; if (both[1].error) throw both[1].error; if (both[2].error) throw both[2].error;
-      var products = both[0].data || [], variants = both[1].data || [], jobs = both[2].data || [];
+      if(!stillHere())return;
+      if(both[0].error){
+        if(requested>0&&both[0].error.code==="PGRST103")return loadAdminList(requested-1);
+        throw both[0].error;
+      }
+      if(both[1].error)throw both[1].error;if(both[2].error)throw both[2].error;
+      var products=both[0].data||[],variants=both[1].data||[],jobs=both[2].data||[];
+      if(!Number.isSafeInteger(both[0].count)||both[0].count<0)throw new Error("Nombre de fiches indisponible.");
+      var total=both[0].count,last=Math.max(0,Math.ceil(total/ADMIN_LIST_PAGE_SIZE)-1);
+      if(requested>last)return loadAdminList(last);
+      adminListPage=requested;
       list.innerHTML = products.length ? products.map(function (product) {
         var sub = variants.filter(function (variant) { return variant.product_id === product.id; }), pending = jobs.filter(function (job) { return job.product_id === product.id; });
         return '<div class="af-market-admin-row"><div><b>' + esc(product.name) + "</b><small>" + (isAnnouncement(product) ? "Annonce" : "Produit") + " " + (product.is_active ? "visible" : "brouillon") + " · " + (isAnnouncement(product) ? "hors panier" : (inStock(product) ? "en stock" : "rupture")) + " · " + sub.length + " variante" + (sub.length > 1 ? "s" : "") + "</small>"
@@ -2572,6 +2663,16 @@
           + pending.map(function (job) { return '<small class="af-market-job">' + esc(jobLabel(job)) + ((job.status === "queued" || job.status === "processing") ? ' <button type="button" class="af-market-secondary" data-job="' + esc(job.id) + '">Actualiser</button>' : "") + "</small>"; }).join("") + "</div>"
           + '<div class="af-market-admin-actions"><button type="button" class="af-market-secondary" data-edit="' + esc(product.id) + '">Modifier</button><button type="button" class="af-market-secondary" data-stock="' + esc(product.id) + '" data-in-stock="' + (inStock(product) ? "false" : "true") + '">' + (inStock(product) ? "Rupture" : "Remettre en stock") + '</button><button type="button" class="af-market-secondary" data-product="' + esc(product.id) + '" data-active="' + (product.is_active ? "false" : "true") + '">' + (product.is_active ? "Retirer" : "Publier") + '</button><button type="button" class="af-market-danger" data-delete="' + esc(product.id) + '">Supprimer</button></div></div>';
       }).join("") : '<div class="af-market-empty"><b>Aucun brouillon à publier.</b><br><small>Le bouton « Publier » apparaît ici dès qu’un original a été enregistré avec succès dans Dropbox.</small></div>';
+      list.insertAdjacentHTML("beforeend",adminListPager(requested,total));
+      list.querySelectorAll("[data-admin-list-page]").forEach(function(button){
+        button.onclick=function(){
+          if(!stillHere()||button.disabled)return;
+          var next=Number(button.dataset.adminListPage);
+          if(!Number.isSafeInteger(next)||next<0||next>last)return;
+          list.querySelectorAll("[data-admin-list-page]").forEach(function(b){b.disabled=true;});
+          loadAdminList(next);
+        };
+      });
       list.querySelectorAll("[data-product]").forEach(function (button) { button.onclick = async function () { var response = await sb().from("afriflow_market_products").update({ is_active: button.dataset.active === "true" }).eq("id", button.dataset.product); if (response.error) notice(response.error.message); else { notice("Visibilité mise à jour."); loadCatalog(); } }; });
       list.querySelectorAll("[data-edit]").forEach(function (button) { button.onclick = function () { openProductEditor(products.filter(function (product) { return product.id === button.dataset.edit; })[0]); }; });
       list.querySelectorAll("[data-stock]").forEach(function (button) { button.onclick = async function () { button.disabled = true; try { var result = await adminCall("set_stock", { productId: button.dataset.stock, inStock: button.dataset.inStock === "true" }); notice(result.message); loadCatalog(); } catch (error) { button.disabled = false; notice(error.message || "Mise à jour du stock impossible"); } }; });
@@ -2579,7 +2680,12 @@
       list.querySelectorAll("[data-variant]").forEach(function (button) { button.onclick = async function () { var update = { approval_status: button.dataset.status, approved_at: button.dataset.status === "approved" ? new Date().toISOString() : null }; var response = await sb().from("afriflow_market_variants").update(update).eq("id", button.dataset.variant); if (response.error) notice(response.error.message); else { notice(button.dataset.status === "approved" ? "Variante approuvée : elle participera à la rotation horaire." : "Variante refusée."); loadAdminList(); } }; });
       list.querySelectorAll("[data-job]").forEach(function (button) { button.onclick = function () { pollAiJob(button.dataset.job); }; });
       jobs.filter(function (job) { return job.status === "queued" || job.status === "processing"; }).slice(0, 3).forEach(function (job) { pollAiJob(job.id); });
-    } catch (error) { list.innerHTML = '<p class="af-market-error">Gestion du catalogue indisponible : ' + esc(error.message || error) + "</p>"; }
+    } catch(error) {
+      if(stillHere()){
+        list.innerHTML='<p class="af-market-error">Gestion du catalogue indisponible : '+esc(error.message||error)+'</p><button type="button" class="af-market-secondary" data-admin-list-retry>Réessayer</button>';
+        list.querySelector("[data-admin-list-retry]").onclick=function(){if(stillHere())loadAdminList(requested);};
+      }
+    } finally {if(stillHere())list.removeAttribute("aria-busy");}
   }
 
   window.AfriMarket = { open: open, openPublic: openPublic, openCustomerPreview: openCustomerPreview, closeToWorkspace: closeToWorkspace, openAuth: openAuth, closeAuth: closeAuth, shouldUseMarket: shouldUseMarket, renderAccessAdmin: loadAccessAdmin, renderPartnerTermsAdmin: loadPartnerTermsAdmin, renderDisputesAdmin: loadAdminDisputes, renderPartnerManagement: loadPartnerManagement, renderMarketAssignmentsAdmin: loadPartnerAssignmentsAdmin, renderCertificatesAdmin: loadCertificateAdmin };

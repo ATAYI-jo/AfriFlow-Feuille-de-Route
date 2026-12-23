@@ -1,3 +1,4 @@
+const {versionedMarketAssets}=require('./market-test-helpers.cjs');
 const fs=require('fs'),assert=require('assert');
 const css=fs.readFileSync(__dirname+'/../afriflow-admin-market.css','utf8');
 const idx=fs.readFileSync(__dirname+'/../index.html','utf8');
@@ -12,7 +13,7 @@ const p={
  'mobile pilule pleine largeur':css.includes('left:8px;right:8px;width:auto'),
  'mobile tactile 44px':css.includes('min-height:44px'),
  'tablette grille 3':css.includes('@media(min-width:701px) and (max-width:1023px)'),
- 'cache v36':idx.includes('market-v36'),
+ 'cache v36':versionedMarketAssets(idx),
  'catalogue 12':(js.match(/\{n:"/g)||[]).length===12,
 };
 Object.entries(p).forEach(([k,v])=>{console.log((v?'OK  ':'FAIL')+' '+k);assert(v,k)});

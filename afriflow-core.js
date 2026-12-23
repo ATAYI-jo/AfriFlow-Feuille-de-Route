@@ -70,9 +70,33 @@ function recordUserAction(text){
 /* ---------- Authentification (comptes Supabase Auth, droits contrôlés côté serveur) ---------- */
 var AUTH_MODE = "login", AUTH_STEP = 1;
 var TURNSTILE_SITE_KEY = "0x4AAAAAAGGdSaQPHSavzxha", turnstileWidgetId = null, turnstileToken = "", captchaAttempts = 0, captchaUnavailable = false, captchaTimer = null, captchaGeneration = 0, captchaFailures = 0;
+var captchaScript=null;
+function captchaFormOpen(){
+  var screen=$("auth-screen");
+  return !!(screen&&!screen.classList.contains("off")&&AUTH_MODE!=="recovery");
+}
+function discardCaptchaScript(){
+  if(!captchaScript||window.turnstile)return;
+  var script=captchaScript;captchaScript=null;
+  script.onload=script.onerror=null;script.remove();
+}
+function requestCaptchaScript(){
+  if(window.turnstile||captchaScript||!captchaFormOpen())return;
+  var script=document.createElement("script");captchaScript=script;
+  script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.async=true;
+  script.onload=function(){if(captchaScript===script&&captchaFormOpen()&&window.turnstile)mountCaptcha();};
+  script.onerror=function(){
+    if(captchaScript!==script)return;
+    discardCaptchaScript();
+    if(captchaTimer){clearTimeout(captchaTimer);captchaTimer=null;}
+    if(captchaFormOpen()){captchaUnavailable=true;captchaNotice();}
+  };
+  document.head.appendChild(script);
+}
 function cleanupCaptcha(){
   if(captchaTimer){clearTimeout(captchaTimer);captchaTimer=null;}
-  captchaGeneration++;
+  captchaGeneration++;captchaAttempts=0;
   if(window.turnstile && turnstileWidgetId!==null){
     try{window.turnstile.remove(turnstileWidgetId);}catch(e){console.warn("Turnstile cleanup failed",e);}
   }
@@ -86,12 +110,13 @@ function captchaNotice(){
   if(retry)retry.onclick=function(){captchaFailures=0;captchaUnavailable=false;captchaAttempts=0;cleanupCaptcha();mountCaptcha();};
 }
 function mountCaptcha(){
-  var host=$("authCaptcha");if(!host)return;
+  var host=$("authCaptcha");if(!host||!captchaFormOpen())return;
   if(captchaTimer){clearTimeout(captchaTimer);captchaTimer=null;}
   if(turnstileWidgetId!==null)return;
   if(!window.turnstile){
     captchaAttempts++;
-    if(captchaAttempts>=40){captchaUnavailable=true;captchaNotice();return;}
+    if(captchaAttempts>=40){discardCaptchaScript();captchaUnavailable=true;captchaNotice();return;}
+    requestCaptchaScript();
     captchaTimer=setTimeout(mountCaptcha,250);return;
   }
   captchaAttempts=0;captchaUnavailable=false;
@@ -198,7 +223,7 @@ async function requestPasswordReset(){
   finally{button.disabled=false;}
 }
 function showPasswordRecovery(){
-  AUTH_MODE="recovery"; $("authTitle").textContent="Choisissez un nouveau mot de passe"; $("authHint").textContent="12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.";
+  cleanupCaptcha();AUTH_MODE="recovery"; $("authTitle").textContent="Choisissez un nouveau mot de passe"; $("authHint").textContent="12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.";
   $("tabLogin").parentNode.style.display="none"; document.querySelectorAll("#auth-screen .oauth,.or,#authName,#authMarketRole,#authMarketRoleLabel,#authPasswordRow,#authPassword2Row,#authForgot").forEach(function(el){el.style.display="none";});
   $("authEmailInput").style.display="none"; $("authBtn").style.display="none"; $("authRecoveryFields").style.display=""; $("authProgress").style.display="none"; $("authNext").parentNode.style.display="none"; $("authError").textContent="";
   $("auth-screen").classList.remove("off"); setTimeout(function(){$("authNewPassword").focus();},0);
@@ -1120,7 +1145,7 @@ function touch(){ lastAct = Date.now(); saveSession(false); }
 function enterApp(email, role, name, grants, market, authUserId){
   var ready=window.AfriStartup?window.AfriStartup.whenDomReady:function(fn){return Promise.resolve().then(fn)};
   return ready(function(){
-  document.body.classList.remove("af-auth-open");
+  document.body.classList.remove("af-auth-open");cleanupCaptcha();
   loggedUserEmail = email; USER_ROLE = role === "admin" ? "admin" : (role === "editor" ? "editor" : "reader");
   USER_NAME = name || ""; USER_GRANTS = Array.isArray(grants) ? grants : [];
   window.afriMarketSession = market || null;
@@ -1158,7 +1183,7 @@ function logout(msg){
   closeDrawer(); $("customizer-modal").classList.remove("on");
   $("authPasswordInput").value = ""; $("authError").textContent = msg || "";
   $("editStatusIndicator").textContent = "";
-  if(window.AfriMarket) window.AfriMarket.openPublic(); else $("auth-screen").classList.remove("off");
+  if(window.AfriMarket) window.AfriMarket.openPublic(); else { $("auth-screen").classList.remove("off");setTimeout(mountCaptcha,0); }
 }
 /* La session Supabase est persistante : une PWA ou l'application installée ne redemande
    pas le mot de passe après une simple fermeture. Seule la déconnexion explicite la retire. */
@@ -1175,7 +1200,7 @@ window.addEventListener("pagehide", function(){ saveSession(true); });
 
 function initIntro(){
   var box = $("intro"), v = $("introVideo"), bg = $("introBackdropVideo"), snd = $("introSnd");
-  if(!box || document.documentElement.classList.contains("no-intro")) return;
+  if(!box || !v || document.documentElement.classList.contains("no-intro")) return;
   var done = false, fs = setTimeout(finish, 120000);
   var gestures = []; // Les clics sur l’introduction contrôlent uniquement le son.
   function paint(){
@@ -1205,8 +1230,13 @@ function initIntro(){
   // Preserve every source frame; allow a quiet 850 ms hold before the existing fade.
   v.addEventListener("ended", function(){setTimeout(finish,850)});
   v.addEventListener("error", finish);
+  // Choose only one resource before playback, including landscape phones.
+  var small=window.matchMedia&&window.matchMedia("(max-width: 700px), (pointer: coarse) and (max-width: 1024px)").matches;
+  var introSrc=small?v.dataset.introMobile:v.dataset.introDesktop;
+  if(!introSrc){finish();return;}
+  v.src=introSrc;
   if(bg && getComputedStyle(bg).display !== 'none'){
-    bg.muted=true; bg.volume=0;
+    bg.src=introSrc;bg.muted=true; bg.volume=0;
     bg.play().catch(function(){});
     v.addEventListener("timeupdate",function(){ if(Math.abs(bg.currentTime-v.currentTime)>.25){try{bg.currentTime=v.currentTime}catch(e){}} });
   }

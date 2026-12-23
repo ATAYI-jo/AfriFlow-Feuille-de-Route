@@ -289,3 +289,23 @@ body:not(.af-off)>#afBg{inset:0;width:auto;height:auto}
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Neutral glass loading state; no animation, invented identity or figures. */
+#profilePanel .af-profile-loading{max-width:700px;margin:12px auto;color:var(--muted)}
+#profilePanel .af-profile-loading-card,#profilePanel .af-profile-loading-lines{
+  padding:clamp(16px,4vw,28px);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
+  background:color-mix(in srgb,var(--card) 50%,transparent);border-radius:20px;
+}
+#profilePanel .af-profile-loading-card{display:flex;align-items:center;gap:clamp(16px,4vw,32px);min-height:clamp(128px,38vw,230px)}
+#profilePanel .af-profile-loading-card>i{inline-size:26%;aspect-ratio:1/1.08;border-radius:12px;flex:none}
+#profilePanel .af-profile-loading-card>div{flex:1;min-width:0}
+#profilePanel .af-profile-loading-card :is(i,b,span),#profilePanel .af-profile-loading-lines>span{
+  display:block;background:color-mix(in srgb,var(--ink) 9%,transparent);
+}
+#profilePanel .af-profile-loading-card b,#profilePanel .af-profile-loading-card span,#profilePanel .af-profile-loading-lines>span{
+  height:12px;border-radius:8px;margin:12px 0;width:85%;
+}
+#profilePanel .af-profile-loading-card b{height:20px;width:62%}
+#profilePanel .af-profile-loading-card span:last-child{width:53%}
+#profilePanel .af-profile-loading-lines{margin-top:16px}
+#profilePanel .af-profile-loading-lines>span:nth-child(even){width:66%}

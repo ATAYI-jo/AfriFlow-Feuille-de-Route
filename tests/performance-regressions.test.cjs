@@ -37,6 +37,11 @@ test('HTML shell stays below the agreed refactor regression budget', () => {
 });
 
 test('Startup Market is not initialized twice in the HTML', () => {
-  assert.equal((html.match(/\bsrc=["'][^"']*market\.js(?:\?[^"']*)?["']/g) || []).length, 1);
+  const base = new URL('https://example.test/');
+  const marketEntries = scripts.map(([, attrs]) => /\bsrc=["']([^"']+)["']/i.exec(attrs)?.[1])
+    .filter(Boolean)
+    .map(src => new URL(src, base))
+    .filter(url => url.origin === base.origin && url.pathname === '/market.js');
+  assert.equal(marketEntries.length, 1);
   assert.ok(!html.includes('window.afriMarketInitial();'), 'Market initialization unexpectedly duplicated in HTML');
 });

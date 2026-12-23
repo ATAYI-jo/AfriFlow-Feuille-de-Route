@@ -147,6 +147,7 @@ function harness(options = {}) {
   const run = code => vm.runInContext(code, vmContext);
   document.documentElement.classList.add('af-startup-pending', 'af-role-checking');
   run(read('modules/ui/startup.js'));
+  run(snippet(coreSource, 'var AUTH_MODE =', 'function authFinalStep()'));
   run(snippet(coreSource, 'var USER_ROLE =', '/* La session Supabase'));
   run(workspaceSource);
   function navigate(id) {

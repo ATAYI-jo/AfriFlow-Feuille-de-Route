@@ -12,6 +12,6 @@ regexes = ['''(?m)^const DROPBOX_MARKET_APP_KEY = "fabkaj1klaccpeg";\s*$''']
 [[allowlists]]
 description = "Supabase browser publishable key"
 condition = "AND"
-paths = ['''^index\.html$''']
+paths = ['''^index\.html$''', '''^afriflow-card-session\.js$''']
 regexTarget = "line"
 regexes = ['''(?m)^\s*var SUPABASE_ANON_KEY = 'sb_publishable_thG-VR-mBxbbYIUGw4x2rA_nnFgwyBo';\s*$''']

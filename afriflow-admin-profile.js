@@ -816,6 +816,7 @@
     showSub(main, "overview");
     applyTheme();
   }
+  var promoTimer=null;
   function injectSidePromo() {
     var adm = document.getElementById("admBox");
     if (!adm || document.getElementById("afvSidePromo")) return;
@@ -830,7 +831,11 @@
     adm.parentNode.insertBefore(promo, adm);
     var slides = promo.querySelectorAll(".afv-promo-slide"),
         dots = promo.querySelectorAll(".afv-promo-dots i"), i = 0;
-    setInterval(function () {
+    if (promoTimer!==null) clearInterval(promoTimer);
+    promoTimer=setInterval(function () {
+      if (!active||!isAdmin()||!promo.isConnected) {
+        clearInterval(promoTimer);promoTimer=null;return;
+      }
       i = (i + 1) % slides.length;
       slides.forEach(function (s, k) { s.classList.toggle("on", k === i); });
       dots.forEach(function (s, k) { s.classList.toggle("on", k === i); });
@@ -843,7 +848,7 @@
     var src = document.querySelector("#afHomeLogoPlayer source");
     if (src && !src.dataset.afvHd) {
       src.dataset.afvHd = "1";
-      src.srcset = "afriflow-accueil-mobile-hd.webp";
+      src.srcset = "afriflow-accueil-mobile-hd.webp?v=ee517ebc5a";
       src.media = "all";
       var img = document.querySelector("#afHomeLogoPlayer img");
       if (img) img.style.width = "min(280px,80vw)";
@@ -1371,7 +1376,26 @@
   window.addEventListener("afriflow:verified-role", function (event) {
     if (event.detail?.role !== "admin") restoreGreetingPhoto(document.getElementById("sideAvatar"));
   });
-  var active = false, observer = null;
+  var active = false, observer = null, themeTimer = null, refreshFrame = null, refreshGeneration = 0;
+  function cancelAdminRefresh() {
+    refreshGeneration++;
+    if (refreshFrame!==null) {
+      if(window.cancelAnimationFrame)window.cancelAnimationFrame(refreshFrame);
+      else clearTimeout(refreshFrame);
+      refreshFrame=null;
+    }
+  }
+  function queueAdminRefresh() {
+    if(!active||!isAdmin()||refreshFrame!==null)return;
+    var generation=refreshGeneration;
+    var schedule=window.requestAnimationFrame||function(fn){return setTimeout(fn,16);};
+    refreshFrame=schedule.call(window,function(){
+      if(generation!==refreshGeneration)return;
+      refreshFrame=null;
+      if(!active||!isAdmin())return;
+      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
+    });
+  }
   window.addEventListener("afriflow:verified-role", function () {
     if (!isAdmin() || (registryOwner && registryOwner !== portraitOwner())) deactivate();
     if (isAdmin()) activate();
@@ -1382,16 +1406,16 @@
     active = true;
     document.body.classList.add("af-admin-v2");
     applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncRegistry();
-    observer = new MutationObserver(function () {
-      if (!isAdmin()) return;
-      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
-    });
+    observer = new MutationObserver(queueAdminRefresh);
     observer.observe(document.body, { childList: true, subtree: true });
-    setInterval(applyTheme, 60000);
+    themeTimer=setInterval(applyTheme, 60000);
   }
   function deactivate() {
     if (!active) return;
     active = false;
+    cancelAdminRefresh();
+    if(themeTimer!==null){clearInterval(themeTimer);themeTimer=null;}
+    if(promoTimer!==null){clearInterval(promoTimer);promoTimer=null;}
     clearRegistry();
     shareRun++; sharedCrop = null; shareBusy = false; localCropPending = false;
     if (observer) observer.disconnect();
