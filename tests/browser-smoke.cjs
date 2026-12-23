@@ -431,12 +431,26 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
       await compare('management');
       assert.equal(await page.locator('.afm-editorial-rhythm .afm-demo-card').count(),0);
       if(width===375){
+        const managementDock=page.locator('body>nav[data-af-management-dock]');
+        assert.equal(await managementDock.count(),1,'dock outside scrolling admin root');
+        await page.evaluate(()=>{const root=document.querySelector('body>.afm.afm-sourcing');root.style.transform='translateZ(0)';});
+        for(const y of [0,400,850]){
+          await page.evaluate(y=>document.querySelector('body>.afm.afm-sourcing').scrollTop=y,y);
+          const bottom=await managementDock.evaluate(n=>n.getBoundingClientRect().bottom);
+          assert.ok(Math.abs(bottom-812)<=2,'dock stays anchored to viewport at scroll '+y);
+        }
+        await page.evaluate(()=>{const root=document.querySelector('body>.afm.afm-sourcing');root.style.removeProperty('transform');root.scrollTop=0;});
+        await page.locator('.afm-sourcing .afm-search').focus();
+        assert.equal(await managementDock.isVisible(),false,'dock is hidden while typing');
+        await page.locator('.afm-sourcing .afm-search').blur();
+        assert.equal(await managementDock.isVisible(),true,'dock is visible after keyboard dismissal');
         for(const size of [701,700,375]){
           await page.setViewportSize({width:size,height:812});
           assert.equal(await page.locator('.afm-customer-dock:visible').count(),size<=700?1:0);
         }
         await page.locator('.afm-customer-dock [data-mobile-store="categories"]').click();
         await page.locator('.afm-customer-panel-categories').waitFor();
+        assert.equal(await managementDock.count(),0,'detached management dock removed');
         await page.locator('.afm-customer-dock [data-mobile-store="home"]').click();
         await page.locator('#afCustomerPreviewExit button').first().click();
         await page.locator('.afm-add-product').waitFor();

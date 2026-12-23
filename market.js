@@ -2772,19 +2772,33 @@
     function current(){return root.isConnected&&owner===window.loggedUserEmail&&window.AfriAdminMarketAuthorized?.();}
     var host=root.querySelector("[data-store-selections]");
     if(!host)return;
-    var rows=null;
+    var rows=null,nav=null,observer=null;
+    // Keep the fixed dock outside the independently scrolling fixed management surface.
+    // Nested fixed/overflow compositing in mobile Safari must not move this viewport control.
+    function disposeDock(){
+      if(nav){nav.remove();nav=null;}
+      if(observer){observer.disconnect();observer=null;}
+      window.removeEventListener("afriflow:verified-role",checkDock);
+    }
+    function checkDock(){if(!current())disposeDock();}
     function draw(){
       if(!current())return;
       if(rows)host.innerHTML=publicEditorial(rows);
-      var nav=root.querySelector(".afm-customer-dock");
       if(nav)nav.remove();
-      root.insertAdjacentHTML("beforeend",mobileStoreDock());
-      nav=root.querySelector(".afm-customer-dock");
+      root.querySelector(".afm-customer-dock")?.remove();
+      document.body.insertAdjacentHTML("beforeend",mobileStoreDock());
+      nav=document.body.lastElementChild;
+      nav.dataset.afManagementDock="";
       nav.classList.toggle("afm-night",root.classList.contains("afm-night"));
+      if(!observer){
+        observer=new MutationObserver(checkDock);
+        observer.observe(document.body,{childList:true});
+        window.addEventListener("afriflow:verified-role",checkDock);
+      }
       nav.querySelectorAll("button").forEach(function(b){
         if(b.dataset.mobileStore==="home")b.setAttribute("aria-current","page");
         else b.removeAttribute("aria-current");
-        b.onclick=function(){openCustomerPreview(b.dataset.mobileStore);};
+        b.onclick=function(){if(current())openCustomerPreview(b.dataset.mobileStore);};
       });
     }
     root.querySelectorAll("[data-afm-lang],[data-afm-theme]").forEach(function(button){

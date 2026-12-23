@@ -2166,25 +2166,25 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
   color-scheme:light;background:#fffdf9!important;color:#163d30!important;
   border-color:#c1cec5!important;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock.afm-customer-dock{
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock.afm-customer-dock{
   color-scheme:light;background:#fffaf0!important;border-color:#ded6ca!important;
   --af-dock-ink:#163d30;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock.afm-night{
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock.afm-night{
   color-scheme:dark;background:#24332f!important;border-color:#52645b!important;
   --af-dock-ink:#eff5ed;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock>button{
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock>button{
   background:transparent!important;color:var(--af-dock-ink)!important;box-shadow:none!important;border-color:transparent!important;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock>button[aria-current=page]{
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock>button[aria-current=page]{
   background:transparent!important;font-weight:800;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock>button :is(span,svg){
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock>button :is(span,svg){
   color:inherit!important;opacity:1!important;
  }
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock>button[aria-current=page] svg{stroke-width:2.5}
- :is(#market-view,body>.afm.afm-sourcing)>.afm-customer-dock>button svg{
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock>button[aria-current=page] svg{stroke-width:2.5}
+ :is(#market-view,body>.afm.afm-sourcing,body)>.afm-customer-dock>button svg{
   stroke:currentColor!important;fill:none!important;
  }
 }
@@ -2198,16 +2198,16 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 }
 /* Only the outer mobile dock paints a surface; do not use native button chrome. */
 @media(max-width:700px){
- :is(#market-view,body>.afm.afm-sourcing)>nav.afm-customer-dock>button[data-mobile-store]{
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store]{
   -webkit-appearance:none!important;appearance:none!important;
   background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
  }
- :is(#market-view,body>.afm.afm-sourcing)>nav.afm-customer-dock>button[data-mobile-store]::before,
- :is(#market-view,body>.afm.afm-sourcing)>nav.afm-customer-dock>button[data-mobile-store]::after{
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store]::before,
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store]::after{
   content:none!important;display:none!important;
  }
- :is(#market-view,body>.afm.afm-sourcing)>nav.afm-customer-dock>button[data-mobile-store]:focus-visible{
+ :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store]:focus-visible{
   outline:2px solid currentColor;outline-offset:-3px;
  }
 }
@@ -2219,8 +2219,15 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 .afm.afm-sourcing.afm-filtering [data-store-selections]{display:none}
 .afm [data-store-selections] .afm-img img{width:100%;height:100%;object-fit:cover}
 @media(max-width:700px){
- body>.afm.afm-sourcing>.afm-customer-dock{z-index:100020}
- body>.afm.afm-sourcing:has(input:focus,textarea:focus)>.afm-customer-dock{visibility:hidden}
+ body>nav.afm-customer-dock[data-af-management-dock]{
+  position:fixed!important;inset:auto 0 env(safe-area-inset-bottom,0px)!important;
+  z-index:100020!important;margin-inline:auto!important;transform:none!important;
+  transition:none!important;animation:none!important;will-change:auto;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+ }
+ body:not(:has(>.afm.afm-sourcing))>nav[data-af-management-dock]{display:none!important}
+ body:has(>.afm.afm-sourcing :is(input:focus,textarea:focus,select:focus,[contenteditable=true]:focus))>nav[data-af-management-dock],
+ body:has(>.afm.afm-sourcing dialog[open],#afModal,#auth-screen:not(.off),#afPwaHelp:not([hidden]),#xm.on)>nav[data-af-management-dock]{visibility:hidden!important}
  #market-view>.af-role-links~main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 
