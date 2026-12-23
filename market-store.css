@@ -254,3 +254,37 @@ body .afm.afm-sourcing main.afm-grid>.afm-card>.afm-img{aspect-ratio:1.28!import
  #market-view .af-market-main .af-partner-landing .af-cat-scroll{display:flex;overflow-x:auto}
  #market-view .af-market-main .af-partner-landing .af-cat-scroll button{flex:none;width:auto}
 }
+
+/* Le textile reste continu sous le verre, jusque dans les espaces entre panneaux. */
+body .afm.afm-sourcing, #market-view .afm-public-shell.af-shop {
+ --af-glass-wash:rgba(255,250,240,.74);
+ --af-glass-panel:rgba(255,254,249,.42);
+ --af-glass-card:rgba(255,255,255,.62);
+ --af-glass-seam:rgba(255,255,255,.68);
+ --af-glass-pattern:var(--afm-cloth-catalog);
+}
+body .afm.afm-sourcing.afm-night, #market-view .afm-public-shell.af-shop.afm-night {
+ --af-glass-wash:rgba(16,39,31,.85);
+ --af-glass-panel:rgba(18,39,32,.46);
+ --af-glass-card:rgba(27,52,43,.66);
+ --af-glass-seam:rgba(235,247,233,.16);
+ --af-glass-pattern:var(--afm-textile-2);
+}
+body .afm.afm-sourcing {
+ background:linear-gradient(var(--af-glass-wash),var(--af-glass-wash)),var(--af-glass-pattern) center top / 220px auto repeat!important;
+ background-attachment:local!important;
+}
+body .afm.afm-sourcing::before,body .afm.afm-sourcing::after {display:none!important}
+body .afm.afm-sourcing .afm-grid, #market-view .af-shop .afm-grid {background:transparent!important}
+:is(body .afm.afm-sourcing,#market-view .af-shop) .afm-market-mix {
+ background:var(--af-glass-panel)!important;border-color:var(--af-glass-seam)!important;
+ box-shadow:inset 0 1px 0 var(--af-glass-seam),0 6px 20px #12281e0a;
+}
+:is(body .afm.afm-sourcing,#market-view .af-shop) .afm-market-mix :is(.afm-mix-offer,.afm-mix-discovery) {
+ background:var(--af-glass-card)!important;
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+ body .afm.afm-sourcing, #market-view .afm-public-shell.af-shop{
+  --af-glass-panel:var(--af-surface);--af-glass-card:var(--af-surface);
+ }
+}
