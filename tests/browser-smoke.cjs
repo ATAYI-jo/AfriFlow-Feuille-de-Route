@@ -430,6 +430,17 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
       await page.locator('.afm-add-product').waitFor();
       await compare('management');
       assert.equal(await page.locator('.afm-editorial-rhythm .afm-demo-card').count(),0);
+      if(width===375){
+        for(const size of [701,700,375]){
+          await page.setViewportSize({width:size,height:812});
+          assert.equal(await page.locator('.afm-customer-dock:visible').count(),size<=700?1:0);
+        }
+        await page.locator('.afm-customer-dock [data-mobile-store="categories"]').click();
+        await page.locator('.afm-customer-panel-categories').waitFor();
+        await page.locator('.afm-customer-dock [data-mobile-store="home"]').click();
+        await page.locator('#afCustomerPreviewExit button').first().click();
+        await page.locator('.afm-add-product').waitFor();
+      }
       await page.locator('.afm-mini-tile').first().click();
       await page.locator('.afm-pub-sheet').waitFor();
       await page.close();

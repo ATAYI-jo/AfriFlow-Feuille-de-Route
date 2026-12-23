@@ -340,9 +340,8 @@
       if (state.context.kind === "authenticated") window.AfriOpenLinkedMessage();
     }
     if (window.AfriStartup) window.AfriStartup.routeReady();
-    if (roleMode(state.context.market) === "partner_approved") { loadCatalog(); return; }
-    if (roleMode(state.context.market) === "partner_waiting") { loadCatalog(); return; }
-    if(!publicMode()&&!inCustomerPreview())loadHero(); loadCatalog();
+    if(!publicMode())loadHero();
+    loadCatalog();
   }
   function openPublic() { open({ kind: "public", market: { access_mode: "public" } }); }
   function previewDatabase(){
@@ -891,8 +890,10 @@
     });
   }
   async function loadPartnerDisputes(){
+    var context=state.context;
     if(!sb())return;
     var result=await sb().from("afriflow_partner_disputes").select("id,order_id,category,description,batch_reference,status,admin_response,created_at").order("created_at",{ascending:false}).limit(100);
+    if(context!==state.context)return;
     if(result.error){notice("Contestations indisponibles : "+result.error.message);return}
     state.disputes=result.data||[];
     var ids=state.disputes.map(function(d){return d.id});
@@ -901,10 +902,11 @@
         sb().from("afriflow_partner_dispute_files").select("dispute_id,object_path,file_name,content_type").in("dispute_id",ids),
         sb().from("afriflow_partner_dropbox_files").select("id,dispute_id,dropbox_path,file_name,content_type").in("dispute_id",ids)
       ]);
+      if(context!==state.context)return;
       state.disputeFiles=(media[0].data||[]).concat(media[1].data||[]);
       if(media[0].error||media[1].error)notice("Certaines pièces jointes sont indisponibles.");
     }else state.disputeFiles=[];
-    if(roleMode(state.context.market)==="partner_approved")render();
+    if(rolePanel&&roleMode(state.context.market)==="partner_approved")render();
   }
   async function loadAdminDisputes(target){
     var host=el(target);if(!host||!isAdmin()||!sb())return;
@@ -1059,7 +1061,7 @@
   async function loadPartnerPortal() {
     if (!sb()) return;
     var context=state.context;
-    try { var dashboard=await partnerCall("dashboard");if(context!==state.context)return;state.partner=dashboard; render(); await loadPartnerDisputes(); }
+    try { var dashboard=await partnerCall("dashboard");if(context!==state.context)return;state.partner=dashboard;if(rolePanel)render();await loadPartnerDisputes(); }
     catch (error) { if(context!==state.context)return;state.partner = { enabled: false, error: error.message || "Portail indisponible" }; render(); notice(error.message || "Portail partenaire indisponible"); }
   }
 
@@ -2044,7 +2046,6 @@
   }
   function publicCover(p){return p.id&&p.original_path?media(p):publicPhoto(p.key||publicAssetKey(p),"");}
   function publicMode(){
-    var role=roleMode(state.context.market);
     return inCustomerPreview()||(!isAdmin()&&!rolePanel);
   }
   function marketPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(_){return fallback;}}
@@ -2211,9 +2212,9 @@
   function openMobileStore(view,category){
     if(!mobileStoreMedia.matches||!mobileStoreTabs.some(function(t){return t[0]===view;}))return;
     if(view==="home"){
-      rolePanel=false;      state.favoriteOnly=false;state.term="";clearCatalogFilters();state.category=category||"";
+      state.favoriteOnly=false;state.term="";clearCatalogFilters();state.category=category||"";
     }
-    rolePanel=false;    mobileStoreView=view;render();scheduleImages();
+    rolePanel=false;mobileStoreView=view;render();scheduleImages();
     window.scrollTo(0,0);
     if(category)el("afProductsTop")?.scrollIntoView({block:"start"});
     else if(view==="home")document.querySelector('.afm-customer-dock [data-mobile-store="home"]')?.focus({preventScroll:true});
@@ -2245,6 +2246,7 @@
     rolePanel=true;mobileStoreView="home";state.favoriteOnly=false;state.category="";state.term="";clearCatalogFilters();
     render();window.scrollTo(0,0);
     if(roleMode(state.context.market)==="partner_approved")loadPartnerPortal();
+    else loadHero();
   }
   function returnToStore(){
     rolePanel=false;mobileStoreView="home";render();window.scrollTo(0,0);loadCatalog();
@@ -2344,9 +2346,6 @@
       root.querySelector("[data-store-return]").onclick=returnToStore;
     }
     bind();bindOrderTools(mode);
-
-
-
     if (mode === "partner_approved" && window.AfriMarketCountryLogo) {
       var market = assignedPartnerMarket();
       window.AfriMarketCountryLogo.mount(el("afPartnerCountryLogo"),market.code,market.name);
@@ -2578,17 +2577,14 @@
     } finally { clearTimeout(timer); }
   }
   var catalogFields = "id,name,description,category,listing_type,price,compare_at_price,currency,minimum_order_quantity,origin_country,delivery_info,promotion_label,is_in_stock,original_path,news_sources,news_relevance,created_at,is_active,afriflow_badge";
-  function activeOffers(client){
-    return client.from("afriflow_market_products").select(catalogFields,{count:"exact"}).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
-  }
   async function loadCatalog(refresh) {
     var request=++catalogRequest, context=state.context;
     if (!sb()) { showCatalogError("Le catalogue sera disponible dès que le service est connecté."); return; }
     if(publicMode()&&publicCatalogStatus==="error"){publicCatalogStatus="loading";render();}
     var grid = el("afMarketGrid"); if (!publicMode()&&refresh !== false && grid) grid.innerHTML = '<div class="af-market-empty">Chargement de la Marketplace…</div>';
     try {
-    var fields=catalogFields;
-      var publicCatalog = activeOffers(sb());
+      var fields=catalogFields;
+      var publicCatalog = sb().from("afriflow_market_products").select(fields,{count:"exact"}).eq("is_active", true).order("created_at", { ascending: false }).limit(100);
       var allCatalog = isAdmin() && !publicMode() ? sb().from("afriflow_market_products").select(fields).order("created_at", { ascending: false }).limit(100) : null;
       function newsCatalog(){
         return sb().from("afriflow_market_products").select(fields).eq("is_active",true).eq("listing_type","announcement").order("created_at",{ascending:false}).limit(6);
@@ -2605,7 +2601,7 @@
         if(available.error)throw available.error;
         state.products=available.data||[];publicCatalogStatus="ready";
         if(!el("afModal"))render();scheduleImages();
-        if(inCustomerPreview()&&context.selection){
+        if(context.selection&&inCustomerPreview()){
           var action=context.selection;context.selection=null;
           var selected=state.products.find(function(p){return p.id===action.id&&publicListed(p);});
           if(selected){if(action.favorite)toggleFavorite(selected);else openDetail(selected);}
@@ -2809,7 +2805,8 @@
       host.textContent=mt("Chargement des sélections…","Loading selections…");
       try{
         var client=previewDatabase();
-        var result=await readPublicCatalog(activeOffers(client));
+        var result=await readPublicCatalog(client.from("afriflow_market_products")
+          .select(catalogFields).eq("is_active",true).order("created_at",{ascending:false}).limit(100));
         if(!current())return;
         if(result.error)throw result.error;
         rows=result.data||[];draw();
