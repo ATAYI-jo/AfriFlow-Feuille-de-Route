@@ -2318,3 +2318,314 @@ body #side #navList .nv[aria-current="page"],body #side #fdrFooter[aria-current=
 
 #side #sideClose[aria-current="page"]{color:var(--green,#1f6b3f)!important;box-shadow:inset 0 -3px currentColor!important}
 body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #side #sideClose[aria-current="page"]{color:#ffd08a!important}
+
+/* Liquid Glass-inspired chrome for the shared web/Electron/WebView/PWA UI.
+   One blur per outer surface; buttons use a static optical highlight, not
+   separate backdrop filters, transforms, overlays, or animation loops. */
+:root{
+ --af-liquid-surface:rgba(255,251,242,.72);
+ --af-liquid-edge:rgba(255,255,255,.82);
+ --af-liquid-highlight:rgba(255,255,255,.69);
+ --af-liquid-shadow:rgba(37,54,37,.17);
+ --af-liquid-sheen:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,.07) 47%,rgba(255,255,255,0) 60%,rgba(255,255,255,.18));
+ --af-liquid-blur:12px;
+}
+:root[data-theme="dark"],body.afv-night,.afm-night{
+ --af-liquid-surface:rgba(30,48,41,.79);
+ --af-liquid-edge:rgba(219,245,225,.26);
+ --af-liquid-highlight:rgba(235,252,238,.20);
+ --af-liquid-shadow:rgba(0,0,0,.32);
+ --af-liquid-sheen:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 47%,transparent 60%,rgba(255,255,255,.07));
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]){
+  --af-liquid-surface:rgba(30,48,41,.79);--af-liquid-edge:rgba(219,245,225,.26);
+  --af-liquid-highlight:rgba(235,252,238,.20);--af-liquid-shadow:rgba(0,0,0,.32);
+  --af-liquid-sheen:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 47%,transparent 60%,rgba(255,255,255,.07));
+ }
+}
+/* The marketplace theme is independent from workspace preferences. */
+:is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
+ --af-liquid-surface:rgba(255,251,242,.72);--af-liquid-edge:rgba(255,255,255,.82);
+ --af-liquid-highlight:rgba(255,255,255,.69);--af-liquid-shadow:rgba(37,54,37,.17);
+ --af-liquid-sheen:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,.07) 47%,transparent 60%,rgba(255,255,255,.18));
+}
+@media (forced-colors:none){
+ /* A continuous glass edge, without moving or resizing the navigation. */
+ html body #side#side{
+  background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
+  border-right-color:var(--af-liquid-edge)!important;
+  box-shadow:inset -1px 0 0 var(--af-liquid-highlight),8px 0 30px var(--af-liquid-shadow)!important;
+  -webkit-backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
+  backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
+ }
+ html body #menuBtn#menuBtn{
+  background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
+  border-color:var(--af-liquid-edge)!important;
+  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 4px 14px var(--af-liquid-shadow)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ /* Preserve the original marketplace's textile artwork in its header. */
+ html body :is(.afm-sourcing,.afm-public-shell)>.afm-head.afm-head,
+ html body #market-view .af-market-nav,
+ html body #viewHost .toolbar{
+  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 16px var(--af-liquid-shadow)!important;
+ }
+ /* Solid brand-colored primary buttons keep their text contrast and active
+    semantics. The shine is inset and never extends over another hit target. */
+ html body :is(#viewHost,#profilePanel,#auth-screen,#msgBox) button.p:not(:disabled,[aria-disabled="true"]),
+ html body :is(.afm-public-shell,.afm-sourcing) :is(.afm-searchform button,.afm-cart,.afm-add,.afm-add-product,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]),
+ html body #side :is(#addNav,#fdrFooter,.nv[data-id="market"]):not(:disabled,[aria-disabled="true"]){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12),0 2px 5px var(--af-liquid-shadow)!important;
+ }
+ html body #side #navList .nv[aria-current="page"]{
+  box-shadow:inset 4px 0 currentColor,inset 0 1px 0 var(--af-liquid-highlight)!important;
+ }
+ html body :is(.afm-public-shell,.afm-sourcing) .af-tools :is(button,a):not(:disabled,[aria-disabled="true"]),
+ html body #viewHost .toolbar button:not(.p,.danger,:disabled,[aria-disabled="true"]){
+  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge)!important;
+ }
+ @media(max-width:700px){
+  html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
+   background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
+   border-color:var(--af-liquid-edge)!important;
+   box-shadow:inset 0 1px 1px var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 18px var(--af-liquid-shadow)!important;
+   -webkit-backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
+   backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
+  }
+ }
+}
+/* Accessible opaque fallback, including iOS Reduce Transparency. */
+@media(prefers-reduced-transparency:reduce){
+ :root,body.afv-night,.afm-night,:is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
+  --af-liquid-surface:var(--af-glass-base,#fffaf0);--af-liquid-blur:0px;--af-liquid-sheen:linear-gradient(transparent,transparent);
+ }
+ .afm-night{--af-liquid-surface:#24332f}
+ :is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){--af-liquid-surface:#fffaf0}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ :root,body.afv-night,.afm-night,:is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
+  --af-liquid-surface:var(--af-glass-base,#fffaf0);--af-liquid-blur:0px;
+ }
+ .afm-night{--af-liquid-surface:#24332f}
+ :is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){--af-liquid-surface:#fffaf0}
+}
+@media(forced-colors:none){
+ html body #market-view>.afm-public-shell>.afm-head.afm-head,
+ html body>.afm.afm-sourcing>.afm-head.afm-head{
+  background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
+  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 16px var(--af-liquid-shadow)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ @media(max-width:700px){
+  html body #market-view>.afm-public-shell:not(.afm-night)>.afm-head.afm-head{
+   background:var(--af-liquid-sheen),linear-gradient(113deg,#f6e8cc 23%,rgba(246,232,204,.93) 59%,rgba(246,232,204,.30) 98%),var(--afm-cloth-catalog) right 47% / 265px auto repeat!important;
+  }
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html body #side#side,html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
+
+@media(forced-colors:none){
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) :is(.afm-searchform button,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]){
+  background-image:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.035) 44%,rgba(0,0,0,.06))!important;
+ }
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) :is(.afm-searchform button,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]):active{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.07))!important;
+ }
+}
+
+/* Apple-inspired clear glass: navigation floats above the content, with an
+   asymmetric specular rim; the existing positions and active route stay intact.
+   A CSS approximation, not the native iOS Liquid Glass material. */
+:root{
+ --af-lens-clear:rgba(255,255,248,.35);
+ --af-lens-menu:rgba(248,252,246,.43);
+ --af-lens-glint:rgba(255,255,255,.98);
+ --af-lens-lower:rgba(255,255,255,.60);
+ --af-lens-edge:rgba(255,255,255,.72);
+ --af-lens-depth:rgba(26,41,33,.25);
+ --af-lens-selected:rgba(255,255,255,.25);
+ --af-lens-fill:linear-gradient(148deg,rgba(255,255,255,.18),rgba(255,255,255,.02) 34%,transparent 66%,rgba(255,255,255,.17));
+}
+:root[data-theme="dark"],body.afv-night,.afm-night{
+ --af-lens-clear:rgba(18,34,28,.38);
+ --af-lens-menu:rgba(17,35,26,.56);
+ --af-lens-glint:rgba(237,255,247,.71);
+ --af-lens-lower:rgba(205,244,218,.35);
+ --af-lens-edge:rgba(221,249,230,.38);
+ --af-lens-depth:rgba(0,0,0,.43);
+ --af-lens-selected:rgba(255,255,255,.11);
+ --af-lens-fill:linear-gradient(148deg,rgba(255,255,255,.12),rgba(255,255,255,.015) 34%,transparent 66%,rgba(255,255,255,.08));
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]){
+  --af-lens-clear:rgba(18,34,28,.38);--af-lens-menu:rgba(17,35,26,.56);
+  --af-lens-glint:rgba(237,255,247,.71);--af-lens-lower:rgba(205,244,218,.35);
+  --af-lens-edge:rgba(221,249,230,.38);--af-lens-depth:rgba(0,0,0,.43);
+  --af-lens-selected:rgba(255,255,255,.11);
+  --af-lens-fill:linear-gradient(148deg,rgba(255,255,255,.12),rgba(255,255,255,.015) 34%,transparent 66%,rgba(255,255,255,.08));
+ }
+}
+:is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
+ --af-lens-clear:rgba(255,255,248,.35);--af-lens-menu:rgba(248,252,246,.43);
+ --af-lens-glint:rgba(255,255,255,.98);--af-lens-lower:rgba(255,255,255,.60);
+ --af-lens-edge:rgba(255,255,255,.72);--af-lens-depth:rgba(26,41,33,.25);
+ --af-lens-selected:rgba(255,255,255,.25);
+ --af-lens-fill:linear-gradient(148deg,rgba(255,255,255,.18),rgba(255,255,255,.02) 34%,transparent 66%,rgba(255,255,255,.17));
+}
+@media(forced-colors:none){
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html body #side#side{
+   background:var(--af-lens-fill),var(--af-lens-menu)!important;
+   border-right-color:var(--af-lens-edge)!important;
+   box-shadow:inset -1px 0 1px var(--af-lens-glint),inset -4px 0 9px var(--af-lens-lower),8px 0 28px var(--af-lens-depth)!important;
+   -webkit-backdrop-filter:blur(10px) saturate(150%)!important;
+   backdrop-filter:blur(10px) saturate(150%)!important;
+  }
+  html body #menuBtn#menuBtn{
+   background:var(--af-lens-fill),var(--af-lens-clear)!important;
+   border-radius:50%!important;border-color:var(--af-lens-edge)!important;
+   box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 1px -2px 4px var(--af-lens-lower),0 4px 12px var(--af-lens-depth)!important;
+   -webkit-backdrop-filter:blur(8px) saturate(145%)!important;backdrop-filter:blur(8px) saturate(145%)!important;
+  }
+  @media(max-width:700px){
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
+    border-radius:999px!important;
+    background:var(--af-lens-fill),var(--af-lens-clear)!important;
+    border-color:var(--af-lens-edge)!important;
+    box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 2px -2px 4px var(--af-lens-lower),inset -1px 0 2px var(--af-lens-edge),0 7px 21px var(--af-lens-depth)!important;
+    -webkit-backdrop-filter:blur(5px) saturate(160%)!important;backdrop-filter:blur(5px) saturate(160%)!important;
+   }
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store][aria-current="page"]{
+    border-radius:999px!important;background:var(--af-lens-selected)!important;
+   }
+  }
+  html body #market-view>.afm-public-shell>.afm-head.afm-head,
+  html body>.afm.afm-sourcing>.afm-head.afm-head{
+   box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -2px 3px var(--af-lens-lower),0 6px 16px var(--af-lens-depth)!important;
+  }
+  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) :is(.afm-searchform button,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]),
+  html body #side :is(#addNav,.nv[data-id="market"]):not(:disabled,[aria-disabled="true"]){
+   border-radius:999px!important;
+   box-shadow:inset 0 1px 2px rgba(255,255,255,.81),inset 1px -2px 3px rgba(255,255,255,.20),inset -1px 0 2px rgba(0,0,0,.12),0 3px 6px var(--af-lens-depth)!important;
+  }
+  @media(prefers-reduced-transparency:reduce){
+   html body #side#side,html body #menuBtn#menuBtn,
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
+    background:var(--af-liquid-surface)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+   }
+  }
+ }
+}
+/* Coherent concentric shapes in the header without adding another blur layer. */
+@media(forced-colors:none){
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head :is(.afm-languages,.af-currency select){
+  border-radius:999px!important;
+  box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -1px 1px var(--af-lens-lower)!important;
+ }
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-languages button{
+  border-radius:999px!important;
+ }
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-languages button[aria-pressed="true"]{
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 1px rgba(0,0,0,.14)!important;
+ }
+ html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
+  box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -2px 3px var(--af-lens-lower)!important;
+ }
+ @media(prefers-reduced-transparency:no-preference){
+  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
+   background:color-mix(in srgb,var(--af-tool-input) 60%,transparent)!important;
+  }
+  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform input.afm-search{
+   background:transparent!important;
+  }
+ }
+}
+
+@media(forced-colors:none) and (prefers-reduced-transparency:no-preference){
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock:not(.afm-night){
+   -webkit-backdrop-filter:blur(5px) saturate(160%) brightness(1.13)!important;
+   backdrop-filter:blur(5px) saturate(160%) brightness(1.13)!important;
+  }
+  html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock.afm-night{
+   -webkit-backdrop-filter:blur(5px) saturate(155%) brightness(.72)!important;
+   backdrop-filter:blur(5px) saturate(155%) brightness(.72)!important;
+  }
+  html body #market-view>.afm-public-shell>.afm-head.afm-head,
+  html body>.afm.afm-sourcing>.afm-head.afm-head{
+   background-color:var(--af-lens-clear)!important;
+  }
+  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-open-offer:not(:disabled,[aria-disabled="true"]){
+   background-color:color-mix(in srgb,var(--afm-cart-live) 92%,transparent)!important;
+  }
+ }
+}
+
+/* Reference-inspired optical rim. A low-blur center keeps underlying detail
+   visible; the edge highlights/shadows suggest a convex lens. Real optical
+   displacement via SVG backdrop filters is not relied on (Safari support
+   varies). No extra composited layer, image assets, or JS animation. */
+:root{
+ --af-optical-rim:rgba(255,255,255,.92);
+ --af-optical-shade:rgba(42,57,51,.24);
+ --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.48),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.32),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.11),transparent 41%,rgba(255,255,255,.10));
+}
+:root[data-theme="dark"],body.afv-night,.afm-night{
+ --af-optical-rim:rgba(240,255,247,.65);
+ --af-optical-shade:rgba(0,0,0,.42);
+ --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.26),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.14),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 41%,rgba(255,255,255,.04));
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="light"]){
+  --af-optical-rim:rgba(240,255,247,.65);--af-optical-shade:rgba(0,0,0,.42);
+  --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.26),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.14),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 41%,rgba(255,255,255,.04));
+ }
+}
+:is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
+ --af-optical-rim:rgba(255,255,255,.92);--af-optical-shade:rgba(42,57,51,.24);
+ --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.48),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.32),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.11),transparent 41%,rgba(255,255,255,.10));
+}
+@media(forced-colors:none) and (prefers-reduced-transparency:no-preference){
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html body #side#side{
+   background:var(--af-optical-fill),var(--af-lens-menu)!important;
+   box-shadow:inset -1px 0 1px var(--af-optical-rim),inset -6px 0 8px var(--af-lens-lower),inset -9px 0 14px var(--af-optical-shade),8px 0 28px var(--af-lens-depth)!important;
+   -webkit-backdrop-filter:blur(7px) saturate(150%)!important;backdrop-filter:blur(7px) saturate(150%)!important;
+  }
+  html body #menuBtn#menuBtn{
+   background:var(--af-optical-fill),var(--af-lens-clear)!important;
+   box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 1px 2px 6px var(--af-lens-lower),inset -3px -3px 4px var(--af-optical-shade),0 4px 12px var(--af-lens-depth)!important;
+   -webkit-backdrop-filter:blur(2px) saturate(145%)!important;backdrop-filter:blur(2px) saturate(145%)!important;
+  }
+  @media(max-width:700px){
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
+    background:var(--af-optical-fill),var(--af-lens-clear)!important;
+    box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 3px 3px 7px var(--af-lens-lower),inset -3px -3px 5px var(--af-optical-shade),inset 0 -1px 1px var(--af-optical-rim),0 6px 16px var(--af-lens-depth)!important;
+   }
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock:not(.afm-night){
+    -webkit-backdrop-filter:blur(2px) saturate(153%) brightness(1.13)!important;
+    backdrop-filter:blur(2px) saturate(153%) brightness(1.13)!important;
+   }
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock.afm-night{
+    -webkit-backdrop-filter:blur(2px) saturate(150%) brightness(.72)!important;
+    backdrop-filter:blur(2px) saturate(150%) brightness(.72)!important;
+   }
+   /* A local luminous halo, with no background rectangle or hit-target change. */
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock:not(.afm-night)>button[data-mobile-store] span{
+    text-shadow:0 0 3px rgba(255,255,255,.9),0 1px 1px rgba(255,255,255,.8);
+   }
+   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock.afm-night>button[data-mobile-store] span{
+    text-shadow:0 0 3px rgba(0,0,0,.78);
+   }
+  }
+  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
+   box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 0 2px 5px var(--af-lens-lower),inset 0 -2px 3px var(--af-optical-shade)!important;
+  }
+ }
+}
