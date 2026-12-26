@@ -173,3 +173,21 @@ body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:n
   -webkit-mask:radial-gradient(ellipse 52% 52% at 50% 48%,#000 46%,rgba(0,0,0,.98) 54%,rgba(0,0,0,.76) 65%,rgba(0,0,0,.32) 77%,rgba(0,0,0,.04) 88%,transparent 91%) center / 100% 100% no-repeat!important;
   mask:radial-gradient(ellipse 52% 52% at 50% 48%,#000 46%,rgba(0,0,0,.98) 54%,rgba(0,0,0,.76) 65%,rgba(0,0,0,.32) 77%,rgba(0,0,0,.04) 88%,transparent 91%) center / 100% 100% no-repeat!important;
 }
+
+/* Common workspace navigation. Do not depend on the optional admin bundle. */
+#side[data-member-menu] #afMemberEntry {
+ display:flex!important;align-items:center;gap:10px;flex-shrink:0;
+ width:100%;min-height:44px;padding:10px 13px!important;margin:0 0 10px;
+ color:#114633!important;background:#edf8f2!important;border:1px solid #bddacb!important;
+ border-radius:14px;text-align:left;font-weight:600;font-size:14px;line-height:1.35;cursor:pointer
+}
+#side[data-member-menu] #afMemberEntry:focus-visible {outline:3px solid #cc8317;outline-offset:2px}
+#side[data-member-menu] #navList .nv:not([data-id="market"]) {
+ display:flex;align-items:center;gap:10px;min-height:44px!important;border-radius:12px
+}
+#side[data-member-menu] #navList .nv.on:not([data-id="market"]) {box-shadow:inset 3px 0 #278251}
+#profileMain [data-holder-card][role="status"] {padding:12px 16px;border:1px solid #b7cfc0;border-radius:14px;line-height:1.45}
+#side .af-local-icon {display:none!important}
+#side[data-member-menu] #navList .nv:not(:has(.afv-member-icon)) > .af-local-icon {
+ display:inline-block!important;width:18px;height:18px;flex:none;pointer-events:none
+}
