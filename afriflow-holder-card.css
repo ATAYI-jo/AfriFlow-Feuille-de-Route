@@ -232,4 +232,4 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini]) [data-holder-card] .afv
 [data-card-mini] [data-holder-card]{pointer-events:none}
 #side #afMemberEntry[data-card-mini] [data-holder-card]{margin:0}
 [data-card-mini] .afv2-mc-photo{display:grid!important;place-items:center}
-[data-card-mini] .afv2-mc-photo .afv-initials{display:grid;place-items:center;border-radius:50%;background:#c9e6d8;color:#175c39;width:75%;aspect-ratio:1;height:auto}
+[data-card-mini] .afv2-mc-photo .afv-initials{display:grid;place-items:center;border-radius:50%;background:#c9e6d8;color:#175c39;inline-size:22cqw!important;block-size:22cqw!important;line-height:1;align-self:center;justify-self:center}
