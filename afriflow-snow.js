@@ -164,6 +164,38 @@
       .filter(node=>!node.closest('dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
   }
+  // Paint in button coordinates so compositor scrolling moves both together.
+  function detach(b) {
+    b.layer?.remove();
+    if(b.positioned && b.node.style.position==='relative')
+      b.node.style.position=b.previous;
+    b.positioned=false;
+  }
+  function attach(b,node,r) {
+    const style=getComputedStyle(node);
+    if(style.position==='static') {
+      b.previous=node.style.position;
+      node.style.position='relative';
+      b.positioned=true;
+    }
+    const layer=b.layer ||= document.createElement('canvas');
+    layer.setAttribute('aria-hidden','true');
+    layer.className='af-button-snow';
+    const scale=min(2,devicePixelRatio||1);
+    const width=node.offsetWidth || r.width;
+    const inset=style.overflowY==='visible'?12:0;
+    layer.style.cssText='position:absolute!important;pointer-events:none!important;display:block!important;max-width:none!important;margin:0!important;padding:0!important;border:none!important;'+
+      'left:'+(-node.clientLeft)+'px!important;top:'+(-node.clientTop-inset)+'px!important;width:'+width+'px!important;height:16px!important';
+    const pixels=Math.ceil(width*scale);
+    if(layer.width!==pixels || layer.height!==16*scale) {
+      layer.width=pixels;layer.height=Math.round(16*scale);
+    }
+    b.local=layer.getContext('2d');
+    b.local.setTransform(layer.width/r.width,0,0,layer.height/16,0,0);
+    b.base=inset?12.65:Math.min(7,r.height*.19);
+    b.node=node;
+    if(layer.parentNode!==node) node.appendChild(layer);
+  }
   function track(refresh=false) {
     const visible=[];
     for(const node of candidates) {
@@ -178,13 +210,16 @@
           phase:random()*6.28,side:random()<.5?-1:1,next:time+5+random()*5};
         cover.set(node,b);
       }
-      if(refresh || b.w!==r.width || b.h!==r.height)
+      if(refresh || b.w!==r.width || b.h!==r.height || b.layer?.parentNode!==node) {
         Object.assign(b,geometry(node,r));
+        attach(b,node,r);
+      }
       b.x=r.left+b.start;
       b.y=r.top+.65;
       visible.push(b);
       if(visible.length===35) break;
     }
+    for(const b of ledges) if(!visible.includes(b)) detach(b);
     ledges=visible;
   }
   function heightAt(b,i) {
@@ -193,7 +228,9 @@
     return load*(7+1.1*sin(i*.41+b.phase)+.65*sin(i*.8))*min(1,i/5,(48-i)/5);
   }
   function cap(b,dt) {
-    const {x,y,width,snow,offsets}=b;
+    const {width,snow,offsets}=b;
+    const ctx=b.local,x=b.start,y=b.base;
+    ctx.clearRect(0,0,b.w,16);
     for(let i=0;i<=24;i++)
       snow[i]=min(1,snow[i]+dt*(.043+.009*sin(i*.7+b.phase)));
     // Shed a small section at a time, leaving a gap that fills up again.
@@ -203,7 +240,7 @@
         const mass=snow[k];
         for(let j=k-3;j<=k+3;j++) snow[j]*=.18+.2*Math.abs(j-k);
         for(let j=0;j<4;j++) spills.push({
-          x:x+width*k/24,y:y+offsets[k*2]-2,
+          x:b.x+width*k/24,y:b.y+offsets[k*2]-2,
           vx:b.side*(24+random()*34),vy:random()*12,
           size:j===0?3+mass*3:1.4+random()*2, age:0
         });
@@ -695,6 +732,7 @@
     document.removeEventListener('scroll',followScroll,true);
     if (motion.matches || print.matches || document.hidden) {
       if(dialog.open) dialog.close();
+      ledges.forEach(detach);ledges=[];
       host.remove();canvas.remove();
       return;
     }

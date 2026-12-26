@@ -13,18 +13,20 @@
     if (!allowed) { teardown(); button?.remove(); button = null; return; }
     if (button) return;
     button = document.createElement('button');
-    button.id = 'afIntroAdminPreviewBtn';
+    button.id = 'afSettingsPreview3D';
     button.type = 'button';
     button.textContent = 'Tester les animations 3D';
     button.title = 'Prévisualisation réservée à l’administrateur';
     Object.assign(button.style, {
-      position: 'fixed', right: '16px', bottom: '16px', zIndex: '10002',
+      position: 'static', marginTop: '14px', maxWidth: '100%',
       padding: '11px 16px', borderRadius: '24px', background: '#176341',
       color: 'white', border: '1px solid #d0e3d5', boxShadow: '0 6px 22px #0002',
       fontWeight: '600', cursor: 'pointer'
     });
     button.addEventListener('click', preview);
-    document.body.appendChild(button);
+    const closeRow=document.getElementById('closeCustomBtn')?.parentElement;
+    if(closeRow) closeRow.before(button);
+    else document.querySelector('#customizer-modal .customizer-box')?.appendChild(button);
   }
   async function preview() {
     if (!isAdmin() || closeActive) return;
