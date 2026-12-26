@@ -677,9 +677,20 @@
   function followScroll() {
     if(!dialog.open) {moving=true;stroke=loose=null;}
   }
+  // The workspace drawer blurs the layer below it. Keep the snow above
+  // the scrim but below the navigation text and keep clicks transparent.
+  const sidebar=document.getElementById('side');
+  const scrim=document.getElementById('scrim');
+  function alignDrawer() {
+    const open=sidebar?.classList.contains('on') && scrim?.classList.contains('on');
+    canvas.style.zIndex=open ? '1201' : '34';
+    scanAt=0;
+  }
+  const drawerChanges=new MutationObserver(alignDrawer);
   function sync() {
     cancelAnimationFrame(frame);
     directEvents(false);
+    drawerChanges.disconnect();
 
     document.removeEventListener('scroll',followScroll,true);
     if (motion.matches || print.matches || document.hidden) {
@@ -688,6 +699,9 @@
       return;
     }
     document.body.append(canvas,host);
+    for(const node of [sidebar,scrim]) if(node)
+      drawerChanges.observe(node,{attributeFilter:['class']});
+    alignDrawer();
     directEvents(true);
     document.addEventListener('scroll',followScroll,{capture:true,passive:true});
     resize();
