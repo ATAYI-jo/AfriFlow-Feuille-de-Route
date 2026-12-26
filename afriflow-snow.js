@@ -137,7 +137,7 @@
   // Every part is a real snowball made by the user. Nothing is spawned
   // on page load, and a drop never creates a missing part.
   const builders = [];
-  const maxBuilders = 8; // bound canvas cost; existing snowmen never disappear to make room
+  const maxBuilders = 8, maxStack=6, maxStackedBalls=36; // bounded canvas cost
   const builderScale = () => min(w < 650 ? .50 : .72, h / 980);
   const builderCx = builder => {
     const widest=max(0,...builder.balls.map(b=>radius(b)));
@@ -163,11 +163,12 @@
       b.y=b.fromY+(t.y-b.fromY)*ease - sin(u*Math.PI)*b.R*.20;
       if(u===1 && !b.landed) {
         b.landed=true; puff(t.x,t.y+b.R*.82);
-        if(i===1 || i===2) {
+        if(i>=1) {
           if(i===1) builder.stage2At=now;
-          else builder.stage3At=now;
+          else if(i===2) builder.stage3At=now;
+          builder.faceAt=now;
           builder.noticeAt=now;
-          builder.noticeText=i===1 ? 'Un petit bonhomme est né !' : 'Il a bien grandi, joyeuses fêtes !';
+          builder.noticeText=i===1?'Un petit bonhomme est né !':i===2?'Il a bien grandi, joyeuses fêtes !':'Il grandit encore !';
           builder.noticeFamily=i===1 && builders.some(other=>other!==builder && other.balls[1]?.landed);
         }
       }
@@ -180,7 +181,8 @@
       balls.push(b);
     }
     if(i<=1) builder.stage2At=0;
-    builder.stage3At=0;
+    if(i<=2)builder.stage3At=0;
+    builder.faceAt=performance.now();
     builder.noticeAt=0;
     if(!builder.balls.length) builders.splice(builders.indexOf(builder),1);
   }
@@ -478,6 +480,7 @@
 
   // Only a genuinely collected ball dropped onto an existing ball can
   // form the stack. The actual radii are preserved.
+  function stackHeight(parts) {const r=parts.map(radius);return r[0]*.90+r.slice(1).reduce((sum,v,j)=>sum+(r[j]+v)*.87,0)+r.at(-1)+8;}
   function stackCandidate(ball,pos) {
     const r=radius(ball);
     const fits=(lower)=>{
@@ -487,16 +490,18 @@
         lower.y-pos.y>=max(5,lr*.35) && lower.y-pos.y<=(r+lr)*1.65;
     };
     let candidate=null,d=Infinity;
+    const count=builders.reduce((sum,b)=>sum+b.balls.length,0);
+    if(count>=maxStackedBalls)return null;
     // Test the top of all existing snowmen independently. A completed
     // snowman does not consume any subsequent ball.
     for(const builder of builders) {
       const top=builder.balls.at(-1);
-      if(builder.balls.length>=3||!top.landed||!fits(top)) continue;
+      if(builder.balls.length>=maxStack||!top.landed||!fits(top)||stackHeight([...builder.balls,ball])>floor-8)continue;
       const dist=Math.hypot(pos.x-top.x,pos.y-top.y);
       if(dist<d){candidate={lower:top,builder,x:top.x,y:top.y-(radius(top)+r)*.87};d=dist;}
     }
-    if(builders.length<maxBuilders) for(const other of balls) {
-      if(other===ball||other.x===undefined||!fits(other)) continue;
+    if(builders.length<maxBuilders&&count+2<=maxStackedBalls) for(const other of balls) {
+      if(other===ball||other.x===undefined||!fits(other)||stackHeight([other,ball])>floor-8)continue;
       // Do not create another stack right inside an existing one.
       if(builders.some(b=>Math.abs(other.x-builderCx(b))<(radius(other)+radius(b.balls[0]))*.80)) continue;
       const dist=Math.hypot(pos.x-other.x,pos.y-other.y);
@@ -536,6 +541,100 @@
     return true;
   }
 
+  // Optional motion effect. Nothing is sent to a server and only the
+  // yes/no preference is stored on the device. Hidden tabs never listen.
+  let shakeEnabled=false, shakePromptShown=false, shakePrompt=null;
+  let shakeChoice=''; try {shakeChoice=localStorage.getItem('af-snow-shake-choice')||'';} catch {}
+  let shakeLast=null, shakeGravity=null, lastShake=-Infinity, shakeWind=0, shakeSeen=false;
+  const shakeSupported=()=>!!window.DeviceMotionEvent && window.isSecureContext &&
+    matchMedia('(pointer:coarse)').matches;
+  function snowScatter(direction=1) {
+    // Scatter loose snow and balls, not the snowmen someone took time to build.
+    resetSweep();lastTap=null;loose=null;collected=0;
+    shakeWind=direction*310;
+    for(const row of banks) row.fill(0);
+    for(const b of ledges) {
+      for(let j=0;j<25;j+=5) if(b.snow[j]>.04 && dust.length<100) {
+        dust.push({x:b.x+b.width*j/24,y:b.y,vx:direction*(90+random()*140),vy:-45-random()*65,life:.55+random()*.2});
+      }
+      b.snow.fill(0);
+    }
+    spills.length=0;groundT0=time;
+    for(let i=0;i<36&&dust.length<120;i++) {
+      const x=random()*w;
+      dust.push({x,y:floor-6-random()*25,vx:direction*(65+random()*220),vy:-50-random()*140,life:.6+random()*.25});
+    }
+    for(const b of [...balls]) burstBall(b);
+  }
+  function shakeMotion(e) {
+    if(!shakeEnabled||introOn||drawerOpen||dialog.open||document.hidden||motion.matches||
+       document.activeElement?.matches('input,textarea,select,[contenteditable=true]')) return;
+    let a=e.acceleration;
+    const valid=v=>v&&[v.x,v.y,v.z].every(Number.isFinite);
+    if(!valid(a)) {
+      const g=e.accelerationIncludingGravity;
+      if(!valid(g)) return;
+      if(!shakeGravity){shakeGravity={x:g.x,y:g.y,z:g.z};return;}
+      a={x:g.x-shakeGravity.x,y:g.y-shakeGravity.y,z:g.z-shakeGravity.z};
+      for(const k of ['x','y','z']) shakeGravity[k]=.80*shakeGravity[k]+.20*g[k];
+    }
+    shakeSeen=true;
+    const now=performance.now(), strength=Math.hypot(a.x,a.y,a.z);
+    if(strength<12||now-lastShake<1800)return;
+    const previous=shakeLast;
+    if(previous&&now-previous.time>=65&&now-previous.time<=650) {
+      const dot=(a.x*previous.x+a.y*previous.y+a.z*previous.z)/(strength*previous.strength);
+      if(dot<-.20) {
+        lastShake=now;shakeLast=null;
+        snowScatter(Math.sign(a.x||a.y||1));return;
+      }
+    }
+    if(!previous||now-previous.time>650||strength>previous.strength*1.35)
+      shakeLast={x:a.x,y:a.y,z:a.z,time:now,strength};
+  }
+  function shakeListen(enabled) {
+    window.removeEventListener('devicemotion',shakeMotion);
+    shakeLast=null;shakeGravity=null;
+    if(enabled&&shakeSupported())window.addEventListener('devicemotion',shakeMotion,{passive:true});
+  }
+  function saveShakeChoice(value) {
+    shakeChoice=value;try {localStorage.setItem('af-snow-shake-choice',value);} catch {}
+  }
+  function hideShakePrompt() {shakePrompt?.remove();shakePrompt=null;}
+  function maybeShakePrompt() {
+    if(shakePromptShown||shakeSeen||shakeChoice==='declined'||!shakeSupported()||introOn||
+       drawerOpen||document.hidden||motion.matches||stroke||groundAge()<2.5||
+       document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
+    if(document.querySelector('#auth-screen:not(.off)'))return;
+    // A prior yes may be recognised by the browser; wait briefly for sensor
+    // events before offering a reactivation after a fresh PWA launch.
+    if(shakeEnabled&&groundAge()<5)return;
+    shakePromptShown=true;
+    const box=document.createElement('section');shakePrompt=box;
+    box.setAttribute('data-af-snow-motion','');box.setAttribute('role','region');
+    box.setAttribute('aria-label','Autoriser le geste de secousse');
+    box.style.cssText='position:fixed;left:50%;bottom:max(100px,calc(env(safe-area-inset-bottom,0px) + 100px));transform:translateX(-50%);z-index:1200;width:min(350px,calc(100vw - 32px));padding:16px;box-sizing:border-box;border-radius:26px;background:#173e32f7;color:#fff;border:1px solid #ffffff66;box-shadow:0 10px 24px #0004;font:14px/1.45 Montserrat,system-ui,sans-serif;pointer-events:auto;';
+    const title=document.createElement('strong');title.textContent='AfriFlow · Secouer pour disperser la neige';
+    const copy=document.createElement('p');copy.style.margin='9px 0 12px';
+    copy.textContent='AfriFlow demande l’accès au capteur de mouvement de ton téléphone pour disperser la neige lorsque tu secoues l’appareil. Les mesures sont traitées uniquement sur ton téléphone, sans être enregistrées ni envoyées. Tu peux refuser et continuer à utiliser AfriFlow normalement.';
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+    function action(text,solid){const b=document.createElement('button');b.type='button';b.textContent=text;
+      b.style.cssText='min-height:44px;padding:8px 14px;border:1px solid #ffffff85;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;background:'+(solid?'#fff;color:#173e32':'transparent;color:#fff');
+      return b;}
+    const decline=action('Pas maintenant',false),allow=action('OK, activer',true);
+    decline.addEventListener('click',()=>{saveShakeChoice('declined');shakeEnabled=false;shakeListen(false);hideShakePrompt();});
+    allow.addEventListener('click',async()=>{
+      allow.disabled=true;
+      try {
+        const Device=window.DeviceMotionEvent;
+        const permission=typeof Device.requestPermission==='function'?await Device.requestPermission():'granted';
+        shakeEnabled=permission==='granted';saveShakeChoice(shakeEnabled?'enabled':'declined');shakeListen(shakeEnabled);
+      } catch {shakeEnabled=false;shakeListen(false);}
+      hideShakePrompt();
+    });
+    row.append(decline,allow);box.append(title,copy,row);document.body.append(box);
+  }
+
   // Observe native gestures without taking pointer capture or changing touch-action.
   // Touch events keep reporting the stroke after a browser takes over a pan.
   let stroke=null, hover=null, release=null, loose=null, lastTap=null;
@@ -549,6 +648,7 @@
     return hit;
   }
   function directMove(e) {
+    if(e.target.closest?.('[data-af-snow-motion]'))return;
     if(introOn || drawerOpen || dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
     const touch=e.type.startsWith('touch');
     if(!touch && (e.pointerType==='touch' || !e.isPrimary)) return;
@@ -758,6 +858,7 @@
   function drawSnowman(builder,now) {
     const sc=builder.balls[1]?min(builderScale(),builder.balls[1].R/56):builderScale(), cx=builderCx(builder);
     const [base,belly,head]=builder.balls, full=!!head?.landed;
+    const topLanded=builder.balls.filter(b=>b.landed).at(-1);
     if(!base) return;
     builderBall(builder,base, now);
     if (belly?.landed) { // bras en branches dès le 2e empilement
@@ -799,11 +900,11 @@
         ctx.moveTo(sx, sy - 4*sc); ctx.lineTo(sx, sy + 4*sc); ctx.stroke();
       }
     }
-    builderBall(builder,head, now);
-    if (belly?.landed) { // small snowman already has a face; when the third
+    for(const part of builder.balls.slice(2))builderBall(builder,part,now);
+    if (belly?.landed && topLanded) { // small snowman already has a face; when the third
       // lands, its new head inherits the face, scarf and blinking eyes.
-      const face=full?head:belly;
-      ctx.save(); ctx.globalAlpha=easeOut((now-(full?builder.stage3At:builder.stage2At))/400);
+      const face=topLanded;
+      ctx.save(); ctx.globalAlpha=easeOut((now-(builder.faceAt||builder.stage2At))/400);
       const R = face.R, hy = face.y, sy = hy + R * .78;
       ctx.save(); ctx.translate(cx, sy);
       ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, R*.94, R*.30, 0, 0, 7); ctx.clip();
@@ -1003,12 +1104,13 @@
           box.top<h && getComputedStyle(dock).visibility!=='hidden' && getComputedStyle(dock).opacity!=='0'
         ? Math.round(box.top + 1) : h;
     }
-    if(now>=scanAt) {scanAt=now+650;scan();}
+    if(now>=scanAt) {scanAt=now+650;scan();maybeShakePrompt();}
     else if(moving && !dialog.open) track();
     moving=false;
     if (!introOn) for (const row of banks) for(let j=0;j<65;j++) row[j]=min(4,row[j]+dt/33);
     for(const b of ledges) cap(b,dt);
-    const wind = 7 + 16*sin(time*0.43) + 6*sin(time*1.13);
+    shakeWind*=exp(-dt*2.7);
+    const wind = 7 + 16*sin(time*0.43) + 6*sin(time*1.13)+shakeWind;
     for (const f of flakes) {
       const sway = sin(time*(1.1+f.z)+f.phase);
       f.x += dt*(wind*(0.6+f.z)+13*sway)*(f.near ? .38 : 1);
@@ -1148,6 +1250,7 @@
   function sync() {
     cancelAnimationFrame(frame);
     directEvents(false);
+    shakeListen(false);hideShakePrompt();
     drawerChanges.disconnect();
 
     document.removeEventListener('scroll',followScroll,true);
@@ -1165,6 +1268,7 @@
       drawerChanges.observe(node,{attributeFilter:['class']});
     alignDrawer();
     directEvents(true);
+    if(shakeChoice==='enabled'&&shakeSupported()){shakeEnabled=true;shakeListen(true);}
     document.addEventListener('scroll',followScroll,{capture:true,passive:true});
     resize();
 
