@@ -568,6 +568,11 @@ mountMemberHub();
   #afNewsEditor input[type=range]{accent-color:#145039;padding:0}
   #afNewsEditor p{white-space:pre-wrap}
   #afNewsEditor article{border-top:1px solid #c0d5cb;padding:10px 0}
+  #afNewsEditor video,#afNewsEditor audio{display:block;width:100%;max-height:52dvh;border-radius:14px;margin:10px 0}
+  #afNewsEditor video{background:#102f28;object-fit:contain}
+  .af-news-media-badge{display:block!important;padding:10px 12px!important;background:#dfe9e3;color:#123629!important;border-radius:12px;font-weight:650;line-height:1.35!important}
+  #side .af-story .af-news-media-badge{background:#f1faf5ec;color:#123629!important}
+  #afNewsEditor .af-news-media-status{font-size:13px;color:#23483c}
   `;
   const targets={market:'Marketplace',documents:'Documents',treasury:'Trésorerie',direction:'Direction et secrétariat',messages:'Messagerie'};
   function photo(parent,item){
@@ -575,6 +580,16 @@ mountMemberHub();
     const img=make('img',parent);
     img.alt=item.title||item.body||'Illustration de l’annonce';
     img.src=item.image;
+  }
+  const mediaFormats={'video/mp4':12*1024*1024,'audio/mpeg':8*1024*1024,'audio/mp4':8*1024*1024,'image/jpeg':2*1024*1024,'image/gif':3*1024*1024};
+  const mediaUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const validMedia=m=>m&&mediaUUID.test(m.id||'')&&Object.hasOwn(mediaFormats,m.mime)&&Number.isSafeInteger(m.size)&&m.size>0&&m.size<=mediaFormats[m.mime];
+  const imageMedia=m=>validMedia(m)&&m.mime.startsWith('image/');
+  const typeLabel=m=>m.mime==='video/mp4'?'Vidéo':m.mime==='image/gif'?'GIF animé':m.mime==='image/jpeg'?'Photo':'Message audio';
+  function mediaBadge(parent,item){
+    if(!validMedia(item.media))return;
+    const label=make('small',parent,imageMedia(item.media)?typeLabel(item.media)+' • Dropbox':'▶ '+typeLabel(item.media)+' • toucher pour écouter ou regarder');
+    label.className='af-news-media-badge';
   }
   let current;
   const admin=()=>window.USER_ROLE==='admin';
@@ -592,9 +607,38 @@ mountMemberHub();
     card.after(tools);
     card.dataset.newsHost='';
     let list=[], revision=0, index=0, story, dialog, paused=false, timer, loading=false;
+    let disposeMedia=()=>{}, activeMediaId=null;
+    // At most eight published images, memory only; never fetch a future slide.
+    // In-flight data is discarded on session/menu exit or publication removal.
+    const pictureCache=new Map();
+    const forgetPicture=(id,entry)=>{if(entry.url)URL.revokeObjectURL(entry.url);pictureCache.delete(id)};
+    const clearPictures=()=>{for(const [id,p] of pictureCache)forgetPicture(id,p)};
+    const isCurrentPicture=m=>list.some(v=>imageMedia(v.media)&&v.media.id===m.id&&v.media.size===m.size&&v.media.mime===m.mime);
+    const prunePictures=()=>{for(const [id,p] of pictureCache)if(!isCurrentPicture(p.media))forgetPicture(id,p)};
+    function picture(parent,item,load=true){
+      if(!imageMedia(item.media)){photo(parent,item);return;}
+      if(!load){mediaBadge(parent,item);return;}
+      const m=item.media,img=make('img',parent);
+      img.alt=item.title||item.body||'Illustration de l’annonce';
+      if(!visible()||!isCurrentPicture(m))return;
+      let entry=pictureCache.get(m.id);
+      if(!entry){
+        entry={media:m,url:null,promise:null};pictureCache.set(m.id,entry);
+        entry.promise=(async()=>{
+          try{
+            const r=await window.__sb.functions.invoke('afriflow-news-media',{body:{action:'read',id:m.id}});
+            if(!live()||!visible()||!isCurrentPicture(m)||pictureCache.get(m.id)!==entry)return null;
+            if(r.error||!(r.data instanceof Blob)||r.data.size!==m.size)throw Error();
+            entry.url=URL.createObjectURL(new Blob([r.data],{type:m.mime}));return entry.url;
+          }catch{if(pictureCache.get(m.id)===entry)forgetPicture(m.id,entry);return null;}
+        })();
+      }
+      entry.promise.then(url=>{if(url&&live()&&visible()&&img.isConnected&&isCurrentPicture(m)&&pictureCache.get(m.id)===entry)img.src=url});
+    }
+    const releaseMedia=()=>{disposeMedia();disposeMedia=()=>{};activeMediaId=null};
     const state=current={card,face,owner:owner(),destroy(){
       clearTimeout(timer);
-      stopCounting();dialog?.remove();tools.remove();story?.remove();face.style.visibility='';
+      stopCounting();releaseMedia();clearPictures();dialog?.remove();tools.remove();story?.remove();face.style.visibility='';
       card.removeEventListener('click',detail,true);
       card.setAttribute('aria-label',label);
       delete card.dataset.newsHost;
@@ -680,9 +724,11 @@ mountMemberHub();
       if(i){
         story=make('div',card);story.className='af-story';
         const v=list[i-1];
-        if(v.image){story.classList.add('withPhoto');photo(story,v)}
+        const withPicture=v.image||imageMedia(v.media);
+        if(withPicture){story.classList.add('withPhoto');picture(story,v)}
+        else mediaBadge(story,v);
         if(v.title||v.body){
-          const box=v.image?make('div',story):story;
+          const box=withPicture?make('div',story):story;
           if(v.title)make('strong',box,v.title);
           if(v.body)make('span',box,v.body);
         }
@@ -700,30 +746,62 @@ mountMemberHub();
     async function read(){
       const {data,error}=await window.__sb.rpc('af_member_news_since',{p_revision:revision});
       if(!error&&revision&&data?.revision===revision)return;
-      if(error||!Array.isArray(data?.items)||!data.revision)throw Error();
+      if(error||!Array.isArray(data?.items)||!data.revision){
+        if(['42501','PGRST301','PGRST302'].includes(error?.code)){clearPictures();if(activeMediaId){releaseMedia();dialog?.close();}list=[];show(0);}
+        throw Error();
+      }
       if(live()&&data.revision>revision){
-        revision=data.revision;list=data.items;show(0);
+        revision=data.revision;list=data.items;prunePictures();
+        if(activeMediaId&&!list.some(v=>v.media?.id===activeMediaId))dialog?.close();
+        show(0);
       }
     }
     state.refresh=async(reset)=>{
       if(reset)show(0);
+      if(!visible()){clearPictures();if(activeMediaId){releaseMedia();dialog?.close();}}
       if(!visible()||loading)return;
       loading=true;
       try{await read()}catch{}finally{loading=false}
     };
     async function open(edit){
       if(!live()||dialog?.open)return;
-      clearTimeout(timer);
+      clearTimeout(timer);releaseMedia();
       const d=dialog=make('dialog',document.body);
       d.id='afNewsEditor';
-      d.onclose=()=>{d.remove();if(live())schedule()};
+      d.onclose=()=>{if(dialog===d){releaseMedia();dialog=null;if(live())schedule()}d.remove()};
       d.addEventListener('keydown',e=>e.stopPropagation());
       const item=list[index-1];
       make('h2',d,edit?'Gérer le carrousel':item.title||'Annonce');
       const close=make('button',d,'Fermer');close.onclick=()=>d.close();
       d.showModal();
       if(!edit){
-        photo(d,item);
+        picture(d,item);
+        if(imageMedia(item.media))activeMediaId=item.media.id;
+        if(validMedia(item.media)&&!imageMedia(item.media)){
+          const m=item.media;
+          activeMediaId=m.id;
+          const player=make(m.mime==='video/mp4'?'video':'audio',d);
+          player.controls=true;player.preload='none';player.hidden=true;
+          if(m.mime==='video/mp4'){player.playsInline=true;player.muted=true;}
+          const play=make('button',d,'Charger • '+typeLabel(m));
+          const note=make('p',d,'Lecture à la demande. Le carrousel reste en pause.');
+          note.className='af-news-media-status';note.setAttribute('role','status');
+          let localUrl,closed=false;
+          disposeMedia=()=>{closed=true;player.pause();player.removeAttribute('src');player.load();if(localUrl)URL.revokeObjectURL(localUrl);localUrl=null;};
+          player.onerror=()=>{if(!closed)note.textContent='Ce fichier ne peut pas être lu sur cet appareil.'};
+          play.onclick=async()=>{
+            if(!live()||!d.open||closed)return;
+            play.disabled=true;note.textContent='Chargement sécurisé du média…';
+            try{
+              const response=await window.__sb.functions.invoke('afriflow-news-media',{body:{action:'read',id:m.id}});
+              if(!live()||!d.open||closed)return;
+              if(response.error||!(response.data instanceof Blob)||response.data.size!==m.size)throw Error();
+              localUrl=URL.createObjectURL(new Blob([response.data],{type:m.mime}));
+              player.src=localUrl;player.hidden=false;play.hidden=true;
+              note.textContent='Média prêt. Appuie sur lecture.'+(m.mime==='video/mp4'?' Le son est désactivé au départ.':'');
+            }catch{if(!closed){note.textContent='Média indisponible. Réessaie.';play.disabled=false;}}
+          };
+        }
         if(item.body)make('p',d,item.body);
         if(Object.hasOwn(targets,item.target)){
           const goto=make('button',d,'Ouvrir • '+targets[item.target]);
@@ -741,62 +819,101 @@ mountMemberHub();
       if(!live()||!d.open||!admin())return;
       let base=revision, saved=list.slice(), selected=-1, busy=false;
       status.textContent='Visible par tous les actionnaires approuvés. La carte reste en première position.';
+      const connection=make('p',d,'Dropbox : vérification nécessaire avant le transfert.');connection.setAttribute('role','status');
+      const checkStorage=make('button',d,'Vérifier la connexion Dropbox');checkStorage.type='button';
+      let storageVerified=false;
+      async function verifyStorage(){
+        if(!live()||!d.open||!admin())return false;
+        checkStorage.disabled=true;connection.textContent='Vérification de Dropbox…';
+        try{
+          const response=await window.__sb.functions.invoke('afriflow-news-media',{body:{action:'status'}}),v=response.data;
+          if(response.error||v?.connected!==true||!Number.isFinite(v.used)||!Number.isFinite(v.allocated)||v.requiredScopes===false||!['private','absent'].includes(v.privateFolder))throw Error();
+          const gb=n=>(n/1e9).toLocaleString('fr-FR',{maximumFractionDigits:2});
+          connection.textContent='Dropbox connecté • '+gb(Math.max(0,v.allocated-v.used))+' Go libres sur '+gb(v.allocated)+' Go. Espace privé vérifié.';
+          storageVerified=v.allocated>v.used;file.disabled=!storageVerified;return storageVerified;
+        }catch{storageVerified=false;file.disabled=true;connection.textContent='Connexion Dropbox ou espace privé non vérifié. Les annonces existantes restent accessibles.';return false}
+        finally{checkStorage.disabled=false;}
+      }
+      checkStorage.onclick=()=>verifyStorage();
       const form=make('form',d);
       const title=make('input',make('label',form,'Titre facultatif (55 caractères)'));
       const body=make('textarea',make('label',form,'Message facultatif (180 caractères)'));
       title.maxLength=55;body.maxLength=180;body.rows=4;
-      const file=make('input',make('label',form,'Photo ou GIF facultatif'));
-      file.type='file';file.accept='image/gif,image/jpeg,image/png,image/webp,image/heic,image/heif';
+      const file=make('input',make('label',form,'Photo, GIF, vidéo MP4 ou audio MP3/M4A facultatif'));
+      file.type='file';file.disabled=true;file.accept='image/gif,image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,audio/mpeg,audio/mp4,.m4a,.mp3,.mp4';
+      make('small',form,'GIF : 3 Mio ; vidéo MP4 : 12 Mio ; audio MP3/M4A : 8 Mio. Les photos et médias importés sont enregistrés dans Dropbox, pas dans la base de données. Le GIF conserve son animation.');
       const hint=make('small',form);hint.setAttribute('role','status');
       const animation=make('img',form);animation.alt='Aperçu du GIF animé';
       const crop=make('div',form);
-      const canvas=make('canvas',crop);canvas.width=800;canvas.height=504;
+      const canvas=make('canvas',crop);canvas.width=1600;canvas.height=1008;
       const ctx=canvas.getContext('2d',{alpha:false});
       const zoom=make('input',make('label',crop,'Zoom • déplace la photo avec le doigt ou la souris'));
       zoom.type='range';zoom.min=1;zoom.max=4;zoom.step=.01;
-      const remove=make('button',form,'Enlever la photo');
+      const mediaPreview=make('div',form);
+      const remove=make('button',form,'Enlever le fichier');
       const target=make('select',make('label',form,'Lien vers une rubrique'));
       make('option',target,'Aucun lien').value='';
       for(const [key,name] of Object.entries(targets))make('option',target,name).value=key;
-      let source,stored,dx,dy,drag,pending,invalid,seq=0;
-      function clearImage(){
-        seq++;file.value='';zoom.value=1;hint.textContent='';crop.hidden=remove.hidden=animation.hidden=true;animation.removeAttribute('src');
-        source=stored=drag=null;pending=invalid=publish.disabled=false;
+      let source,stored,dx,dy,drag,pending,invalid,seq=0,mediaFile,mediaStored,previewUrl;
+      function releasePreview(){
+        mediaPreview.querySelectorAll('audio,video').forEach(player=>{player.pause();player.removeAttribute('src');player.load()});
+        mediaPreview.replaceChildren();
+        if(previewUrl)URL.revokeObjectURL(previewUrl);
+        previewUrl=null;
       }
-      remove.onclick=clearImage;
+      disposeMedia=releasePreview;
+      function clearImage(keepFile=false){
+        seq++;if(!keepFile)file.value='';zoom.value=1;hint.textContent='';crop.hidden=remove.hidden=animation.hidden=true;animation.removeAttribute('src');
+        source=stored=drag=mediaFile=mediaStored=null;pending=invalid=publish.disabled=false;releasePreview();
+      }
+      remove.onclick=()=>clearImage();
+      function readMedia(file){
+        clearImage(true);remove.hidden=false;
+        const mime=Object.hasOwn(mediaFormats,file.type)?file.type:({'mp3':'audio/mpeg','m4a':'audio/mp4','mp4':'video/mp4'}[file.name.split('.').pop().toLowerCase()]);
+        if(!mime||!Object.hasOwn(mediaFormats,mime)||!file.size||file.size>mediaFormats[mime]){
+          invalid=publish.disabled=true;hint.textContent='Média non pris en charge ou trop volumineux.';return;
+        }
+        mediaFile=new File([file],file.name,{type:mime});
+        const player=make(mime==='video/mp4'?'video':'audio',mediaPreview);
+        player.controls=true;player.preload='metadata';
+        if(mime==='video/mp4'){player.playsInline=true;player.muted=true}
+        previewUrl=URL.createObjectURL(mediaFile);player.src=previewUrl;
+        hint.textContent='Aperçu local. Le média sera transféré dans Dropbox à l’enregistrement.';
+      }
       function draw(){
         if(!source)return;
         const w=source.naturalWidth,h=source.naturalHeight;
-        const scale=Math.max(800/w,504/h)*Number(zoom.value);
-        const x=Math.max(0,(w*scale-800)/2),y=Math.max(0,(h*scale-504)/2);
+        const scale=Math.max(canvas.width/w,canvas.height/h)*Number(zoom.value);
+        const x=Math.max(0,(w*scale-canvas.width)/2),y=Math.max(0,(h*scale-canvas.height)/2);
         dx=Math.max(-x,Math.min(x,dx));dy=Math.max(-y,Math.min(y,dy));
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,800,504);
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
         ctx.drawImage(source,dx-x,dy-y,w*scale,h*scale);
       }
-      zoom.oninput=()=>{if(source!==animation){stored=null;draw()}};
+      zoom.oninput=()=>{if(source!==animation){stored=mediaStored=mediaFile=null;draw()}};
       canvas.onpointerdown=e=>{
         if(!e.isPrimary)return;
         canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,dx,dy];
       };
       canvas.onpointermove=e=>{
         if(!drag||!canvas.hasPointerCapture(e.pointerId))return;
-        stored=null;
-        dx=drag[2]+(e.clientX-drag[0])*800/canvas.clientWidth;
-        dy=drag[3]+(e.clientY-drag[1])*504/canvas.clientHeight;
+        stored=mediaStored=mediaFile=null;
+        dx=drag[2]+(e.clientX-drag[0])*canvas.width/canvas.clientWidth;
+        dy=drag[3]+(e.clientY-drag[1])*canvas.height/canvas.clientHeight;
         draw();
       };
       canvas.onlostpointercapture=()=>{drag=null};
-      function compress(){
-        for(const width of [800,600,400]){
-          const out=document.createElement('canvas');out.width=width;out.height=width*0.63;
+      async function compress(){
+        for(const width of [1600,1200,800]){
+          const out=document.createElement('canvas');out.width=width;out.height=Math.round(width*0.63);
           out.getContext('2d').drawImage(canvas,0,0,width,out.height);
-          for(const q of [.86,.72,.56,.4]){
-            const value=out.toDataURL('image/jpeg',q);
-            if(value.startsWith('data:image/jpeg;base64,')&&value.length<=128000)return value;
+          for(const quality of [.94,.87,.78]){
+            const blob=await new Promise(resolve=>out.toBlob(resolve,'image/jpeg',quality));
+            if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=mediaFormats['image/jpeg'])return new File([blob],'annonce.jpg',{type:'image/jpeg'});
           }
         }
       }
       async function loadImage(input,existing=false){
+        clearImage(!existing);
         const id=++seq;
         pending=publish.disabled=true;invalid=false;remove.hidden=false;crop.hidden=animation.hidden=true;
         hint.textContent='Préparation de la photo…';
@@ -804,17 +921,14 @@ mountMemberHub();
         try{
           const gif=existing?input.startsWith('data:image/gif;base64,'):input.type==='image/gif';
           if(gif){
-            if(!existing&&input.size>95000)throw Error('gifSize');
-            const value=existing?input:await new Promise((resolve,reject)=>{
-              const reader=new FileReader();
-              reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(input);
-            });
+            if(!existing&&input.size>mediaFormats['image/gif'])throw Error('gifSize');
+            if(existing&&!/^data:image\/gif;base64,R0lGOD[dl]h/.test(input))throw Error();
             if(id!==seq||!d.open)return;
-            if(!/^data:image\/gif;base64,R0lGOD[dl]h/.test(value))throw Error();
-            animation.src=value;await animation.decode();
+            if(!existing){previewUrl=URL.createObjectURL(input);mediaFile=new File([input],input.name,{type:'image/gif'});}
+            animation.src=existing?input:previewUrl;await animation.decode();
             if(id!==seq||!d.open)return;
-            source=animation;stored=value;animation.hidden=false;
-            hint.textContent='GIF animé conservé sans recadrage.';return;
+            source=animation;stored=existing?input:null;animation.hidden=false;
+            hint.textContent='GIF animé conservé sans recadrage.'+(existing?'':' Il sera transféré dans Dropbox à l’enregistrement.');return;
           }
           if(!existing&&(input.size>25*1024*1024||!/^image\/(jpeg|png|webp|heic|heif)$/i.test(input.type)))throw Error();
           const img=new Image();
@@ -824,13 +938,16 @@ mountMemberHub();
           source=img;stored=existing?input:null;dx=dy=0;zoom.value=1;
           crop.hidden=false;hint.textContent='';draw();
         }catch(err){
-          if(id===seq){invalid=true;hint.textContent=err?.message==='gifSize'?'GIF trop lourd. Maximum 95 ko.':'Fichier illisible. Choisis un GIF de 95 ko maximum ou une photo de moins de 25 Mo.'}
+          if(id===seq){invalid=true;hint.textContent=err?.message==='gifSize'?'GIF trop lourd. Maximum 3 Mio.':'Fichier illisible. Choisis un GIF de 3 Mio maximum ou une photo de moins de 25 Mo.'}
         }finally{
           if(url)URL.revokeObjectURL(url);
           if(id===seq){pending=false;publish.disabled=invalid}
         }
       }
-      file.onchange=()=>{if(file.files[0])loadImage(file.files[0])};
+      file.onchange=()=>{
+        const f=file.files[0];if(!f)return;
+        if(/^(audio|video)\//i.test(f.type)||/\.(mp4|mp3|m4a)$/i.test(f.name))readMedia(f);else loadImage(f);
+      };
 
       const publish=make('button',form,'Publier');publish.type='submit';
       const cancel=make('button',form,'Annuler');
@@ -850,7 +967,7 @@ mountMemberHub();
           rows.querySelectorAll('.af-show-receipts')[k]?.focus();
         };
         make('h2',panel,saved[k].title||'Annonce '+(k+1));
-        photo(panel,saved[k]);
+        picture(panel,saved[k]);if(!imageMedia(saved[k].media))mediaBadge(panel,saved[k]);
         if(saved[k].body)make('p',panel,saved[k].body);
         const info=make('p',panel,'Chargement…');info.setAttribute('role','status');
         const search=make('input',panel);search.type='search';search.placeholder='Rechercher un actionnaire';
@@ -904,9 +1021,11 @@ mountMemberHub();
         make('h3',rows,'Annonces publiées ('+saved.length+'/8)');
         saved.forEach((v,k)=>{
           const a=make('article',rows);
-          photo(a,v);make('strong',a,v.title);make('p',a,v.body);
+          picture(a,v,false);if(!imageMedia(v.media))mediaBadge(a,v);make('strong',a,v.title);make('p',a,v.body);
           make('button',a,'Modifier').onclick=()=>{
-            reset();selected=k;target.value=v.target||"";if(v.image)loadImage(v.image,true);title.value=v.title;body.value=v.body;publish.textContent='Enregistrer';cancel.hidden=false;title.focus();
+            reset();selected=k;target.value=v.target||"";if(v.image)loadImage(v.image,true);
+            if(validMedia(v.media)){mediaStored=v.media;remove.hidden=false;hint.textContent=typeLabel(v.media)+' déjà enregistré(e) dans Dropbox.'}
+            title.value=v.title;body.value=v.body;publish.textContent='Enregistrer';cancel.hidden=false;title.focus();
           };
           const follow=make('button',a,'Suivi des vues');
           follow.className='af-show-receipts';follow.onclick=()=>report(k);
@@ -924,26 +1043,49 @@ mountMemberHub();
           if(error||!Number.isInteger(data))throw error;
           if(!live())return;
           base=data;saved=items;
-          if(data>=revision){revision=data;list=items;show(0)}
+          if(data>=revision){revision=data;list=items;prunePictures();show(0)}
           reset();render();status.textContent='Carrousel mis à jour pour les actionnaires approuvés.';
         }catch(e){status.textContent=e?.message==='revision_conflict'?'Liste modifiée ailleurs. Copie ton texte puis rouvre le carrousel.':'Enregistrement non confirmé. Vérifie ta connexion puis réessaie.'}
         finally{busy=false;form.inert=rows.inert=false}
       }
-      form.onsubmit=e=>{
+      form.onsubmit=async e=>{
         e.preventDefault();
         const value={title:title.value.trim(),body:body.value.trim()};
         if(pending||invalid)return;
         if(target.value)value.target=target.value;
         if(source){
-          value.image=stored||compress();
-          if(!value.image){hint.textContent='Image trop lourde. Essaie une autre photo.';return}
+          if(stored)value.image=stored; // Preserve untouched legacy images exactly.
+          else if(!mediaFile&&!mediaStored){
+            // New photo file is only written to Dropbox after publication is requested.
+            pending=publish.disabled=true;
+            const generation=seq;
+            let prepared;try{prepared=await compress()}catch{prepared=null}
+            finally{if(generation===seq)pending=publish.disabled=false;}
+            if(generation!==seq||!d.open||!live())return;
+            mediaFile=prepared;
+            if(!mediaFile){hint.textContent='Image trop lourde. Essaie une autre photo.';return}
+          }
         }
-        if(!value.title&&!value.body&&!value.image){hint.textContent='Ajoute du texte ou une photo.';return}
+        if(!value.title&&!value.body&&!value.image&&!mediaFile&&!mediaStored){hint.textContent='Ajoute du texte ou un fichier.';return}
+        if(!live()||!admin()||busy)return;
+        if(selected<0&&saved.length>=8){status.textContent='Retire une annonce avant de publier la suivante.';return}
+        if(mediaFile&&!mediaStored){
+          if(!storageVerified){status.textContent='Vérifie d’abord la connexion Dropbox.';return;}
+          busy=true;form.inert=rows.inert=true;status.textContent='Transfert privé vers Dropbox…';
+          try{
+            const response=await window.__sb.functions.invoke('afriflow-news-media',{body:mediaFile,headers:{'Content-Type':mediaFile.type,'x-af-media-action':'upload'}});
+            if(!live()||!d.open||!admin())return;
+            if(response.error||!validMedia(response.data?.media))throw Error();
+            mediaStored=response.data.media;mediaFile=null;
+          }catch{status.textContent='Transfert non confirmé. Le carrousel est inchangé ; réessaie.';return}
+          finally{busy=false;form.inert=rows.inert=false}
+        }
+        if(mediaStored)value.media=mediaStored;
         const items=saved.slice();
         if(selected<0)items.unshift(value);else items[selected]=value;
         save(items);
       };
-      reset();render();
+      reset();render();void verifyStorage();
     }
     state.refresh(true);
   }

@@ -9,3 +9,7 @@ verify_jwt = false
 # The handler validates every Supabase user token and the current shareholder role.
 [functions.afriflow-member-card]
 verify_jwt = false
+
+# The handler validates every user JWT, second factor and current announcement role itself.
+[functions.afriflow-news-media]
+verify_jwt = false
