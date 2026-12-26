@@ -12,6 +12,13 @@
   const print = matchMedia('print');
   const { sin, exp, random, min, max } = Math;
   let density, w, h, floor, nextCheck, span, peak, flakes, frame, last, time = 0;
+  let safeBottom = 0;
+  // Foreground ground drifts: tas de neige par terre covering a little of
+  // the bottom edge / bar, above the dock but never taking touches.
+  const ground = document.createElement('canvas');
+  const gtx = ground.getContext('2d');
+  ground.setAttribute('aria-hidden', 'true');
+  ground.style.cssText = 'position:fixed;left:0;bottom:0;width:100%;height:72px;pointer-events:none!important;z-index:900;user-select:none';
   const banks = [new Float32Array(65), new Float32Array(65)];
 
   // Cache a soft ice-blue fringe and a bright, slightly irregular core.
@@ -469,11 +476,34 @@
       e.stopImmediatePropagation();
     }
   }
+  // Bottom guard: a swipe starting in the drifts / safe-area strip is a
+  // snow gesture, not a page pull, so it cannot drag the view (or trigger
+  // pull-to-refresh) by accident. Taps on real controls are left alone,
+  // and the iOS home-indicator system gesture itself cannot be blocked
+  // from a web page; this only removes the accidental in-page part.
+  let bottomTouch=null;
+  function bottomGuard(e) {
+    if (e.type==='touchstart') {
+      const t=e.changedTouches[0];
+      const zone=min(64,max(34,safeBottom+26));
+      if (t && h && t.clientY>h-zone &&
+          !e.target.closest?.('button,a[href],input,textarea,select,[contenteditable=true],[role=button],[role=slider]'))
+        bottomTouch=t.identifier;
+      return;
+    }
+    if (bottomTouch===null) return;
+    if (e.type==='touchmove') {
+      for (const t of e.changedTouches)
+        if (t.identifier===bottomTouch && e.cancelable) e.preventDefault();
+    } else bottomTouch=null;
+  }
   const gestures=['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'];
   function directEvents(enabled) {
     resetSweep();
     const method=enabled?'addEventListener':'removeEventListener';
     for(const name of gestures) window[method](name,directMove,{capture:true,passive:true});
+    for(const name of ['touchstart','touchmove','touchend','touchcancel'])
+      window[method](name,bottomGuard,{capture:true,passive:false});
     for(const name of ['touchcancel','blur']) window[method](name,resetSweep);
     window[method]('pointercancel',cancelPointer,true);
     window[method]('click',afterDrag,true);
@@ -522,6 +552,11 @@
     if(canvas.width!==Math.ceil(w*scale)) canvas.width=Math.ceil(w*scale);
     if(canvas.height!==Math.ceil(h*scale)) canvas.height=Math.ceil(h*scale);
     ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
+    if (gtx) {
+      const gw = Math.ceil(w * scale), gh = Math.ceil(72 * scale);
+      if (ground.width !== gw || ground.height !== gh) { ground.width = gw; ground.height = gh; }
+      gtx.setTransform(ground.width / w, 0, 0, ground.height / 72, 0, 0);
+    }
     span = min(265, w * 0.29);
     peak = min(w < 650 ? 22 : 44, h * 0.055);
     if(flakes && Math.abs(w-oldW)<64 && Math.abs(h-oldH)<180) {
@@ -579,6 +614,51 @@
     ctx.strokeStyle = '#ffffff88';
     ctx.lineWidth = 2;
     ctx.restore();
+  }
+
+  // Layered full-width drifts along the very bottom: higher at the corners,
+  // dipping in the middle so dock icons and labels stay readable, and
+  // swallowing the safe-area strip where a stray swipe leaves the app.
+  function drawGround() {
+    if (!gtx || !w) return;
+    const H = 72;
+    gtx.clearRect(0, 0, w, H);
+    const base = 11 + safeBottom * .62;
+    const layers = [
+      {lift: 13, a: '#dcefffcc', b: '#a9cee7b8', f: 1.7, p: 2.1},
+      {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4},
+      {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0}
+    ];
+    for (const L of layers) {
+      gtx.beginPath();
+      gtx.moveTo(-2, H + 2);
+      for (let x = 0; x <= w; x += 4) {
+        const u = x / w, edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
+        const y = H - base - L.lift - edge * 15
+          - 3.2 * sin(u * 19 * L.f + L.p) - 1.7 * sin(u * 47 * L.f + L.p * 2)
+          - 5 * Math.exp(-((u - .16) ** 2) / .004) - 5 * Math.exp(-((u - .84) ** 2) / .004);
+        gtx.lineTo(x, y);
+      }
+      gtx.lineTo(w + 2, H + 2);
+      gtx.closePath();
+      const shade = gtx.createLinearGradient(0, H - base - L.lift - 18, 0, H);
+      shade.addColorStop(0, L.a); shade.addColorStop(1, L.b);
+      gtx.fillStyle = shade;
+      gtx.shadowColor = '#35638740'; gtx.shadowBlur = 5; gtx.shadowOffsetY = -2;
+      gtx.fill();
+      gtx.shadowBlur = 0; gtx.shadowOffsetY = 0;
+    }
+    // Sparkles resting in the drifts.
+    for (let i = 0; i < 90; i++) {
+      const u = (i * .6180339887) % 1;
+      const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
+      const y = H - 3 - ((i * 37) % 100) / 100 * (base + edge * 12);
+      const tw = .35 + .65 * Math.abs(sin(time * 1.7 + i * 2.39));
+      gtx.globalAlpha = tw * .8;
+      gtx.fillStyle = i % 5 ? '#ffffff' : '#ffe9b0';
+      gtx.beginPath(); gtx.arc(u * w, y, i % 7 ? 1.1 : 1.7, 0, Math.PI * 2); gtx.fill();
+    }
+    gtx.globalAlpha = 1;
   }
 
   function tick(now) {
@@ -662,6 +742,7 @@
     fallingSnow(dt);
     drawBank(0);
     drawBank(1);
+    drawGround();
     drawBalls(dt);
     for(const p of people) snowman(p,dt);
     for(let i=dust.length-1;i>=0;i--){
@@ -685,6 +766,7 @@
       !document.documentElement.classList.contains('af-intro-finished') &&
       getComputedStyle(intro).display!=='none';
     canvas.style.zIndex=playing?'10001':'34';
+    ground.style.zIndex=playing?'10002':'900';
   }
   function followScroll() {
     if(!dialog.open) {moving=true;if(!stroke?.ball)stroke=null;loose=null;}
@@ -698,7 +780,7 @@
       resetSweep();
       candidates=[];track();
     }
-    canvas.style.clipPath=drawerOpen?'inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)':'';
+    canvas.style.clipPath=ground.style.clipPath=drawerOpen?'inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)':'';
     scanAt=0;
   }
   const drawerChanges=new MutationObserver(alignDrawer);
@@ -707,7 +789,9 @@
   probe.style.cssText='position:fixed;inset:0 auto 0 0;width:0;pointer-events:none;visibility:hidden';
   const ruler=document.createElement('div');
   ruler.style.cssText='height:100%;height:100dvh';
-  probe.append(ruler);
+  const safeRuler=document.createElement('div');
+  safeRuler.style.cssText='height:env(safe-area-inset-bottom,0px)';
+  probe.append(ruler,safeRuler);
   const standalone=matchMedia('(display-mode: standalone)');
   const mobileViewport=matchMedia('(pointer:coarse)');
   function alignViewport(){
@@ -716,6 +800,7 @@
     const normal=!vv || Math.abs(vv.scale-1)<.02;
     const mobile=mobileViewport.matches||standalone.matches||navigator.standalone;
     const layout=probe.getBoundingClientRect().height;
+    safeBottom=safeRuler.getBoundingClientRect().height||0;
     // A standalone WebKit view can retain a keyboard-sized fixed layer.
     // Reconcile against the current window without chasing pinch zoom.
     let target=ruler.getBoundingClientRect().height||layout;
@@ -730,7 +815,7 @@
     }
     const size=target>0?target+'px':'100%';
     if(canvas.style.height!==size)canvas.style.height=size;
-    if(drawerOpen)canvas.style.clipPath='inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)';
+    if(drawerOpen)canvas.style.clipPath=ground.style.clipPath='inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)';
   }
   function viewportChanged(){viewportDirty=true;nextCheck=0;scanAt=0;}
   for(const name of ['resize','orientationchange','pageshow','focusin','focusout'])
@@ -746,11 +831,11 @@
     if (motion.matches || print.matches || document.hidden) {
       if(dialog.open) dialog.close();
       ledges.forEach(detach);ledges=[];
-      canvas.remove();probe.remove();
+      canvas.remove();ground.remove();probe.remove();
       shift=0;document.documentElement.style.removeProperty("--af-bottom-shift");
       return;
     }
-    document.body.append(probe,canvas);
+    document.body.append(probe,canvas,ground);
     introLayer();
     alignViewport();
     for(const node of [sidebar]) if(node)
