@@ -196,7 +196,12 @@ function memberMenuIcons(){
   });
 }
 const menuList=$("navList");
-if(menuList)new MutationObserver(memberMenuIcons).observe(menuList,{childList:true});
+if(menuList)new MutationObserver(renderCardEntry).observe(menuList,{childList:true});
+// The workspace can be restored before this bundle executes, also on bfcache resume.
+window.addEventListener("pageshow",renderCardEntry);
+window.addEventListener("afriflow:startup-ready",renderCardEntry);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)renderCardEntry();});
+renderCardEntry();
 function renderCardEntry(){
   const side=$("side"),list=$("navList");
   if(!side||!list)return;
@@ -481,8 +486,19 @@ mountMemberHub();
     verifiedOwner=email();verifiedRole=String(event.detail?.role||"");
     loadDesign();
   });
+  function restoreDesign(){
+    // Only the visual layer. Card access still requires a server check.
+    if(!email() || window.afriMarketSession?.access_mode!=="shareholder_approved" ||
+       !["reader","editor"].includes(window.USER_ROLE))return;
+    verifiedOwner=email();verifiedRole=window.USER_ROLE;
+    loadDesign();
+  }
+  restoreDesign();
+  window.addEventListener("pageshow",restoreDesign);
+  window.addEventListener("afriflow:startup-ready",restoreDesign);
   document.addEventListener("DOMContentLoaded",loadDesign,{once:true});
   document.addEventListener("click",function(event){
+    if(event.target.closest?.("#menuBtn"))restoreDesign();
     if(event.target.closest?.("#profileOpen,#memberHubProfile,#afMemberEntry"))loadDesign();
   });
 })();
