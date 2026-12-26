@@ -521,16 +521,9 @@
   let looseBallState=null, buildDrag=null;
   const pileEl=el('#pile'), looseEl=el('#looseBall'), stackEl=el('#stack'), ghostsEl=el('#ghosts');
   function targetCenter(){ return {x:innerWidth<=430?124:132, y:300-BOTTOMS[built]-SIZES[built]/2}; }
-  function buildHint(){
-    status.textContent = built>=3 ? "Bravo, tu l'as construit. Joyeuses fêtes de la part d'AfriFlow !"
-      : !looseBallState ? `Joyeuses fêtes ! Glisse dans le tas pour rouler ${NAMES[built]} (${built+1}/3). Double-clic sur une boule : elle éclate !`
-      : looseBallState.size>=SIZES[built]*.95 ? `Elle a la bonne taille : dépose-la sur l'ombre de ${NAMES[built]}.`
-      : `Continue de la rouler, elle grossit (${Math.round(looseBallState.size/SIZES[built]*100)} %).`;
-  }
+  function buildHint(){ status.textContent=''; status.style.display='none'; }
   function renderBuilder(){
     stackEl.innerHTML=''; ghostsEl.innerHTML='';
-    for(let i=built;i<3;i++){ const g=document.createElement('div'); g.className='ghost';
-      g.style.width=g.style.height=SIZES[i]+'px'; g.style.bottom=BOTTOMS[i]+'px'; ghostsEl.appendChild(g); }
     for(let i=0;i<built;i++){ const b=document.createElement('div'); b.className='ball';
       b.style.width=b.style.height=SIZES[i]+'px'; b.style.bottom=BOTTOMS[i]+'px';
       if(i===1) b.innerHTML='<div class="arm l"></div><div class="arm r"></div>';
@@ -548,8 +541,6 @@
     looseEl.style.left=(looseBallState.x-looseBallState.size/2)+'px';
     looseEl.style.top=(looseBallState.y-looseBallState.size/2)+'px';
     looseEl.style.transform=`rotate(${looseBallState.rot}deg)`;
-    const t=targetCenter(), ready=looseBallState.size>=SIZES[built]*.95 && Math.hypot(looseBallState.x-t.x,looseBallState.y-t.y)<62;
-    ghostsEl.firstElementChild?.classList.toggle('ready',ready);
     buildHint();
   }
   function hostPoint(e){ const r=host.getBoundingClientRect();
