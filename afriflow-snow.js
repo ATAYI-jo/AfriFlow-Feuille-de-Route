@@ -142,13 +142,13 @@
   // indication. L'ancre (cx, ground) suit le lieu d'empilement choisi.
   const builder = {
     balls: [
-      {r:86, seed:11, placed:false, x:0, y:0},
-      {r:62, seed:23, placed:false, x:0, y:0},
-      {r:44, seed:37, placed:false, x:0, y:0}
+      {r:88, seed:11, placed:false, x:0, y:0},
+      {r:56, seed:23, placed:false, x:0, y:0},
+      {r:40, seed:37, placed:false, x:0, y:0}
     ],
     stage2At:0, stage3At:0, laid:false, cx:null, ground:null
   };
-  const builderScale = () => min(w < 650 ? .60 : .82, h / 900);
+  const builderScale = () => min(w < 650 ? .50 : .72, h / 980);
   const builderCx = () => builder.cx == null
     ? max(96, min(150, w * .30))
     : max(builder.balls[0].r * builderScale(), min(w - builder.balls[0].r * builderScale(), builder.cx));
@@ -219,7 +219,7 @@
     const style=getComputedStyle(node);
     const left=corner(style.borderTopLeftRadius,r.width,r.height);
     const right=corner(style.borderTopRightRadius,r.width,r.height);
-    const start=max(1,left.rx*.42),end=max(1,right.rx*.42);
+    const start=max(3,left.rx*.30),end=max(3,right.rx*.30);
     const width=r.width-start-end;
     const arc=(distance,c)=>distance>=c.rx?0:
       c.ry*(1-Math.sqrt(max(0,1-(1-distance/c.rx)**2)));
@@ -233,7 +233,11 @@
   function scan() {
     if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
-    candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
+    candidates=Array.from(document.querySelectorAll(
+      'button:not([hidden]):not(:disabled), a[href], [role=button], ' +
+      'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, ' +
+      'article, [class*="card" i], [class*="panel" i], [class*="tile" i], ' +
+      '[class*="box" i], [class*="chapter" i], [class*="banner" i]'))
       .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
   }
@@ -256,16 +260,16 @@
     layer.className='af-button-snow';
     const scale=min(2,devicePixelRatio||1);
     const width=node.offsetWidth || r.width;
-    const inset=style.overflowY==='visible'?12:0;
+    const inset=(style.overflowY==='visible'&&style.overflowX==='visible')?14:2;
     layer.style.cssText='position:absolute!important;pointer-events:none!important;display:block!important;max-width:none!important;margin:0!important;padding:0!important;border:none!important;'+
-      'left:'+(-node.clientLeft)+'px!important;top:'+(-node.clientTop-inset)+'px!important;width:'+width+'px!important;height:16px!important';
+      'left:'+(-node.clientLeft)+'px!important;top:'+(-node.clientTop-inset)+'px!important;width:'+width+'px!important;height:26px!important';
     const pixels=Math.ceil(width*scale);
-    if(layer.width!==pixels || layer.height!==16*scale) {
-      layer.width=pixels;layer.height=Math.round(16*scale);
+    if(layer.width!==pixels || layer.height!==26*scale) {
+      layer.width=pixels;layer.height=Math.round(26*scale);
     }
     b.local=layer.getContext('2d');
-    b.local.setTransform(layer.width/r.width,0,0,layer.height/16,0,0);
-    b.base=inset?12.65:Math.min(7,r.height*.19);
+    b.local.setTransform(layer.width/r.width,0,0,layer.height/26,0,0);
+    b.base=inset>2?14.65:8.65;
     b.node=node;
     if(layer.parentNode!==node) node.appendChild(layer);
   }
@@ -274,24 +278,31 @@
     for(const node of candidates) {
       if(node.closest("#side"))continue;
       const r=node.getBoundingClientRect();
-      if(r.width<38 || r.height<28 || r.height>94 || r.top<0 ||
-         r.top>floor-6 || r.right<1 || r.left>=w) continue;
-      const hit=document.elementFromPoint(r.left+r.width/2,r.top+6);
-      if(!node.contains(hit)) continue;
+      if(r.width<54 || r.height<30 || r.height>640 || r.top<-24 ||
+         r.top>floor-10 || r.bottom<18 || r.right<4 || r.left>=w-4) continue;
+      const style=getComputedStyle(node);
+      if(style.visibility==='hidden' || style.opacity==='0' || style.display==='none') continue;
+      const radius=parseFloat(style.borderTopLeftRadius)||0;
+      const filled=style.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(style.backgroundColor);
+      if(radius<9 && !filled) continue;
+      const hit=document.elementFromPoint(max(2,min(w-2,r.left+r.width/2)),max(2,min(h-2,r.top+8)));
+      if(hit && !node.contains(hit) && !hit.contains(node)) continue;
+      if(visible.some(b=>Math.abs(b.y-r.top)<13 && Math.abs(b.w-r.width)<34 && Math.abs(b.x-b.start-r.left)<20)) continue;
       let b=cover.get(node);
       if(!b) {
-        b={snow:Float32Array.from({length:25},()=>.17+random()*.10),
-          phase:random()*6.28,side:random()<.5?-1:1,next:time+5+random()*5};
+        b={snow:Float32Array.from({length:25},()=>.18+random()*.10),
+          phase:random()*6.28,side:random()<.5?-1:1,next:time+6+random()*6,
+          born:time,delay:random()*3,tau:10+random()*12,
+          void:/^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName)};
         cover.set(node,b);
       }
-      if(refresh || b.w!==r.width || b.h!==r.height || b.layer?.parentNode!==node) {
+      if(refresh || b.w!==r.width || b.h!==r.height || (!b.void && b.layer?.parentNode!==node)) {
         Object.assign(b,geometry(node,r));
-        attach(b,node,r);
+        if(!b.void) attach(b,node,r);
       }
-      b.x=r.left+b.start;
-      b.y=r.top+.65;
+      b.x=r.left+b.start; b.y=r.top+.65;
       visible.push(b);
-      if(visible.length===35) break;
+      if(visible.length===48) break;
     }
     for(const b of ledges) if(!visible.includes(b)) detach(b);
     ledges=visible;
@@ -299,39 +310,50 @@
   function heightAt(b,i) {
     const k=i>>1;
     const load=i%2?(b.snow[k]+b.snow[k+1])*.5:b.snow[k];
-    return load*(7+1.1*sin(i*.41+b.phase)+.65*sin(i*.8))*min(1,i/5,(48-i)/5);
+    return load*(10+2*sin(i*.41+b.phase))*min(1,i/5,(48-i)/5);
   }
   function cap(b,dt) {
     const {width,snow,offsets}=b;
-    const ctx=b.local,x=b.start,y=b.base;
-    ctx.clearRect(0,0,b.w,16);
-    for(let i=0;i<=24;i++)
-      snow[i]=min(1,snow[i]+dt*(.043+.009*sin(i*.7+b.phase)));
-    // Shed a small section at a time, leaving a gap that fills up again.
-    if(time>=b.next && spills.length<24) {
+    const local=!b.void, c=local?b.local:ctx;
+    if(!c) return;
+    const x=local?b.start:b.x, y=local?b.base:b.y+8;
+    if(local) c.clearRect(0,0,b.w,26);
+    const age=introOn?0:min(groundAge(),max(0,time-b.born));
+    const grow=age<=b.delay?0:1-exp(-(age-b.delay)/b.tau);
+    if(grow<.02) return;
+    if(!introOn) for(let i=0;i<=24;i++) snow[i]=min(1,snow[i]+dt*(.070+.012*sin(i*.7+b.phase)));
+    if(!introOn && time>=b.next && spills.length<24 && b.h<=110) {
       const k=b.side<0?3:21;
-      if(snow[k]>.46) {
+      if(snow[k]>.55) {
         const mass=snow[k];
-        for(let j=k-3;j<=k+3;j++) snow[j]*=.18+.2*Math.abs(j-k);
-        for(let j=0;j<4;j++) spills.push({
-          x:b.x+width*k/24,y:b.y+offsets[k*2]-2,
-          vx:b.side*(24+random()*34),vy:random()*12,
-          size:j===0?3+mass*3:1.4+random()*2, age:0
-        });
-        b.side*=-1;b.next=time+6+random()*7;
+        for(let j=k-3;j<=k+3;j++) snow[j]*=.30+.2*Math.abs(j-k);
+        for(let j=0;j<4;j++) spills.push({x:b.x+width*k/24,y:b.y+offsets[k*2]-2,
+          vx:b.side*(24+random()*34),vy:random()*12,size:j===0?3+mass*3:1.4+random()*2,age:0});
+        b.side*=-1;b.next=time+7+random()*8;
       } else b.next=time+1;
     }
-    ctx.beginPath();
-    for(let i=0;i<=48;i++) {
-      const px=x+i*width/48,py=y+offsets[i]-heightAt(b,i);
-      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    const domeW=max(17,min(26,width/9));
+    const topAt=i=>{
+      const px=i*width/96,k=i/4,k0=min(23,Math.floor(k));
+      const load=snow[k0]+(snow[k0+1]-snow[k0])*(k-k0);
+      const dome=Math.abs(sin((px+b.phase*7)/domeW*Math.PI));
+      const edge=min(1,i/7,(96-i)/7);
+      return y+offsets[Math.round(i/2)]-(3.5+8.5*dome)*load*grow*edge;
+    };
+    c.beginPath();
+    for(let i=0;i<=96;i++){const px=x+i*width/96,py=topAt(i);
+      if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}
+    for(let i=96;i>=0;i--)c.lineTo(x+i*width/96,y+offsets[Math.round(i/2)]+2.5);
+    c.closePath();
+    const shade=c.createLinearGradient(0,y-11,0,y+4);
+    shade.addColorStop(0,'#ffffff');shade.addColorStop(.62,'#f2f8ff');shade.addColorStop(1,'#c3d9ec');
+    c.fillStyle=shade;c.shadowColor='rgba(49,90,114,.30)';c.shadowBlur=2.5;c.shadowOffsetY=1;
+    c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
+    c.fillStyle='rgba(255,255,255,.85)';
+    for(let px=domeW*.5;px<width-4;px+=domeW){
+      const i=Math.round(px/width*96);
+      c.beginPath();c.ellipse(x+px,y+offsets[Math.round(i/2)]-8.5*grow,domeW*.20,2.2*grow,0,0,7);c.fill();
     }
-    for(let i=48;i>=0;i--) ctx.lineTo(x+i*width/48,y+offsets[i]);
-    ctx.closePath();
-    const shade=ctx.createLinearGradient(0,y-5,0,y+3);
-    shade.addColorStop(0,'#fff');shade.addColorStop(.65,'#edf7ff');shade.addColorStop(1,'#b1cee3');
-    ctx.fillStyle=shade;ctx.shadowColor='#315a724d';ctx.shadowBlur=2;
-    ctx.fill();ctx.shadowBlur=0;
   }
   function fallingSnow(dt) {
     for(let i=spills.length-1;i>=0;i--) {
@@ -744,12 +766,12 @@
     ctx.save(); ctx.beginPath(); ctx.arc(bx, by, R, 0, 7); ctx.clip();
     let seed = b.seed * 997;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 42; i++) {
       const a = rnd() * 7, d = Math.sqrt(rnd()) * R * .96;
-      ctx.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.55)' : 'rgba(150,180,200,.20)';
+      ctx.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.35)' : 'rgba(150,180,200,.12)';
       ctx.beginPath(); ctx.arc(bx + Math.cos(a)*d, by + Math.sin(a)*d, .6 + rnd()*1.5, 0, 7); ctx.fill();
     }
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 5; i++) {
       const a = rnd() * 7, d = Math.sqrt(rnd()) * R * .9;
       const sx = bx + Math.cos(a)*d, sy = by + Math.sin(a)*d;
       ctx.strokeStyle = 'rgba(255,255,255,' + (.35 + .65*Math.abs(sin(now/700 + i))) + ')';
@@ -808,21 +830,21 @@
       const grow = full ? 1 : easeOut((now - builder.stage2At) / 900);
       const sway = sin(now / (full ? 300 : 620)) * (full ? .18 : .10) * grow;
       ctx.strokeStyle = '#6b4630'; ctx.lineCap = 'round';
-      for (const [sd, a] of [[-1, .30 + sway], [1, full ? -.72 + sin(now/240)*.38 : -.18 - sway]]) {
+      for (const [sd, a] of [[-1, .42 + sway], [1, full ? -.62 + sin(now/240)*.30 : -.30 - sway]]) {
         const sx = cx + sd * belly.R * .74, sy = belly.y - belly.R * .12;
-        const len = belly.R * 1.02 * grow;
+        const len = belly.R * 1.18 * grow;
         const ex = sx + sd * Math.cos(a) * len, ey = sy + sin(a) * len;
-        ctx.lineWidth = 7 * sc; ctx.beginPath(); ctx.moveTo(sx, sy);
+        ctx.lineWidth = 5 * sc; ctx.beginPath(); ctx.moveTo(sx, sy);
         ctx.quadraticCurveTo(sx + sd*len*.5, sy - belly.R*.16*grow + sway*10*sc, ex, ey); ctx.stroke();
-        ctx.lineWidth = 4 * sc;
-        for (let f = -1; f <= 1; f++) {
+        ctx.lineWidth = 3 * sc;
+        for (let f = -1; f <= 1; f += 2) {
           ctx.beginPath(); ctx.moveTo(ex, ey);
           ctx.lineTo(ex + sd*16*sc*grow, ey + (f*13 - 6)*sc*grow); ctx.stroke();
         }
       }
     }
     builderBall(belly, now);
-    if (belly.placed) { // boutons un par un + scintillements au 2e
+    if (belly.placed && !full) { // boutons un par un + scintillements au 2e
       [-.28, .05, .38].forEach((o, i) => {
         const pop = full ? 1 : easeOut(((now - builder.stage2At) - 250 - i*260) / 420);
         if (pop <= 0) return;
@@ -845,25 +867,23 @@
     if (full) { // 3e empilement : visage vivant + écharpe pagne
       const R = head.R, hy = head.y + sin(now/420) * 2 * sc, sy = hy + R * .78;
       ctx.save(); ctx.translate(cx, sy);
-      let g = ctx.createLinearGradient(-R, 0, R, 0);
-      g.addColorStop(0,'#14532d'); g.addColorStop(.5,'#1e7a3c'); g.addColorStop(1,'#0f4023');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, R*.92, R*.30, 0, 0, 7); ctx.fill();
-      ctx.save(); ctx.translate(R*.54, R*.08); ctx.rotate(sin(now/380) * .07);
-      ctx.translate(-R*.54, -R*.08); ctx.fillStyle = '#166534';
-      ctx.beginPath(); ctx.roundRect(R*.28, R*.08, R*.52, R*1.05, R*.14); ctx.fill(); ctx.restore();
-      ctx.fillStyle = '#f59e0b';
-      for (let i = 0; i < 4; i++) {
-        ctx.save(); ctx.translate(R*.54, R*(.32 + i*.27)); ctx.rotate(Math.PI/4);
-        ctx.fillRect(-R*.09, -R*.09, R*.18, R*.18); ctx.restore();
-      }
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(-R*.92, -R*.30, R*1.84, R*.09); ctx.fillRect(-R*.92, R*.20, R*1.84, R*.07);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, R*.94, R*.30, 0, 0, 7); ctx.clip();
+      ['#166534','#f8c206','#dc2626','#f58200','#166534'].forEach((col,i)=>{
+        ctx.fillStyle=col; ctx.fillRect(-R*.94+i*R*.376,-R*.32,R*.376,R*.64); });
+      ctx.fillStyle='rgba(255,255,255,.16)'; ctx.fillRect(-R*.94,-R*.32,R*1.88,R*.14);
       ctx.restore();
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4 * sc;
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath(); ctx.moveTo(cx + R*(.34 + i*.11), sy + R*1.12);
-        ctx.lineTo(cx + R*(.34 + i*.11), sy + R*1.30); ctx.stroke();
-      }
+      ctx.strokeStyle='rgba(20,60,35,.35)'; ctx.lineWidth=1.4*sc;
+      ctx.beginPath(); ctx.ellipse(0,0,R*.94,R*.30,0,0,7); ctx.stroke();
+      ctx.save(); ctx.translate(R*.52,R*.10); ctx.rotate(sin(now/380)*.06);
+      ctx.fillStyle='#166534';
+      ctx.beginPath(); ctx.roundRect(-R*.20,0,R*.40,R*1.02,R*.10); ctx.fill();
+      ctx.fillStyle='#f8c206'; ctx.fillRect(-R*.20,R*.10,R*.40,R*.10);
+      ctx.fillStyle='#dc2626'; ctx.fillRect(-R*.20,R*.24,R*.40,R*.08);
+      ctx.restore(); ctx.restore();
+      ctx.strokeStyle='#f8c206'; ctx.lineWidth=2.2*sc;
+      for(let i=0;i<4;i++){ ctx.beginPath();
+        ctx.moveTo(cx+R*(.38+i*.10),sy+R*1.10);
+        ctx.lineTo(cx+R*(.38+i*.10),sy+R*1.26); ctx.stroke(); }
       const blink = ((now/1000) % 3.4) < .12;
       for (const sd of [-1, 1]) {
         ctx.fillStyle = '#1c2b33'; ctx.beginPath();
@@ -872,9 +892,7 @@
         ctx.fill();
         if (!blink) { ctx.fillStyle = '#fff'; ctx.beginPath();
           ctx.arc(cx + sd*R*.34 - R*.03, hy - R*.19, R*.028, 0, 7); ctx.fill(); }
-        ctx.strokeStyle = 'rgba(90,60,40,.75)'; ctx.lineWidth = 2.6 * sc;
-        ctx.beginPath(); ctx.arc(cx + sd*R*.34, hy - R*.30, R*.13, Math.PI*1.15, Math.PI*1.85); ctx.stroke();
-        ctx.fillStyle = 'rgba(244,150,140,.38)'; ctx.beginPath();
+        ctx.fillStyle = 'rgba(244,150,140,.22)'; ctx.beginPath();
         ctx.ellipse(cx + sd*R*.55, hy + R*.14, R*.16, R*.10, 0, 0, 7); ctx.fill();
       }
       g = ctx.createLinearGradient(cx, hy, cx + R*.95, hy + R*.12);
@@ -985,10 +1003,9 @@
     const heightAt = (u, L) => {
       const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
       const sheet = growth(L.delay, L.tau);
-      const bumps = 5 * Math.exp(-((u - .16) ** 2) / .004)
-                  + 5 * Math.exp(-((u - .84) ** 2) / .004);
-      return (base * .55 + L.lift) * sheet
-        + (base * .45 + edge * 15 + bumps) * moundGrowth(u)
+      let domes=0; const amps=[24,17,27,19,25,18,29,21];
+      mounds.forEach((m,i)=>{domes+=amps[i]*Math.exp(-((u-m.u)**2)/.0032)*growth(m.delay+L.delay,m.tau);});
+      return (base*.34+L.lift*.7)*sheet+(base*.30+edge*10)*moundGrowth(u)+domes*(L.lift?.55:1)
         + (3.2 * sin(u * 19 * L.f + L.p) + 1.7 * sin(u * 47 * L.f + L.p * 2)) * sheet;
     };
     for (const L of layers) {
