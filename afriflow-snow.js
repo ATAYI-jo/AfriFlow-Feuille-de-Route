@@ -33,11 +33,67 @@
     return tile;
   });
 
+  // Render the six-fold crystals once, including bevels for close views.
+  function crystal(kind, resolution = 192) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = resolution;
+    const c = tile.getContext('2d');
+    c.scale(resolution/240,resolution/240);
+    c.translate(120,120);
+    const ice = c.createLinearGradient(-70,-50,60,55);
+    ice.addColorStop(0,'#e4faff');
+    ice.addColorStop(.42,'#fff');
+    ice.addColorStop(.65,'#a6d9f9');
+    ice.addColorStop(1,'#f4ffff');
+    function branch(len,r) {
+      c.beginPath();
+      c.moveTo(-r,0); c.lineTo(-r*.72,-len+r);
+      c.lineTo(0,-len); c.lineTo(r*.72,-len+r); c.lineTo(r,0);
+      c.closePath();
+      c.fillStyle=ice; c.fill();
+      c.fillStyle='#629ac975';
+      c.beginPath(); c.moveTo(0,0); c.lineTo(0,-len);
+      c.lineTo(r*.72,-len+r); c.lineTo(r,0); c.fill();
+      c.strokeStyle='white'; c.lineWidth=1.6;
+      c.beginPath(); c.moveTo(0,0); c.lineTo(0,-len); c.stroke();
+    }
+    const rows = [
+      [[24,27],[45,42],[59,32],[73,22],[87,13]],
+      [[18,22],[39,34],[66,38],[80,21]],
+      [[30,24],[47,41],[70,28],[92,12]]
+    ][kind];
+    for(let i=0;i<6;i++) {
+      branch(109,kind===1?6:4.7);
+      for(const [at,len] of rows) {
+        for(const sign of [-1,1]) {
+          c.save(); c.translate(0,-at); c.rotate(sign*Math.PI/3);
+          branch(len,kind===2?4.6:3.3);
+          if(len>31) {
+            c.translate(0,-len*.52); c.rotate(-sign*Math.PI/3);
+            branch(15,2.1);
+          }
+          c.restore();
+        }
+      }
+      c.rotate(Math.PI/3);
+    }
+    for(const radius of [kind===1?30:19,10]) {
+      c.beginPath();
+      for(let j=0;j<6;j++) {
+        c.lineTo(radius*sin(j*Math.PI/3),-radius*Math.cos(j*Math.PI/3));
+      }
+      c.closePath(); c.lineWidth=radius===10?3:5;
+      c.strokeStyle=ice; c.stroke();
+    }
+    return tile;
+  }
+  const crystals = [0,1,2].map(k=>crystal(k));
+
   function resize() {
     w = max(1, canvas.clientWidth);
     h = max(1, canvas.clientHeight);
     nextCheck = 0;
-    const scale = min(devicePixelRatio, 1.5, Math.sqrt(3200000 / (w*h)));
+    const scale = min(devicePixelRatio, 2, Math.sqrt(3200000 / (w*h)));
     canvas.width = Math.ceil(w * scale);
     canvas.height = Math.ceil(h * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -49,6 +105,15 @@
         speed: 24 + 59*z + random()*15, size: 3 + 9*z,
         sprite:sprites[Math.floor(z*3.2)]};
     });
+    const count = min(16, max(6, Math.ceil(w/100)));
+    for(let i=0;i<count;i++) {
+      const side = i%2;
+      const lane = (0.09+random()*0.16)*w;
+      flakes.push({x:side?w-lane:lane, y:(i+0.5)*h/count,
+        speed:43+random()*21, size:min(60,w*.135)*(0.64+random()*.36),
+        phase:random()*6.28, z:1, spin:(random()-.5)*.8,
+        sprite:crystals[i%3], near:true});
+    }
   }
 
   function depth(side, u) {
@@ -103,9 +168,13 @@
     const wind = 7 + 16*sin(time*0.43) + 6*sin(time*1.13);
     for (const f of flakes) {
       const sway = sin(time*(1.1+f.z)+f.phase);
-      f.x += dt*(wind*(0.6+f.z)+13*sway);
-      if (f.x < 0) f.x += w;
-      if (f.x >= w) f.x -= w;
+      f.x += dt*(wind*(0.6+f.z)+13*sway)*(f.near ? .38 : 1);
+      if (f.near) {
+        const margin = f.size*.8;
+        f.x += dt*1.6*(max(0,margin-f.x)-max(0,margin-w+f.x));
+      }
+      else if (f.x < 0) f.x += w;
+      else if (f.x >= w) f.x -= w;
       f.y += dt*(f.speed + 5*sway);
       const side = f.x < w/2 ? 0 : 1;
       const u = (side ? w-f.x : f.x)/span;
@@ -115,13 +184,25 @@
           for (let j=max(0,k-8); j<=min(64,k+8); j++)
             banks[side][j] += (0.07+0.12*f.z)*exp(-((j-k)**2)/24);
         }
-        f.y = -10;
+        f.y = -f.size;
         f.x = random()*w;
+        if(f.near) {
+          const lane = w*(.06+random()*.22);
+          f.x = random()<.5 ? lane : w-lane;
+        }
         continue;
       }
       ctx.globalAlpha = (0.45+0.5*f.z)*(1-0.52*min(1,u))*(0.94+0.06*sway);
       const d = f.size;
-      ctx.drawImage(f.sprite,f.x-d/2,f.y-d/2,d,d);
+      if (f.near) {
+        ctx.save();
+        ctx.globalAlpha *= min(1,(floor-depth(side,u)-f.y)/(d*.6));
+        ctx.translate(f.x,f.y);
+        ctx.rotate(f.phase+time*f.spin+.21*sway);
+        ctx.scale(1,.86+.13*sin(time*1.6+f.phase));
+        ctx.drawImage(f.sprite,-d/2,-d/2,d,d);
+        ctx.restore();
+      } else ctx.drawImage(f.sprite,f.x-d/2,f.y-d/2,d,d);
     }
     ctx.globalAlpha = 1;
     drawBank(0);
