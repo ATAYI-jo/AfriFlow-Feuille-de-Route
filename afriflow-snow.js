@@ -219,7 +219,7 @@
     const style=getComputedStyle(node);
     const left=corner(style.borderTopLeftRadius,r.width,r.height);
     const right=corner(style.borderTopRightRadius,r.width,r.height);
-    const start=max(3,left.rx*.30),end=max(3,right.rx*.30);
+    const start=max(1,left.rx*.42),end=max(1,right.rx*.42);
     const width=r.width-start-end;
     const arc=(distance,c)=>distance>=c.rx?0:
       c.ry*(1-Math.sqrt(max(0,1-(1-distance/c.rx)**2)));
@@ -233,11 +233,7 @@
   function scan() {
     if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
-    candidates=Array.from(document.querySelectorAll(
-      'button:not([hidden]):not(:disabled), a[href], [role=button], ' +
-      'input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, ' +
-      'article, [class*="card" i], [class*="panel" i], [class*="tile" i], ' +
-      '[class*="box" i], [class*="chapter" i], [class*="banner" i]'))
+    candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
       .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
   }
@@ -260,16 +256,16 @@
     layer.className='af-button-snow';
     const scale=min(2,devicePixelRatio||1);
     const width=node.offsetWidth || r.width;
-    const inset=(style.overflowY==='visible'&&style.overflowX==='visible')?14:2;
+    const inset=style.overflowY==='visible'?12:0;
     layer.style.cssText='position:absolute!important;pointer-events:none!important;display:block!important;max-width:none!important;margin:0!important;padding:0!important;border:none!important;'+
-      'left:'+(-node.clientLeft)+'px!important;top:'+(-node.clientTop-inset)+'px!important;width:'+width+'px!important;height:26px!important';
+      'left:'+(-node.clientLeft)+'px!important;top:'+(-node.clientTop-inset)+'px!important;width:'+width+'px!important;height:16px!important';
     const pixels=Math.ceil(width*scale);
-    if(layer.width!==pixels || layer.height!==26*scale) {
-      layer.width=pixels;layer.height=Math.round(26*scale);
+    if(layer.width!==pixels || layer.height!==16*scale) {
+      layer.width=pixels;layer.height=Math.round(16*scale);
     }
     b.local=layer.getContext('2d');
-    b.local.setTransform(layer.width/r.width,0,0,layer.height/26,0,0);
-    b.base=inset>2?14.65:8.65;
+    b.local.setTransform(layer.width/r.width,0,0,layer.height/16,0,0);
+    b.base=inset?12.65:Math.min(7,r.height*.19);
     b.node=node;
     if(layer.parentNode!==node) node.appendChild(layer);
   }
@@ -278,31 +274,24 @@
     for(const node of candidates) {
       if(node.closest("#side"))continue;
       const r=node.getBoundingClientRect();
-      if(r.width<54 || r.height<30 || r.height>640 || r.top<-24 ||
-         r.top>floor-10 || r.bottom<18 || r.right<4 || r.left>=w-4) continue;
-      const style=getComputedStyle(node);
-      if(style.visibility==='hidden' || style.opacity==='0' || style.display==='none') continue;
-      const radius=parseFloat(style.borderTopLeftRadius)||0;
-      const filled=style.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(style.backgroundColor);
-      if(radius<9 && !filled) continue;
-      const hit=document.elementFromPoint(max(2,min(w-2,r.left+r.width/2)),max(2,min(h-2,r.top+8)));
-      if(hit && !node.contains(hit) && !hit.contains(node)) continue;
-      if(visible.some(b=>Math.abs(b.y-r.top)<13 && Math.abs(b.w-r.width)<34 && Math.abs(b.x-b.start-r.left)<20)) continue;
+      if(r.width<38 || r.height<28 || r.height>94 || r.top<0 ||
+         r.top>floor-6 || r.right<1 || r.left>=w) continue;
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+6);
+      if(!node.contains(hit)) continue;
       let b=cover.get(node);
       if(!b) {
-        b={snow:Float32Array.from({length:25},()=>.18+random()*.10),
-          phase:random()*6.28,side:random()<.5?-1:1,next:time+6+random()*6,
-          born:time,delay:random()*3,tau:10+random()*12,
-          void:/^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName)};
+        b={snow:Float32Array.from({length:25},()=>.17+random()*.10),
+          phase:random()*6.28,side:random()<.5?-1:1,next:time+5+random()*5};
         cover.set(node,b);
       }
-      if(refresh || b.w!==r.width || b.h!==r.height || (!b.void && b.layer?.parentNode!==node)) {
+      if(refresh || b.w!==r.width || b.h!==r.height || b.layer?.parentNode!==node) {
         Object.assign(b,geometry(node,r));
-        if(!b.void) attach(b,node,r);
+        attach(b,node,r);
       }
-      b.x=r.left+b.start; b.y=r.top+.65;
+      b.x=r.left+b.start;
+      b.y=r.top+.65;
       visible.push(b);
-      if(visible.length===48) break;
+      if(visible.length===35) break;
     }
     for(const b of ledges) if(!visible.includes(b)) detach(b);
     ledges=visible;
@@ -310,50 +299,39 @@
   function heightAt(b,i) {
     const k=i>>1;
     const load=i%2?(b.snow[k]+b.snow[k+1])*.5:b.snow[k];
-    return load*(10+2*sin(i*.41+b.phase))*min(1,i/5,(48-i)/5);
+    return load*(7+1.1*sin(i*.41+b.phase)+.65*sin(i*.8))*min(1,i/5,(48-i)/5);
   }
   function cap(b,dt) {
     const {width,snow,offsets}=b;
-    const local=!b.void, c=local?b.local:ctx;
-    if(!c) return;
-    const x=local?b.start:b.x, y=local?b.base:b.y+8;
-    if(local) c.clearRect(0,0,b.w,26);
-    const age=introOn?0:min(groundAge(),max(0,time-b.born));
-    const grow=age<=b.delay?0:1-exp(-(age-b.delay)/b.tau);
-    if(grow<.02) return;
-    if(!introOn) for(let i=0;i<=24;i++) snow[i]=min(1,snow[i]+dt*(.070+.012*sin(i*.7+b.phase)));
-    if(!introOn && time>=b.next && spills.length<24 && b.h<=110) {
+    const ctx=b.local,x=b.start,y=b.base;
+    ctx.clearRect(0,0,b.w,16);
+    for(let i=0;i<=24;i++)
+      snow[i]=min(1,snow[i]+dt*(.043+.009*sin(i*.7+b.phase)));
+    // Shed a small section at a time, leaving a gap that fills up again.
+    if(time>=b.next && spills.length<24) {
       const k=b.side<0?3:21;
-      if(snow[k]>.55) {
+      if(snow[k]>.46) {
         const mass=snow[k];
-        for(let j=k-3;j<=k+3;j++) snow[j]*=.30+.2*Math.abs(j-k);
-        for(let j=0;j<4;j++) spills.push({x:b.x+width*k/24,y:b.y+offsets[k*2]-2,
-          vx:b.side*(24+random()*34),vy:random()*12,size:j===0?3+mass*3:1.4+random()*2,age:0});
-        b.side*=-1;b.next=time+7+random()*8;
+        for(let j=k-3;j<=k+3;j++) snow[j]*=.18+.2*Math.abs(j-k);
+        for(let j=0;j<4;j++) spills.push({
+          x:b.x+width*k/24,y:b.y+offsets[k*2]-2,
+          vx:b.side*(24+random()*34),vy:random()*12,
+          size:j===0?3+mass*3:1.4+random()*2, age:0
+        });
+        b.side*=-1;b.next=time+6+random()*7;
       } else b.next=time+1;
     }
-    const domeW=max(17,min(26,width/9));
-    const topAt=i=>{
-      const px=i*width/96,k=i/4,k0=min(23,Math.floor(k));
-      const load=snow[k0]+(snow[k0+1]-snow[k0])*(k-k0);
-      const dome=Math.abs(sin((px+b.phase*7)/domeW*Math.PI));
-      const edge=min(1,i/7,(96-i)/7);
-      return y+offsets[Math.round(i/2)]-(3.5+8.5*dome)*load*grow*edge;
-    };
-    c.beginPath();
-    for(let i=0;i<=96;i++){const px=x+i*width/96,py=topAt(i);
-      if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}
-    for(let i=96;i>=0;i--)c.lineTo(x+i*width/96,y+offsets[Math.round(i/2)]+2.5);
-    c.closePath();
-    const shade=c.createLinearGradient(0,y-11,0,y+4);
-    shade.addColorStop(0,'#ffffff');shade.addColorStop(.62,'#f2f8ff');shade.addColorStop(1,'#c3d9ec');
-    c.fillStyle=shade;c.shadowColor='rgba(49,90,114,.30)';c.shadowBlur=2.5;c.shadowOffsetY=1;
-    c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
-    c.fillStyle='rgba(255,255,255,.85)';
-    for(let px=domeW*.5;px<width-4;px+=domeW){
-      const i=Math.round(px/width*96);
-      c.beginPath();c.ellipse(x+px,y+offsets[Math.round(i/2)]-8.5*grow,domeW*.20,2.2*grow,0,0,7);c.fill();
+    ctx.beginPath();
+    for(let i=0;i<=48;i++) {
+      const px=x+i*width/48,py=y+offsets[i]-heightAt(b,i);
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
     }
+    for(let i=48;i>=0;i--) ctx.lineTo(x+i*width/48,y+offsets[i]);
+    ctx.closePath();
+    const shade=ctx.createLinearGradient(0,y-5,0,y+3);
+    shade.addColorStop(0,'#fff');shade.addColorStop(.65,'#edf7ff');shade.addColorStop(1,'#b1cee3');
+    ctx.fillStyle=shade;ctx.shadowColor='#315a724d';ctx.shadowBlur=2;
+    ctx.fill();ctx.shadowBlur=0;
   }
   function fallingSnow(dt) {
     for(let i=spills.length-1;i>=0;i--) {
@@ -895,7 +873,7 @@
         ctx.fillStyle = 'rgba(244,150,140,.22)'; ctx.beginPath();
         ctx.ellipse(cx + sd*R*.55, hy + R*.14, R*.16, R*.10, 0, 0, 7); ctx.fill();
       }
-      g = ctx.createLinearGradient(cx, hy, cx + R*.95, hy + R*.12);
+      const g = ctx.createLinearGradient(cx, hy, cx + R*.95, hy + R*.12);
       g.addColorStop(0,'#fb923c'); g.addColorStop(1,'#ea580c');
       ctx.fillStyle = g; ctx.beginPath();
       ctx.moveTo(cx - R*.02, hy - R*.02); ctx.lineTo(cx + R*.98, hy + R*.13);
@@ -1003,9 +981,10 @@
     const heightAt = (u, L) => {
       const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
       const sheet = growth(L.delay, L.tau);
-      let domes=0; const amps=[24,17,27,19,25,18,29,21];
-      mounds.forEach((m,i)=>{domes+=amps[i]*Math.exp(-((u-m.u)**2)/.0032)*growth(m.delay+L.delay,m.tau);});
-      return (base*.34+L.lift*.7)*sheet+(base*.30+edge*10)*moundGrowth(u)+domes*(L.lift?.55:1)
+      const bumps = 5 * Math.exp(-((u - .16) ** 2) / .004)
+                  + 5 * Math.exp(-((u - .84) ** 2) / .004);
+      return (base * .55 + L.lift) * sheet
+        + (base * .45 + edge * 15 + bumps) * moundGrowth(u)
         + (3.2 * sin(u * 19 * L.f + L.p) + 1.7 * sin(u * 47 * L.f + L.p * 2)) * sheet;
     };
     for (const L of layers) {
