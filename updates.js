@@ -96,6 +96,7 @@
       });
     });
   }
+  var initialPageId=null;
   var known=new Map(), firstOutdated=false, lastAssets=0;
   async function revision(name,signal) {
     var url=new URL(name,location.href);
@@ -139,6 +140,13 @@
     try {
       var previous=known.get('./');
       var page=await revision('./',controller.signal);
+      // A confirmed change to the entry page is sufficient. An unrelated
+      // optional script or a WebView rejecting HEAD must not veto it.
+      if(initialPageId===null && !page.stale)initialPageId=page.id;
+      if(page.stale || (initialPageId && initialPageId!==page.id)){
+        if(baseline===null)firstOutdated=true;
+        return 'page:'+page.id;
+      }
       var full=confirm || !baseline || previous?.id!==page.id || Date.now()-lastAssets>=120000;
       if(full){
         await Promise.all(WATCH.slice(1).map(function(name){return revision(name,controller.signal);}));
