@@ -174,27 +174,104 @@
     for(let i=0;i<7 && dust.length<90;i++)
       dust.push({x,y,vx:random()*106-53,vy:-25-random()*64,life:.52});
   }
-  function brush(x,y) {
+  function brush(x,y,direct=false) {
     let amount=0;
     function clear(row,i) { amount+=row[i]; row[i]=0; }
-    for(const b of ledges) if(Math.abs(y-b.y)<28)
+    for(const b of ledges) if(Math.abs(y-b.y)<(direct?17:28))
       for(let i=0;i<25;i++) if(Math.abs(x-b.x-i*b.width/24)<28) clear(b.snow,i);
-    if(y>floor-peak-30) for(let j=0;j<=64;j++){
+    if(y>floor-peak-30 && (!direct || y<=floor+4)) for(let j=0;j<=64;j++){
       if(Math.abs(x-j*span/64)<32) clear(banks[0],j);
       if(Math.abs(w-x-j*span/64)<32) clear(banks[1],j);
     }
-    for(let i=people.length-1;i>=0;i--){
+    if(!direct) for(let i=people.length-1;i>=0;i--){
       const p=people[i];
       if(Math.hypot(x-p.x*w,y-p.y*floor+36)<44) {
         people.splice(i,1); amount+=6;
       }
     }
     if(amount>0) {
-      puff(x,y);
+      if(!direct || amount>.12) puff(x,y);
       collected=min(40,collected+amount);
-      status.textContent='Neige ramassée · Choisis Bonhomme';
+      if(!direct) status.textContent='Neige ramassée · Choisis Bonhomme';
+    }
+    return amount>0;
+  }
+  // Observe native gestures without taking pointer capture or changing touch-action.
+  // Touch events keep reporting the stroke after a browser takes over a pan.
+  let stroke=null, hover=null, release=null;
+  function resetSweep() { stroke=hover=release=null; }
+  function sweepLine(a,b) {
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const steps=min(120,max(1,Math.ceil(Math.hypot(dx,dy)/12)));
+    let hit=false;
+    for(let i=0;i<=steps;i++)
+      if(brush(a.x+dx*i/steps,a.y+dy*i/steps,true)) hit=true;
+    return hit;
+  }
+  function directMove(e) {
+    if(dialog.open || !canvas.isConnected || e.target===host) { resetSweep(); return; }
+    const touch=e.type.startsWith('touch');
+    if(!touch && (e.pointerType==='touch' || !e.isPrimary)) return;
+    if(touch && e.touches.length>1) {resetSweep();return;}
+    const source=touch?e.changedTouches[0]:e;
+    if(!source) return;
+    const p={x:source.clientX,y:source.clientY};
+    if(e.type==='touchstart' || e.type==='pointerdown') {
+      resetSweep();
+      if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
+      stroke={start:p,last:p,touch,button:e.target.closest?.('button,a[href],[role=button]')};
+      return;
+    }
+    const end=e.type==='touchend'||e.type==='pointerup';
+    if(!stroke) {
+      // A mouse can brush powder away with a simple pass, without clicking.
+      if(!touch && !end && e.buttons===0) {
+        const now=performance.now();
+        if(hover && now-hover.time<100) sweepLine(hover,p);
+        else brush(p.x,p.y,true);
+        hover={...p,time:now};
+      }
+      return;
+    }
+    if(touch!==stroke.touch) return;
+    const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
+    if(!stroke.active && max(dx,dy)>=(touch?10:6)) {
+      if(touch && dy>dx) {stroke=null;return;}
+      stroke.active=true;
+    }
+    if(stroke.active) {
+      if(sweepLine(stroke.last,p)) stroke.hit=true;
+      stroke.last=p;
+    }
+    if(end) {
+      // Some browsers synthesize a click after dragging across the same button.
+      if(stroke.hit && stroke.button && max(dx,dy)>=10)
+        release={button:stroke.button,time:performance.now()};
+      stroke=null;
     }
   }
+  function afterDrag(e) {
+    if(!release || !e.isTrusted || !e.detail) return;
+    const last=release;
+    release=null;
+    if(performance.now()-last.time<420 && last.button.contains(e.target)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+  const gestures=['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'];
+  function directEvents(enabled) {
+    resetSweep();
+    const method=enabled?'addEventListener':'removeEventListener';
+    for(const name of gestures) window[method](name,directMove,{capture:true,passive:true});
+    for(const name of ['touchcancel','blur']) window[method](name,resetSweep);
+    window[method]('pointercancel',cancelPointer,true);
+    window[method]('click',afterDrag,true);
+  }
+  function cancelPointer(e) {
+    if(e.pointerType!=='touch') resetSweep();
+  }
+
   function choose(mode) {
     tool=mode;
     for(const id of ['sweep','build']) el('#'+id).setAttribute('aria-pressed',String(mode===id));
@@ -427,6 +504,7 @@
   }
   function sync() {
     cancelAnimationFrame(frame);
+    directEvents(false);
     window.removeEventListener('resize',resize);
     document.removeEventListener('scroll',followScroll,true);
     if (motion.matches || print.matches || document.hidden) {
@@ -435,6 +513,7 @@
       return;
     }
     document.body.append(canvas,host);
+    directEvents(true);
     document.addEventListener('scroll',followScroll,{capture:true,passive:true});
     resize();
     window.addEventListener('resize',resize);
