@@ -19,10 +19,10 @@
     const tile = document.createElement('canvas');
     tile.width = tile.height = 32;
     const c = tile.getContext('2d');
-    const glow = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    const glow = c.createRadialGradient(14, 12, 0, 16, 16, 16);
     glow.addColorStop(0, '#fff');
     glow.addColorStop(core, '#fffffff5');
-    glow.addColorStop(0.68, '#8cb4cf77');
+    glow.addColorStop(0.62, '#b6d2e768');
     glow.addColorStop(1, '#729ac000');
     c.fillStyle = glow;
     c.fillRect(0, 0, 32, 32);
@@ -51,7 +51,7 @@
       c.lineTo(0,-len); c.lineTo(r*.72,-len+r); c.lineTo(r,0);
       c.closePath();
       c.fillStyle=ice; c.fill();
-      c.fillStyle='#427ca899';
+      c.fillStyle='#5487a87a';
       c.beginPath(); c.moveTo(0,0); c.lineTo(0,-len);
       c.lineTo(r*.72,-len+r); c.lineTo(r,0); c.fill();
       c.strokeStyle='white'; c.lineWidth=1.6;
@@ -89,18 +89,197 @@
     const shaded = document.createElement('canvas');
     shaded.width = shaded.height = resolution;
     const layer = shaded.getContext('2d');
-    layer.shadowColor = 'rgba(25, 82, 124, .78)';
-    layer.shadowBlur = resolution * .028;
+    layer.shadowColor = 'rgba(38, 89, 124, .56)';
+    layer.shadowBlur = resolution * .045;
     layer.shadowOffsetY = resolution * .012;
+    layer.filter = 'blur(1.65px)';
     layer.drawImage(tile, 0, 0);
     return shaded;
   }
   const crystals = [0,1,2].map(k=>crystal(k));
 
+  // Only the small launcher receives events during ordinary browsing.
+  const host = document.createElement('div');
+  host.id = 'afWinter';
+  host.style.cssText = 'position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:12px;z-index:36;width:42px;height:42px';
+  const root = host.attachShadow({mode:'open'});
+  root.innerHTML = `<style>
+    button,output{font:600 13px/1.3 system-ui;color:#123e35}
+    button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid #c5dbe2;border-radius:22px;background:#f6fbff;cursor:pointer;padding:0 12px}
+    button:focus-visible{outline:3px solid #df9223}
+    #start{width:42px;padding:0;color:#255a71;box-shadow:0 3px 12px #163c462b}
+    dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden}
+    dialog::backdrop{background:#092c3c17}
+    #field{position:absolute;inset:0;touch-action:none;cursor:crosshair;user-select:none;-webkit-touch-callout:none}
+    section{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fffffff7;padding:7px;border-radius:24px;box-shadow:0 4px 24px #00283b40;max-width:94vw;width:max-content;text-align:center}
+    output{display:block;padding:3px 5px 8px;font-size:12px}
+    button[aria-pressed=true]{color:white;background:#104b38}
+    #end{width:42px;font-size:21px}
+    @media(max-width:350px){button{padding:0 7px;font-size:12px}}
+  </style>
+  <button id="start" type="button" aria-label="Jouer avec la neige" title="Jouer avec la neige"><svg width="26" height="26" viewBox="-16 -16 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">${Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+')" d="M0 0V-14 M-4 -11L0 -7L4 -11 M-2 -4L2 -4"/>').join('')}</svg></button>
+  <dialog aria-label="Jouer avec la neige"><div id="field"></div><section>
+  <output></output>
+  <button id="sweep" aria-pressed="true" autofocus>Balayer</button>
+  <button id="build" aria-pressed="false">Bonhomme</button>
+  <button id="end" aria-label="Quitter le jeu">×</button>
+  </section></dialog>`;
+  const el = selector => root.querySelector(selector);
+  const dialog = el('dialog'), field = el('#field'), status = el('output');
+  const cover = new WeakMap(), people = [], dust = [];
+  let ledges = [], tool = 'sweep', finger = null, collected = 0;
+  banks.forEach(b => b.fill(.36));
+
+  function scan() {
+    if (dialog.open) return;
+    const under=document.elementsFromPoint(29,h-parseFloat(host.style.bottom)-21).find(n=>n!==host && n.closest('button,a,input,select,textarea,[role=button]'));
+    host.style.left=under?'auto':'calc(8px + env(safe-area-inset-left))';
+    host.style.right=under?'calc(8px + env(safe-area-inset-right))':'auto';
+    ledges = [];
+    // Only visible button tops, excluding toolbars, hidden slides and overlays.
+    for (const node of document.querySelectorAll('button:not([hidden]):not(:disabled)')) {
+      const r = node.getBoundingClientRect();
+      if (r.width < 38 || r.height < 28 || r.height > 94 || r.top < 6 ||
+          r.top > floor-12 || r.right < 10 || r.left > w-10 ||
+          node.closest('dialog, .afm-customer-dock, [aria-hidden=true]')) continue;
+      const hit = document.elementFromPoint(r.left+r.width/2,r.top+6);
+      if (!node.contains(hit)) continue;
+      let snow = cover.get(node);
+      if (!snow) {
+        snow = Float32Array.from({length:25},()=>.17+random()*.10);
+        cover.set(node,snow);
+      }
+      const inset = min(16,r.width*.21,r.height*.34);
+      ledges.push({x:r.left+inset, y:r.top+1, width:r.width-2*inset, snow});
+      if (ledges.length>=35) break;
+    }
+  }
+  function cap(b,dt) {
+    const {x,y,width,snow} = b;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    for(let i=0;i<25;i++){
+      snow[i] = min(1,snow[i]+dt*(.043+.009*sin(i*.7+x)));
+      const height = snow[i]*(7+1.1*sin(i*.82+x)+.65*sin(i*1.6))*min(1,i/3,(24-i)/3);
+      ctx.lineTo(x+i*width/24,y-height);
+    }
+    const shade=ctx.createLinearGradient(0,y-5,0,y+1);
+    shade.addColorStop(0,'#fff'); shade.addColorStop(.72,'#eaf6ff'); shade.addColorStop(1,'#93b7d5');
+    ctx.fillStyle=shade;
+    ctx.shadowColor='#315a724d'; ctx.shadowBlur=2;
+    ctx.fill();
+    ctx.shadowBlur=0;
+  }
+  function puff(x,y) {
+    for(let i=0;i<7 && dust.length<90;i++)
+      dust.push({x,y,vx:random()*106-53,vy:-25-random()*64,life:.52});
+  }
+  function brush(x,y) {
+    let amount=0;
+    function clear(row,i) { amount+=row[i]; row[i]=0; }
+    for(const b of ledges) if(Math.abs(y-b.y)<28)
+      for(let i=0;i<25;i++) if(Math.abs(x-b.x-i*b.width/24)<28) clear(b.snow,i);
+    if(y>floor-peak-30) for(let j=0;j<=64;j++){
+      if(Math.abs(x-j*span/64)<32) clear(banks[0],j);
+      if(Math.abs(w-x-j*span/64)<32) clear(banks[1],j);
+    }
+    for(let i=people.length-1;i>=0;i--){
+      const p=people[i];
+      if(Math.hypot(x-p.x*w,y-p.y*floor+36)<44) {
+        people.splice(i,1); amount+=6;
+      }
+    }
+    if(amount>0) {
+      puff(x,y);
+      collected=min(40,collected+amount);
+      status.textContent='Neige ramassée · Choisis Bonhomme';
+    }
+  }
+  function choose(mode) {
+    tool=mode;
+    for(const id of ['sweep','build']) el('#'+id).setAttribute('aria-pressed',String(mode===id));
+    status.textContent=mode==='sweep'?'Glisse sur les boutons ou les tas de neige':'Touche l’écran pour placer un bonhomme';
+  }
+  el('#start').onclick=()=>{
+    scan(); choose('sweep'); dialog.showModal(); el('#start').style.visibility='hidden';
+  };
+  el('#end').onclick=()=>dialog.close();
+  dialog.onclose=()=>{
+    finger=null;nextCheck=0;el('#start').style.visibility='';
+    if(host.isConnected) el('#start').focus({preventScroll:true});
+  };
+  field.onwheel=e=>e.preventDefault();
+  el('#build').onclick=()=>choose('build');
+  el('#sweep').onclick=()=>choose('sweep');
+  field.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0) return;
+    field.setPointerCapture(e.pointerId);
+    finger={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(tool==='sweep') brush(finger.x,finger.y);
+  };
+  field.onpointermove=e=>{
+    if(finger?.id!==e.pointerId || tool!=='sweep') return;
+    const dx=e.clientX-finger.x,dy=e.clientY-finger.y;
+    const steps=max(1,Math.ceil(Math.hypot(dx,dy)/14));
+    for(let i=1;i<=steps;i++) brush(finger.x+dx*i/steps,finger.y+dy*i/steps);
+    finger.x=e.clientX;finger.y=e.clientY;
+  };
+  field.onpointercancel=()=>{finger=null;};
+  field.onpointerup=e=>{
+    if(finger?.id!==e.pointerId) return;
+    finger=null;
+    if(tool!=='build') return;
+    // Use brushed snow first, then scoop from the deeper bank.
+    if(collected<3) {
+      for(const row of banks) {
+        for(let i=0;i<row.length && collected<3;i++) {
+          const scoop=min(row[i],.13);
+          row[i]-=scoop; collected+=scoop;
+        }
+      }
+    }
+    if(collected<3) {status.textContent='Balaye un peu de neige pour en ramasser';return;}
+    collected-=3;
+    const x=max(31,min(w-31,e.clientX)), y=max(90,min(floor,e.clientY+36));
+    if(people.length===6) people.shift();
+    people.push({x:x/w,y:y/floor,age:0});
+    puff(x,y-8);
+    status.textContent='Balaye un bonhomme pour le retirer';
+  };
+
+  function snowman(p,dt) {
+    p.age+=dt;
+    ctx.save();
+    ctx.translate(p.x*w,p.y*floor);
+    const scale=min(1,p.age*4);
+    ctx.scale(scale,scale);
+    function disc(x,y,r,fill) {
+      ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    function ball(y,r) {
+      const g=ctx.createRadialGradient(-r*.34,y-r*.44,1,0,y,r);
+      g.addColorStop(0,'white');g.addColorStop(.67,'#eaf7ff');g.addColorStop(1,'#9bbbd0');
+      disc(0,y,r,g);
+    }
+    ctx.lineWidth=2;ctx.strokeStyle='#70503b';ctx.lineCap='round';
+    for(const sign of [-1,1]){
+      ctx.beginPath();ctx.moveTo(sign*9,-37);ctx.lineTo(sign*28,-49);
+      ctx.moveTo(sign*22,-45);ctx.lineTo(sign*23,-52);ctx.stroke();
+    }
+    ball(-17,18);ball(-39,14);ball(-59,12);
+    ctx.fillStyle='#aa392d';ctx.fillRect(-12,-51,24,5);ctx.fillRect(5,-50,5,14);
+    for(const y of [-40,-31,-21]) disc(0,y,1.8,'#183743');
+    for(const x of [-4,4]) disc(x,-61,1.55,'#183743');
+    ctx.fillStyle='#e77820';ctx.beginPath();ctx.moveTo(-1,-59);ctx.lineTo(10,-56);ctx.lineTo(-1,-55);ctx.fill();
+    ctx.fillStyle='#154537';ctx.fillRect(-9,-78,18,11);ctx.fillRect(-14,-69,28,4);
+    ctx.fillStyle='#eab750';ctx.fillRect(-9,-72,18,3);
+    ctx.restore();
+  }
+
   function resize() {
     w = max(1, canvas.clientWidth);
     h = max(1, canvas.clientHeight);
-    nextCheck = 0;
+    nextCheck = scanAt = 0;
     const scale = min(devicePixelRatio, 2, Math.sqrt(3200000 / (w*h)));
     canvas.width = Math.ceil(w * scale);
     canvas.height = Math.ceil(h * scale);
@@ -118,7 +297,7 @@
       const side = i%2;
       const lane = (0.09+random()*0.16)*w;
       flakes.push({x:side?w-lane:lane, y:(i+0.5)*h/count,
-        speed:43+random()*21, size:min(60,w*.135)*(0.64+random()*.36),
+        speed:43+random()*21, size:min(54,w*.121)*(0.64+random()*.36),
         phase:random()*6.28, z:1, spin:(random()-.5)*.8,
         sprite:crystals[i%3], near:true});
     }
@@ -129,7 +308,7 @@
     const i = u * 64, k = Math.floor(i), b = banks[side];
     const deposit = b[k] + (b[k+1]-b[k])*(i-k);
     const slope = (1-u)**1.36 * (0.91 + 0.14*sin(16*u+side*4) + 0.045*sin(37*u+side));
-    return peak * slope * (0.38 + 0.62*(1-exp(-time/33-deposit)));
+    return peak * slope * (1-exp(-deposit));
   }
 
   function drawBank(side) {
@@ -152,9 +331,8 @@
     ctx.shadowBlur = 4;
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#fffffff2';
+    ctx.strokeStyle = '#ffffff88';
     ctx.lineWidth = 2;
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -172,7 +350,11 @@
       const box = dock?.getBoundingClientRect();
       floor = box?.height && box.top > h * 0.6 && box.top < h
         ? Math.round(box.top + 1) : h;
+      host.style.bottom=(h-floor+8)+'px';
     }
+    if (now>=scanAt) {scanAt=now+650;scan();}
+    for (const row of banks) for(let j=0;j<65;j++) row[j]=min(4,row[j]+dt/33);
+    for(const b of ledges) cap(b,dt);
     const wind = 7 + 16*sin(time*0.43) + 6*sin(time*1.13);
     for (const f of flakes) {
       const sway = sin(time*(1.1+f.z)+f.phase);
@@ -183,7 +365,18 @@
       }
       else if (f.x < 0) f.x += w;
       else if (f.x >= w) f.x -= w;
+      const previousY=f.y;
       f.y += dt*(f.speed + 5*sway);
+      if(!f.near && f.z>.38) {
+        const surface=ledges.find(b=>previousY<b.y && f.y>=b.y && f.x>b.x && f.x<b.x+b.width);
+        if(surface) {
+          const k=Math.round(24*(f.x-surface.x)/surface.width);
+          for(let j=max(0,k-2);j<=min(24,k+2);j++)
+            surface.snow[j]=min(1,surface.snow[j]+.1/(1+Math.abs(k-j)));
+          f.y=-10; f.x=random()*w;
+          continue;
+        }
+      }
       const side = f.x < w/2 ? 0 : 1;
       const u = (side ? w-f.x : f.x)/span;
       if (f.y >= floor-depth(side,u)) {
@@ -200,7 +393,7 @@
         }
         continue;
       }
-      ctx.globalAlpha = (0.49+0.49*f.z)*(1-(f.near ? 0.32 : 0.46)*min(1,u))*(0.94+0.06*sway);
+      ctx.globalAlpha = (0.46+0.46*f.z)*(1-(f.near ? 0.32 : 0.46)*min(1,u))*(0.94+0.06*sway);
       const d = f.size;
       if (f.near) {
         ctx.save();
@@ -216,16 +409,33 @@
     ctx.globalAlpha = 1;
     drawBank(0);
     drawBank(1);
+    for(const p of people) snowman(p,dt);
+    for(let i=dust.length-1;i>=0;i--){
+      const d=dust[i];
+      d.life-=dt;
+      if(d.life<=0){dust.splice(i,1);continue;}
+      d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=230*dt;
+      ctx.globalAlpha=d.life/.52;
+      ctx.drawImage(sprites[1],d.x-4,d.y-4,8,8);
+    }
+    ctx.globalAlpha=1;
   }
 
+  let scanAt=0;
+  function followScroll() {
+    if(!dialog.open) {ledges=[];scanAt=performance.now()+90;}
+  }
   function sync() {
     cancelAnimationFrame(frame);
     window.removeEventListener('resize',resize);
+    document.removeEventListener('scroll',followScroll,true);
     if (motion.matches || print.matches || document.hidden) {
-      canvas.remove();
+      if(dialog.open) dialog.close();
+      host.remove();canvas.remove();
       return;
     }
-    document.body.append(canvas);
+    document.body.append(canvas,host);
+    document.addEventListener('scroll',followScroll,{capture:true,passive:true});
     resize();
     window.addEventListener('resize',resize);
     last = performance.now();
