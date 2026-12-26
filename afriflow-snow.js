@@ -163,27 +163,69 @@
       b.y=b.fromY+(t.y-b.fromY)*ease - sin(u*Math.PI)*b.R*.20;
       if(u===1 && !b.landed) {
         b.landed=true; puff(t.x,t.y+b.R*.82);
+        if(i>=3) {
+          // Taller towers lose balance faster; larger actual spheres also
+          // shorten the time slightly. The clock starts once landed.
+          const delays={4:11500,5:6500,6:3200};
+          const factor=max(.78,min(1.13,1.18-stackHeight(builder.balls)/max(1,floor)*.28));
+          builder.collapseAt=now+delays[i+1]*factor;
+          const cx=builderCx(builder);
+          let left=cx,right=w-cx;
+          for(const other of builders)if(other!==builder){
+            const ox=builderCx(other), margin=max(...other.balls.map(radius));
+            if(ox<cx)left=min(left,max(0,cx-ox-margin));
+            else right=min(right,max(0,ox-cx-margin));
+          }
+          builder.collapseSide=right>=left?1:-1;
+        }
         if(i>=1) {
           if(i===1) builder.stage2At=now;
           else if(i===2) builder.stage3At=now;
           builder.faceAt=now;
           builder.noticeAt=now;
           builder.noticeText=i===1?'Un petit bonhomme est né !':i===2?'Il a bien grandi, joyeuses fêtes !':'Il grandit encore !';
+          builder.noticeSecond=null;
           builder.noticeFamily=i===1 && builders.some(other=>other!==builder && other.balls[1]?.landed);
         }
       }
+    }
+    const n=builder.balls.length;
+    if(n<=3||!builder.collapseAt||!builder.balls.at(-1)?.landed)return;
+    const remain=builder.collapseAt-now;
+    const sway=max(0,min(1,1-remain/1450));
+    const side=builder.collapseSide||1;
+    // Visible warning: the upper column leans and rocks from its pivot.
+    for(let i=3;i<n;i++) {
+      const b=builder.balls[i];
+      b.x+=side*(i-2)*(sway*10+sin(now/115)*sway*3);
+      b.y+=sway*(i-2)*1.5;
+      b.fallWarn=sway;
+      b.fallSide=side;
+    }
+    if(remain<=0) {
+      const fallen=builder.balls.slice(3);
+      detachStack(builder,3);
+      for(let j=0;j<fallen.length;j++){
+        const b=fallen[j];b.tumbling=true;b.vx=side*(65+j*38);b.vy=30+j*18;
+        delete b.releaseX;
+        puff(b.x,b.y+radius(b)*.6);
+      }
+      builder.collapseAt=0;
+      builder.noticeAt=now;builder.noticeText='Visons haut,';
+      builder.noticeSecond='mais construisons sur des bases solides.';builder.noticeFamily=false;
     }
   }
   function detachStack(builder,i) {
     const removed=builder.balls.splice(i);
     for(const b of removed) {
-      b.placed=false; b.age=0; b.vx=b.vy=0; b.tx=b.x; b.ty=b.y;
+      b.placed=false; b.age=0; b.vx=b.vy=0; b.tx=b.x; b.ty=b.y; b.fallWarn=0;
       balls.push(b);
     }
     if(i<=1) builder.stage2At=0;
     if(i<=2)builder.stage3At=0;
     builder.faceAt=performance.now();
     builder.noticeAt=0;
+    if(builder.balls.length<=3)builder.collapseAt=0;
     if(!builder.balls.length) builders.splice(builders.indexOf(builder),1);
   }
   function addToStack(builder,b,now,from) {
@@ -191,7 +233,9 @@
     if(idx<0) return false;
     balls.splice(idx,1);
     b.R=radius(b); b.seed=b.seed||11+Math.floor(random()*10000);
-    b.placed=true; b.placedAt=now; b.landed=false;
+    b.placed=true; b.placedAt=now; b.landed=false; b.tumbling=false;
+    builder.collapseAt=0;b.fallWarn=0;
+    for(const part of builder.balls)part.fallWarn=0;
     b.fromX=from?.x??b.x; b.fromY=from?.y??b.y;
     b.vx=b.vy=0; b.age=0;
     builder.balls.push(b);
@@ -433,11 +477,17 @@
         const rr=radius(b);
         if(b.x===undefined){b.x=b.tx??w/2;b.y=b.ty??floor-rr;b.vx=b.vy=0;}
         if(held && b.tx!==undefined) {
+          b.tumbling=false;
           const k=1-exp(-dt*23);
           const nx=b.x+(b.tx-b.x)*k, ny=b.y+(b.ty-b.y)*k;
           if(dt>0){b.vx=(nx-b.x)/dt;b.vy=(ny-b.y)/dt;}
           b.angle+=(nx-b.x)/max(1,rr);
           b.x=nx;b.y=ny;
+        } else if(b.tumbling) {
+          b.vy+=820*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+          b.angle+=b.vx*dt/max(1,rr);
+          if(b.x<rr||b.x>w-rr){b.x=max(rr,min(w-rr,b.x));b.vx*=-.36;}
+          if(b.y>=floor-rr){b.y=floor-rr;if(b.vy>95){puff(b.x,b.y+rr*.65);b.vy*=-.23;b.vx*=.58;}else{b.vy=0;b.tumbling=false;}}
         } else if(b.releaseX!==undefined||b.vx||b.vy||b.y<floor-rr) {
           // Pas de gravité ni de rebond : la boule redescend en douceur
           // jusqu'au sol, puis roule/glisse au sol sans jamais sauter.
@@ -548,24 +598,95 @@
   let shakeLast=null, shakeGravity=null, lastShake=-Infinity, shakeWind=0, shakeSeen=false;
   const shakeSupported=()=>!!window.DeviceMotionEvent && window.isSecureContext &&
     matchMedia('(pointer:coarse)').matches;
+  // A short, layered burst of powder and airborne crystals. Reuse cached
+  // textures and keep the transient effect bounded on mobile.
+  const scatter=[];
+  const mist=document.createElement('canvas');mist.width=mist.height=96;
+  {const m=mist.getContext('2d');const g=m.createRadialGradient(48,48,1,48,48,46);
+   g.addColorStop(0,'#ffffffcd');g.addColorStop(.38,'#f1faff91');g.addColorStop(.72,'#b8daef35');g.addColorStop(1,'#b8daef00');m.fillStyle=g;m.fillRect(0,0,96,96);}
+  // Shaded, irregular snow clumps: their solid shape reads as a broken
+  // snowball, unlike a small ordinary snowflake.
+  const chunks=Array.from({length:4},(_,k)=>{
+    const tile=document.createElement('canvas');tile.width=tile.height=64;
+    const c=tile.getContext('2d');const g=c.createRadialGradient(20,18,1,31,34,32);
+    g.addColorStop(0,'#ffffff');g.addColorStop(.60,'#eaf6ff');g.addColorStop(1,'#96b6ce');c.fillStyle=g;
+    c.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5, r=23+4*sin(j*2.7+k*1.3);const x=32+Math.cos(a)*r,y=32+Math.sin(a)*r;j?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fill();
+    return tile;
+  });
+  function scatterParticle(x,y,vx,vy,kind=0,size=0) {
+    if(scatter.length>=260)return;
+    const life=kind===2?1.45+random()*.7:1.05+random()*.95;
+    scatter.push({x,y,vx,vy,kind,size:size||(kind===2?50+random()*84:5+random()*14),
+      life,total:life,angle:random()*6.28,spin:(random()-.5)*8,gravity:kind===2?35:210+random()*100,
+      sprite:kind===2?mist:kind===3?chunks[Math.floor(random()*chunks.length)]:kind===1?crystals[Math.floor(random()*crystals.length)]:sprites[1],bounces:0});
+  }
   function snowScatter(direction=1) {
-    // Scatter loose snow and balls, not the snowmen someone took time to build.
     resetSweep();lastTap=null;loose=null;collected=0;
-    shakeWind=direction*310;
-    for(const row of banks) row.fill(0);
+    shakeWind=direction*630;scatter.length=0;
+    const speed=min(620,max(270,w*.95)), lift=min(1000,max(460,h*1.10));
+    // Every actual ball, loose or stacked, breaks at its current position.
+    // Reserve fragments before filling the rest of the effects budget, so
+    // even a screen full of snowmen visibly shatters instead of vanishing.
+    const actual=[...balls,...builders.flatMap(builder=>builder.balls)];
+    const pieces=min(13,max(4,Math.floor(155/max(1,actual.length))));
+    for(const b of actual){
+      const r=radius(b);
+      for(let j=0;j<pieces;j++){
+        const a=j*6.28/pieces+random()*.35,v=110+random()*speed*.77;
+        scatterParticle(b.x+Math.cos(a)*r*.30,b.y+Math.sin(a)*r*.30,
+          Math.cos(a)*v+direction*35,Math.sin(a)*v-90,3,max(9,min(38,r*(.42+random()*.25))));
+      }
+      if(actual.length<15)scatterParticle(b.x,b.y,direction*80,-135,2,r*2.2);
+    }
+    balls.length=0;builders.length=0;
+    // Launch the snow from both corners and the entire floor, not merely
+    // erase the drifts. Larger clumps lead, translucent clouds follow.
+    const floorParticles=min(100,Math.floor((260-scatter.length)*.73));
+    for(let i=0;i<floorParticles;i++) {
+      const x=random()*w, u=x/w, side=u<.5?0:1;
+      const y=floor-3-depth(side,min(.999,(side?w-x:x)/span))-random()*12;
+      const away=(u-.5)*2;
+      scatterParticle(x,y,(away*.55+direction*.17+(random()-.5)*1.25)*speed,
+        -(lift*.38+random()*lift*.70),i%9===0?1:0);
+      if(i%4===0)scatterParticle(x,y,(away*.3+direction*.25+(random()-.5)*.8)*speed,-lift*(.22+random()*.42),2);
+    }
     for(const b of ledges) {
-      for(let j=0;j<25;j+=5) if(b.snow[j]>.04 && dust.length<100) {
-        dust.push({x:b.x+b.width*j/24,y:b.y,vx:direction*(90+random()*140),vy:-45-random()*65,life:.55+random()*.2});
+      for(let j=0;j<25;j+=2)if(b.snow[j]>.04) {
+        const x=b.x+b.width*j/24;
+        scatterParticle(x,b.y,(random()-.5)*speed*1.6+direction*70,-75-random()*240,j%6===0?1:0);
+        if(j%8===0)scatterParticle(x,b.y,(random()-.5)*speed,-100-random()*130,2);
       }
       b.snow.fill(0);
     }
-    spills.length=0;groundT0=time;
-    for(let i=0;i<36&&dust.length<120;i++) {
-      const x=random()*w;
-      dust.push({x,y:floor-6-random()*25,vx:direction*(65+random()*220),vy:-50-random()*140,life:.6+random()*.25});
+    if(flakes)for(const f of flakes) {
+      const dx=(f.x-w*.5)/max(1,w*.5),dy=(f.y-h*.5)/max(1,h*.5);
+      scatterParticle(f.x,f.y,(dx*.7+direction*.24+(random()-.5)*.8)*speed,
+        (dy*.68+(random()-.5)*.6)*speed,f.near?1:0,f.size*(f.near?.85:1.4));
+      f.y=-f.size-random()*h*.6;
     }
-    for(const b of [...balls]) burstBall(b);
+    for(const row of banks) row.fill(0);
+    spills.length=0;groundT0=time;
+    // Keep a small ordinary dust component for loose powder near the floor.
+    for(let i=0;i<16&&dust.length<120;i++)dust.push({x:random()*w,y:floor-8,vx:(random()-.5)*400,vy:-180-random()*220,life:.8+random()*.3});
   }
+  function drawScatter(dt) {
+    for(let i=scatter.length-1;i>=0;i--) {
+      const p=scatter[i];p.life-=dt;
+      if(p.life<=0){scatter.splice(i,1);continue;}
+      p.vx*=exp(-dt*(p.kind===2?1.5:.6));p.vy+=p.gravity*dt;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.angle+=p.spin*dt;
+      if(p.kind!==2&&p.y>floor-4&&p.vy>0&&p.bounces<2){p.y=floor-4;p.vy*=-.42;p.vx*=.68;p.bounces++;}
+      const age=1-p.life/p.total, alpha=min(1,p.life/.5)*(p.kind===2?.55*(1-age):.96);
+      const d=p.size*(p.kind===2?1+age*1.7:1+min(.45,age*.6));
+      if(p.x<-d||p.x>w+d||p.y<-d||p.y>h+d)continue;
+      ctx.save();ctx.globalAlpha=alpha;ctx.translate(p.x,p.y);
+      if(p.kind!==2)ctx.rotate(p.angle);
+      // A tiny aerodynamic streak makes the fastest grains read as motion.
+      if(p.kind===0&&age<.45){ctx.strokeStyle='#e7f7ff';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-p.vx*.026,-p.vy*.026);ctx.stroke();}
+      ctx.drawImage(p.sprite,-d/2,-d/2,d,d);ctx.restore();
+    }
+  }
+
   function shakeMotion(e) {
     if(!shakeEnabled||introOn||drawerOpen||dialog.open||document.hidden||motion.matches||
        document.activeElement?.matches('input,textarea,select,[contenteditable=true]')) return;
@@ -814,7 +935,7 @@
   const easeOut = t => 1 - Math.pow(1 - max(0, min(1, t)), 3);
   function drawBuilder(now) {
     if (!w || !floor) return;
-    for(const builder of builders) builderLayout(builder,now);
+    for(const builder of [...builders]) builderLayout(builder,now);
     if(stroke?.ball && stroke.active) {
       const b=stroke.ball, target=stackCandidate(b,{x:b.tx??b.x,y:b.ty??b.y});
       if(target) {
@@ -837,6 +958,7 @@
     if(!top||elapsed<0||elapsed>=3400) return;
     const alpha=min(1,elapsed/180,(3400-elapsed)/560);
     const lines=[builder.noticeText];
+    if(builder.noticeSecond)lines.push(builder.noticeSecond);
     if(builder.noticeFamily) lines.push('Toute une famille de neige sur AfriFlow !');
     ctx.save();ctx.globalAlpha=alpha;
     ctx.font='600 12px Montserrat, Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -905,8 +1027,12 @@
       // lands, its new head inherits the face, scarf and blinking eyes.
       const face=topLanded;
       ctx.save(); ctx.globalAlpha=easeOut((now-(builder.faceAt||builder.stage2At))/400);
-      const R = face.R, hy = face.y, sy = hy + R * .78;
-      ctx.save(); ctx.translate(cx, sy);
+      const R = face.R, hy = face.y, sy = hy + R * .78, fx=face.x;
+      const surprised=face.fallWarn>.08;
+      const surpriseAge=face.fallWarn*1450;
+      const gazeX=(face.fallSide||1)*R*.06*min(1,face.fallWarn*4);
+      const gazeY=R*.055*min(1,face.fallWarn*4);
+      ctx.save(); ctx.translate(fx, sy);
       ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, R*.94, R*.30, 0, 0, 7); ctx.clip();
       ['#166534','#f8c206','#dc2626','#f58200','#166534'].forEach((col,i)=>{
         ctx.fillStyle=col; ctx.fillRect(-R*.94+i*R*.376,-R*.32,R*.376,R*.64); });
@@ -922,26 +1048,40 @@
       ctx.restore(); ctx.restore();
       ctx.strokeStyle='#f8c206'; ctx.lineWidth=2.2*sc;
       for(let i=0;i<4;i++){ ctx.beginPath();
-        ctx.moveTo(cx+R*(.38+i*.10),sy+R*1.10);
-        ctx.lineTo(cx+R*(.38+i*.10),sy+R*1.26); ctx.stroke(); }
-      const blink = ((now/1000) % 3.4) < .12;
+        ctx.moveTo(fx+R*(.38+i*.10),sy+R*1.10);
+        ctx.lineTo(fx+R*(.38+i*.10),sy+R*1.26); ctx.stroke(); }
+      const blink = !surprised && ((now/1000) % 3.4) < .12;
       for (const sd of [-1, 1]) {
         ctx.fillStyle = '#1c2b33'; ctx.beginPath();
-        if (blink) ctx.ellipse(cx + sd*R*.34, hy - R*.16, R*.085, R*.018, 0, 0, 7);
-        else ctx.arc(cx + sd*R*.34, hy - R*.16, R*.085, 0, 7);
-        ctx.fill();
-        if (!blink) { ctx.fillStyle = '#fff'; ctx.beginPath();
-          ctx.arc(cx + sd*R*.34 - R*.03, hy - R*.19, R*.028, 0, 7); ctx.fill(); }
+        const ex=fx+sd*R*.34,ey=hy-R*.17;
+        if(surprised) {
+          ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,ey,R*.145,R*.153,0,0,7);ctx.fill();
+          ctx.strokeStyle='#718fa5';ctx.lineWidth=max(.7,R*.024);ctx.stroke();
+          ctx.fillStyle='#1c2b33';ctx.beginPath();ctx.arc(ex+gazeX,ey+gazeY,R*.072,0,7);ctx.fill();
+          ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex+gazeX-R*.022,ey+gazeY-R*.025,R*.023,0,7);ctx.fill();
+          ctx.strokeStyle='#405365';ctx.lineWidth=max(1,R*.035);ctx.beginPath();ctx.arc(ex,ey-R*.13,R*.16,Math.PI*1.14,Math.PI*1.86);ctx.stroke();
+        } else {
+          if (blink) ctx.ellipse(ex,ey,R*.085,R*.018,0,0,7);
+          else ctx.arc(ex,ey,R*.085,0,7);
+          ctx.fill();
+          if(!blink){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-R*.03,ey-R*.03,R*.028,0,7);ctx.fill();}
+        }
         ctx.fillStyle = 'rgba(244,150,140,.22)'; ctx.beginPath();
-        ctx.ellipse(cx + sd*R*.55, hy + R*.14, R*.16, R*.10, 0, 0, 7); ctx.fill();
+        ctx.ellipse(fx + sd*R*.55, hy + R*.14, R*.16, R*.10, 0, 0, 7); ctx.fill();
       }
-      const g = ctx.createLinearGradient(cx, hy, cx + R*.95, hy + R*.12);
+      const g = ctx.createLinearGradient(fx, hy, fx + R*.95, hy + R*.12);
       g.addColorStop(0,'#fb923c'); g.addColorStop(1,'#ea580c');
       ctx.fillStyle = g; ctx.beginPath();
-      ctx.moveTo(cx - R*.02, hy - R*.02); ctx.lineTo(cx + R*.98, hy + R*.13);
-      ctx.lineTo(cx - R*.02, hy + R*.20); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3 * sc;
-      ctx.beginPath(); ctx.arc(cx - R*.08, hy + R*.16, R*.34, Math.PI*.18, Math.PI*.78); ctx.stroke();
+      ctx.moveTo(fx - R*.02, hy - R*.02); ctx.lineTo(fx + R*.98, hy + R*.13);
+      ctx.lineTo(fx - R*.02, hy + R*.20); ctx.closePath(); ctx.fill();
+      if(surprised){
+        const open=min(1,surpriseAge/250);
+        ctx.fillStyle='#263743';ctx.beginPath();ctx.ellipse(fx-R*.055+gazeX*.35,hy+R*.39,R*(.085+.075*open),R*(.05+.16*open),0,0,7);ctx.fill();
+        if(open>.45){ctx.fillStyle='#cb7971';ctx.beginPath();ctx.ellipse(fx-R*.055+gazeX*.35,hy+R*.48,R*.082,R*.037,0,0,7);ctx.fill();}
+      } else {
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 3 * sc;
+        ctx.beginPath();ctx.arc(fx-R*.08,hy+R*.16,R*.34,Math.PI*.18,Math.PI*.78);ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -1175,6 +1315,7 @@
       ctx.drawImage(sprites[1],d.x-4,d.y-4,8,8);
     }
     ctx.globalAlpha=1;
+    drawScatter(dt);
   }
 
   let scanAt=0,moving=false;
@@ -1251,6 +1392,7 @@
     cancelAnimationFrame(frame);
     directEvents(false);
     shakeListen(false);hideShakePrompt();
+    scatter.length=0;
     drawerChanges.disconnect();
 
     document.removeEventListener('scroll',followScroll,true);
