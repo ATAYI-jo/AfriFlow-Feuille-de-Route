@@ -1178,6 +1178,7 @@
        +'<h4>Historique des décisions</h4><div class="af-access-history">'
        +(history.length?history.map(function(h){return '<p><time>'+esc(new Date(h.created_at).toLocaleString("fr-FR"))+'</time> · '+esc(h.action)+' · '+esc(h.previous_access||"—")+' → '+esc(h.new_access)+' · '+esc(h.reason||"Sans motif")+'</p>';}).join(""):'<p>Aucune décision enregistrée.</p>')
        +'</div>';
+      if(host.id==="adMarketAccess")window.AfriVersions?.mount(host,users);
       var search=host.querySelector("#afAccessSearch");
       if(search)search.oninput=function(){var value=search.value.trim().toLowerCase();host.querySelectorAll("[data-access-user]").forEach(function(row){row.hidden=!!value&&!row.dataset.search.includes(value);});};
       host.querySelectorAll("form[data-access-user]").forEach(function(form){
