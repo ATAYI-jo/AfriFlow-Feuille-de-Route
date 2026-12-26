@@ -3078,6 +3078,11 @@ if ('serviceWorker' in navigator) {
  }
 }
 </style>
-<script defer src="./afriflow-snow.js?v=9"></script>
+<style>
+#side .af-button-snow{display:none!important}
+#side.on ~ #afWinter{visibility:hidden!important}
+:root[style*="--af-bottom-shift"] :is(#afWinter,#aiBtn,#memberHub){translate:0 var(--af-bottom-shift,0px)}
+</style>
+<script defer src="./afriflow-snow.js?v=10"></script>
 </body>
 </html>
