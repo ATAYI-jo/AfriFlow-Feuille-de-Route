@@ -2,6 +2,14 @@
 (() => {
   'use strict';
   if (document.getElementById('afSnow')) return;
+  // Saison de fête : 20 décembre au 15 janvier, coupure automatique ensuite.
+  const nowDate = new Date(), month = nowDate.getMonth(), day = nowDate.getDate();
+  if (!((month === 11 && day >= 20) || (month === 0 && day <= 15))) return;
+  let snowOff = false;
+  try { snowOff = localStorage.getItem('afriflow_snow_off') === '1'; } catch (e) {}
+  const weakDevice = (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+    (navigator.hardwareConcurrency || 4) <= 2 ||
+    !!(navigator.connection && navigator.connection.saveData);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -97,35 +105,51 @@
     return shaded;
   }
   const crystals = [0,1,2].map(k=>crystal(k));
+  // Reflet doré pagne pour une partie des flocons (identité AfriFlow).
+  const goldSprite = (() => { const tile=document.createElement('canvas'); tile.width=tile.height=32;
+    const c=tile.getContext('2d'); const g=c.createRadialGradient(14,12,0,16,16,16);
+    g.addColorStop(0,'#fff8dc'); g.addColorStop(.42,'#f8c206e8'); g.addColorStop(1,'#f8c20600');
+    c.fillStyle=g; c.fillRect(0,0,32,32); return tile; })();
 
-  // Only the small launcher receives events during ordinary browsing.
+  // Bonhomme intégré directement dans la page, construit par l'utilisateur :
+  // aucun bouton préalable, on roule la neige au sol et on empile les boules.
   const host = document.createElement('div');
   host.id = 'afWinter';
-  host.style.cssText = 'position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:12px;z-index:36;width:42px;height:42px';
+  host.style.cssText = 'position:fixed;right:calc(2px + env(safe-area-inset-right));bottom:66px;z-index:36;width:218px;height:300px;pointer-events:none';
   const root = host.attachShadow({mode:'open'});
   root.innerHTML = `<style>
-    button,output{font:600 13px/1.3 system-ui;color:#123e35}
-    button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid #c5dbe2;border-radius:22px;background:#f6fbff;cursor:pointer;padding:0 12px}
-    button:focus-visible{outline:3px solid #df9223}
-    #start{width:42px;padding:0;color:#255a71;box-shadow:0 3px 12px #163c462b}
-    dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden}
-    dialog::backdrop{background:#092c3c17}
-    #field{position:absolute;inset:0;touch-action:none;cursor:crosshair;user-select:none;-webkit-touch-callout:none}
-    section{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fffffff7;padding:7px;border-radius:24px;box-shadow:0 4px 24px #00283b40;max-width:94vw;width:max-content;text-align:center}
-    output{display:block;padding:3px 5px 8px;font-size:12px}
-    button[aria-pressed=true]{color:white;background:#104b38}
-    #end{width:42px;font-size:21px}
-    @media(max-width:350px){button{padding:0 7px;font-size:12px}}
+    button{font:700 13px/1.3 system-ui;color:#123e35;display:inline-flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #c5dbe2;border-radius:22px;background:#f6fbfff2;cursor:pointer;padding:0 12px;pointer-events:auto}
+    button:focus-visible,#pile:focus-visible,#looseBall:focus-visible{outline:3px solid #df9223}
+    #hint{position:absolute;top:0;right:4px;max-width:205px;background:#fffffff5;border:1px solid #f2c94c;border-top:5px solid #206e1f;border-radius:14px;padding:7px 10px;font:750 12.5px/1.3 system-ui;color:#14532d;box-shadow:0 3px 12px #14532d24;pointer-events:none}
+    #ground{position:absolute;bottom:0;left:0;right:0;height:34px;border-radius:50%;background:radial-gradient(ellipse at center,#fff 52%,#ffffff00 74%)}
+    #pile{position:absolute;left:2px;bottom:2px;width:88px;height:48px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;background:radial-gradient(circle at 34% 24%,#fff 0 34%,#eef6ff 58%,#c9def4);box-shadow:inset -10px -8px 16px #a0c3eb80,0 4px 10px #5a82b438}
+    .ghost{position:absolute;left:132px;transform:translateX(-50%);border:2px dashed #14532d59;border-radius:50%;background:#ffffff2e}
+    .ghost.ready{border-color:#d97706;background:#f8c20633;box-shadow:0 0 0 5px #f8c20629}
+    .ball,#looseBall{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 38%,#eef6ff 62%,#cfe3f7);box-shadow:inset -8px -10px 16px #a0c3eb8c,0 4px 10px #5a82b440}
+    .ball{left:132px;transform:translateX(-50%)}
+    #looseBall{display:none;z-index:4;pointer-events:auto;touch-action:none;cursor:grab}
+    .eye{position:absolute;top:34%;width:9px;height:11px;border-radius:50%;background:#1f2937;animation:blink 4.6s infinite}.eye.l{left:30%}.eye.r{right:30%}
+    @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+    .nose{position:absolute;top:46%;left:50%;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:26px solid #f97316;transform:rotate(6deg)}
+    .smile{position:absolute;top:52%;left:50%;width:34px;height:20px;border-bottom:4px solid #374151;border-radius:50%;transform:translateX(-50%)}
+    .cheek{position:absolute;top:52%;width:14px;height:9px;border-radius:50%;background:#f472b68c}.cheek.l{left:16%}.cheek.r{right:16%}
+    .scarf{position:absolute;bottom:-8px;left:8%;right:8%;height:16px;border-radius:999px;background:repeating-linear-gradient(45deg,#206e1f 0 10px,#f8c206 10px 16px,#e45c39 16px 24px)}
+    .arm{position:absolute;top:38%;width:52px;height:6px;border-radius:99px;background:#7c4a21;transform-origin:6px 50%}.arm.l{left:-44px;transform:rotate(28deg)}.arm.r{right:-44px;transform-origin:calc(100% - 6px) 50%;transform:rotate(-28deg)}
+    .alive .arm.r{animation:wave 1.6s ease-in-out infinite}.alive #stack{animation:hop 3.4s ease-in-out infinite}
+    @keyframes wave{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(-72deg)}}@keyframes hop{0%,86%,100%{transform:translateY(0)}92%{transform:translateY(-9px)}}
+    #toggle{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:12px;box-shadow:0 3px 12px #163c462b}
+    #reset{position:absolute;left:0;bottom:54px;display:none}
+    @media(max-width:430px){.ghost,.ball{left:124px}}
   </style>
-  <button id="start" type="button" aria-label="Jouer avec la neige" title="Jouer avec la neige"><svg width="26" height="26" viewBox="-16 -16 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">${Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+')" d="M0 0V-14 M-4 -11L0 -7L4 -11 M-2 -4L2 -4"/>').join('')}</svg></button>
-  <dialog aria-label="Jouer avec la neige"><div id="field"></div><section>
-  <output></output>
-  <button id="sweep" aria-pressed="true" autofocus>Balayer</button>
-  <button id="build" aria-pressed="false">Bonhomme</button>
-  <button id="end" aria-label="Quitter le jeu">×</button>
-  </section></dialog>`;
+  <div id="hint" role="status" aria-live="polite"></div><div id="ground"></div>
+  <div id="ghosts"></div><div id="stack"></div>
+  <div id="pile" tabindex="0" role="button" aria-label="Tas de neige : glisser pour rouler une boule"></div>
+  <div id="looseBall" tabindex="0" role="button" aria-label="Boule de neige : glisser pour la rouler et la déposer"></div>
+  <button id="reset" type="button">Recommencer</button>
+  <button id="toggle" type="button"></button>`;
   const el = selector => root.querySelector(selector);
-  const dialog = el('dialog'), field = el('#field'), status = el('output');
+  const dialog = {open:false, close(){}};
+  const status = el('#hint');
   const cover = new WeakMap(), people = [], dust = [];
   let ledges = [], tool = 'sweep', finger = null, collected = 0;
   banks.forEach(b => b.fill(.36));
@@ -156,11 +180,7 @@
     return {start,width,offsets,w:r.width,h:r.height};
   }
   function scan() {
-    if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
-    const under=document.elementsFromPoint(29,h-parseFloat(host.style.bottom)-21).find(n=>n!==host && n.closest('button,a,input,select,textarea,[role=button]'));
-    host.style.left=under?'auto':'calc(8px + env(safe-area-inset-left))';
-    host.style.right=under?'calc(8px + env(safe-area-inset-right))':'auto';
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
       .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
@@ -326,7 +346,6 @@
         const nearby=loose && now-loose.time<650 && Math.hypot(x-loose.x,y-loose.y)<55;
         loose={x,y,time:now,mass:min(32,amount+(nearby?loose.mass:0))};
       } else collected=min(40,collected+amount);
-      if(!direct) status.textContent='Neige ramassée · Choisis Bonhomme';
     }
     return amount>0;
   }
@@ -401,7 +420,7 @@
     return hit;
   }
   function directMove(e) {
-    if(drawerOpen || dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
+    if(drawerOpen || !canvas.isConnected || e.target===host) { resetSweep(); return; }
     const touch=e.type.startsWith('touch');
     if(!touch && (e.pointerType==='touch' || !e.isPrimary)) return;
     if(touch && e.touches.length>1) {resetSweep();return;}
@@ -469,86 +488,98 @@
     if(e.pointerType!=='touch') resetSweep();
   }
 
-  function choose(mode) {
-    tool=mode;
-    for(const id of ['sweep','build']) el('#'+id).setAttribute('aria-pressed',String(mode===id));
-    status.textContent=mode==='sweep'?'Glisse sur les boutons ou les tas de neige':'Touche l’écran pour placer un bonhomme';
+  // Construction manuelle : rouler, grossir, déposer base, ventre, tête.
+  const SIZES=[104,80,58], BOTTOMS=[16,106,170], NAMES=['la base','le ventre','la tête'];
+  let built=0;
+  try { built=min(3,max(0,parseInt(localStorage.getItem('afriflow_snowman_balls_v2')||'0',10)||0)); } catch(e) {}
+  let looseBallState=null, buildDrag=null;
+  const pileEl=el('#pile'), looseEl=el('#looseBall'), stackEl=el('#stack'), ghostsEl=el('#ghosts');
+  function targetCenter(){ return {x:innerWidth<=430?124:132, y:300-BOTTOMS[built]-SIZES[built]/2}; }
+  function buildHint(){
+    status.textContent = built>=3 ? "Bravo, tu l'as construit. Joyeuses fêtes de la part d'AfriFlow !"
+      : !looseBallState ? `Joyeuses fêtes ! À toi : glisse dans le tas de neige pour rouler ${NAMES[built]} (${built+1}/3).`
+      : looseBallState.size>=SIZES[built]*.95 ? `Elle a la bonne taille : dépose-la sur l'ombre de ${NAMES[built]}.`
+      : `Continue de la rouler, elle grossit (${Math.round(looseBallState.size/SIZES[built]*100)} %).`;
   }
-  el('#start').onclick=()=>{
-    scan(); choose('sweep'); dialog.showModal(); el('#start').style.visibility='hidden';
-  };
-  el('#end').onclick=()=>dialog.close();
-  dialog.onclose=()=>{
-    finger=null;nextCheck=0;el('#start').style.visibility='';
-    if(host.isConnected) el('#start').focus({preventScroll:true});
-  };
-  field.onwheel=e=>e.preventDefault();
-  el('#build').onclick=()=>choose('build');
-  el('#sweep').onclick=()=>choose('sweep');
-  field.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0) return;
-    field.setPointerCapture(e.pointerId);
-    finger={id:e.pointerId,x:e.clientX,y:e.clientY};
-    if(tool==='sweep') brush(finger.x,finger.y);
-  };
-  field.onpointermove=e=>{
-    if(finger?.id!==e.pointerId || tool!=='sweep') return;
-    const dx=e.clientX-finger.x,dy=e.clientY-finger.y;
-    const steps=max(1,Math.ceil(Math.hypot(dx,dy)/14));
-    for(let i=1;i<=steps;i++) brush(finger.x+dx*i/steps,finger.y+dy*i/steps);
-    finger.x=e.clientX;finger.y=e.clientY;
-  };
-  field.onpointercancel=()=>{finger=null;};
-  field.onpointerup=e=>{
-    if(finger?.id!==e.pointerId) return;
-    finger=null;
-    if(tool!=='build') return;
-    // Use brushed snow first, then scoop from the deeper bank.
-    if(collected<3) {
-      for(const row of banks) {
-        for(let i=0;i<row.length && collected<3;i++) {
-          const scoop=min(row[i],.13);
-          row[i]-=scoop; collected+=scoop;
-        }
-      }
-    }
-    if(collected<3) {status.textContent='Balaye un peu de neige pour en ramasser';return;}
-    collected-=3;
-    const x=max(31,min(w-31,e.clientX)), y=max(90,min(floor,e.clientY+36));
-    if(people.length===6) people.shift();
-    people.push({x:x/w,y:y/floor,age:0});
-    puff(x,y-8);
-    status.textContent='Balaye un bonhomme pour le retirer';
-  };
-
-  function snowman(p,dt) {
-    p.age+=dt;
-    ctx.save();
-    ctx.translate(p.x*w,p.y*floor);
-    const scale=min(1,p.age*4);
-    ctx.scale(scale,scale);
-    function disc(x,y,r,fill) {
-      ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-    }
-    function ball(y,r) {
-      const g=ctx.createRadialGradient(-r*.34,y-r*.44,1,0,y,r);
-      g.addColorStop(0,'white');g.addColorStop(.67,'#eaf7ff');g.addColorStop(1,'#9bbbd0');
-      disc(0,y,r,g);
-    }
-    ctx.lineWidth=2;ctx.strokeStyle='#70503b';ctx.lineCap='round';
-    for(const sign of [-1,1]){
-      ctx.beginPath();ctx.moveTo(sign*9,-37);ctx.lineTo(sign*28,-49);
-      ctx.moveTo(sign*22,-45);ctx.lineTo(sign*23,-52);ctx.stroke();
-    }
-    ball(-17,18);ball(-39,14);ball(-59,12);
-    ctx.fillStyle='#aa392d';ctx.fillRect(-12,-51,24,5);ctx.fillRect(5,-50,5,14);
-    for(const y of [-40,-31,-21]) disc(0,y,1.8,'#183743');
-    for(const x of [-4,4]) disc(x,-61,1.55,'#183743');
-    ctx.fillStyle='#e77820';ctx.beginPath();ctx.moveTo(-1,-59);ctx.lineTo(10,-56);ctx.lineTo(-1,-55);ctx.fill();
-    ctx.fillStyle='#154537';ctx.fillRect(-9,-78,18,11);ctx.fillRect(-14,-69,28,4);
-    ctx.fillStyle='#eab750';ctx.fillRect(-9,-72,18,3);
-    ctx.restore();
+  function renderBuilder(){
+    stackEl.innerHTML=''; ghostsEl.innerHTML='';
+    for(let i=built;i<3;i++){ const g=document.createElement('div'); g.className='ghost';
+      g.style.width=g.style.height=SIZES[i]+'px'; g.style.bottom=BOTTOMS[i]+'px'; ghostsEl.appendChild(g); }
+    for(let i=0;i<built;i++){ const b=document.createElement('div'); b.className='ball';
+      b.style.width=b.style.height=SIZES[i]+'px'; b.style.bottom=BOTTOMS[i]+'px';
+      if(i===1) b.innerHTML='<div class="arm l"></div><div class="arm r"></div>';
+      if(i===2) b.innerHTML='<div class="eye l"></div><div class="eye r"></div><div class="nose"></div><div class="smile"></div><div class="cheek l"></div><div class="cheek r"></div><div class="scarf"></div>';
+      stackEl.appendChild(b); }
+    host.classList.toggle('alive',built>=3);
+    pileEl.style.display=built>=3?'none':'';
+    el('#reset').style.display=built>0?'inline-flex':'none';
+    buildHint();
   }
+  function drawLoose(){
+    if(!looseBallState){ looseEl.style.display='none'; return; }
+    looseEl.style.display='block';
+    looseEl.style.width=looseEl.style.height=looseBallState.size+'px';
+    looseEl.style.left=(looseBallState.x-looseBallState.size/2)+'px';
+    looseEl.style.top=(looseBallState.y-looseBallState.size/2)+'px';
+    looseEl.style.transform=`rotate(${looseBallState.rot}deg)`;
+    const t=targetCenter(), ready=looseBallState.size>=SIZES[built]*.95 && Math.hypot(looseBallState.x-t.x,looseBallState.y-t.y)<62;
+    ghostsEl.firstElementChild?.classList.toggle('ready',ready);
+    buildHint();
+  }
+  function hostPoint(e){ const r=host.getBoundingClientRect();
+    return {x:max(24,min(r.width-24,e.clientX-r.left)), y:max(58,min(r.height-24,e.clientY-r.top))}; }
+  function placeBuilt(){
+    built++; try{localStorage.setItem('afriflow_snowman_balls_v2',String(built));}catch(e){}
+    looseBallState=null; renderBuilder(); drawLoose();
+    if(built>=3) puff(w-90,floor-190);
+  }
+  function buildStart(e){
+    if(built>=3||snowOff) return; e.preventDefault(); e.stopPropagation();
+    const pt=hostPoint(e);
+    if(!looseBallState) looseBallState={x:pt.x,y:min(pt.y,258),size:30,rot:0};
+    buildDrag={id:e.pointerId,lastX:pt.x,lastY:pt.y};
+    try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}
+    drawLoose();
+  }
+  function buildMove(e){
+    if(!buildDrag||e.pointerId!==buildDrag.id||!looseBallState) return;
+    e.preventDefault(); e.stopPropagation();
+    const pt=hostPoint(e), dx=pt.x-buildDrag.lastX, dy=pt.y-buildDrag.lastY;
+    buildDrag.lastX=pt.x; buildDrag.lastY=pt.y;
+    looseBallState.x=pt.x; looseBallState.y=pt.y; looseBallState.rot+=dx*1.8;
+    looseBallState.size=min(SIZES[built],looseBallState.size+Math.hypot(dx,dy)*.11);
+    drawLoose();
+  }
+  function buildEnd(e){
+    if(!buildDrag||e.pointerId!==buildDrag.id||!looseBallState) return;
+    e.stopPropagation(); buildDrag=null;
+    const t=targetCenter();
+    if(looseBallState.size>=SIZES[built]*.95 && Math.hypot(looseBallState.x-t.x,looseBallState.y-t.y)<72){
+      looseBallState.x=t.x; looseBallState.y=t.y; looseBallState.size=SIZES[built]; drawLoose();
+      setTimeout(placeBuilt,180);
+    } else drawLoose();
+  }
+  [pileEl,looseEl].forEach(node=>{
+    node.addEventListener('pointerdown',buildStart);
+    node.addEventListener('pointermove',buildMove);
+    node.addEventListener('pointerup',buildEnd);
+    node.addEventListener('pointercancel',buildEnd);
+    node.addEventListener('keydown',e=>{
+      if(built>=3) return;
+      if(!looseBallState) looseBallState={x:46,y:258,size:30,rot:0};
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault();
+        const d=e.key==='ArrowRight'?18:-18;
+        looseBallState.x=max(24,min(194,looseBallState.x+d)); looseBallState.rot+=d*1.8;
+        looseBallState.size=min(SIZES[built],looseBallState.size+4); drawLoose(); }
+      if((e.key==='Enter'||e.key==='ArrowUp')&&looseBallState.size>=SIZES[built]*.95){ e.preventDefault(); placeBuilt(); }
+    });
+  });
+  el('#reset').onclick=()=>{ built=0; looseBallState=null;
+    try{localStorage.setItem('afriflow_snowman_balls_v2','0');}catch(e){} renderBuilder(); drawLoose(); };
+  function refreshToggle(){ el('#toggle').textContent=snowOff?'Remettre la neige':'Couper la neige'; }
+  el('#toggle').onclick=()=>{ snowOff=!snowOff;
+    try{localStorage.setItem('afriflow_snow_off',snowOff?'1':'0');}catch(e){} refreshToggle(); sync(); };
+  renderBuilder();
 
   function resize() {
     const oldW=w,oldH=h;
@@ -557,7 +588,7 @@
     h=max(1,box.height);
     nextCheck = scanAt = 0;
     density=devicePixelRatio;
-    const scale = min(density, 2, Math.sqrt(3200000 / (w*h)));
+    const scale = min(density, weakDevice?1.25:2, Math.sqrt((weakDevice?1400000:3200000) / (w*h)));
     if(canvas.width!==Math.ceil(w*scale)) canvas.width=Math.ceil(w*scale);
     if(canvas.height!==Math.ceil(h*scale)) canvas.height=Math.ceil(h*scale);
     ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
@@ -570,13 +601,13 @@
       }
       return;
     }
-    flakes = Array.from({length: min(185, Math.ceil(w*h/7800)+18)}, () => {
+    flakes = Array.from({length: min(weakDevice?45:(w<700?70:185), Math.ceil(w*h/7800)+18)}, () => {
       const z = random() ** 1.5;
       return {x:random()*w, y:random()*h, z, phase:random()*6.28,
         speed: 24 + 59*z + random()*15, size: 3 + 9*z,
-        sprite:sprites[Math.floor(z*3.2)]};
+        sprite:random()<.14?goldSprite:sprites[Math.floor(z*3.2)]};
     });
-    const count = min(16, max(6, Math.ceil(w/100)));
+    const count = weakDevice?0:min(16, max(6, Math.ceil(w/100)));
     for(let i=0;i<count;i++) {
       const side = i%2;
       const lane = (0.09+random()*0.16)*w;
@@ -641,10 +672,10 @@
       floor = box?.height && box.height<=min(150,h*.28) && Math.abs(box.bottom-h)<=3 &&
           box.top<h && getComputedStyle(dock).visibility!=='hidden' && getComputedStyle(dock).opacity!=='0'
         ? Math.round(box.top + 1) : h;
-      host.style.bottom=(h-floor+8)+'px';
+      host.style.bottom=(h-floor+2)+'px'; el('#toggle').style.bottom=(h-floor+8)+'px';
     }
-    if(now>=scanAt) {scanAt=now+650;scan();}
-    else if(moving && !dialog.open) track();
+    if(now>=scanAt) {scanAt=now+(weakDevice?1300:650);scan();}
+    else if(moving) track();
     moving=false;
     for (const row of banks) for(let j=0;j<65;j++) row[j]=min(4,row[j]+dt/33);
     for(const b of ledges) cap(b,dt);
@@ -702,7 +733,6 @@
     drawBank(0);
     drawBank(1);
     drawBalls(dt);
-    for(const p of people) snowman(p,dt);
     for(let i=dust.length-1;i>=0;i--){
       const d=dust[i];
       d.life-=dt;
@@ -716,7 +746,7 @@
 
   let scanAt=0,moving=false;
   function followScroll() {
-    if(!dialog.open) {moving=true;stroke=loose=null;}
+    {moving=true;stroke=loose=null;}
   }
   // Keep the drawer clear, including its translucent areas and its animation.
   const sidebar=document.getElementById('side');
@@ -773,8 +803,17 @@
     drawerChanges.disconnect();
 
     document.removeEventListener('scroll',followScroll,true);
+    if (snowOff) {
+      ledges.forEach(detach);ledges=[];
+      canvas.remove();probe.remove();
+      document.body.append(host);
+      host.querySelectorAll('#hint,#ground,#ghosts,#stack,#pile,#looseBall,#reset').forEach(n=>n.style.display='none');
+      refreshToggle();
+      return;
+    }
+    host.querySelectorAll('#hint,#ground,#ghosts,#stack,#reset').forEach(n=>n.style.display='');
+    renderBuilder();
     if (motion.matches || print.matches || document.hidden) {
-      if(dialog.open) dialog.close();
       ledges.forEach(detach);ledges=[];
       host.remove();canvas.remove();probe.remove();
       shift=0;document.documentElement.style.removeProperty("--af-bottom-shift");
