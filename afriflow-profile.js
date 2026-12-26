@@ -572,6 +572,10 @@ mountMemberHub();
   #afNewsEditor video{background:#102f28;object-fit:contain}
   .af-news-media-badge{display:block!important;padding:10px 12px!important;background:#dfe9e3;color:#123629!important;border-radius:12px;font-weight:650;line-height:1.35!important}
   #side .af-story .af-news-media-badge{background:#f1faf5ec;color:#123629!important}
+  .af-news-link-badge{display:block;color:inherit;font:600 12px/1.3 system-ui;overflow-wrap:anywhere;opacity:.95}
+  #afNewsEditor .af-link-hint,#afNewsEditor .af-link-help{display:block;line-height:1.45;margin:6px 0}
+  #afNewsEditor .af-link-preview{display:block;margin:8px 0 4px}
+  #afNewsEditor .af-external-link{display:block;padding:12px 14px;border:1px solid #90ab9f;border-radius:12px;text-align:center;background:#15523f;color:white!important;font:600 14px system-ui;overflow-wrap:anywhere}
   #afNewsEditor .af-news-media-status{font-size:13px;color:#23483c}
   `;
   const targets={market:'Marketplace',documents:'Documents',treasury:'Trésorerie',direction:'Direction et secrétariat',messages:'Messagerie'};
@@ -585,6 +589,22 @@ mountMemberHub();
   const mediaUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const validMedia=m=>m&&mediaUUID.test(m.id||'')&&Object.hasOwn(mediaFormats,m.mime)&&Number.isSafeInteger(m.size)&&m.size>0&&m.size<=mediaFormats[m.mime];
   const imageMedia=m=>validMedia(m)&&m.mime.startsWith('image/');
+  // External URLs are treated as text until a user explicitly opens one.
+  // Never send an arbitrary destination to a server-side preview fetch.
+  function externalLink(value){
+    if(typeof value!=='string'||value.length>2048||!/^https:\/\/[a-zA-Z0-9.-]+(?:[/?#][A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$/.test(value))return null;
+    if(/%(?![0-9a-f]{2})|%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i.test(value))return null;
+    try{
+      const u=new URL(value),host=u.hostname.toLowerCase();
+      if(u.protocol!=='https:'||u.port||u.username||u.password||!/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)||/\.(?:local|localhost|internal|test|invalid|onion|lan|home|corp)$/.test(host))return null;
+      return {url:u.href,host};
+    }catch{return null}
+  }
+  function linkBadge(parent,item){
+    const link=externalLink(item.external_url);
+    if(link){const badge=make('small',parent,'↗ '+link.host);badge.className='af-news-link-badge';}
+  }
+
   const typeLabel=m=>m.mime==='video/mp4'?'Vidéo':m.mime==='image/gif'?'GIF animé':m.mime==='image/jpeg'?'Photo':'Message audio';
   function mediaBadge(parent,item){
     if(!validMedia(item.media))return;
@@ -727,10 +747,11 @@ mountMemberHub();
         const withPicture=v.image||imageMedia(v.media);
         if(withPicture){story.classList.add('withPhoto');picture(story,v)}
         else mediaBadge(story,v);
-        if(v.title||v.body){
+        if(v.title||v.body||externalLink(v.external_url)){
           const box=withPicture?make('div',story):story;
           if(v.title)make('strong',box,v.title);
           if(v.body)make('span',box,v.body);
+          linkBadge(box,v);
         }
         track(story,revision,i);
       }
@@ -803,6 +824,12 @@ mountMemberHub();
           };
         }
         if(item.body)make('p',d,item.body);
+        const link=externalLink(item.external_url);
+        if(link){
+          const go=make('a',d,'Ouvrir le lien externe ↗ '+link.host);
+          go.className='af-external-link';go.href=link.url;go.target='_blank';go.rel='noopener noreferrer';go.referrerPolicy='no-referrer';
+          make('small',d,'Ce lien ouvre un autre site. Aucune vidéo externe ne démarre ici.');
+        }
         if(Object.hasOwn(targets,item.target)){
           const goto=make('button',d,'Ouvrir • '+targets[item.target]);
           goto.onclick=()=>{
@@ -839,6 +866,13 @@ mountMemberHub();
       const title=make('input',make('label',form,'Titre facultatif (55 caractères)'));
       const body=make('textarea',make('label',form,'Message facultatif (180 caractères)'));
       title.maxLength=55;body.maxLength=180;body.rows=4;
+      const linkInput=make('input',make('label',form,'Lien externe HTTPS facultatif'));
+      linkInput.type='url';linkInput.maxLength=2048;linkInput.placeholder='https://…';
+      const linkHint=make('small',form,'Lien externe : ajoute un titre, une description et une miniature si tu le souhaites.');
+      linkHint.setAttribute('role','status');linkHint.className='af-link-hint';
+      const previewLink=make('button',form,'Prévisualiser YouTube');previewLink.type='button';previewLink.className='af-link-preview';
+      make('small',form,'L’aperçu YouTube s’affiche en quittant le champ ; seul l’identifiant public est transmis. Les autres liens gardent une carte et une image facultative.').className='af-link-help';
+
       const file=make('input',make('label',form,'Photo, GIF, vidéo MP4 ou audio MP3/M4A facultatif'));
       file.type='file';file.disabled=true;file.accept='image/gif,image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,audio/mpeg,audio/mp4,.m4a,.mp3,.mp4';
       make('small',form,'GIF : 3 Mio ; vidéo MP4 : 12 Mio ; audio MP3/M4A : 8 Mio. Les photos et médias importés sont enregistrés dans Dropbox, pas dans la base de données. Le GIF conserve son animation.');
@@ -949,11 +983,33 @@ mountMemberHub();
         if(/^(audio|video)\//i.test(f.type)||/\.(mp4|mp3|m4a)$/i.test(f.name))readMedia(f);else loadImage(f);
       };
 
+      previewLink.onclick=async()=>{
+        const link=externalLink(linkInput.value.trim());
+        if(!link){linkHint.textContent='Saisis un lien HTTPS valide.';return}
+        if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(link.host)){linkHint.textContent='Aperçu automatique non disponible. Renseigne le titre et la description, ajoute une miniature si tu veux.';return}
+        const initial=linkInput.value, generation=seq;
+        previewLink.disabled=true;linkHint.textContent='Recherche du titre et de la miniature…';
+        try{
+          const metadata=await window.__sb.functions.invoke('afriflow-news-media',{body:{action:'link-preview',url:link.url}});
+          if(!live()||!d.open||seq!==generation||linkInput.value!==initial)return;
+          if(metadata.error||typeof metadata.data?.title!=='string')throw Error();
+          if(!title.value.trim())title.value=metadata.data.title.slice(0,55);
+          if(!body.value.trim()&&typeof metadata.data.author==='string'&&metadata.data.author)body.value=('Vidéo YouTube • '+metadata.data.author).slice(0,180);
+          if(source||mediaFile||mediaStored){linkHint.textContent='Titre proposé. Le fichier déjà choisi est conservé.';return}
+          const thumbnail=await window.__sb.functions.invoke('afriflow-news-media',{body:{action:'link-thumbnail',url:link.url}});
+          if(!live()||!d.open||seq!==generation||linkInput.value!==initial)return;
+          if(thumbnail.error||!(thumbnail.data instanceof Blob))throw Error();
+          await loadImage(new File([thumbnail.data],'miniature-youtube.jpg',{type:'image/jpeg'}));
+          if(d.open)linkHint.textContent='Aperçu importé localement. Il ne sera enregistré dans Dropbox qu’à la publication.';
+        }catch{if(d.open&&seq===generation)linkHint.textContent='Aperçu indisponible : complète le titre, la description ou la miniature manuellement.'}
+        finally{previewLink.disabled=false;}
+      };
+      linkInput.addEventListener('change',()=>{const link=externalLink(linkInput.value.trim());if(link&&['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(link.host)&&!previewLink.disabled)void previewLink.onclick();});
       const publish=make('button',form,'Publier');publish.type='submit';
       const cancel=make('button',form,'Annuler');
       const rows=make('section',d);
       function reset(){
-        form.reset();clearImage();selected=-1;publish.textContent='Publier';cancel.hidden=true;
+        form.reset();clearImage();linkHint.textContent='Lien externe : ajoute un titre, une description et une miniature si tu le souhaites.';selected=-1;publish.textContent='Publier';cancel.hidden=true;
       }
       cancel.onclick=reset;
       function report(k){
@@ -968,7 +1024,7 @@ mountMemberHub();
         };
         make('h2',panel,saved[k].title||'Annonce '+(k+1));
         picture(panel,saved[k]);if(!imageMedia(saved[k].media))mediaBadge(panel,saved[k]);
-        if(saved[k].body)make('p',panel,saved[k].body);
+        if(saved[k].body)make('p',panel,saved[k].body);linkBadge(panel,saved[k]);
         const info=make('p',panel,'Chargement…');info.setAttribute('role','status');
         const search=make('input',panel);search.type='search';search.placeholder='Rechercher un actionnaire';
         search.setAttribute('aria-label',search.placeholder);
@@ -1021,9 +1077,9 @@ mountMemberHub();
         make('h3',rows,'Annonces publiées ('+saved.length+'/8)');
         saved.forEach((v,k)=>{
           const a=make('article',rows);
-          picture(a,v,false);if(!imageMedia(v.media))mediaBadge(a,v);make('strong',a,v.title);make('p',a,v.body);
+          picture(a,v,false);if(!imageMedia(v.media))mediaBadge(a,v);make('strong',a,v.title);make('p',a,v.body);linkBadge(a,v);
           make('button',a,'Modifier').onclick=()=>{
-            reset();selected=k;target.value=v.target||"";if(v.image)loadImage(v.image,true);
+            reset();selected=k;target.value=v.target||"";linkInput.value=v.external_url||'';if(v.image)loadImage(v.image,true);
             if(validMedia(v.media)){mediaStored=v.media;remove.hidden=false;hint.textContent=typeLabel(v.media)+' déjà enregistré(e) dans Dropbox.'}
             title.value=v.title;body.value=v.body;publish.textContent='Enregistrer';cancel.hidden=false;title.focus();
           };
@@ -1051,7 +1107,13 @@ mountMemberHub();
       form.onsubmit=async e=>{
         e.preventDefault();
         const value={title:title.value.trim(),body:body.value.trim()};
-        if(pending||invalid)return;
+        if(pending||invalid||previewLink.disabled)return;
+        if(linkInput.value.trim()){
+          const external=externalLink(linkInput.value.trim());
+          if(!external){linkHint.textContent='Lien HTTPS invalide : vérifie le domaine et l’adresse.';return;}
+          if(external.url.length>2048){linkHint.textContent='Lien trop long.';return;}
+          value.external_url=external.url;
+        }
         if(target.value)value.target=target.value;
         if(source){
           if(stored)value.image=stored; // Preserve untouched legacy images exactly.
@@ -1066,7 +1128,7 @@ mountMemberHub();
             if(!mediaFile){hint.textContent='Image trop lourde. Essaie une autre photo.';return}
           }
         }
-        if(!value.title&&!value.body&&!value.image&&!mediaFile&&!mediaStored){hint.textContent='Ajoute du texte ou un fichier.';return}
+        if(!value.title&&!value.body&&!value.image&&!mediaFile&&!mediaStored&&!value.external_url){hint.textContent='Ajoute du texte, un fichier ou un lien.';return}
         if(!live()||!admin()||busy)return;
         if(selected<0&&saved.length>=8){status.textContent='Retire une annonce avant de publier la suivante.';return}
         if(mediaFile&&!mediaStored){

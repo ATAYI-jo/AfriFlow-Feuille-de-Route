@@ -86,5 +86,16 @@ const lookup=async(id)=>first('select public.af_news_media_info($1::uuid) as med
  await claim(admin);assert.equal((await save(3,legacy)).revision,4);
  await claim(member);assert.equal((await lookup(refs[0])).media,null);
  console.log('PASS withdrawal, role revocation and prior receipt preservation');
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261226205341_member_news_external_links.sql','utf8'));
+ await claim(admin);
+ for(const bad of ['javascript:alert(1)','http://example.com','https://localhost/a','https://127.0.0.1','https://example.com@evil.example','https://example.com:8443','https://example.com/%0A','https://example.com/%5C','https://example.com/%xy','https://foo.internal/a','https://example.com\\evil.com','https://example.com/é']){
+  await assert.rejects(save(4,[{title:'',body:'',external_url:bad}]),/invalid external URL/,bad);
+ }
+ const links=[{title:'',body:'',external_url:'https://example.com/article?q=afri%20flow'},{title:'Vidéo',body:'Description',external_url:'https://youtube.com/shorts/9TPfYKji-BM',media:media[3]},...legacy];
+ assert.equal((await save(4,links)).revision,5);
+ await claim(member);assert.deepEqual((await first('select public.af_member_news() as news')).news.items,links);
+ await assert.rejects(save(5,legacy),e=>e.code==='42501');
+ console.log('PASS HTTPS links and media references, malicious URLs rejected, link only card, approved member access and legacy retained');
+
  }finally{await db.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

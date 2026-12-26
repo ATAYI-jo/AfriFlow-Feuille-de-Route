@@ -37,6 +37,29 @@ function pathFor(id:string,mime:string) {
   if(!UUID.test(id)||!Object.hasOwn(formats,mime))throw Error("Invalid media descriptor");
   return folder()+"/"+id.toLowerCase()+"."+formats[mime].ext;
 }
+
+// Fixed provider and paths. Never resolve a supplied URL or follow redirects.
+function youtubeVideoId(value:unknown){
+  if(typeof value!=="string"||value.length>2048||!/^https:\/\/[a-zA-Z0-9.-]+(?:[/?#][A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?$/.test(value)||
+    /%(?![0-9a-f]{2})|%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i.test(value))return null;
+  try{
+    const u=new URL(value);let id:string|null=null;
+    if(u.protocol!=="https:"||u.port||u.username||u.password)return null;
+    if(u.hostname==="youtu.be")id=/^\/([A-Za-z0-9_-]{11})\/?$/.exec(u.pathname)?.[1]||null;
+    else if(["youtube.com","www.youtube.com","m.youtube.com"].includes(u.hostname)){
+      if(u.pathname==="/watch"&&u.searchParams.getAll("v").length===1)id=u.searchParams.get("v");
+      else id=/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})\/?$/.exec(u.pathname)?.[1]||null;
+    }
+    return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
+  }catch{return null}
+}
+function previewText(value:unknown,max:number){
+  return typeof value==="string"?value.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max):"";
+}
+async function providerFetch(url:string){
+  return fetch(url,{redirect:"error",signal:AbortSignal.timeout(6000),headers:{"Accept":"application/json, image/jpeg","Cache-Control":"no-cache"}});
+}
+
 function apiArg(value:unknown) {
   return JSON.stringify(value).replace(/[^\x20-\x7e]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
 }
@@ -93,7 +116,7 @@ async function ensureFolder(token:string) {
   }
   if(!await inspectFolder(token))throw Error("Private Dropbox folder unavailable");
 }
-async function readBounded(req:Request,limit:number) {
+async function readBounded(req:Request|Response,limit:number) {
   const length=Number(req.headers.get("content-length"));
   if(length>limit)return null;
   const reader=req.body?.getReader();
@@ -161,10 +184,36 @@ Deno.serve(async(req:Request)=>{
       return json(req,{media:data},201);
     }
 
-    const requestBody=await readBounded(req,1024);
+    const requestBody=await readBounded(req,4096);
     if(!requestBody)return json(req,{error:"Requête invalide"},400);
-    let request:{action?:unknown,id?:unknown};
+    let request:{action?:unknown,id?:unknown,url?:unknown};
     try{request=JSON.parse(new TextDecoder().decode(requestBody))}catch{return json(req,{error:"Requête invalide"},400)}
+    if(request?.action==="link-preview"||request?.action==="link-thumbnail"){
+      const {data:admin,error}=await caller.rpc("af_is_admin");
+      if(error||admin!==true)return json(req,{error:"Accès administrateur requis"},403);
+      const id=youtubeVideoId(request.url);
+      if(!id)return json(req,{error:"Lien YouTube non reconnu"},400);
+      // The supplied URL, its tracking query parameters, and user credentials
+      // never leave AfriFlow. Only the canonical public video ID is sent.
+      if(request.action==="link-preview"){
+        const params=new URLSearchParams({url:"https://www.youtube.com/watch?v="+id,format:"json"});
+        const response=await providerFetch("https://www.youtube.com/oembed?"+params.toString());
+        if(!response.ok||!response.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return json(req,{error:"Aperçu indisponible"},404);
+        const bytes=await readBounded(response,64*1024);
+        if(!bytes)return json(req,{error:"Aperçu invalide"},422);
+        const info=JSON.parse(new TextDecoder().decode(bytes));
+        const title=previewText(info?.title,55),author=previewText(info?.author_name,120);
+        if(!title||info?.provider_name!=="YouTube"||info?.type!=="video")return json(req,{error:"Aperçu indisponible"},404);
+        // No HTML, embed code, remote thumbnail URL or untrusted metadata survives.
+        return json(req,{title,author});
+      }
+      const response=await providerFetch("https://i.ytimg.com/vi/"+id+"/hqdefault.jpg");
+      if(!response.ok||response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="image/jpeg")return json(req,{error:"Miniature indisponible"},404);
+      const bytes=await readBounded(response,formats["image/jpeg"].max);
+      if(!bytes||!signature(bytes,"image/jpeg"))return json(req,{error:"Miniature invalide"},422);
+      // Local preview only. Existing upload flow handles quota, privacy and registry after Publish.
+      return new Response(bytes,{headers:{...headers(req),"Content-Type":"application/octet-stream"}});
+    }
     if(request?.action==="status"){
       const {data:admin,error}=await caller.rpc("af_is_admin");
       if(error||admin!==true)return json(req,{error:"Accès administrateur requis"},403);
