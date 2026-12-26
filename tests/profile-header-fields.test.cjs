@@ -5,7 +5,9 @@ const path=require("node:path");
 const vm=require("node:vm");
 const read=f=>fs.readFileSync(path.join(__dirname,"..",f),"utf8");
 const profile=read("afriflow-profile.js");
-const source=profile.slice(profile.indexOf("(function(){")+12,profile.indexOf("function field("));
+const source=profile.slice(profile.indexOf("(function(){")+12,profile.indexOf("function field("))
+ + "\n" + profile.match(/let cardCheck=0,memberAccess=null;/)[0]
+ + "\n" + profile.match(/function renderCardEntry\(\)\{[\s\S]*?\n\}/)[0];
 function harness({delayAuth=false}={}){
  const account={id:"fake-user",email:"member@example.test",created_at:"2026-01-01"};
  const p={first_name:"Jo",last_name:"Test",email:account.email,phone:"private-phone",address:"private-address",birth_date:"2000-01-01",country:"Togo",country_code:"TG",city:"Lomé",job_title:"Test",department:"Test",organization:"AfriFlow",languages:"FR",emergency_name:"private-name",emergency_phone:"private-num",profile_completed_at:null,profile_due_at:"2027-01-01",user_id:account.id,created_at:"2026-01-01",updated_at:"2026-01-01"};

@@ -23,6 +23,7 @@ function harness(options={}){
  const body=node('body'),classes=new Set(['af-market-mode']),htmlClasses=new Set();
  body.classList={contains:k=>classes.has(k)};
  const document=Object.assign(target(),{
+  querySelector(selector){return this.querySelectorAll(selector)[0]||null;},
   readyState:'complete',hidden:false,activeElement:null,body,
   documentElement:{classList:{contains:k=>htmlClasses.has(k)}},
   getElementById:id=>nodes.get(id)||null,
@@ -33,12 +34,21 @@ function harness(options={}){
  window.addEventListener('afriflow-update-ready',e=>events.push(e));
  const navigator={onLine:true},location={href:'https://afriflow.pages.dev/',origin:'https://afriflow.pages.dev',search:'',hash:'',reload(){reloads++;}};
  const context={
-  window,document,navigator,location,URL,TextEncoder,Uint8Array,Date:class extends Date{static now(){return now;}},
+  window,document,navigator,location,URL,AbortController,setTimeout,clearTimeout,TextEncoder,Uint8Array,Date:class extends Date{static now(){return now;}},
   CustomEvent:class{constructor(type,init={}){this.type=type;this.detail=init.detail;}},
   sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(options.denyStorage)throw Error('denied');storage.set(k,v);}},
   getComputedStyle:n=>({visibility:n.hidden?'hidden':'visible'}),
   crypto:{subtle:{async digest(_,bytes){return createHash('sha256').update(bytes).digest();}}},
-  async fetch(url){fetches++;if(hold)await hold;let failed=unavailable;return {ok:!failed,status:failed?503:200,async text(){return url.endsWith('afriflow-alerts.js')?version:'unchanged:'+url;}};},
+  async fetch(url,opts){
+   fetches++;if(hold)await hold;
+   const page=url===location.href,changed=url.endsWith('afriflow-alerts.js');
+   const type=page?'text/html':url.endsWith('.css')?'text/css':'application/javascript';
+   const etag=changed?version:'stable:'+url;
+   if(unavailable)return {ok:false,status:503};
+   if(opts.headers?.['If-None-Match']===etag)return {ok:false,status:304};
+   return {ok:true,status:200,headers:new Map([['content-type',type],['etag',etag]]),
+    async text(){return page?'<main id="market-view"></main><div id="view-home"></div>':etag;}};
+  },
   setInterval(fn,delay){intervals.push({fn,delay});},console
  };
  vm.runInNewContext(source,context,{filename:'updates.js'});
@@ -64,13 +74,13 @@ test('Initial page establishes its own baseline without repeated reload or a sta
 });
 test('Stable deployment automatically reloads once after a second independent check and safe inactivity',async()=>{
  const app=harness();await detect(app);assert.equal(app.reloads,0);assert.equal(app.events.length,1);
- let before=app.fetches;await app.advance(5000,false);assert.equal(app.reloads,1);assert.equal(app.fetches-before,8);
+ let before=app.fetches;await app.advance(5000,false);assert.equal(app.reloads,1);assert.equal(app.fetches-before,14);
  assert.ok(app.storage.has(ATTEMPT));await app.advance(120000);await app.foreground();
  assert.equal(app.reloads,1);assert.equal(app.document.getElementById('afUpdateNotice'),null);
 });
-test('Recent touch, typing and scrolling postpone automatic update until sixty seconds of calm',async()=>{
+test('Recent touch, typing and scrolling postpone automatic update until fifteen seconds of calm',async()=>{
  const app=harness();await detect(app);app.interact('pointerdown');await app.advance(60000,false);assert.equal(app.reloads,0);
- app.interact('pointerup');await app.advance(30000,false);app.interact('scroll');await app.advance(55000,false);assert.equal(app.reloads,0);
+ app.interact('pointerup');await app.advance(10000,false);app.interact('scroll');await app.advance(10000,false);assert.equal(app.reloads,0);
  await app.advance(5000,false);assert.equal(app.reloads,1);
 });
 test('Word, Excel, meetings, chat, modal checkout and focused controls defer without requiring a click',async()=>{
@@ -91,7 +101,7 @@ test('Administrative document routes, filtered catalogue, cart and unverified st
 });
 test('Background, offline and OAuth never reload; foreground activity resets idle',async()=>{
  const app=harness();await detect(app);app.document.hidden=true;await app.advance(60000);assert.equal(app.reloads,0);
- await app.foreground();await app.advance(55000,false);assert.equal(app.reloads,0);
+ await app.foreground();await app.advance(10000,false);assert.equal(app.reloads,0);
  app.navigator.onLine=false;await app.advance(60000,false);assert.equal(app.reloads,0);
  app.navigator.onLine=true;app.location.search='?code=oauth-return';await app.advance(60000,false);assert.equal(app.reloads,0);
  app.location.search='';await app.advance(5000,false);assert.equal(app.reloads,1);

@@ -4,7 +4,9 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const profile=fs.readFileSync(path.join(__dirname,"..","afriflow-profile.js"),"utf8");
-const source=profile.slice(profile.indexOf("(function(){")+12,profile.indexOf("function field("));
+const source=profile.slice(profile.indexOf("(function(){")+12,profile.indexOf("function field("))
+ + "\n" + profile.match(/let cardCheck=0,memberAccess=null;/)[0]
+ + "\n" + profile.match(/function renderCardEntry\(\)\{[\s\S]*?\n\}/)[0];
 function harness(){
  const a={id:"fake-a",email:"a@example.test"},b={id:"fake-b",email:"b@example.test"};
  let user=a;
