@@ -571,7 +571,7 @@ mountMemberHub();
   `;
   const targets={market:'Marketplace',documents:'Documents',treasury:'Trésorerie',direction:'Direction et secrétariat',messages:'Messagerie'};
   function photo(parent,item){
-    if(!item.image?.startsWith('data:image/jpeg;base64,'))return;
+    if(!/^data:image\/(jpeg|gif);base64,/.test(item.image||''))return;
     const img=make('img',parent);
     img.alt=item.title||item.body||'Illustration de l’annonce';
     img.src=item.image;
@@ -686,9 +686,10 @@ mountMemberHub();
       const title=make('input',make('label',form,'Titre facultatif (55 caractères)'));
       const body=make('textarea',make('label',form,'Message facultatif (180 caractères)'));
       title.maxLength=55;body.maxLength=180;body.rows=4;
-      const file=make('input',make('label',form,'Photo facultative'));
-      file.type='file';file.accept='image/jpeg,image/png,image/webp,image/heic,image/heif';
+      const file=make('input',make('label',form,'Photo ou GIF facultatif'));
+      file.type='file';file.accept='image/gif,image/jpeg,image/png,image/webp,image/heic,image/heif';
       const hint=make('small',form);hint.setAttribute('role','status');
+      const animation=make('img',form);animation.alt='Aperçu du GIF animé';
       const crop=make('div',form);
       const canvas=make('canvas',crop);canvas.width=800;canvas.height=504;
       const ctx=canvas.getContext('2d',{alpha:false});
@@ -700,7 +701,7 @@ mountMemberHub();
       for(const [key,name] of Object.entries(targets))make('option',target,name).value=key;
       let source,stored,dx,dy,drag,pending,invalid,seq=0;
       function clearImage(){
-        seq++;file.value='';zoom.value=1;hint.textContent='';crop.hidden=remove.hidden=true;
+        seq++;file.value='';zoom.value=1;hint.textContent='';crop.hidden=remove.hidden=animation.hidden=true;animation.removeAttribute('src');
         source=stored=drag=null;pending=invalid=publish.disabled=false;
       }
       remove.onclick=clearImage;
@@ -713,7 +714,7 @@ mountMemberHub();
         ctx.fillStyle='#fff';ctx.fillRect(0,0,800,504);
         ctx.drawImage(source,dx-x,dy-y,w*scale,h*scale);
       }
-      zoom.oninput=()=>{stored=null;draw()};
+      zoom.oninput=()=>{if(source!==animation){stored=null;draw()}};
       canvas.onpointerdown=e=>{
         if(!e.isPrimary)return;
         canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,dx,dy];
@@ -738,10 +739,24 @@ mountMemberHub();
       }
       async function loadImage(input,existing=false){
         const id=++seq;
-        pending=publish.disabled=true;invalid=false;remove.hidden=false;crop.hidden=true;
+        pending=publish.disabled=true;invalid=false;remove.hidden=false;crop.hidden=animation.hidden=true;
         hint.textContent='Préparation de la photo…';
         let url;
         try{
+          const gif=existing?input.startsWith('data:image/gif;base64,'):input.type==='image/gif';
+          if(gif){
+            if(!existing&&input.size>95000)throw Error('gifSize');
+            const value=existing?input:await new Promise((resolve,reject)=>{
+              const reader=new FileReader();
+              reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(input);
+            });
+            if(id!==seq||!d.open)return;
+            if(!/^data:image\/gif;base64,R0lGOD[dl]h/.test(value))throw Error();
+            animation.src=value;await animation.decode();
+            if(id!==seq||!d.open)return;
+            source=animation;stored=value;animation.hidden=false;
+            hint.textContent='GIF animé conservé sans recadrage.';return;
+          }
           if(!existing&&(input.size>25*1024*1024||!/^image\/(jpeg|png|webp|heic|heif)$/i.test(input.type)))throw Error();
           const img=new Image();
           img.src=existing?input:(url=URL.createObjectURL(input));
@@ -749,8 +764,8 @@ mountMemberHub();
           if(id!==seq||!d.open)return;
           source=img;stored=existing?input:null;dx=dy=0;zoom.value=1;
           crop.hidden=false;hint.textContent='';draw();
-        }catch{
-          if(id===seq){invalid=true;hint.textContent='Photo illisible ou trop lourde. Choisis un JPEG, PNG ou WebP de moins de 25 Mo.'}
+        }catch(err){
+          if(id===seq){invalid=true;hint.textContent=err?.message==='gifSize'?'GIF trop lourd. Maximum 95 ko.':'Fichier illisible. Choisis un GIF de 95 ko maximum ou une photo de moins de 25 Mo.'}
         }finally{
           if(url)URL.revokeObjectURL(url);
           if(id===seq){pending=false;publish.disabled=invalid}
