@@ -26,7 +26,7 @@ test('Client and partner do not see shareholder workspace',()=>{
  let signedIn=true,preview=false,closed=false;
  const guard=market.slice(market.indexOf('function workspaceAvailable()'),market.indexOf('function openAuth(mode)'));
  const api=require('node:vm').runInNewContext(guard+'\n;({workspaceAvailable,closeToWorkspace})',{
-   window:session,marketAccountSignedIn:()=>signedIn,inCustomerPreview:()=>preview,
+   window:session,isAdmin:()=>session.USER_ROLE==='admin',marketAccountSignedIn:()=>signedIn,inCustomerPreview:()=>preview,
    notice:()=>{},mt:fr=>fr,showWorkspace:()=>{closed=true;},clearTimers:()=>{},
    document:{querySelector:()=>({click(){}})},el:()=>null
  });
