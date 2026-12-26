@@ -71,21 +71,49 @@
     var dig=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(dig)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
   }
+  // An old tab may first check after the rollout. Compare the loaded script
+  // revisions with the served HTML instead of assuming that first read is current.
+  function differsFromPage(html) {
+    return ['afriflow-snow.js','updates.js'].some(function(file){
+      var prefix='./'+file+'?v=';
+      var tag=document.querySelector('script[src^="'+prefix+'"]');
+      return Boolean(tag && html.includes('src="'+prefix) &&
+        !html.includes('src="'+tag.getAttribute('src')+'"'));
+    });
+  }
+  function showUpdate(available) {
+    var menu=document.getElementById('side');
+    if(!menu)return;
+    var note=document.getElementById('afReleaseNotice');
+    if(!available){if(note)note.remove();return;}
+    if(note)return;
+    note=document.createElement('p');
+    note.id='afReleaseNotice';
+    note.setAttribute('role','status');
+    note.style.cssText='font:500 13px/1.45 system-ui;padding:10px 12px;border-radius:12px;background:#eff8f2;color:#144633;margin:0 0 12px';
+    note.textContent='Mise à jour disponible. Enregistre ton travail, puis actualise la page.';
+    menu.querySelector('.side-h')?.after(note);
+  }
   async function fetchFingerprint() {
+    var stale=false;
     // All sources remain same-origin. A partial failed deploy is not an update.
     var values=await Promise.all(WATCH.map(async function(name){
       var url=new URL(name,location.href);
       if(url.origin!==location.origin)throw new Error('cross-origin update source');
       var res=await fetch(url.href,{cache:'no-store',credentials:'same-origin'});
       if(!res.ok)throw new Error('update source unavailable: '+res.status);
-      return name+':'+await fingerprint(await res.text());
+      var text=await res.text();
+      if(name==='./')stale=differsFromPage(text);
+      return name+':'+await fingerprint(text);
     }));
-    return fingerprint(values.join('|'));
+    var result=await fingerprint(values.join('|'));
+    if(stale && baseline===null)baseline='older-page';
+    return result;
   }
   function observe(current) {
     if(baseline===null)baseline=current;
     var next=current===baseline?null:current;
-    if(next!==pending){pending=next;pendingSince=Date.now();}
+    if(next!==pending){pending=next;pendingSince=Date.now();showUpdate(Boolean(next));}
     if(pending&&pending!==announced){
       announced=pending;
       window.dispatchEvent(new CustomEvent('afriflow-update-ready'));
@@ -130,6 +158,10 @@
   document.addEventListener('visibilitychange',function(){
     pointerHeld=false;touch();if(!document.hidden)check(true);
   });
+  window.addEventListener('pageshow',function(e){if(e.persisted){touch();check(true);}});
+  window.addEventListener('click',function(e){
+    if(e.target.closest?.('#menuBtn'))check(false);
+  },{capture:true,passive:true});
   setInterval(function(){check(false);},120000);
   setInterval(maybeApply,5000);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){check(true);},{once:true});
