@@ -497,7 +497,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
   <div class="side-h"><button type="button" id="profileOpen" class="side-profile" aria-label="Ouvrir mon profil"><span id="sideAvatar"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span></button><b id="sideGreeting">Hey</b><button type="button" id="sideClose" aria-label="Retourner à l’accueil" title="Accueil"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button></div>
   <div id="navList"></div>
   <div id="admBox"></div>
-  <small id="afBuildLabel" style="display:block;text-align:center;padding:12px 0;font-size:12px;opacity:.8">AfriFlow · 717f7edc</small>
+  <small id="afBuildLabel" style="display:block;text-align:center;padding:12px 0;font-size:12px;opacity:.8">AfriFlow · e8d8fede</small>
 </nav>
 <div id="viewHost" class="wrap" style="display:none"></div>
 <div id="xm"><div class="customizer-box" id="xmBox"></div></div>
@@ -1127,7 +1127,7 @@ collect();sched();
 <link rel="stylesheet" href="./modules/collaboration/notification-settings.css?v=20261126-notifications">
 <script src="./modules/collaboration/notification-settings.js?v=20261126-notifications"></script>
 <script src="./modules/collaboration/visio.js?v=20261216"></script>
-<script src="./modules/collaboration/meetings.js?v=20261220-camera-icon1"></script>
+<script src="./modules/collaboration/meetings.js?v=2a7639030d79b17f"></script>
 
 
 
@@ -2966,12 +2966,25 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <script src="./afriflow-alerts.js?v=20261216" defer></script>
 
 <!-- AfriFlow: notify about published updates; refresh only on explicit user action -->
+<style>
+.af-versions{padding:16px;margin:0 0 24px;border:1px solid #728d8259;border-radius:18px;background:var(--card);overflow-wrap:anywhere}
+.af-versions .av-tools,.af-versions .av-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.af-versions .av-tools>*{flex:1 1 150px;min-width:0;max-width:100%;min-height:44px}
+.af-versions .av-list{max-height:58vh;overflow:auto;margin:14px 0}
+.af-versions article{padding:14px 4px;border-top:1px solid #85958c59}
+.af-versions small,.af-versions .av-device span{display:block;font-size:.81rem;line-height:1.55}
+.af-versions .av-device{margin:8px 0;font-size:.9rem}
+.af-versions b[data-state]{font-size:.8rem;padding:5px 10px;border-radius:15px;color:#444;background:#e8eaef}
+.af-versions b[data-state="1"]{color:#145337;background:#d6f5de}
+.af-versions b[data-state="2"],.af-versions b[data-state="3"]{color:#713b02;background:#ffedc5}
+.af-versions button{min-height:42px;white-space:normal}
+</style>
 <script src="./updates.js?v=88254ed989d8fd1a" defer></script>
 
 <!-- Public Market catalogue, loaded after the existing authenticated workspace -->
 <script src="./market-country-logo.js?v=20261123-country-fit-v5" defer></script>
 <script src="./afriflow-cod.js?v=20261124-order-alerts-v3" defer></script>
-<script src="./market.js?v=31fe2d489df40974" defer></script>
+<script src="./market.js?v=ccde12be4287d5ec" defer></script>
 
 <!-- AfriFlow PWA: registration without request interception -->
 <script>
