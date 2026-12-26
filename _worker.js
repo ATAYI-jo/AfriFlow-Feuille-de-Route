@@ -56,6 +56,7 @@ const publicRoutes = new Set([
   "/afriflow-first-use.js",
   "/afriflow-glass-restore.css",
   "/afriflow-home-animation.js",
+  "/afriflow-snow.js",
   "/afriflow-intro-white.mp4",
   "/afriflow-intro-mobile-540.mp4",
   "/afriflow-market-hero.css",
