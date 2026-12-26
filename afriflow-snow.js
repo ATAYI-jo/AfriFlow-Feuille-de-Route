@@ -110,24 +110,42 @@
   const dialog = {open:false, close(){}};
   const status = {textContent:''};
   const cover = new WeakMap(), dust = [];
-  // Bonhomme pro construit par l'utilisateur : trois boules au sol à
-  // empiler base -> ventre -> tête, snap magnétique, animé dès le 2e
-  // empilement, vivant au 3e. Aucun bouton, aucune indication.
+  // Bonhomme pro construit par l'utilisateur, n'importe où : toute boule
+  // de neige de l'écran (les trois du bonhomme comme une boule roulée
+  // ailleurs) peut être prise, roulée et empilée ; le bonhomme se forme
+  // là où l'on empile, pas seulement en bas à gauche. Snap magnétique,
+  // animé dès le 2e empilement, vivant au 3e. Aucun bouton, aucune
+  // indication. L'ancre (cx, ground) suit le lieu d'empilement choisi.
   const builder = {
     balls: [
       {r:86, seed:11, placed:false, x:0, y:0},
       {r:62, seed:23, placed:false, x:0, y:0},
       {r:44, seed:37, placed:false, x:0, y:0}
     ],
-    stage2At:0, stage3At:0, laid:false
+    stage2At:0, stage3At:0, laid:false, cx:null, ground:null
   };
   const builderScale = () => min(w < 650 ? .60 : .82, h / 900);
-  const builderCx = () => max(96, min(150, w * .30));
+  const builderCx = () => builder.cx == null
+    ? max(96, min(150, w * .30))
+    : max(builder.balls[0].r * builderScale(), min(w - builder.balls[0].r * builderScale(), builder.cx));
+  const builderGround = () => min(builder.ground ?? floor - 4, floor - 4);
+  // Hauteur du centre de chaque boule au-dessus du sol de l'ancre.
+  function builderOffset(i) {
+    const sc = builderScale(), r = builder.balls.map(b => b.r * sc);
+    if (i === 0) return r[0] * .82;
+    if (i === 1) return r[0] * .82 + r[0] * .62 + r[1] * .55;
+    return r[0] * .82 + r[0] * .62 + r[1] * .55 + r[1] * .58 + r[2] * .55;
+  }
   function builderTarget(i) {
-    const sc = builderScale(), r = builder.balls.map(b => b.r * sc), cx = builderCx(), g = floor - 4;
-    if (i === 0) return {x:cx, y:g - r[0] * .82};
-    if (i === 1) return {x:cx, y:g - r[0] * .82 - r[0] * .62 - r[1] * .55};
-    return {x:cx, y:g - r[0] * .82 - r[0] * .62 - r[1] * .55 - r[1] * .58 - r[2] * .55};
+    return {x:builderCx(), y:builderGround() - builderOffset(i)};
+  }
+  // Pose l'ancre pour que la boule i se retrouve exactement en (x, y),
+  // bornée pour que le bonhomme entier reste à l'écran.
+  function builderAnchorAt(i, x, y) {
+    const sc = builderScale(), baseR = builder.balls[0].r * sc;
+    builder.cx = max(baseR, min(w - baseR, x));
+    const minGround = builderOffset(2) + builder.balls[2].r * sc + 6;
+    builder.ground = max(minGround, min(floor - 4, y + builderOffset(i)));
   }
   function builderLayout() {
     const sc = builderScale(), cx = builderCx(), g = floor - 4;
@@ -136,7 +154,10 @@
       b.R = b.r * sc;
       if (b.placed) { const t = builderTarget(i); b.x = t.x; b.y = t.y; }
       else if (!builder.laid) { b.x = homes[i]; b.y = g - b.R * .82; }
-      else { b.x = max(b.R * .7, min(w - b.R * .7, b.x)); b.y = min(b.y, g - b.R * .82); }
+      else if (stroke?.build !== b) {
+        b.x = max(b.R * .7, min(w - b.R * .7, b.x));
+        b.y = min(b.y, g - b.R * .82);
+      }
     });
     builder.laid = true;
   }
@@ -150,6 +171,13 @@
       puff(b.x, b.y + b.R * .6);
     }
   }
+  // Empile jusqu'à la boule i à l'endroit (x, y) : l'ancre s'y déplace et
+  // les boules du dessous suivent, où que l'utilisateur ait empilé.
+  function builderStackAt(i, x, y) {
+    builderAnchorAt(i, x, y);
+    for (let j = 0; j <= i; j++) builderPlace(j);
+  }
+  const builderNext = () => builder.balls.findIndex(b => !b.placed);
   let ledges = [], collected = 0;
   banks.forEach(b => b.fill(.36));
 
@@ -427,6 +455,66 @@
     }
   }
 
+  // Une boule roulée n'importe où sur l'écran peut former le bonhomme :
+  // lâchée sur une autre boule, elle s'empile là et le bonhomme naît à
+  // cet endroit ; amenée près de l'emplacement libre du bonhomme, elle
+  // s'y pose comme base, ventre ou tête selon ce qui manque.
+  function looseStack(ball, final) {
+    const pos = {x: ball.tx ?? ball.x, y: ball.ty ?? ball.y};
+    const r = radius(ball);
+    const consume = extra => {
+      balls.splice(balls.indexOf(ball), 1);
+      if (extra && balls.includes(extra)) balls.splice(balls.indexOf(extra), 1);
+      puff(pos.x, pos.y);
+    };
+    if (final) {
+      // Empilement sur une autre boule, où qu'elle soit : la paire devient
+      // base + ventre à cet endroit précis.
+      let lower = null, lowerD = 1e9;
+      // Zone généreuse : la boule suit le doigt avec un léger retard,
+      // un lâcher rapide au-dessus d'une autre boule doit empiler.
+      const onTop = (lx, ly, lr) =>
+        Math.abs(pos.x - lx) < r + lr + 62 &&
+        ly - pos.y > -lr * .5 && ly - pos.y < (r + lr) * 2.5;
+      for (const other of balls) {
+        if (other === ball || other.x === undefined) continue;
+        const d = Math.hypot(pos.x - other.x, pos.y - other.y);
+        if (onTop(other.x, other.y, radius(other)) && d < lowerD) {
+          lower = {x:other.x, y:other.y, loose:other}; lowerD = d;
+        }
+      }
+      for (const bb of builder.balls) {
+        if (bb.placed) continue;
+        const d = Math.hypot(pos.x - bb.x, pos.y - bb.y);
+        if (onTop(bb.x, bb.y, bb.R) && d < lowerD) {
+          lower = {x:bb.x, y:bb.y, loose:null}; lowerD = d;
+        }
+      }
+      if (lower) {
+        consume(lower.loose);
+        builder.balls.forEach(b => b.placed = false);
+        builder.stage2At = builder.stage3At = 0;
+        builderStackAt(1, lower.x, lower.y - (builderOffset(1) - builderOffset(0)));
+        const head = builder.balls[2], baseR = builder.balls[0].R;
+        head.x = builderCx() + baseR + head.R + 16 <= w - head.R * .7
+          ? builderCx() + baseR + head.R + 16
+          : max(head.R * .7, builderCx() - baseR - head.R - 16);
+        head.y = builderGround() - head.R * .82;
+        return true;
+      }
+    }
+    const next = builderNext();
+    if (next < 0) return false;
+    const t = builderTarget(next), slotR = builder.balls[next].R;
+    const reach = final ? max(115, slotR * 2.3) : max(36, slotR * .8);
+    if (Math.hypot(pos.x - t.x, pos.y - t.y) < reach) {
+      consume(null);
+      builderStackAt(next, t.x, t.y);
+      return true;
+    }
+    return false;
+  }
+
   // Observe native gestures without taking pointer capture or changing touch-action.
   // Touch events keep reporting the stroke after a browser takes over a pan.
   let stroke=null, hover=null, release=null, loose=null, lastTap=null;
@@ -450,14 +538,21 @@
     if(e.type==='touchstart' || e.type==='pointerdown') {
       resetSweep();
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
-      // Any unplaced ball can be grabbed (nearest wins), generous zone:
-      // grabbing the belly before the base must not feel dead.
+      // Toute boule peut être prise où qu'elle soit, empilée ou non
+      // (nearest wins), generous zone: grabbing the belly before the
+      // base, or a placed ball to restack it elsewhere, must not feel dead.
       let build=null, buildD=1e9;
-      for(const b of builder.balls) if(!b.placed){
+      for(const b of builder.balls){
         const d=Math.hypot(p.x-b.x,p.y-b.y);
-        if(d<max(64,b.R*1.7) && d<buildD){build=b;buildD=d;}
+        const zone=b.placed ? max(52,b.R*1.25) : max(64,b.R*1.7);
+        if(d<zone && d<buildD){build=b;buildD=d;}
       }
-      const ball=!build && balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
+      let ball=balls.slice().reverse().find(b=>b.x!==undefined &&
+        Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
+      // Une boule roulée posée sur le bonhomme reste prenable si le doigt
+      // est nettement plus près d'elle que de la boule du bonhomme.
+      if(ball && build && Math.hypot(p.x-ball.x,p.y-ball.y) > buildD-24) ball=null;
+      if(ball) build=null;
       // Double toucher sur une boule : elle éclate en particules de neige.
       if(ball) {
         const now=performance.now();
@@ -477,7 +572,9 @@
       loose=null;
       if(ball){ball.vx=ball.vy=0;ball.tx=ball.x;ball.ty=ball.y;}
       if(build && e.cancelable) e.preventDefault();
-      stroke={start:p,last:p,touch,ball,build,buildDx:build?build.x-p.x:0,buildDy:build?build.y-p.y:0,mass,button:e.target.closest?.('button,a[href],[role=button]')};
+      stroke={start:p,last:p,touch,ball,build,buildDx:build?build.x-p.x:0,buildDy:build?build.y-p.y:0,
+        buildWasPlaced:!!build?.placed,buildHome:build?{x:build.x,y:build.y}:null,
+        mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
     const end=e.type==='touchend'||e.type==='pointerup';
@@ -496,6 +593,14 @@
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
       if(touch && dy>dx && !stroke.ball && !stroke.build) {stroke=null;return;}
       stroke.active=true;
+      // Reprendre une boule déjà empilée la désempile, elle et celles
+      // du dessus, pour la reposer où l'on veut.
+      if(stroke.build && stroke.buildWasPlaced) {
+        const i=builder.balls.indexOf(stroke.build);
+        for(let j=i;j<3;j++) builder.balls[j].placed=false;
+        if(i<=1) builder.stage2At=0;
+        builder.stage3At=0;
+      }
     }
     if(stroke.active) {
       if(stroke.build) {
@@ -504,17 +609,15 @@
         if(e.cancelable) e.preventDefault();
         const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
         b.x=max(b.R*.6,min(w-b.R*.6,p.x+stroke.buildDx));
-        b.y=min(p.y+stroke.buildDy,floor-4-b.R*.82);
+        b.y=max(b.R*.6,min(p.y+stroke.buildDy,floor-4-b.R*.82));
         const dx=t.x-b.x, dy=t.y-b.y, d=Math.hypot(dx,dy);
         const reach=max(120,b.R*2.3);
         if(d<reach){
-          // Alignment aid: pull grows as the ball nears its slot, x first,
-          // so a roughly-aimed drag visibly lines up and settles in.
+          // Alignment aid only, no snap while moving: passing near the
+          // old slot on the way elsewhere must not trap the ball there.
+          // Stacking happens on release, where the user actually drops.
           const k=.18+.62*(1-d/reach);
           b.x+=dx*k; b.y+=dy*k*.85;
-          if(Math.hypot(t.x-b.x,t.y-b.y)<max(26,b.R*.5)){
-            for(let j=0;j<=i;j++) builderPlace(j); stroke.build=null; stroke.hit=true;
-          }
         }
       } else {
         if(sweepLine(stroke.last,p)) stroke.hit=true;
@@ -524,11 +627,22 @@
     }
     if(end) {
       if(stroke.build) {
-        const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
-        const near=Math.abs(b.x-t.x)<max(95,b.R*1.9) &&
-                   Math.abs(b.y-t.y)<max(120,b.R*2.4);
-        if(near){ for(let j=0;j<=i;j++) builderPlace(j); }
-        else b.y=floor-4-b.R*.82;
+        const b=stroke.build, i=builder.balls.indexOf(b);
+        const moved=Math.hypot(b.x-stroke.buildHome.x,b.y-stroke.buildHome.y);
+        if(!stroke.active || moved<10) {
+          // Simple toucher : la boule reste ou revient à sa place.
+          b.x=stroke.buildHome.x; b.y=stroke.buildHome.y;
+          if(stroke.buildWasPlaced) for(let j=0;j<=i;j++) builderPlace(j);
+        } else {
+          // Lâchée n'importe où après un vrai déplacement : le bonhomme
+          // se forme là, cette boule à l'endroit du lâcher.
+          builderStackAt(i,b.x,b.y);
+        }
+        stroke.hit=true;
+      } else if(stroke.ball && stroke.active) {
+        // Boule roulée lâchée sur une autre boule ou près du bonhomme :
+        // elle s'empile et forme le bonhomme à cet endroit.
+        if(looseStack(stroke.ball,true)) stroke.ball=null;
         stroke.hit=true;
       }
       // Some browsers synthesize a click after dragging across the same button.
@@ -633,15 +747,37 @@
     builderLayout();
     const sc = builderScale(), cx = builderCx();
     const [base, belly, head] = builder.balls, full = head.placed;
-    if (stroke?.build) {
-      const gi = builder.balls.indexOf(stroke.build), gt = builderTarget(gi);
-      const pulse = .55 + .3 * sin(now / 180);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,' + pulse + ')';
-      ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
-      ctx.shadowColor = 'rgba(120,190,235,.9)'; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(gt.x, gt.y, stroke.build.R * 1.04, 0, 7); ctx.stroke();
-      ctx.restore();
+    if (stroke?.build || stroke?.ball) {
+      // Anneau là où la boule va réellement se poser : sous le doigt pour
+      // une boule du bonhomme (elle forme le bonhomme où on la lâche),
+      // sur l'emplacement libre pour une boule roulée qui s'en approche.
+      let gx, gy, gr;
+      if (stroke.build) {
+        const gi = builder.balls.indexOf(stroke.build), b = stroke.build;
+        const baseR = builder.balls[0].R;
+        gx = max(baseR, min(w - baseR, b.x));
+        const minGround = builderOffset(2) + builder.balls[2].R + 6;
+        gy = max(minGround, min(floor - 4, b.y + builderOffset(gi))) - builderOffset(gi);
+        gr = b.R;
+      } else {
+        const next = builderNext();
+        if (next >= 0) {
+          const t = builderTarget(next);
+          const px = stroke.ball.tx ?? stroke.ball.x, py = stroke.ball.ty ?? stroke.ball.y;
+          if (Math.hypot(px - t.x, py - t.y) < max(150, builder.balls[next].R * 3)) {
+            gx = t.x; gy = t.y; gr = builder.balls[next].R;
+          }
+        }
+      }
+      if (gx !== undefined) {
+        const pulse = .55 + .3 * sin(now / 180);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,' + pulse + ')';
+        ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
+        ctx.shadowColor = 'rgba(120,190,235,.9)'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(gx, gy, gr * 1.04, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
     }
     builderBall(base, now);
     if (belly.placed) { // bras en branches dès le 2e empilement
