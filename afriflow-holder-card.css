@@ -190,3 +190,24 @@ body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:n
 #side[data-member-menu] #navList .nv:not(:has(.afv-member-icon)) > .af-local-icon {
  display:inline-block!important;width:18px;height:18px;flex:none;pointer-events:none
 }
+
+/* Espacement du menu latéral */
+.side-h{margin-bottom:14px!important}
+.nvr{margin-bottom:2px!important;gap:2px!important}
+.nv{padding:9px 16px!important;font-size:.95rem}
+.nx{padding:4px 8px!important}
+#side #navList .nv:not([data-id="market"]){min-height:44px;box-sizing:border-box}
+#side #navList .nvr:has(.nv[data-id="market"]){margin-bottom:8px!important}
+/* Bouton Accueil sans plaque blanche ni effet verre, zone tactile conservée. */
+#side #sideClose{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;padding:8px!important;
+  background:transparent!important;background-image:none!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  color:var(--ink)!important;
+}
+#side #sideClose::before,#side #sideClose::after{content:none!important;display:none!important}
+#side #sideClose .ic{width:25px;height:25px}
+#side #sideClose:hover{color:var(--green)!important}
+#side #sideClose:focus-visible{outline:2px solid var(--green)!important;outline-offset:2px;border-radius:8px!important}

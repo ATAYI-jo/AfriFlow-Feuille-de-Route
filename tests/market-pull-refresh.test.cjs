@@ -3,7 +3,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'..','market.js'),'utf8').split('/* Actualisation mobile :')[1];
 assert.ok(source);
-const code='/* Actualisation mobile :'+source;
+// Run the gesture handler independently of the installation reporting module.
+const end=source.indexOf('\n})();');
+assert.ok(end>0,'mobile refresh module must be complete');
+const code='/* Actualisation mobile :'+source.slice(0,end+6);
 
 function fixture(options={}){
  const listeners=new Map(),windowListeners=new Map(),timers=new Map();
