@@ -112,3 +112,13 @@ test('YouTube preview only by MFA admin, only canonical video IDs, no Dropbox wr
  const redirect=harness({providerMode:'redirect'});assert.equal((await redirect.read({action:'link-preview',url})).status,503);assert.deepEqual(redirect.calls,['af_is_admin','oembed']);
  const bad=harness({providerMode:'bad-mime'});assert.equal((await bad.read({action:'link-thumbnail',url})).status,404);
 });
+
+test('new SDK binary transport requires supported MIME, rejects empty body and mismatch before Dropbox',async()=>{
+ const good=harness();const r=await good.upload(file,'application/octet-stream',{'x-af-media-mime':'audio/mpeg'});
+ assert.equal(r.status,201);assert.equal((await r.json()).media.mime,'audio/mpeg');
+ for(const [bytes,ctype,mime,expected] of [[new Uint8Array(0),'application/octet-stream','audio/mpeg',400],[file,'application/octet-stream','text/html',415],[file,'application/octet-stream','',415],[file,'audio/mp4','audio/mpeg',415],[new Uint8Array(8*1024*1024+1),'application/octet-stream','audio/mpeg',413]]){
+  const h=harness();assert.equal((await h.upload(bytes,ctype,{'x-af-media-mime':mime})).status,expected);
+  assert.ok(!h.calls.includes('token'));
+ }
+ const h=harness();const empty=await h.upload(file,'application/octet-stream',{'x-af-media-mime':'audio/mpeg','Content-Length':'0'});assert.equal(empty.status,400);
+});

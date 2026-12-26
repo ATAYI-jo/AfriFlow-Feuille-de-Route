@@ -35,16 +35,17 @@ const source=fs.readFileSync('afriflow-profile.js','utf8').split('// Shared memb
       if(name==='af_save_member_news'){window.calls.push(['save',args]);items.splice(0,items.length,...args.p_items);return {data:++revision}}
       return {data:true};
     },auth:{getSession:async()=>({data:{session:{user:{id:'example'}}}})},functions:{invoke:async(name,args)=>{
-      window.calls.push([name,args.headers?.['x-af-media-action']||args.body.action,args.body.id||args.body.type]);
+      window.calls.push([name,args.headers?.['x-af-media-action']||args.body.action,args.body.id||args.headers?.['x-af-media-mime']]);
       if(args.body?.action==='link-preview')return {data:{title:'Présentation de Noël',author:'AfriFlow Démo'}};
       if(args.body?.action==='link-thumbnail')return {data:new Blob([Uint8Array.from(photo)])};
       if(args.body?.action==='status')return {data:{connected:true,privateFolder:'private',used:1,allocated:1000000000,requiredScopes:true}};
       if(args.headers?.['x-af-media-action']==='upload'){
-        if(args.body.type==='image/gif'){
-          const received=Array.from(new Uint8Array(await args.body.arrayBuffer()));
+        if(!(args.body instanceof ArrayBuffer)||('Content-Type' in args.headers))throw Error('Incorrect SDK transport');
+        if(args.headers['x-af-media-mime']==='image/gif'){
+          const received=Array.from(new Uint8Array(args.body));
           if(received.length!==gif.length||received.some((v,i)=>v!==gif[i]))throw Error('GIF modified');
         }
-        return {data:{media:{id:'22c09340-f73c-4c2b-9a9c-'+String(1000+window.calls.length).padStart(12,'0'),mime:args.body.type,size:args.body.size}}}
+        return {data:{media:{id:'22c09340-f73c-4c2b-9a9c-'+String(1000+window.calls.length).padStart(12,'0'),mime:args.headers['x-af-media-mime'],size:args.body.byteLength}}}
       }
       const data=args.body.id===mediaId?video:args.body.id===gifId?gif:args.body.id==='22c09340-f73c-4c2b-9a9c-9f4b7f994010'?photo:audio;
       return {data:new Blob([Uint8Array.from(data)])}

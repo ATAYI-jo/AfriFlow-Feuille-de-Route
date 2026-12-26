@@ -18,7 +18,7 @@ function originAllowed(req:Request) {
 }
 function headers(req:Request) {
   return {...(originAllowed(req)?{"Access-Control-Allow-Origin":req.headers.get("origin")!,Vary:"Origin"}:{}),
-    "Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,x-af-media-action",
+    "Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,x-af-media-action,x-af-media-mime",
     "Access-Control-Allow-Methods":"POST, OPTIONS",
     "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Type":"application/json"};
 }
@@ -162,10 +162,16 @@ Deno.serve(async(req:Request)=>{
     if(req.headers.get("x-af-media-action")==="upload") {
       const {data:admin,error}=await caller.rpc("af_is_admin");
       if(error||admin!==true)return json(req,{error:"Accès administrateur requis"},403);
-      const mime=(req.headers.get("content-type")||"").toLowerCase().split(";")[0].trim();
+      const contentType=(req.headers.get("content-type")||"").toLowerCase().split(";")[0].trim();
+      const declared=(req.headers.get("x-af-media-mime")||"").toLowerCase().trim();
+      // Retain legacy correct binary requests, and accept the SDK's default octet-stream.
+      if(declared&&contentType!=="application/octet-stream"&&contentType!==declared)return json(req,{error:"Type de fichier contradictoire"},415);
+      const mime=contentType==="application/octet-stream"?declared:contentType;
       if(!Object.hasOwn(formats,mime))return json(req,{error:"Formats JPEG, GIF, MP4, MP3 et M4A uniquement"},415);
+      if(req.headers.get("content-length")==="0")return json(req,{error:"Fichier reçu vide"},400);
       const bytes=await readBounded(req,formats[mime].max);
-      if(!bytes||!bytes.length)return json(req,{error:"Fichier trop volumineux ou vide"},413);
+      if(!bytes)return json(req,{error:"Fichier trop volumineux"},413);
+      if(!bytes.length)return json(req,{error:"Fichier reçu vide"},400);
       if(!signature(bytes,mime))return json(req,{error:"Fichier média non reconnu"},415);
       const id=crypto.randomUUID(),path=pathFor(id,mime);
       const {token,scopes}=await dropboxToken(service);

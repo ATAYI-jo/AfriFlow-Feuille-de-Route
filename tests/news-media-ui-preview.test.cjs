@@ -40,7 +40,7 @@ function harness(role='admin',seed=null){
  const box={document:doc,window:{USER_ROLE:role,loggedUserEmail:'test@example.invalid',afriMarketSession:{access_mode:'shareholder_approved'},addEventListener(){},__sb:{
   rpc:async(name,args)=>{if(name==='af_member_news_since')return {data:args.p_revision===revision?{revision}:{revision,items}};
    if(name==='af_save_member_news'){saves.push(args);items=args.p_items;return {data:++revision}}return {data:true}},
-  functions:{invoke:async(_name,opts)=>{if(opts.headers?.['x-af-media-action']==='upload'){uploads.push(opts);return {data:{media:{id,mime:opts.body.type,size:opts.body.size}}}}
+  functions:{invoke:async(_name,opts)=>{if(opts.headers?.['x-af-media-action']==='upload'){uploads.push(opts);return {data:{media:{id,mime:opts.headers["x-af-media-mime"],size:opts.body.byteLength}}}}
   if(opts.body?.action==='status')return {data:{connected:true,privateFolder:'private',used:1,allocated:1000000000,requiredScopes:true}};
   downloads.push(opts.body);return {data:new Blob([new Uint8Array(24)])}}}
  }},URL:{createObjectURL:()=> 'blob:test/'+(++serial),revokeObjectURL:u=>revoked.push(u)},File,Blob,Image:class extends El{constructor(){super('img');this.naturalWidth=320;this.naturalHeight=200;}},MutationObserver:class{observe(){}},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},navigator:{},performance,Date,console,Option:function(){},confirm:()=>true};
@@ -98,11 +98,12 @@ test('new GIF is transferred unchanged and new photo rendered to JPEG in Dropbox
   input.files=[new File([bytes],name,{type})];input.onchange();await h.wait();
   assert.equal(h.uploads.length,0);
   await form.onsubmit({preventDefault(){}});await h.wait();
-  assert.equal(h.uploads.length,1);const sent=h.uploads[0].body;
-  assert.equal(sent.type,type==='image/png'?'image/jpeg':'image/gif');
-  if(type==='image/gif')assert.deepEqual(new Uint8Array(await sent.arrayBuffer()),bytes);
+  assert.equal(h.uploads.length,1);const sent=h.uploads[0].body, mime=h.uploads[0].headers['x-af-media-mime'];
+  assert.equal(h.uploads[0].headers['Content-Type'],undefined);
+  assert.equal(mime,type==='image/png'?'image/jpeg':'image/gif');
+  if(type==='image/gif')assert.deepEqual(new Uint8Array(sent),bytes);
   assert.equal(h.saves[0].p_items[0].image,undefined);
-  assert.equal(h.saves[0].p_items[0].media.mime,sent.type);
+  assert.equal(h.saves[0].p_items[0].media.mime,mime);
   assert.equal(h.saves[0].p_items[2].image.startsWith('data:image/gif'),true);
  }
 });

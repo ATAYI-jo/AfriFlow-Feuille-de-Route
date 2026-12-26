@@ -1135,11 +1135,21 @@ mountMemberHub();
           if(!storageVerified){status.textContent='Vérifie d’abord la connexion Dropbox.';return;}
           busy=true;form.inert=rows.inert=true;status.textContent='Transfert privé vers Dropbox…';
           try{
-            const response=await window.__sb.functions.invoke('afriflow-news-media',{body:mediaFile,headers:{'Content-Type':mediaFile.type,'x-af-media-action':'upload'}});
+            // Supabase functions-js 2.4.4 drops body when invoke-level Content-Type is specified.
+            // Send a real ArrayBuffer and let the SDK choose application/octet-stream.
+            const mime=mediaFile.type,bytes=await mediaFile.arrayBuffer();
             if(!live()||!d.open||!admin())return;
-            if(response.error||!validMedia(response.data?.media))throw Error();
+            if(bytes.byteLength!==mediaFile.size||!bytes.byteLength)throw Error('empty');
+            const response=await window.__sb.functions.invoke('afriflow-news-media',{body:bytes,headers:{'x-af-media-mime':mime,'x-af-media-action':'upload'}});
+            if(!live()||!d.open||!admin())return;
+            if(response.error){
+              const code=response.error.context?.status;
+              const messages={400:'Le fichier est arrivé vide. Ferme et rouvre AfriFlow, puis réessaie avec le fichier.',401:'Session expirée. Reconnecte-toi.',403:'Autorisation administrateur ou double authentification requise.',413:'Fichier trop volumineux. Réduis sa taille.',415:'Format non pris en charge ou fichier invalide.',503:'Dropbox temporairement indisponible ou non vérifié.',507:'Espace Dropbox insuffisant.'};
+              throw Error(messages[code]||'Transfert non confirmé. Vérifie ta connexion puis réessaie.');
+            }
+            if(!validMedia(response.data?.media))throw Error('Transfert non confirmé. Réessaie.');
             mediaStored=response.data.media;mediaFile=null;
-          }catch{status.textContent='Transfert non confirmé. Le carrousel est inchangé ; réessaie.';return}
+          }catch(e){status.textContent=(e?.message==='empty'?'Le fichier est vide ou illisible. Choisis-le de nouveau.':e?.message||'Transfert non confirmé. Réessaie.')+' Le carrousel est inchangé.';return}
           finally{busy=false;form.inert=rows.inert=false}
         }
         if(mediaStored)value.media=mediaStored;
