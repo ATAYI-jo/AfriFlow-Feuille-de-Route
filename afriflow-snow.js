@@ -319,7 +319,7 @@
       }
       if(!s.direction) return;
       if((p.x-s.edge)*s.direction>0) s.edge=p.x;
-      if((s.edge-p.x)*s.direction<12 || s.mass<.35) return;
+      if((s.edge-p.x)*s.direction<8 || s.mass<.2) return;
       s.ball={mass:0,angle:0};
       balls.push(s.ball);
       if(balls.length>8) balls.shift();
@@ -329,15 +329,41 @@
     s.mass=0;
     b.age=0;
     const r=radius(b);
-    b.angle+=dx/r;
-    b.x=max(r,min(w-r,p.x));
-    b.y=max(r,min(floor-r,p.y-r-(s.touch?15:3)));
+    // Target under the finger; drawBalls eases the ball to it every frame,
+    // so it glides instead of jumping or sticking between touch events.
+    b.tx=max(r,min(w-r,p.x));
+    b.ty=max(r,min(floor-r,p.y-r-(s.touch?15:3)));
+    if(b.x===undefined){b.x=b.tx;b.y=b.ty;b.vx=b.vy=0;}
     s.hit=true;
   }
   function drawBalls(dt) {
     for(let i=balls.length-1;i>=0;i--) {
       const b=balls[i];
-      if(stroke?.ball!==b) b.age+=dt;
+      const held=stroke?.ball===b && stroke.active;
+      if(!held) b.age+=dt;
+      {
+        const rr=radius(b);
+        if(b.x===undefined){b.x=b.tx??w/2;b.y=b.ty??floor-rr;b.vx=b.vy=0;}
+        if(held && b.tx!==undefined) {
+          const k=1-exp(-dt*18);
+          const nx=b.x+(b.tx-b.x)*k, ny=b.y+(b.ty-b.y)*k;
+          if(dt>0){b.vx=(nx-b.x)/dt;b.vy=(ny-b.y)/dt;}
+          b.angle+=(nx-b.x)/max(1,rr);
+          b.x=nx;b.y=ny;
+        } else if(b.vx||b.vy) {
+          b.vy+=900*dt;
+          b.x+=b.vx*dt;b.y+=b.vy*dt;
+          b.angle+=b.vx*dt/max(1,rr);
+          if(b.x<rr){b.x=rr;b.vx=Math.abs(b.vx)*.45;}
+          if(b.x>w-rr){b.x=w-rr;b.vx=-Math.abs(b.vx)*.45;}
+          if(b.y>=floor-rr){
+            b.y=floor-rr;
+            b.vy=Math.abs(b.vy)>160?-b.vy*.32:0;
+            b.vx*=exp(-dt*2.2);
+            if(Math.abs(b.vx)<4)b.vx=0;
+          }
+        }
+      }
       if(b.age>45){ balls.splice(i,1);continue; }
       const r=radius(b)*min(1,(45-b.age)/10);
       ctx.save();
@@ -383,7 +409,7 @@
     if(e.type==='touchstart' || e.type==='pointerdown') {
       resetSweep();
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
-      const ball=balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<radius(b)+6);
+      const ball=balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
       // Double toucher sur une boule : elle éclate en particules de neige.
       if(ball) {
         const now=performance.now();
@@ -401,6 +427,7 @@
       const mass=!touch && loose && performance.now()-loose.time<900 &&
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
+      if(ball){ball.vx=ball.vy=0;ball.tx=ball.x;ball.ty=ball.y;}
       stroke={start:p,last:p,touch,ball,mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
@@ -416,8 +443,8 @@
     }
     if(touch!==stroke.touch) return;
     const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
-    if(!stroke.active && max(dx,dy)>=(touch?10:6)) {
-      if(touch && dy>dx) {stroke=null;return;}
+    if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
+      if(touch && dy>dx && !stroke.ball) {stroke=null;return;}
       stroke.active=true;
     }
     if(stroke.active) {
@@ -660,7 +687,7 @@
     canvas.style.zIndex=playing?'10001':'34';
   }
   function followScroll() {
-    if(!dialog.open) {moving=true;stroke=loose=null;}
+    if(!dialog.open) {moving=true;if(!stroke?.ball)stroke=null;loose=null;}
   }
   // Keep the drawer clear, including its translucent areas and its animation.
   const sidebar=document.getElementById('side');
