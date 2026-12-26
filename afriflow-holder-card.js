@@ -92,7 +92,14 @@
   }
     host.innerHTML=memberCardHTML();
     const card=host.querySelector("[data-holder-card-face]");
-    window.AfriMemberCardSharing(host.querySelector("[data-af-card-sharing]"),card,async body=>{
+    if(info.preview===true){
+      host.querySelector("[data-af-card-sharing]")?.remove();
+      host.querySelector(".afv2-cardactions")?.remove();
+      const photo=host.querySelector("[data-holder-photo]");
+      photo.disabled=true;photo.setAttribute("aria-label","Portrait masqué");
+      photo.querySelector(".afv-photo-label")?.remove();
+      host.querySelector(".afv2-mc-title b").textContent="APERÇU · CARTE DE MEMBRE";
+    }else window.AfriMemberCardSharing(host.querySelector("[data-af-card-sharing]"),card,async body=>{
       if(!window.__sb)throw Error("Connexion indisponible.");
       const result=await window.__sb.functions.invoke("afriflow-member-card",{body});
       if(!result.error)return result.data;
@@ -115,6 +122,7 @@
         if(e.target!==card)return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
       });
+    if(info.preview===true)return;
     host.querySelector("[data-holder-photo]").addEventListener("click",()=>info.photoInput?.click());
     host.querySelector("[data-holder-goto=attestation]").addEventListener("click",()=>info.attestation?.scrollIntoView({block:"start"}));
     host.querySelector("[data-holder-goto=infos]").addEventListener("click",()=>info.firstField?.focus());
