@@ -139,9 +139,10 @@
   const builders = [];
   const maxBuilders = 8; // bound canvas cost; existing snowmen never disappear to make room
   const builderScale = () => min(w < 650 ? .50 : .72, h / 980);
-  const builderCx = builder => builder.balls.length
-    ? max(builder.balls[0].R + 4, min(w - builder.balls[0].R - 4, builder.cx))
-    : w / 2;
+  const builderCx = builder => {
+    const widest=max(0,...builder.balls.map(b=>radius(b)));
+    return widest ? max(widest+4,min(w-widest-4,builder.cx)) : w/2;
+  };
   const builderGround = builder => min(builder.ground ?? floor - 4, floor - 4);
   function stackTarget(builder,i,extra) {
     const parts = extra ? [...builder.balls, extra] : builder.balls;
@@ -481,7 +482,8 @@
     const r=radius(ball);
     const fits=(lower)=>{
       const lr=radius(lower);
-      return r<=lr*1.08 && Math.abs(pos.x-lower.x)<=max(15,(r+lr)*.66) &&
+      // A giant head is valid too: placement depends on contact, not size.
+      return Math.abs(pos.x-lower.x)<=max(15,(r+lr)*.66) &&
         lower.y-pos.y>=max(5,lr*.35) && lower.y-pos.y<=(r+lr)*1.65;
     };
     let candidate=null,d=Infinity;
