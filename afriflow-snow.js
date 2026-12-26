@@ -20,6 +20,30 @@
   ground.setAttribute('aria-hidden', 'true');
   ground.style.cssText = 'position:fixed;left:0;bottom:0;width:100%;height:72px;pointer-events:none!important;z-index:900;user-select:none';
   const banks = [new Float32Array(65), new Float32Array(65)];
+  // Accumulation progressive des tas du bas : aucun tas pendant la vidéo
+  // d'intro, puis chaque tas pousse à son rythme (délai et vitesse
+  // propres), pas tous en même temps, jusqu'à la hauteur finale.
+  let introOn = true, groundT0 = null;
+  const mounds = [
+    {u:.04, delay:0,  tau:30}, {u:.16, delay:0,  tau:30},
+    {u:.30, delay:8,  tau:51}, {u:.46, delay:18, tau:63},
+    {u:.62, delay:6,  tau:45}, {u:.78, delay:14, tau:57},
+    {u:.90, delay:2,  tau:36}, {u:.98, delay:10, tau:42}
+  ];
+  const groundAge = () => groundT0 === null ? 0 : max(0, time - groundT0);
+  const growth = (delay, tau) => {
+    const age = groundAge();
+    return age <= delay ? 0 : 1 - exp(-(age - delay) / tau);
+  };
+  // Croissance locale : moyenne des tas voisins, chacun à son rythme.
+  function moundGrowth(u) {
+    let sum = 0, weight = 0;
+    for (const m of mounds) {
+      const g = exp(-((u - m.u) ** 2) / .012);
+      sum += g * growth(m.delay, m.tau); weight += g;
+    }
+    return weight ? sum / weight : growth(0, 24);
+  }
 
   // Cache a soft ice-blue fringe and a bright, slightly irregular core.
   const sprites = [0.26, 0.39, 0.48, 0.22].map(core => {
@@ -179,7 +203,7 @@
   }
   const builderNext = () => builder.balls.findIndex(b => !b.placed);
   let ledges = [], collected = 0;
-  banks.forEach(b => b.fill(.36));
+  banks.forEach(b => b.fill(.03)); // presque rien au départ, ça s'accumule
 
   // Track only visible controls. Preserve their snow when they leave the viewport.
   let candidates=[];
@@ -317,7 +341,7 @@
       const ledge=f.age>.22 && landing(f.x,old,f.y);
       if(ledge || f.y>=floor-depth(side,u) || f.x<0 || f.x>w) {
         if(ledge) deposit(ledge,f.x,.23);
-        else if(u>=0 && u<1) banks[side][Math.round(64*u)]+=.15;
+        else if(u>=0 && u<1 && !introOn) banks[side][Math.round(64*u)]+=.15;
         if(f.size>3.5) puff(f.x,min(f.y,floor));
         spills.splice(i,1);
         continue;
@@ -346,12 +370,12 @@
   }
   function brush(x,y,direct=false) {
     let amount=0;
-    function clear(row,i) { amount+=row[i]; row[i]=0; }
+    function clear(row,i,scale=1) { amount+=row[i]*scale; row[i]=0; }
     for(const b of ledges) if(Math.abs(y-b.y)<(direct?17:28))
       for(let i=0;i<25;i++) if(Math.abs(x-b.x-i*b.width/24)<28) clear(b.snow,i);
     if(y>floor-peak-30 && (!direct || y<=floor+4)) for(let j=0;j<=64;j++){
-      if(Math.abs(x-j*span/64)<32) clear(banks[0],j);
-      if(Math.abs(w-x-j*span/64)<32) clear(banks[1],j);
+      if(Math.abs(x-j*span/64)<32) clear(banks[0],j,5);
+      if(Math.abs(w-x-j*span/64)<32) clear(banks[1],j,5);
     }
     if(!direct) for(let i=balls.length-1;i>=0;i--) {
       const b=balls[i];
@@ -906,14 +930,17 @@
   }
 
   function depth(side, u) {
-    if (u >= 1) return 0;
+    if (u >= 1 || introOn) return 0; // aucun tas pendant l'intro
     const i = u * 64, k = Math.floor(i), b = banks[side];
     const deposit = b[k] + (b[k+1]-b[k])*(i-k);
     const slope = (1-u)**1.36 * (0.91 + 0.14*sin(16*u+side*4) + 0.045*sin(37*u+side));
-    return peak * slope * (1-exp(-deposit));
+    // Chaque coin pousse à son rythme après l'intro.
+    const grow = side ? growth(9, 46) : growth(0, 34);
+    return peak * slope * (1-exp(-deposit)) * grow;
   }
 
   function drawBank(side) {
+    if (introOn) return;
     ctx.save();
     if (side) { ctx.translate(w,0); ctx.scale(-1,1); }
     ctx.translate(0,floor);
@@ -941,25 +968,34 @@
   // Layered full-width drifts along the very bottom: higher at the corners,
   // dipping in the middle so dock icons and labels stay readable, and
   // swallowing the safe-area strip where a stray swipe leaves the app.
+  // Aucun tas pendant la vidéo d'intro ; après, accumulation progressive :
+  // d'abord une couche fine, puis chaque tas monte à son rythme.
   function drawGround() {
     if (!gtx || !w) return;
     const H = 72;
     gtx.clearRect(0, 0, w, H);
+    if (introOn) return;
     const base = 11 + safeBottom * .62;
     const layers = [
-      {lift: 13, a: '#dcefffcc', b: '#a9cee7b8', f: 1.7, p: 2.1},
-      {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4},
-      {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0}
+      {lift: 13, a: '#dcefffcc', b: '#a9cee7b8', f: 1.7, p: 2.1, delay: 6, tau: 45},
+      {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4, delay: 2, tau: 30},
+      {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0, delay: 0, tau: 21}
     ];
+    // Hauteur accumulée en u pour une couche, entre 0 et sa hauteur finale.
+    const heightAt = (u, L) => {
+      const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
+      const sheet = growth(L.delay, L.tau);
+      const bumps = 5 * Math.exp(-((u - .16) ** 2) / .004)
+                  + 5 * Math.exp(-((u - .84) ** 2) / .004);
+      return (base * .55 + L.lift) * sheet
+        + (base * .45 + edge * 15 + bumps) * moundGrowth(u)
+        + (3.2 * sin(u * 19 * L.f + L.p) + 1.7 * sin(u * 47 * L.f + L.p * 2)) * sheet;
+    };
     for (const L of layers) {
       gtx.beginPath();
       gtx.moveTo(-2, H + 2);
       for (let x = 0; x <= w; x += 4) {
-        const u = x / w, edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
-        const y = H - base - L.lift - edge * 15
-          - 3.2 * sin(u * 19 * L.f + L.p) - 1.7 * sin(u * 47 * L.f + L.p * 2)
-          - 5 * Math.exp(-((u - .16) ** 2) / .004) - 5 * Math.exp(-((u - .84) ** 2) / .004);
-        gtx.lineTo(x, y);
+        gtx.lineTo(x, H - heightAt(x / w, L));
       }
       gtx.lineTo(w + 2, H + 2);
       gtx.closePath();
@@ -970,13 +1006,14 @@
       gtx.fill();
       gtx.shadowBlur = 0; gtx.shadowOffsetY = 0;
     }
-    // Sparkles resting in the drifts.
+    // Sparkles resting in the drifts, only where snow has accumulated.
     for (let i = 0; i < 90; i++) {
       const u = (i * .6180339887) % 1;
-      const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
-      const y = H - 3 - ((i * 37) % 100) / 100 * (base + edge * 12);
+      const hgt = heightAt(u, layers[2]);
+      if (hgt < 3) continue;
+      const y = H - 2 - ((i * 37) % 100) / 100 * max(0, hgt - 3);
       const tw = .35 + .65 * Math.abs(sin(time * 1.7 + i * 2.39));
-      gtx.globalAlpha = tw * .8;
+      gtx.globalAlpha = tw * .8 * min(1, hgt / 14);
       gtx.fillStyle = i % 5 ? '#ffffff' : '#ffe9b0';
       gtx.beginPath(); gtx.arc(u * w, y, i % 7 ? 1.1 : 1.7, 0, Math.PI * 2); gtx.fill();
     }
@@ -1009,7 +1046,7 @@
     if(now>=scanAt) {scanAt=now+650;scan();}
     else if(moving && !dialog.open) track();
     moving=false;
-    for (const row of banks) for(let j=0;j<65;j++) row[j]=min(4,row[j]+dt/33);
+    if (!introOn) for (const row of banks) for(let j=0;j<65;j++) row[j]=min(4,row[j]+dt/33);
     for(const b of ledges) cap(b,dt);
     const wind = 7 + 16*sin(time*0.43) + 6*sin(time*1.13);
     for (const f of flakes) {
@@ -1037,7 +1074,7 @@
         if (u < 1) {
           const k = Math.round(u*64);
           for (let j=max(0,k-8); j<=min(64,k+8); j++)
-            banks[side][j] += (0.07+0.12*f.z)*exp(-((j-k)**2)/24);
+            if (!introOn) banks[side][j] += (0.07+0.12*f.z)*exp(-((j-k)**2)/24);
         }
         f.y = -f.size;
         f.x = random()*w;
@@ -1080,13 +1117,17 @@
 
   let scanAt=0,moving=false;
   // Flakes fall from the intro video onward: above the intro layer while it
-  // plays, back to the usual layer once it is gone.
+  // plays, back to the usual layer once it is gone. Les tas du bas, eux,
+  // n'existent pas pendant l'intro : leur accumulation démarre après.
   function introLayer() {
     const intro=document.getElementById('intro');
-    const playing=intro && !intro.classList.contains('out') &&
+    const playing=!!(intro && !intro.classList.contains('out') &&
       !document.documentElement.classList.contains('no-intro') &&
       !document.documentElement.classList.contains('af-intro-finished') &&
-      getComputedStyle(intro).display!=='none';
+      getComputedStyle(intro).display!=='none');
+    introOn=playing;
+    if (playing) groundT0=null;
+    else if (groundT0===null) groundT0=time;
     canvas.style.zIndex=playing?'10001':'34';
     ground.style.zIndex=playing?'10002':'900';
   }
