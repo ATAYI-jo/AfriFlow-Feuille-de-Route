@@ -185,7 +185,6 @@ body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:n
 #side[data-member-menu] #navList .nv:not([data-id="market"]) {
  display:flex;align-items:center;gap:10px;min-height:44px!important;border-radius:12px
 }
-#side[data-member-menu] #navList .nv.on:not([data-id="market"]) {box-shadow:inset 3px 0 #278251}
 #profileMain [data-holder-card][role="status"] {padding:12px 16px;border:1px solid #b7cfc0;border-radius:14px;line-height:1.45}
 #side .af-local-icon {display:none!important}
 #side[data-member-menu] #navList .nv:not(:has(.afv-member-icon)) > .af-local-icon {

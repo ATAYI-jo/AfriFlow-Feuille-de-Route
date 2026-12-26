@@ -2313,7 +2313,7 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
  }
 }
 body #side #navList .nv[aria-current="page"],body #side #fdrFooter[aria-current="page"]{
- box-shadow:inset 4px 0 currentColor!important;font-weight:800!important;
+ box-shadow:none!important;font-weight:800!important;
 }
 
 #side #sideClose[aria-current="page"]{color:var(--green,#1f6b3f)!important;box-shadow:inset 0 -3px currentColor!important}
@@ -2379,7 +2379,7 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12),0 2px 5px var(--af-liquid-shadow)!important;
  }
  html body #side #navList .nv[aria-current="page"]{
-  box-shadow:inset 4px 0 currentColor,inset 0 1px 0 var(--af-liquid-highlight)!important;
+  box-shadow:inset 0 1px 0 var(--af-liquid-highlight)!important;
  }
  html body :is(.afm-public-shell,.afm-sourcing) .af-tools :is(button,a):not(:disabled,[aria-disabled="true"]),
  html body #viewHost .toolbar button:not(.p,.danger,:disabled,[aria-disabled="true"]){
