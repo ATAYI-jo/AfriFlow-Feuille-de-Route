@@ -519,6 +519,23 @@
     return addToStack(builder,ball,now,pos);
   }
 
+  // A double tap on any actual ball breaks only that ball. If part of
+  // a stack, pieces above it return to loose snowballs, preserving mass.
+  function burstBall(ball) {
+    const stack=builders.find(b=>b.balls.includes(ball));
+    if(stack) detachStack(stack,stack.balls.indexOf(ball));
+    const i=balls.indexOf(ball);
+    if(i<0) return false;
+    balls.splice(i,1);
+    const r=radius(ball), count=min(54,max(22,Math.round(r*1.05)));
+    for(let j=0;j<count&&dust.length<140;j++) {
+      const a=random()*Math.PI*2, v=35+random()*(90+r*2), d=random()*r*.65;
+      dust.push({x:ball.x+Math.cos(a)*d,y:ball.y+Math.sin(a)*d,
+        vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:.45+random()*.35});
+    }
+    return true;
+  }
+
   // Observe native gestures without taking pointer capture or changing touch-action.
   // Touch events keep reporting the stroke after a browser takes over a pan.
   let stroke=null, hover=null, release=null, loose=null, lastTap=null;
@@ -549,20 +566,6 @@
       let ball=ballAt||null;
       const stack=builders.find(b=>b.balls.includes(ball));
       const stackIndex=stack?stack.balls.indexOf(ball):-1;
-      // Double toucher sur une boule : elle éclate en particules de neige.
-      if(ball && stackIndex<0) {
-        const now=performance.now();
-        if(lastTap && lastTap.ball===ball && now-lastTap.time<380) {
-          lastTap=null;
-          balls.splice(balls.indexOf(ball),1);
-          for(let i=0;i<26 && dust.length<140;i++) {
-            const a=random()*Math.PI*2, v=40+random()*130;
-            dust.push({x:ball.x,y:ball.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:.7});
-          }
-          return;
-        }
-        lastTap={ball,time:now};
-      }
       const mass=!touch && loose && performance.now()-loose.time<900 &&
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
@@ -597,6 +600,14 @@
       stroke.last=p;
     }
     if(end) {
+      if(stroke.ball && !stroke.active) {
+        const now=performance.now(),ball=stroke.ball;
+        if(lastTap?.ball===ball && now-lastTap.time<=420 &&
+           Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<=max(14,radius(ball)*.70)) {
+          lastTap=null;
+          if(burstBall(ball)){stroke.ball=null;stroke.hit=true;}
+        } else lastTap={ball,time:now,x:p.x,y:p.y};
+      } else if(!stroke.ball) lastTap=null;
       if(stroke.ball && stroke.active) {
         lastTap=null;
         if(looseStack(stroke.ball)) stroke.ball=null;
@@ -1058,7 +1069,7 @@
       d.life-=dt;
       if(d.life<=0){dust.splice(i,1);continue;}
       d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=230*dt;
-      ctx.globalAlpha=d.life/.52;
+      ctx.globalAlpha=min(1,d.life/.52);
       ctx.drawImage(sprites[1],d.x-4,d.y-4,8,8);
     }
     ctx.globalAlpha=1;
