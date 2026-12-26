@@ -98,36 +98,12 @@
   }
   const crystals = [0,1,2].map(k=>crystal(k));
 
-  // Only the small launcher receives events during ordinary browsing.
+  // No launcher button: snow is played with directly on the page.
   const host = document.createElement('div');
-  host.id = 'afWinter';
-  host.style.cssText = 'position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:12px;z-index:36;width:42px;height:42px';
-  const root = host.attachShadow({mode:'open'});
-  root.innerHTML = `<style>
-    button,output{font:600 13px/1.3 system-ui;color:#123e35}
-    button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid #c5dbe2;border-radius:22px;background:#f6fbff;cursor:pointer;padding:0 12px}
-    button:focus-visible{outline:3px solid #df9223}
-    #start{width:42px;padding:0;color:#255a71;box-shadow:0 3px 12px #163c462b}
-    dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden}
-    dialog::backdrop{background:#092c3c17}
-    #field{position:absolute;inset:0;touch-action:none;cursor:crosshair;user-select:none;-webkit-touch-callout:none}
-    section{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fffffff7;padding:7px;border-radius:24px;box-shadow:0 4px 24px #00283b40;max-width:94vw;width:max-content;text-align:center}
-    output{display:block;padding:3px 5px 8px;font-size:12px}
-    button[aria-pressed=true]{color:white;background:#104b38}
-    #end{width:42px;font-size:21px}
-    @media(max-width:350px){button{padding:0 7px;font-size:12px}}
-  </style>
-  <button id="start" type="button" aria-label="Jouer avec la neige" title="Jouer avec la neige"><svg width="26" height="26" viewBox="-16 -16 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">${Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+')" d="M0 0V-14 M-4 -11L0 -7L4 -11 M-2 -4L2 -4"/>').join('')}</svg></button>
-  <dialog aria-label="Jouer avec la neige"><div id="field"></div><section>
-  <output></output>
-  <button id="sweep" aria-pressed="true" autofocus>Balayer</button>
-  <button id="build" aria-pressed="false">Bonhomme</button>
-  <button id="end" aria-label="Quitter le jeu">×</button>
-  </section></dialog>`;
-  const el = selector => root.querySelector(selector);
-  const dialog = el('dialog'), field = el('#field'), status = el('output');
+  const dialog = {open:false, close(){}};
+  const status = {textContent:''};
   const cover = new WeakMap(), people = [], dust = [];
-  let ledges = [], tool = 'sweep', finger = null, collected = 0;
+  let ledges = [], collected = 0;
   banks.forEach(b => b.fill(.36));
 
   // Track only visible controls. Preserve their snow when they leave the viewport.
@@ -158,9 +134,6 @@
   function scan() {
     if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
-    const under=document.elementsFromPoint(29,h-parseFloat(host.style.bottom)-21).find(n=>n!==host && n.closest('button,a,input,select,textarea,[role=button]'));
-    host.style.left=under?'auto':'calc(8px + env(safe-area-inset-left))';
-    host.style.right=under?'calc(8px + env(safe-area-inset-right))':'auto';
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
       .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
@@ -326,7 +299,6 @@
         const nearby=loose && now-loose.time<650 && Math.hypot(x-loose.x,y-loose.y)<55;
         loose={x,y,time:now,mass:min(32,amount+(nearby?loose.mass:0))};
       } else collected=min(40,collected+amount);
-      if(!direct) status.textContent='Neige ramassée · Choisis Bonhomme';
     }
     return amount>0;
   }
@@ -483,58 +455,6 @@
     if(e.pointerType!=='touch') resetSweep();
   }
 
-  function choose(mode) {
-    tool=mode;
-    for(const id of ['sweep','build']) el('#'+id).setAttribute('aria-pressed',String(mode===id));
-    status.textContent=mode==='sweep'?'Glisse sur les boutons ou les tas de neige':'Touche l’écran pour placer un bonhomme';
-  }
-  el('#start').onclick=()=>{
-    scan(); choose('sweep'); dialog.showModal(); el('#start').style.visibility='hidden';
-  };
-  el('#end').onclick=()=>dialog.close();
-  dialog.onclose=()=>{
-    finger=null;nextCheck=0;el('#start').style.visibility='';
-    if(host.isConnected) el('#start').focus({preventScroll:true});
-  };
-  field.onwheel=e=>e.preventDefault();
-  el('#build').onclick=()=>choose('build');
-  el('#sweep').onclick=()=>choose('sweep');
-  field.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0) return;
-    field.setPointerCapture(e.pointerId);
-    finger={id:e.pointerId,x:e.clientX,y:e.clientY};
-    if(tool==='sweep') brush(finger.x,finger.y);
-  };
-  field.onpointermove=e=>{
-    if(finger?.id!==e.pointerId || tool!=='sweep') return;
-    const dx=e.clientX-finger.x,dy=e.clientY-finger.y;
-    const steps=max(1,Math.ceil(Math.hypot(dx,dy)/14));
-    for(let i=1;i<=steps;i++) brush(finger.x+dx*i/steps,finger.y+dy*i/steps);
-    finger.x=e.clientX;finger.y=e.clientY;
-  };
-  field.onpointercancel=()=>{finger=null;};
-  field.onpointerup=e=>{
-    if(finger?.id!==e.pointerId) return;
-    finger=null;
-    if(tool!=='build') return;
-    // Use brushed snow first, then scoop from the deeper bank.
-    if(collected<3) {
-      for(const row of banks) {
-        for(let i=0;i<row.length && collected<3;i++) {
-          const scoop=min(row[i],.13);
-          row[i]-=scoop; collected+=scoop;
-        }
-      }
-    }
-    if(collected<3) {status.textContent='Balaye un peu de neige pour en ramasser';return;}
-    collected-=3;
-    const x=max(31,min(w-31,e.clientX)), y=max(90,min(floor,e.clientY+36));
-    if(people.length===6) people.shift();
-    people.push({x:x/w,y:y/floor,age:0});
-    puff(x,y-8);
-    status.textContent='Balaye un bonhomme pour le retirer';
-  };
-
   function snowman(p,dt) {
     p.age+=dt;
     ctx.save();
@@ -655,7 +575,6 @@
       floor = box?.height && box.height<=min(150,h*.28) && Math.abs(box.bottom-h)<=3 &&
           box.top<h && getComputedStyle(dock).visibility!=='hidden' && getComputedStyle(dock).opacity!=='0'
         ? Math.round(box.top + 1) : h;
-      host.style.bottom=(h-floor+8)+'px';
     }
     if(now>=scanAt) {scanAt=now+650;scan();}
     else if(moving && !dialog.open) track();
@@ -741,7 +660,6 @@
       resetSweep();
       candidates=[];track();
     }
-    host.style.visibility=drawerOpen?'hidden':'';
     canvas.style.clipPath=drawerOpen?'inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)':'';
     scanAt=0;
   }
@@ -790,11 +708,11 @@
     if (motion.matches || print.matches || document.hidden) {
       if(dialog.open) dialog.close();
       ledges.forEach(detach);ledges=[];
-      host.remove();canvas.remove();probe.remove();
+      canvas.remove();probe.remove();
       shift=0;document.documentElement.style.removeProperty("--af-bottom-shift");
       return;
     }
-    document.body.append(probe,canvas,host);
+    document.body.append(probe,canvas);
     alignViewport();
     for(const node of [sidebar]) if(node)
       drawerChanges.observe(node,{attributeFilter:['class']});
