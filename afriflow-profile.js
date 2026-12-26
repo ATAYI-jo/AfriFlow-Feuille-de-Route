@@ -31,6 +31,11 @@ function localName(){return String(window.USER_NAME||"").trim().split(/\s+/)[0]|
 function shareholderProfileRequired(){var market=window.afriMarketSession||{};return market.requested_role==="shareholder"||["shareholder_pending","shareholder_approved"].indexOf(market.access_mode)>=0}
 function updateHeader(p,d,user){
   var first=(p&&p.first_name)||localName(),g=$("sideGreeting"),a=$("sideAvatar"),b=$("profileOpen");
+  if(user?.id && memberWorkspace() && String(user.email||"").trim().toLowerCase()===profileEmail()){
+    menuIdentity={id:user.id,name:first,job:p?.job_title||d?.job_title||menuIdentity?.job,
+      photo:d?.avatar_kind==="photo"&&photo(d.avatar_value)?d.avatar_value:""};
+    renderCardEntry();
+  }
   if(g)g.textContent=first?"Hey "+first:"Hey";
   if(a){a.dataset.profileOwner=String(user&&user.email||"").trim().toLowerCase();a.innerHTML=avatar((d&&d.avatar_kind)||"dicebear",(d&&d.avatar_value)||"afriflow",first);}
   var incomplete=shareholderProfileRequired()&&!(p&&p.profile_completed_at);if(b)b.classList.toggle("needs-profile",!!window.loggedUserEmail&&incomplete);
@@ -50,7 +55,7 @@ var FORM_DIRECTORY_FIELDS="avatar_kind,avatar_value,job_title,department,organiz
 var sessionOwner="",sessionGeneration=0,headerOwner="",headerPending=null,headerRevision=0;
 function profileEmail(){return String(window.loggedUserEmail||"").trim().toLowerCase()}
 function resetProfileSession(owner){
-  memberAccess=null;cardCheck++;$("afMemberEntry")?.remove();$("side")?.removeAttribute("data-member-menu");
+  menuIdentity=null;memberAccess=null;cardCheck++;$("afMemberEntry")?.remove();$("side")?.removeAttribute("data-member-menu");
   sessionOwner=owner;sessionGeneration++;headerRevision++;headerOwner="";headerPending=null;current=null;chosen={kind:"dicebear",value:""};
 }
 function profileSession(){
@@ -171,7 +176,7 @@ async function loadCertificatesProfile(){
 }
 
 // Display state is scoped to the verified owner. Never change workspace grants.
-let cardCheck=0,memberAccess=null;
+let cardCheck=0,memberAccess=null,menuIdentity=null;
 function memberWorkspace(){
   return profileEmail() && window.USER_ROLE!=="admin" &&
     ["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode);
@@ -214,17 +219,32 @@ function renderCardEntry(){
   if(!entry){
     entry=document.createElement("button");
     entry.type="button";entry.id="afMemberEntry";
-    entry.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="2"/><path d="M5 16a3 3 0 0 1 6 0M14 10h5m-5 4h4"/></svg><span></span>';
     entry.onclick=async function(){
       if(!memberWorkspace())return;
       await open();
       if($("profilePanel").classList.contains("open"))$("profileMain").scrollTop=0;
     };
-    list.before(entry);
+    list.after(entry);
   }
-  const access=memberAccess?.owner===profileEmail()?memberAccess.row:window.afriMarketSession;
-  entry.querySelector("span").textContent=access?.access_mode==="shareholder_approved"?
-    "Ma carte de membre":"Mon profil";
+  const access=memberAccess?.owner===profileEmail()?memberAccess.row:null;
+  const id=window.afriMarketSession?.user_id||access?.user_id;
+  const approved=approvedForCard(access,id);
+  const title=approved?"Ma carte de membre":"Mon profil";
+  entry.setAttribute("aria-label",title);
+  entry.title=title;
+  if(approved&&typeof window.AfriHolderCard==="function"){
+    const identity=menuIdentity?.id===id?menuIdentity:null;
+    if(entry.hasAttribute("data-card-mini")&&entry._identity===identity&&entry._owner===id)return;
+    const slot=document.createElement("div");slot.setAttribute("data-holder-card","");
+    window.AfriHolderCard(slot,{compact:true,name:identity?.name||localName()||"Actionnaire",
+      job:identity?.job,photo:identity?.photo});
+    if(slot.firstElementChild){
+      entry.replaceChildren(slot);entry.setAttribute("data-card-mini","");
+      entry._identity=identity;entry._owner=id;return;
+    }
+  }
+  entry.removeAttribute("data-card-mini");entry._identity=null;entry._owner=null;
+  entry.textContent=title;
 }
 async function cardAccess(user,session){
   const sb=window.__sb,request=++cardCheck;
@@ -250,6 +270,7 @@ window.addEventListener("afriflow:verified-role",function(){
 const sideMenu=$("side");
 if(sideMenu)new MutationObserver(function(){
   if(!sideMenu.classList.contains("on"))return;
+  if(memberWorkspace()){memberAccess=null;cardCheck++;}
   renderCardEntry();
   if(!memberWorkspace()||!window.__sb?.auth?.getUser)return;
   const session=profileSession();
