@@ -1,4 +1,6 @@
-/* Glass only when WebGL/SVG really rendered. V4 styles remain the fallback. */
+/* Hybrid glass: the real live V4 backdrop/filter remains in place. Simple's
+ * optical image is clipped to a small rounded peripheral band, never the text
+ * or center. Only a separate, local decorative canvas is sampled by WebGL. */
 #af-simple-source {
   position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:-10;
   background:radial-gradient(ellipse at 18% 0%,#d1e6d3 0%,transparent 55%),linear-gradient(145deg,#b3c9b9,#f2efd9 60%,#345947);
@@ -14,29 +16,28 @@
 }
 html:root body [data-af-simple-position]{position:relative!important;}
 html:root body [data-af-simple-host]{isolation:isolate!important;}
+[data-af-simple-kind="panel"]{--af-simple-ring:3px;--af-simple-opacity:.30;}
+[data-af-simple-kind="bar"]{--af-simple-ring:4px;--af-simple-opacity:.48;}
+[data-af-simple-kind="compact"]{--af-simple-ring:3px;--af-simple-opacity:.65;}
 .af-simple-lens {
+  box-sizing:border-box!important;
   position:absolute!important;inset:0!important;
   width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
   z-index:-1!important;pointer-events:none!important;opacity:0!important;
-  margin:0!important;padding:0!important;
+  margin:0!important;padding:var(--af-simple-ring,5px)!important;
+  border-radius:inherit!important;overflow:hidden!important;
+  /* The transparent center reveals the actual live page through V4. */
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
 }
-[data-af-simple-active] > .af-simple-lens {opacity:.78!important;}
-/* Explicit priority over the dynamically applied V4 rules. Only glass
-   backgrounds on opt-in hosts change, never their layout, text or controls. */
-html:root body #side#side#side[data-af-simple-active],
-html:root body #menuBtn#menuBtn#menuBtn[data-af-simple-active],
-html:root body #afHomeTheme#afHomeTheme#afHomeTheme[data-af-simple-active],
-html:root body #afHomeUrgent#afHomeUrgent#afHomeUrgent[data-af-simple-active],
-html:root body #afPwaInstallBtn#afPwaInstallBtn#afPwaInstallBtn[data-af-simple-active],
-html:root body #side#side#side .side-h[data-af-simple-active],
-html:root body #viewHost#viewHost#viewHost .toolbar[data-af-simple-active],
-html:root body #market-view#market-view#market-view :is(.afm-head,.afm-searchform,.afm-quote-trigger)[data-af-simple-active],
-html:root body:has(#market-view#market-view#market-view) nav.afm-customer-dock[data-af-simple-active] {
-  background-image:none!important;
-  background-color:transparent!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  box-shadow:inset 0 0 0 1px #ffffff38,0 4px 16px #13281d25!important;
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)) {
+  [data-af-simple-active] > .af-simple-lens {opacity:var(--af-simple-opacity,.64)!important;}
 }
+/* Deliberately no host background, filter, border, shadow or colour override.
+ * V4 stays visually identical on the center, on unsupported devices and while
+ * the WebGL renderer is still preparing the subtle rounded rim. */
 @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
   .af-simple-lens{display:none!important;}
 }

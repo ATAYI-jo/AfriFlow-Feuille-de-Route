@@ -40,8 +40,10 @@
     return all.slice(0,3);
   }
   function theme(){
-    const dark=document.documentElement.dataset.theme==='dark'||document.body.matches('.dark,.af-night,.afv-night')||!!document.querySelector('#market-view .afm-night')||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
-    return (document.body.classList.contains('af-market-mode')?'market':'home')+(dark?'-dark':'-light');
+    const market=document.body.classList.contains('af-market-mode');
+    const explicit=document.documentElement.dataset.theme;
+    const dark=market?!!document.querySelector('#market-view .afm-night')||explicit==='dark':explicit==='dark'||(explicit!=='light'&&(document.body.matches('.dark,.af-night,.afv-night')||matchMedia('(prefers-color-scheme:dark)').matches));
+    return (market?'market':'home')+(dark?'-dark':'-light');
   }
   // A local canvas is a direct WebGL source, avoiding HTML capture and expensive
   // serialization of the live document. Its pixels are exclusively public decor.
@@ -56,7 +58,7 @@
       if(patternImage?.complete&&patternImage.naturalWidth){
         const tile=document.createElement('canvas');tile.width=220;tile.height=Math.max(1,Math.round(220*patternImage.naturalHeight/patternImage.naturalWidth));
         const tc=tile.getContext('2d');tc.drawImage(patternImage,0,0,tile.width,tile.height);
-        ctx.fillStyle=ctx.createPattern(tile,'repeat');ctx.fillRect(0,0,w,h);
+        const pattern=ctx.createPattern(tile,'repeat');if(pattern&&typeof pattern.setTransform==='function'&&typeof DOMMatrix==='function')pattern.setTransform(new DOMMatrix().translate((w-220)/2,0));ctx.fillStyle=pattern;ctx.fillRect(0,0,w,h);
       }
       ctx.fillStyle=dark?'#183b2c88':'#f9f0dd26';ctx.fillRect(0,0,w,h);
     }else{
@@ -85,19 +87,20 @@
   function remove(el){
     const h=surfaces.get(el);
     if(h){h.observer.disconnect();clearTimeout(h.timeout);h.lens.remove();surfaces.delete(el);changed();}
-    el.removeAttribute('data-af-simple-active');el.removeAttribute('data-af-simple-position');el.removeAttribute('data-af-simple-host');
+    el.removeAttribute('data-af-simple-active');el.removeAttribute('data-af-simple-position');el.removeAttribute('data-af-simple-host');el.removeAttribute('data-af-simple-kind');
   }
   function clear(){
     for(const el of [...surfaces.keys()])remove(el);
     source?.remove();source=undefined;lastTheme='';lastSize='';
   }
   function add(el){
-    const s=getComputedStyle(el),r=el.getBoundingClientRect(),large=r.height>220;
+    const s=getComputedStyle(el),r=el.getBoundingClientRect(),large=r.height>220,compact=r.width<130&&r.height<80;
+    el.setAttribute('data-af-simple-kind',large?'panel':compact?'compact':'bar');
     const lens=document.createElement('liquid-glass');
     lens.className='af-simple-lens';lens.setAttribute('aria-hidden','true');lens.setAttribute('role','presentation');
     const radius=parseFloat(s.borderTopLeftRadius)||Math.min(24,r.height/2);
     const attrs={renderer:'webgl','backdrop-selector':'#af-simple-source','lens-profile':'player',radius:String(Math.max(8,Math.min(radius,48))),
-      strength:large?'.17':'.22',scale:large?'65':'95',dispersion:'1',blur:large?'2':'1',frost:large?'.04':'.02',saturation:'124','max-scale':'1',reveal:'immediate'};
+      strength:large?'.07':compact?'.22':'.14',scale:large?'40':compact?'90':'62',dispersion:'1',blur:large?'2.2':'1.6',frost:'.02',saturation:'116','max-scale':compact?'1.5':'1',reveal:'immediate'};
     for(const [k,v] of Object.entries(attrs))lens.setAttribute(k,v);
     if(s.position==='static')el.setAttribute('data-af-simple-position','');
     el.setAttribute('data-af-simple-host','');
