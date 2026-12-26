@@ -136,24 +136,25 @@
   const cover = new WeakMap(), dust = [];
   // Every part is a real snowball made by the user. Nothing is spawned
   // on page load, and a drop never creates a missing part.
-  const builder = { balls: [], stage2At:0, stage3At:0, cx:null, ground:null };
+  const builders = [];
+  const maxBuilders = 8; // bound canvas cost; existing snowmen never disappear to make room
   const builderScale = () => min(w < 650 ? .50 : .72, h / 980);
-  const builderCx = () => builder.balls.length
+  const builderCx = builder => builder.balls.length
     ? max(builder.balls[0].R + 4, min(w - builder.balls[0].R - 4, builder.cx))
     : w / 2;
-  const builderGround = () => min(builder.ground ?? floor - 4, floor - 4);
-  function stackTarget(i, extra) {
+  const builderGround = builder => min(builder.ground ?? floor - 4, floor - 4);
+  function stackTarget(builder,i,extra) {
     const parts = extra ? [...builder.balls, extra] : builder.balls;
     const r = parts.map(b => radius(b));
     let offset = r[0] * .90;
     for (let j=1; j<=i; j++) offset += (r[j-1]+r[j])*.87;
     const height = r[0]*.90 + r.slice(1).reduce((sum,v,j)=>sum+(r[j]+v)*.87,0) + r.at(-1) + 4;
-    const ground = min(floor-4,max(height,builderGround()));
-    return {x:builderCx(), y:ground-offset};
+    const ground = min(floor-4,max(height,builderGround(builder)));
+    return {x:builderCx(builder), y:ground-offset};
   }
-  function builderLayout(now) {
+  function builderLayout(builder,now) {
     for(let i=0;i<builder.balls.length;i++) {
-      const b=builder.balls[i], t=stackTarget(i);
+      const b=builder.balls[i], t=stackTarget(builder,i);
       b.R=radius(b);
       const u=min(1,max(0,(now-b.placedAt)/360));
       const ease=1-Math.pow(1-u,3);
@@ -161,12 +162,17 @@
       b.y=b.fromY+(t.y-b.fromY)*ease - sin(u*Math.PI)*b.R*.20;
       if(u===1 && !b.landed) {
         b.landed=true; puff(t.x,t.y+b.R*.82);
-        if(i===1) builder.stage2At=now;
-        if(i===2) builder.stage3At=now;
+        if(i===1 || i===2) {
+          if(i===1) builder.stage2At=now;
+          else builder.stage3At=now;
+          builder.noticeAt=now;
+          builder.noticeText=i===1 ? 'Un petit bonhomme est né !' : 'Il a bien grandi, joyeuses fêtes !';
+          builder.noticeFamily=i===1 && builders.some(other=>other!==builder && other.balls[1]?.landed);
+        }
       }
     }
   }
-  function detachStack(i) {
+  function detachStack(builder,i) {
     const removed=builder.balls.splice(i);
     for(const b of removed) {
       b.placed=false; b.age=0; b.vx=b.vy=0; b.tx=b.x; b.ty=b.y;
@@ -174,8 +180,10 @@
     }
     if(i<=1) builder.stage2At=0;
     builder.stage3At=0;
+    builder.noticeAt=0;
+    if(!builder.balls.length) builders.splice(builders.indexOf(builder),1);
   }
-  function addToStack(b,now,from) {
+  function addToStack(builder,b,now,from) {
     const idx=balls.indexOf(b);
     if(idx<0) return false;
     balls.splice(idx,1);
@@ -476,31 +484,37 @@
       return r<=lr*1.08 && Math.abs(pos.x-lower.x)<=max(15,(r+lr)*.66) &&
         lower.y-pos.y>=max(5,lr*.35) && lower.y-pos.y<=(r+lr)*1.65;
     };
-    if(builder.balls.length) {
+    let candidate=null,d=Infinity;
+    // Test the top of all existing snowmen independently. A completed
+    // snowman does not consume any subsequent ball.
+    for(const builder of builders) {
       const top=builder.balls.at(-1);
-      if(builder.balls.length<3 && top.landed && fits(top))
-        return {lower:top, existing:true,x:top.x,y:top.y-(radius(top)+r)*.87};
-      return null;
+      if(builder.balls.length>=3||!top.landed||!fits(top)) continue;
+      const dist=Math.hypot(pos.x-top.x,pos.y-top.y);
+      if(dist<d){candidate={lower:top,builder,x:top.x,y:top.y-(radius(top)+r)*.87};d=dist;}
     }
-    let lower=null,d=Infinity;
-    for(const other of balls) {
+    if(builders.length<maxBuilders) for(const other of balls) {
       if(other===ball||other.x===undefined||!fits(other)) continue;
+      // Do not create another stack right inside an existing one.
+      if(builders.some(b=>Math.abs(other.x-builderCx(b))<(radius(other)+radius(b.balls[0]))*.80)) continue;
       const dist=Math.hypot(pos.x-other.x,pos.y-other.y);
-      if(dist<d){lower=other;d=dist;}
+      if(dist<d){candidate={lower:other,builder:null,x:other.x,y:other.y-(radius(other)+r)*.87};d=dist;}
     }
-    return lower?{lower,existing:false,x:lower.x,y:lower.y-(radius(lower)+r)*.87}:null;
+    return candidate;
   }
   function looseStack(ball) {
     const pos={x:ball.tx??ball.x,y:ball.ty??ball.y};
     const target=stackCandidate(ball,pos);
     if(!target) return false;
     const now=performance.now();
-    if(!target.existing) {
-      builder.cx=target.lower.x;
-      builder.ground=min(floor-4,target.lower.y+radius(target.lower)*.90);
-      if(!addToStack(target.lower,now)) return false;
+    let builder=target.builder;
+    if(!builder) {
+      builder={balls:[],stage2At:0,stage3At:0,cx:target.lower.x,
+        ground:min(floor-4,target.lower.y+radius(target.lower)*.90)};
+      if(!addToStack(builder,target.lower,now)) return false;
+      builders.push(builder);
     }
-    return addToStack(ball,now,pos);
+    return addToStack(builder,ball,now,pos);
   }
 
   // Observe native gestures without taking pointer capture or changing touch-action.
@@ -528,10 +542,11 @@
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
       // No invisible hit zones around the balls or over navigation.
       const distance=b=>Math.hypot(p.x-b.x,p.y-b.y);
-      const ballAt=[...balls,...builder.balls].filter(b=>b.x!==undefined &&
+      const ballAt=[...balls,...builders.flatMap(b=>b.balls)].filter(b=>b.x!==undefined &&
         distance(b)<=radius(b)+6).sort((a,b)=>distance(a)-distance(b))[0];
       let ball=ballAt||null;
-      const stackIndex=builder.balls.indexOf(ball);
+      const stack=builders.find(b=>b.balls.includes(ball));
+      const stackIndex=stack?stack.balls.indexOf(ball):-1;
       // Double toucher sur une boule : elle éclate en particules de neige.
       if(ball && stackIndex<0) {
         const now=performance.now();
@@ -550,7 +565,7 @@
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
       if(ball){ball.vx=ball.vy=0;delete ball.releaseX;ball.tx=ball.x;ball.ty=ball.y;}
-      stroke={start:p,last:p,touch,ball,stackIndex,
+      stroke={start:p,last:p,touch,ball,stackIndex,stack,
         mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
@@ -570,7 +585,7 @@
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
       if(touch && dy>dx && !stroke.ball) {stroke=null;return;}
       stroke.active=true;
-      if(stroke.stackIndex>=0) detachStack(stroke.stackIndex);
+      if(stroke.stackIndex>=0) detachStack(stroke.stack,stroke.stackIndex);
     }
     if(stroke.active) {
       if(stroke.ball && e.type==='touchmove' && e.cancelable) e.preventDefault();
@@ -641,7 +656,7 @@
 
   // Rendu pro de l'aperçu validé : grains, scintillements, ombre de
   // contact, écharpe pagne, visage vivant. Animé dès le ventre posé.
-  function builderBall(b, now) {
+  function builderBall(builder,b, now) {
     if(!b) return;
     const sc = builderScale();
     let R = b.R, ox = 0;
@@ -686,9 +701,7 @@
   const easeOut = t => 1 - Math.pow(1 - max(0, min(1, t)), 3);
   function drawBuilder(now) {
     if (!w || !floor) return;
-    builderLayout(now);
-    const sc = builder.balls[1] ? min(builderScale(),builder.balls[1].R/56) : builderScale(), cx = builderCx();
-    const [base, belly, head] = builder.balls, full = !!head?.landed;
+    for(const builder of builders) builderLayout(builder,now);
     if(stroke?.ball && stroke.active) {
       const b=stroke.ball, target=stackCandidate(b,{x:b.tx??b.x,y:b.ty??b.y});
       if(target) {
@@ -699,8 +712,41 @@
         ctx.restore();
       }
     }
+    for(const builder of builders) drawSnowman(builder,now);
+    // Only the most recent local announcement is drawn, so many snowmen
+    // can't create a wall of overlapping banners or intercept taps.
+    const recent=builders.filter(b=>b.noticeAt>0&&now-b.noticeAt<3400)
+      .sort((a,b)=>b.noticeAt-a.noticeAt)[0];
+    if(recent) drawSnowNotice(recent,now);
+  }
+  function drawSnowNotice(builder,now) {
+    const elapsed=now-builder.noticeAt, top=builder.balls.at(-1);
+    if(!top||elapsed<0||elapsed>=3400) return;
+    const alpha=min(1,elapsed/180,(3400-elapsed)/560);
+    const lines=[builder.noticeText];
+    if(builder.noticeFamily) lines.push('Toute une famille de neige sur AfriFlow !');
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.font='600 12px Montserrat, Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const width=min(w-20,max(...lines.map(line=>ctx.measureText(line).width))+24), height=lines.length*18+14;
+    const x=max(width/2+10,min(w-width/2-10,top.x));
+    let y=top.y-top.R-height-15;
+    for(const other of builders) {
+      const highest=other.balls.at(-1);
+      if(highest&&Math.abs(highest.x-x)<width/2+highest.R)
+        y=min(y,highest.y-highest.R-height-15);
+    }
+    y=max(10,y);
+    ctx.fillStyle='rgba(16,54,42,.92)';ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(x-width/2,y,width,height,height/2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff';
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+16+i*18,width-16));
+    ctx.restore();
+  }
+  function drawSnowman(builder,now) {
+    const sc=builder.balls[1]?min(builderScale(),builder.balls[1].R/56):builderScale(), cx=builderCx(builder);
+    const [base,belly,head]=builder.balls, full=!!head?.landed;
     if(!base) return;
-    builderBall(base, now);
+    builderBall(builder,base, now);
     if (belly?.landed) { // bras en branches dès le 2e empilement
       const grow = easeOut((now - builder.stage2At) / 850);
       const body=full?belly:base;
@@ -719,7 +765,7 @@
         }
       }
     }
-    builderBall(belly, now);
+    builderBall(builder,belly, now);
     if (belly?.landed) { // boutons sur le corps, pas sur le visage
       const body=full?belly:base;
       [-.28, .05, .38].forEach((o, i) => {
@@ -740,7 +786,7 @@
         ctx.moveTo(sx, sy - 4*sc); ctx.lineTo(sx, sy + 4*sc); ctx.stroke();
       }
     }
-    builderBall(head, now);
+    builderBall(builder,head, now);
     if (belly?.landed) { // small snowman already has a face; when the third
       // lands, its new head inherits the face, scarf and blinking eyes.
       const face=full?head:belly;
