@@ -368,7 +368,7 @@ async function openPage(options){
   mark2();if(!options.restore)window.scrollTo(0,0);if(window.AFRI)window.AFRI.page("Censeur");
   if(window.AfriNav)window.AfriNav.remember("censor");
   try{await load()}catch(e){}
-  if(active&&generation===pageGeneration&&email===me()&&isCens())render();
+  if(active&&generation===pageGeneration&&email===me()&&isCens())render(options.supportEmail);
 }
 window.AfriOpenCensor=function(options){
   if(!me()||!isCens())return false;
@@ -377,7 +377,7 @@ window.AfriOpenCensor=function(options){
 window.addEventListener("afriflow:navigate",function(event){
   if(!event.detail||event.detail.id!=="censor"){active=false;pageGeneration++}
 });
-async function render(){
+async function render(supportEmail){
   var host=$("viewHost");if(!active||!host)return;
   var generation=pageGeneration,email=me();
   var U=[],memberLoadError="";
@@ -484,6 +484,24 @@ async function render(){
    if(audience&&people)audience.onchange=function(){people.hidden=audience.value!=="selected";updateInviteCount()};
    host.onchange=function(event){if(event.target.matches&&event.target.matches("[data-cs-invite]"))updateInviteCount()};
    updateInviteCount();
+   if(supportEmail && isAdmin()){
+     const recipient=String(supportEmail).trim().toLowerCase();
+     audience.value="selected";audience.disabled=true;audience.onchange();
+     const checks=Array.from(people.querySelectorAll("[data-cs-invite]"));
+     checks.forEach(input=>{input.checked=input.dataset.csInvite===recipient;input.disabled=true;});
+     updateInviteCount();
+     const found=checks.filter(i=>i.checked).length===1;
+     $("csT").value="Assistance AfriFlow · Partage d’écran";
+     $("csU").value="15";
+     host.dataset.meetingDraft="yes";
+     const note=document.createElement("p");
+     note.className="af-att-note";
+     note.textContent=!canSchedule?"Seul un Censeur désigné peut programmer cette assistance.":
+       !found?"Ce membre ne figure pas dans la liste des invités disponibles.":
+       "Invitation individuelle à vérifier avant envoi. Choisis AfriMeet vidéo si disponible. Pendant la réunion, le membre peut choisir « Partager l’écran » puis arrêter à tout moment. Cette option dépend du navigateur. Aucun contrôle à distance.";
+     if(!canSchedule||!found)createButton.disabled=true;
+     createButton.before(note);
+   }
 }
 async function onClick(e){
   var b=e.target.closest("button");if(!b)return;
