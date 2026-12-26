@@ -450,9 +450,13 @@
     if(e.type==='touchstart' || e.type==='pointerdown') {
       resetSweep();
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
-      const bi=builder.balls.findIndex(b=>!b.placed);
-      const bb=bi>=0?builder.balls[bi]:null;
-      const build=bb && Math.hypot(p.x-bb.x,p.y-bb.y)<max(52,bb.R*1.45) ? bb : null;
+      // Any unplaced ball can be grabbed (nearest wins), generous zone:
+      // grabbing the belly before the base must not feel dead.
+      let build=null, buildD=1e9;
+      for(const b of builder.balls) if(!b.placed){
+        const d=Math.hypot(p.x-b.x,p.y-b.y);
+        if(d<max(64,b.R*1.7) && d<buildD){build=b;buildD=d;}
+      }
       const ball=!build && balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
       // Double toucher sur une boule : elle éclate en particules de neige.
       if(ball) {
@@ -472,6 +476,7 @@
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
       if(ball){ball.vx=ball.vy=0;ball.tx=ball.x;ball.ty=ball.y;}
+      if(build && e.cancelable) e.preventDefault();
       stroke={start:p,last:p,touch,ball,build,buildDx:build?build.x-p.x:0,buildDy:build?build.y-p.y:0,mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
@@ -486,6 +491,7 @@
       return;
     }
     if(touch!==stroke.touch) return;
+    if(stroke.build && e.cancelable) e.preventDefault();
     const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
       if(touch && dy>dx && !stroke.ball && !stroke.build) {stroke=null;return;}
@@ -493,12 +499,23 @@
     }
     if(stroke.active) {
       if(stroke.build) {
+        // Keep the gesture: without this the page scrolls under the finger
+        // and the ball is dropped before it can ever reach its slot.
+        if(e.cancelable) e.preventDefault();
         const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
         b.x=max(b.R*.6,min(w-b.R*.6,p.x+stroke.buildDx));
         b.y=min(p.y+stroke.buildDy,floor-4-b.R*.82);
-        const d=Math.hypot(b.x-t.x,b.y-t.y);
-        if(d<b.R*.95){ b.x+=(t.x-b.x)*.45; b.y+=(t.y-b.y)*.45;
-          if(d<b.R*.32){ builderPlace(i); stroke.build=null; stroke.hit=true; } }
+        const dx=t.x-b.x, dy=t.y-b.y, d=Math.hypot(dx,dy);
+        const reach=max(120,b.R*2.3);
+        if(d<reach){
+          // Alignment aid: pull grows as the ball nears its slot, x first,
+          // so a roughly-aimed drag visibly lines up and settles in.
+          const k=.18+.62*(1-d/reach);
+          b.x+=dx*k; b.y+=dy*k*.85;
+          if(Math.hypot(t.x-b.x,t.y-b.y)<max(26,b.R*.5)){
+            for(let j=0;j<=i;j++) builderPlace(j); stroke.build=null; stroke.hit=true;
+          }
+        }
       } else {
         if(sweepLine(stroke.last,p)) stroke.hit=true;
         roll(p);
@@ -508,7 +525,9 @@
     if(end) {
       if(stroke.build) {
         const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
-        if(Math.hypot(b.x-t.x,b.y-t.y)<b.R*1.0) builderPlace(i);
+        const near=Math.abs(b.x-t.x)<max(95,b.R*1.9) &&
+                   Math.abs(b.y-t.y)<max(120,b.R*2.4);
+        if(near){ for(let j=0;j<=i;j++) builderPlace(j); }
         else b.y=floor-4-b.R*.82;
         stroke.hit=true;
       }
@@ -553,7 +572,8 @@
   function directEvents(enabled) {
     resetSweep();
     const method=enabled?'addEventListener':'removeEventListener';
-    for(const name of gestures) window[method](name,directMove,{capture:true,passive:true});
+    for(const name of gestures)
+      window[method](name,directMove,{capture:true,passive:name!=='touchmove'});
     for(const name of ['touchstart','touchmove','touchend','touchcancel'])
       window[method](name,bottomGuard,{capture:true,passive:false});
     for(const name of ['touchcancel','blur']) window[method](name,resetSweep);
@@ -613,6 +633,16 @@
     builderLayout();
     const sc = builderScale(), cx = builderCx();
     const [base, belly, head] = builder.balls, full = head.placed;
+    if (stroke?.build) {
+      const gi = builder.balls.indexOf(stroke.build), gt = builderTarget(gi);
+      const pulse = .55 + .3 * sin(now / 180);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,' + pulse + ')';
+      ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
+      ctx.shadowColor = 'rgba(120,190,235,.9)'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(gt.x, gt.y, stroke.build.R * 1.04, 0, 7); ctx.stroke();
+      ctx.restore();
+    }
     builderBall(base, now);
     if (belly.placed) { // bras en branches dès le 2e empilement
       const grow = full ? 1 : easeOut((now - builder.stage2At) / 900);
@@ -925,7 +955,7 @@
     ground.style.zIndex=playing?'10002':'900';
   }
   function followScroll() {
-    if(!dialog.open) {moving=true;if(!stroke?.ball)stroke=null;loose=null;}
+    if(!dialog.open) {moving=true;if(!stroke?.ball && !stroke?.build)stroke=null;loose=null;}
   }
   // Keep the drawer clear, including its translucent areas and its animation.
   const sidebar=document.getElementById('side');
