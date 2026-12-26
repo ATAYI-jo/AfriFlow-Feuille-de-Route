@@ -435,12 +435,18 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
           else window.AfriMarket.open({kind:'authenticated',market:window.afriMarketSession});
         },role);
         await compare(role);
+        const workspaceRole=['shareholder_approved','collaborator'].includes(role);
+        const exit=page.locator('#afMarketBack');
+        assert.equal(await exit.count(),workspaceRole?1:0,role+' workspace access');
+        if(workspaceRole)assert.ok(await exit.isVisible(),role+' visible return');
+        assert.equal(await page.locator('.af-market-return [data-role-tools]').count(),role==='partner_approved'?1:0);
         assert.equal(await page.locator('.afm-add-product').count(),0);
         if(width<=700){
           for(const tab of ['categories','cart','favorites','account','home']){
             await page.locator('.afm-customer-dock [data-mobile-store="'+tab+'"]').click();
             assert.equal(await page.locator('.afm-customer-dock [aria-current=page]').getAttribute('data-mobile-store'),tab);
             assert.equal(await page.locator('.afm-customer-dock [aria-current=page]').evaluate(n=>getComputedStyle(n,'::after').display),'block','active tab has a visible line, not a square');
+            if(workspaceRole)assert.ok(await exit.isVisible(),role+' return on '+tab);
             if(tab==='account'){
               assert.equal(await page.locator('#afMarketSignIn').count(),role==='public'?1:0,role+' login presentation');
               assert.equal(await page.locator('#afMarketAccount').count(),role==='public'?0:1,role+' own profile button');
@@ -451,6 +457,20 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
               assert.equal(await title.evaluate(n=>getComputedStyle(n).outlineStyle),'none','no browser focus frame on heading');
             }
           }
+        }
+        if(workspaceRole){
+          await page.evaluate(()=>{
+            const nav=document.createElement('nav');nav.id='navList';nav.hidden=true;
+            const home=document.createElement('button');home.className='nv';home.dataset.id='home';
+            home.onclick=()=>nav.dataset.returned='true';
+            nav.append(home);document.body.append(nav);window.scrollTo(0,320);
+          });
+          const box=await exit.boundingBox();
+          assert.ok(box && box.y>=0 && box.y<90 && box.height>=44,role+' sticky return');
+          await exit.click();
+          assert.equal(await page.locator('#navList').getAttribute('data-returned'),'true');
+          assert.equal(await page.locator('body.af-market-mode,.afm-customer-dock').count(),0);
+          await page.locator('#navList').evaluate(n=>n.remove());
         }
         if(['partner_waiting','partner_approved','shareholder_pending'].includes(role)){
           await page.locator('[data-role-tools]').click();

@@ -403,15 +403,27 @@
   window.addEventListener("afriflow:verified-role",function(e){
     if(inCustomerPreview()&&e.detail?.role!=="admin"){if(el("afModal"))closeModal();clearTimers();state.context={kind:"public"};showWorkspace();}
   });
+  function workspaceAvailable(){
+    return !inCustomerPreview() && marketAccountSignedIn() &&
+      (isAdmin() || ["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));
+  }
+  function marketReturn(){
+    if(!marketAccountSignedIn() || inCustomerPreview())return "";
+    var member=workspaceAvailable();
+    var partner=roleMode(state.context.market)==="partner_approved" &&
+      window.afriMarketSession?.access_mode==="partner_approved";
+    if(!member&&!partner)return "";
+    return '<div class="af-market-return"><button type="button" '+(member?'id="afMarketBack"':'data-role-tools')+'>'+
+      icon("back")+'<span>'+(member?mt("Retour à mon espace","Back to my workspace"):mt("Espace partenaire","Partner dashboard"))+'</span></button></div>';
+  }
   function closeToWorkspace() {
-    var profile=window.afriMarketSession;
-    if (!(profile && profile.access_mode === "shareholder_approved") && window.USER_ROLE !== "admin") {
-      notice("Cet espace est réservé aux actionnaires approuvés.");
-      return;
-    }
-    clearTimers(); showWorkspace();
-    var home = document.querySelector('#navList .nv[data-id="home"]');
-    if (home) home.click();
+    if(!workspaceAvailable())return notice(mt("Accès à cet espace indisponible.","Workspace access unavailable."));
+    var home=document.querySelector('#navList .nv[data-id="home"]');
+    if(!home)return notice(mt("Le menu se charge. Réessaie dans un instant.","The menu is loading. Try again shortly."));
+    if(el("afModal"))closeModal();
+    clearTimers();showWorkspace();
+    home.click();
+    el("menuBtn")?.focus({preventScroll:true});
   }
   function openAuth(mode) {
     var auth = el("auth-screen"); if (!auth) return;
@@ -1886,7 +1898,7 @@
       + '<a class="af-market-brand" href="#" id="afMarketHome"><img src="logo.svg?v=2" alt=""><b>Afri<span>FloW</span> Marketplace</b></a>'
       + (partner ? '<div class="af-market-search af-partner-top-label">Portail commercial partenaire</div>' : '<form class="af-market-search" id="afMarketSearch"><input id="afMarketSearchInput" value="' + esc(state.term) + '" type="search" placeholder="Rechercher un produit, une catégorie…" aria-label="Rechercher dans la Marketplace"><button type="submit" aria-label="Rechercher">' + icon("search") + '<span>Rechercher</span></button></form>')
       + (!partner ? '<label class="af-currency" title="Devise d’affichage"><span>Devise</span><select id="afCurrency" aria-label="Choisir la devise d’affichage"><option value="XOF"' + (currentCurrency() === "XOF" ? " selected" : "") + '>FCFA (XOF)</option><option value="XAF"' + (currentCurrency() === "XAF" ? " selected" : "") + '>FCFA (XAF)</option><option value="EUR"' + (currentCurrency() === "EUR" ? " selected" : "") + '>Euro (EUR)</option><option value="USD"' + (currentCurrency() === "USD" ? " selected" : "") + '>Dollar US (USD)</option><option value="GBP"' + (currentCurrency() === "GBP" ? " selected" : "") + '>Livre sterling (GBP)</option><option value="CHF"' + (currentCurrency() === "CHF" ? " selected" : "") + '>Franc suisse (CHF)</option><option value="CAD"' + (currentCurrency() === "CAD" ? " selected" : "") + '>Dollar canadien (CAD)</option><option value="CNY"' + (currentCurrency() === "CNY" ? " selected" : "") + '>Yuan chinois (CNY)</option><option value="JPY"' + (currentCurrency() === "JPY" ? " selected" : "") + '>Yen japonais (JPY)</option><option value="ZAR"' + (currentCurrency() === "ZAR" ? " selected" : "") + '>Rand sud-africain (ZAR)</option></select></label>' : '')
-      + ((window.afriMarketSession && window.afriMarketSession.access_mode==="shareholder_approved" || window.USER_ROLE==="admin") ? '<button type="button" class="af-market-link" id="afMarketBack">' + icon("back") + '<span>Retour à mon espace</span></button>' : '')
+      + (workspaceAvailable() ? '<button type="button" class="af-market-link" id="afMarketBack">' + icon("back") + '<span>Retour à mon espace</span></button>' : '')
       + (state.context.kind === "public" ? '<button type="button" class="af-market-link" id="afMarketSignIn">' + icon("user") + '<span>Se connecter</span></button>' : "")
       + (state.context.kind === "authenticated" ? '<button type="button" class="af-market-link" id="afMarketAccount">' + icon("user") + '<span>Mon compte</span></button>' : "")
       + (!partner ? '<button type="button" class="af-market-cart" id="afMarketCart" aria-label="Ouvrir le panier">' + icon("bag") + '<span>Panier</span><b>' + cartCount() + '</b></button>' : '')
@@ -2126,7 +2138,7 @@
       '<aside class="afm-welcome afm-welcome-strip">'+publicPhoto("mascotte")+'<div><h2 class="afm-welcome-word">'+mt("Bienvenue","Welcome")+'</h2><p>'+mt("Bienvenue sur la Marketplace, où que vous soyez.","Welcome to the marketplace, wherever you are.")+'</p></div>'+
       '<div class="afm-pub-account"><button type="button" class="afm-quote-trigger" data-market-favorites aria-pressed="'+!!state.favoriteOnly+'">'+icon("heart")+'<span data-favorite-count>'+mt("Favoris","Favourites")+' ('+state.favorites.length+')</span></button>'+
       (!marketAccountSignedIn()?'<button type="button" class="afm-quote-trigger" id="afMarketSignIn">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" class="afm-quote-trigger" id="afMarketAccount">'+mt("Mon compte","My account")+'</button><button type="button" class="afm-quote-trigger" id="afMarketSignOut">'+mt("Déconnexion","Sign out")+'</button>')+
-      (window.afriMarketSession?.access_mode==="shareholder_approved"?'<button type="button" class="afm-quote-trigger" id="afMarketBack">'+mt("Mon espace","My workspace")+'</button>':'')+marketInstallButton("afm-quote-trigger")+'</div></aside>';
+      marketInstallButton("afm-quote-trigger")+'</div></aside>';
   }
   function publicBoard(items,fr,en){
     return '<div class="afm-mini-board"><strong class="afm-mini-heading">'+mt(fr,en)+'</strong>'+items.slice(0,4).map(function(p){
@@ -2248,11 +2260,9 @@
     var label=approved?mt("Espace partenaire","Partner dashboard"):
       mode==="partner_waiting"?mt("Partenariat en attente","Partnership pending"):
       mode==="shareholder_pending"?mt("Actionnariat en attente","Shareholder application pending"):"";
-    var back=mobileStoreMedia.matches&&window.afriMarketSession?.access_mode==="shareholder_approved"&&mobileStoreView==="account";
-    if(!label&&!back)return "";
+    if(!label)return "";
     return '<div class="af-role-links">'+
-      (label?'<button type="button" class="afm-quote-trigger" data-role-tools>'+label+'</button>':"")+
-      (back?'<button type="button" id="afMarketBack" class="afm-quote-trigger">'+mt("Mon espace","My workspace")+'</button>':"")+
+      (label&&!(approved&&marketAccountSignedIn()&&window.afriMarketSession?.access_mode==="partner_approved")?'<button type="button" class="afm-quote-trigger" data-role-tools>'+label+'</button>':"")+
       (label?'<button type="button" class="afm-quote-trigger" id="afCODOrders">'+mt("Commandes","Orders")+'<b data-cod-count hidden></b></button>':"")+
       '</div>'+(approved?orderNotice():"");
   }
@@ -2359,7 +2369,7 @@
     var mode = roleMode(state.context.market);
     root.classList.toggle("af-market-public-layout", publicMode());
     if(publicMode()){
-      root.innerHTML=publicHome();bind();bindPublic(root);portalCustomerDock(root);bindOrderTools(mode);observeMarketImages();return;
+      root.innerHTML=marketReturn()+publicHome();bind();bindPublic(root);portalCustomerDock(root);bindOrderTools(mode);observeMarketImages();return;
     }
     root.innerHTML = (rolePanel?'<div class="af-role-links"><button type="button" class="af-market-primary" data-store-return>'+mt("Retour à la Marketplace","Back to marketplace")+'</button></div>':"")+top() + '<main class="af-market-main">' + (mode === "partner_approved"
       ? orderNotice()+'<div class="af-partner-top-section">'+partnerLandingHeader()+'<button type="button" class="af-partner-scroll-cue" data-partner-scroll="afProductsTop" aria-label="Défiler vers les produits">'+icon("down")+'<span>Défiler</span></button></div>'

@@ -1750,3 +1750,19 @@ body.af-market-mode #market-view{display:block}
 .af-buyer-guide{margin:1rem 0;padding:.85rem 1rem;border:1px solid #36765355;border-radius:14px;background:#f4faf6;color:#153e32;font-size:.95rem;line-height:1.55}
 .af-buyer-guide summary{cursor:pointer;font-weight:700}
 .af-buyer-guide p{max-width:78ch;margin:.8rem 0}
+
+/* Retour partagé par les cinq vues de la boutique. */
+body.af-market-mode #market-view > .af-market-return {
+  position:sticky;top:0;z-index:110;display:flex;align-items:center;
+  padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));
+  background:#104632;color:white;box-shadow:0 2px 6px #082a201c;
+}
+body.af-market-mode #market-view > .af-market-return button {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:44px;padding:8px 14px;border:0;border-radius:12px;
+  background:#fff;color:#104632;font:inherit;font-size:15px;font-weight:700;
+  box-shadow:none;cursor:pointer;touch-action:manipulation;
+}
+#market-view > .af-market-return button > svg{width:20px;height:20px;flex:none}
+#market-view > .af-market-return button:focus-visible{outline:2px solid #ffdc80;outline-offset:2px}
+#market-view > .af-market-return + .afm-public-shell :is([id],button,input,a){scroll-margin-top:calc(66px + env(safe-area-inset-top,0px))}
