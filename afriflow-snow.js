@@ -22,7 +22,7 @@
     const glow = c.createRadialGradient(16, 16, 0, 16, 16, 16);
     glow.addColorStop(0, '#fff');
     glow.addColorStop(core, '#fffffff5');
-    glow.addColorStop(0.65, '#d6efff77');
+    glow.addColorStop(0.68, '#8cb4cf77');
     glow.addColorStop(1, '#729ac000');
     c.fillStyle = glow;
     c.fillRect(0, 0, 32, 32);
@@ -43,7 +43,7 @@
     const ice = c.createLinearGradient(-70,-50,60,55);
     ice.addColorStop(0,'#e4faff');
     ice.addColorStop(.42,'#fff');
-    ice.addColorStop(.65,'#a6d9f9');
+    ice.addColorStop(.65,'#8cc4e8');
     ice.addColorStop(1,'#f4ffff');
     function branch(len,r) {
       c.beginPath();
@@ -51,7 +51,7 @@
       c.lineTo(0,-len); c.lineTo(r*.72,-len+r); c.lineTo(r,0);
       c.closePath();
       c.fillStyle=ice; c.fill();
-      c.fillStyle='#629ac975';
+      c.fillStyle='#427ca899';
       c.beginPath(); c.moveTo(0,0); c.lineTo(0,-len);
       c.lineTo(r*.72,-len+r); c.lineTo(r,0); c.fill();
       c.strokeStyle='white'; c.lineWidth=1.6;
@@ -85,7 +85,15 @@
       c.closePath(); c.lineWidth=radius===10?3:5;
       c.strokeStyle=ice; c.stroke();
     }
-    return tile;
+    // Bake a soft blue rim once per crystal so white branches read on ivory.
+    const shaded = document.createElement('canvas');
+    shaded.width = shaded.height = resolution;
+    const layer = shaded.getContext('2d');
+    layer.shadowColor = 'rgba(25, 82, 124, .78)';
+    layer.shadowBlur = resolution * .028;
+    layer.shadowOffsetY = resolution * .012;
+    layer.drawImage(tile, 0, 0);
+    return shaded;
   }
   const crystals = [0,1,2].map(k=>crystal(k));
 
@@ -192,12 +200,13 @@
         }
         continue;
       }
-      ctx.globalAlpha = (0.45+0.5*f.z)*(1-0.52*min(1,u))*(0.94+0.06*sway);
+      ctx.globalAlpha = (0.49+0.49*f.z)*(1-(f.near ? 0.32 : 0.46)*min(1,u))*(0.94+0.06*sway);
       const d = f.size;
       if (f.near) {
         ctx.save();
         ctx.globalAlpha *= min(1,(floor-depth(side,u)-f.y)/(d*.6));
         ctx.translate(f.x,f.y);
+        ctx.imageSmoothingQuality = 'high';
         ctx.rotate(f.phase+time*f.spin+.21*sway);
         ctx.scale(1,.86+.13*sin(time*1.6+f.phase));
         ctx.drawImage(f.sprite,-d/2,-d/2,d,d);
