@@ -594,7 +594,7 @@ mountMemberHub();
     let list=[], revision=0, index=0, story, dialog, paused=false, timer, loading=false;
     const state=current={card,face,owner:owner(),destroy(){
       clearTimeout(timer);
-      dialog?.remove();tools.remove();story?.remove();face.style.visibility='';
+      stopCounting();dialog?.remove();tools.remove();story?.remove();face.style.visibility='';
       card.removeEventListener('click',detail,true);
       card.setAttribute('aria-label',label);
       delete card.dataset.newsHost;
@@ -612,7 +612,63 @@ mountMemberHub();
     next.onclick=()=>show((index+1)%(list.length+1));
     toggle.onclick=()=>{paused=!paused;show(index)};
     if(admin())make('button',tools,'Gérer le carrousel').onclick=()=>open(true);
+    let tick, observer;
+    const sent=new Map();
+    function stopCounting(){
+      clearInterval(tick);
+      observer?.disconnect();
+    }
+    const participant=()=>live()&&!admin()&&window.afriMarketSession?.access_mode==='shareholder_approved';
+    async function record(event,rev,pos){
+      const sb=window.__sb,id=window.afriMarketSession?.user_id;
+      if(!participant()||!sb||!id||!navigator.onLine)return;
+      const key=[id,rev,pos,event].join('/');
+      if(event==='display'&&Date.now()-(sent.get(key)||0)<60000)return;
+      try{
+        const session=(await sb.auth.getSession()).data?.session;
+        if(!participant()||sb!==window.__sb||session?.user?.id!==id||window.afriMarketSession?.user_id!==id)return;
+        const ua=navigator.userAgent;
+        const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'tablet':
+          /Android|iPhone|iPod|Mobile/i.test(ua)||navigator.userAgentData?.mobile?'mobile':'desktop';
+        const result=await sb.rpc('af_news_receipt',{p_revision:rev,p_position:pos,p_device:device,p_event:event});
+        if(result.data===true&&!result.error)sent.set(key,Date.now());
+      }catch{}
+    }
+    function track(el,rev,pos){
+      if(!participant()||!window.IntersectionObserver)return;
+      let ratio=0,start=null,last=0;
+      const reset=()=>{start=null};
+      observer=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          if(entry.target!==el)continue;
+          ratio=entry.intersectionRatio;
+          if(ratio<.75)reset();
+        }
+      },{threshold:[0,.75,1]});
+      observer.observe(el);
+      tick=setInterval(()=>{
+        const now=performance.now(),img=el.querySelector('img');
+        if(now-last>600)reset();
+        last=now;
+        if(!visible()||!document.hasFocus()||ratio<.75||dialog?.open||!el.isConnected||
+           (img&&(!img.complete||!img.naturalWidth)))return reset();
+        const r=el.getBoundingClientRect();
+        let hits=0;
+        for(const x of [.125,.375,.625,.875])for(const y of [.125,.375,.625,.875]){
+          const top=document.elementFromPoint(r.left+x*r.width,r.top+y*r.height);
+          if(top&&(top===card||el.contains(top)))hits++;
+        }
+        if(hits<12)return reset();
+        if(start===null)start=now;
+        if(now-start>=2000){stopCounting();record('display',rev,pos)}
+      },200);
+    }
+    if(!admin()){
+      const notice=make('small',tools,'L’administration reçoit ton nom, la date, l’heure et le type d’appareil lors des affichages et ouvertures des annonces.');
+      notice.style.cssText='display:block;width:100%;padding:6px 9px;border-radius:10px;font:12px/1.35 system-ui;color:#23483c;background:#f1faf5eb';
+    }
     function show(i){
+      stopCounting();
       index=i;
       for(const b of [prev,toggle,next])b.style.display=list.length?'':'none';
       tools.style.display=list.length||admin()?'flex':'none';
@@ -630,12 +686,15 @@ mountMemberHub();
           if(v.title)make('strong',box,v.title);
           if(v.body)make('span',box,v.body);
         }
+        track(story,revision,i);
       }
       schedule();
     }
     function detail(e){
       if(!index)return;
-      e.preventDefault();e.stopImmediatePropagation();open(false);
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.isTrusted&&visible()&&!dialog?.open)record('open',revision,index);
+      open(false);
     }
     card.addEventListener('click',detail,true);
     async function read(){
@@ -780,6 +839,66 @@ mountMemberHub();
         form.reset();clearImage();selected=-1;publish.textContent='Publier';cancel.hidden=true;
       }
       cancel.onclick=reset;
+      function report(k){
+        const panel=make('section',d);
+        panel.className='af-news-report';
+        form.hidden=rows.hidden=status.hidden=true;
+        const back=make('button',panel,'‹ Retour aux annonces');
+        const reload=make('button',panel,'Actualiser le suivi');
+        back.onclick=()=>{
+          panel.remove();form.hidden=rows.hidden=status.hidden=false;
+          rows.querySelectorAll('.af-show-receipts')[k]?.focus();
+        };
+        make('h2',panel,saved[k].title||'Annonce '+(k+1));
+        photo(panel,saved[k]);
+        if(saved[k].body)make('p',panel,saved[k].body);
+        const info=make('p',panel,'Chargement…');info.setAttribute('role','status');
+        const search=make('input',panel);search.type='search';search.placeholder='Rechercher un actionnaire';
+        search.setAttribute('aria-label',search.placeholder);
+        const filter=make('select',panel);filter.setAttribute('aria-label','Filtrer le suivi');
+        ['Tous','Affichée','Ouverte','Sans confirmation'].forEach((v,i)=>filter.add(new Option(v,i)));
+        const results=make('div',panel);
+        const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+        make('small',panel,'Heure de '+zone+'. Dernier signal par type d’appareil. Affichée = au moins 75 % visibles pendant 2 s. Ouverte = clic ou toucher. Aucun signal ne prouve la lecture. Le suivi repart à zéro si le contenu change.');
+        const date=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'medium'});
+        const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+        let members=null;
+        const matches=(m,i)=>!i||i===3&&!m.devices.length||i===1&&m.devices.some(x=>x.display)||i===2&&m.devices.some(x=>x.open);
+        function draw(){
+          results.replaceChildren();
+          if(!members)return;
+          const q=norm(search.value);
+          for(const m of members){
+            if(!norm(m.name).includes(q)||!matches(m,+filter.value))continue;
+            const row=make('article',results);
+            make('strong',row,m.name);
+            if(!m.devices.length)make('p',row,'Sans confirmation');
+            for(const signal of m.devices){
+              const line=make('p',row);
+              make('b',line,({desktop:'PC',mobile:'Mobile',tablet:'Tablette'})[signal.device]||'Appareil');
+              if(signal.display)make('div',line,'Affichée le '+date(signal.display));
+              if(signal.open)make('div',line,'Ouverte le '+date(signal.open));
+            }
+          }
+          if(!results.children.length)make('p',results,'Aucun résultat.');
+        }
+        search.oninput=filter.onchange=draw;
+        reload.onclick=async()=>{
+          if(!live()||!admin())return;
+          reload.disabled=true;members=null;draw();info.textContent='Chargement…';
+          try{
+            const {data,error}=await window.__sb.rpc('af_admin_news_receipts',{p_revision:base,p_position:k+1});
+            if(!live()||!admin()||!panel.isConnected)return;
+            if(error||!Array.isArray(data))throw error;
+            members=data;
+            const count=i=>members.filter(m=>matches(m,i)).length;
+            info.textContent=members.length+' actionnaires • Affichages confirmés pour '+count(1)+' • Ouvertures pour '+count(2)+' • Sans confirmation : '+count(3);
+            draw();
+          }catch(e){info.textContent=e?.message==='revision_conflict'?'Liste modifiée. Ferme puis rouvre le carrousel.':'Suivi indisponible. Réessaie dans un instant.'}
+          finally{reload.disabled=false}
+        };
+        d.scrollTop=0;back.focus();reload.click();
+      }
       function render(){
         rows.replaceChildren();
         make('h3',rows,'Annonces publiées ('+saved.length+'/8)');
@@ -789,6 +908,8 @@ mountMemberHub();
           make('button',a,'Modifier').onclick=()=>{
             reset();selected=k;target.value=v.target||"";if(v.image)loadImage(v.image,true);title.value=v.title;body.value=v.body;publish.textContent='Enregistrer';cancel.hidden=false;title.focus();
           };
+          const follow=make('button',a,'Suivi des vues');
+          follow.className='af-show-receipts';follow.onclick=()=>report(k);
           make('button',a,'Retirer').onclick=()=>{
             if(confirm('Retirer cette annonce pour tous les actionnaires ?'))save(saved.filter((_,n)=>n!==k));
           };
