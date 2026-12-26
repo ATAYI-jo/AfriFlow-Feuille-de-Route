@@ -824,22 +824,8 @@
     promo.id = "afvSidePromo"; promo.className = "afv-side-promo";
     promo.setAttribute("role", "button"); promo.setAttribute("aria-label", "Ouvrir mon profil");
     promo.innerHTML =
-      '<div class="afv-promo-slide on"><div class="afv-mini-wrap"><div class="afv-mini-match">' + miniCardHTML() + "</div></div></div>" +
-      '<div class="afv-promo-slide afv-promo-mango">' + icon("market", 30) +
-      "<div><strong>Mangue séchée</strong><br><small>Le produit disponible sur la Marketplace</small></div></div>" +
-      '<div class="afv-promo-dots"><i class="on"></i><i></i></div>';
+      '<div class="afv-promo-slide on"><div class="afv-mini-wrap"><div class="afv-mini-match">' + miniCardHTML() + "</div></div></div>";
     adm.parentNode.insertBefore(promo, adm);
-    var slides = promo.querySelectorAll(".afv-promo-slide"),
-        dots = promo.querySelectorAll(".afv-promo-dots i"), i = 0;
-    if (promoTimer!==null) clearInterval(promoTimer);
-    promoTimer=setInterval(function () {
-      if (!active||!isAdmin()||!promo.isConnected) {
-        clearInterval(promoTimer);promoTimer=null;return;
-      }
-      i = (i + 1) % slides.length;
-      slides.forEach(function (s, k) { s.classList.toggle("on", k === i); });
-      dots.forEach(function (s, k) { s.classList.toggle("on", k === i); });
-    }, 4000);
     promo.addEventListener("click", function () {
       var b = document.getElementById("profileOpen"); if (b) b.click();
     });
