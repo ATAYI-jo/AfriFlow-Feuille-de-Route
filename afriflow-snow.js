@@ -25,10 +25,10 @@
   // propres), pas tous en même temps, jusqu'à la hauteur finale.
   let introOn = true, groundT0 = null;
   const mounds = [
-    {u:.04, delay:0,  tau:30}, {u:.16, delay:0,  tau:30},
-    {u:.30, delay:8,  tau:51}, {u:.46, delay:18, tau:63},
-    {u:.62, delay:6,  tau:45}, {u:.78, delay:14, tau:57},
-    {u:.90, delay:2,  tau:36}, {u:.98, delay:10, tau:42}
+    {u:.04, delay:0,   tau:11, amp:24}, {u:.16, delay:1.5, tau:14, amp:19},
+    {u:.30, delay:4,   tau:17, amp:22}, {u:.46, delay:7,   tau:20, amp:12},
+    {u:.62, delay:5,   tau:18, amp:13}, {u:.78, delay:3,   tau:15, amp:21},
+    {u:.90, delay:1,   tau:12, amp:25}, {u:.98, delay:2.5, tau:13, amp:20}
   ];
   const groundAge = () => groundT0 === null ? 0 : max(0, time - groundT0);
   const growth = (delay, tau) => {
@@ -931,7 +931,7 @@
     const deposit = b[k] + (b[k+1]-b[k])*(i-k);
     const slope = (1-u)**1.36 * (0.91 + 0.14*sin(16*u+side*4) + 0.045*sin(37*u+side));
     // Chaque coin pousse à son rythme après l'intro.
-    const grow = side ? growth(9, 46) : growth(0, 34);
+    const grow = side ? growth(4, 18) : growth(0, 14);
     return peak * slope * (1-exp(-deposit)) * grow;
   }
 
@@ -973,18 +973,20 @@
     if (introOn) return;
     const base = 11 + safeBottom * .62;
     const layers = [
-      {lift: 13, a: '#dcefffcc', b: '#a9cee7b8', f: 1.7, p: 2.1, delay: 6, tau: 45},
-      {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4, delay: 2, tau: 30},
-      {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0, delay: 0, tau: 21}
+      {lift: 13, a: '#dcefffcc', b: '#a9cee7b8', f: 1.7, p: 2.1, delay: 3, tau: 16},
+      {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4, delay: 1, tau: 11},
+      {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0, delay: 0, tau: 8}
     ];
     // Hauteur accumulée en u pour une couche, entre 0 et sa hauteur finale.
     const heightAt = (u, L) => {
       const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
       const sheet = growth(L.delay, L.tau);
-      const bumps = 5 * Math.exp(-((u - .16) ** 2) / .004)
-                  + 5 * Math.exp(-((u - .84) ** 2) / .004);
-      return (base * .55 + L.lift) * sheet
-        + (base * .45 + edge * 15 + bumps) * moundGrowth(u)
+      let tas = 0;
+      for (const m of mounds)
+        tas += m.amp * Math.exp(-((u - m.u) ** 2) / .0032) * growth(m.delay, m.tau);
+      return (base * .40 + L.lift * .8) * sheet
+        + (base * .35 + edge * 12) * moundGrowth(u)
+        + tas * (L.lift ? .55 : 1)
         + (3.2 * sin(u * 19 * L.f + L.p) + 1.7 * sin(u * 47 * L.f + L.p * 2)) * sheet;
     };
     for (const L of layers) {
