@@ -183,6 +183,12 @@
       if(Math.abs(x-j*span/64)<32) clear(banks[0],j);
       if(Math.abs(w-x-j*span/64)<32) clear(banks[1],j);
     }
+    if(!direct) for(let i=balls.length-1;i>=0;i--) {
+      const b=balls[i];
+      if(Math.hypot(b.x-x,b.y-y)<radius(b)+14) {
+        amount+=b.mass; balls.splice(i,1);
+      }
+    }
     if(!direct) for(let i=people.length-1;i>=0;i--){
       const p=people[i];
       if(Math.hypot(x-p.x*w,y-p.y*floor+36)<44) {
@@ -191,14 +197,78 @@
     }
     if(amount>0) {
       if(!direct || amount>.12) puff(x,y);
-      collected=min(40,collected+amount);
+      if(direct && stroke) stroke.mass+=amount;
+      else if(direct) {
+        // Keep recently swept powder available when the mouse approaches a pile.
+        const now=performance.now();
+        const nearby=loose && now-loose.time<650 && Math.hypot(x-loose.x,y-loose.y)<55;
+        loose={x,y,time:now,mass:min(32,amount+(nearby?loose.mass:0))};
+      } else collected=min(40,collected+amount);
       if(!direct) status.textContent='Neige ramassée · Choisis Bonhomme';
     }
     return amount>0;
   }
+  // A return stroke packs the loose powder, a single pass just sweeps.
+  const balls=[];
+  const grain=Array.from({length:85},()=>{
+    const angle=random()*Math.PI*2,r=Math.sqrt(random())*.94;
+    return [r*Math.cos(angle),r*sin(angle),.015+.054*random()];
+  });
+  const radius=b=>min(32,9*Math.cbrt(b.mass));
+  function roll(p) {
+    const s=stroke;
+    const dx=p.x-s.last.x;
+    if(!s.ball) {
+      if(!s.direction && Math.abs(p.x-s.start.x)>=14) {
+        s.direction=Math.sign(p.x-s.start.x);
+        s.edge=p.x;
+      }
+      if(!s.direction) return;
+      if((p.x-s.edge)*s.direction>0) s.edge=p.x;
+      if((s.edge-p.x)*s.direction<12 || s.mass<.35) return;
+      s.ball={mass:0,angle:0};
+      balls.push(s.ball);
+      if(balls.length>8) balls.shift();
+    }
+    const b=s.ball;
+    b.mass+=s.mass;
+    s.mass=0;
+    b.age=0;
+    const r=radius(b);
+    b.angle+=dx/r;
+    b.x=max(r,min(w-r,p.x));
+    b.y=max(r,min(floor-r,p.y-r-(s.touch?15:3)));
+    s.hit=true;
+  }
+  function drawBalls(dt) {
+    for(let i=balls.length-1;i>=0;i--) {
+      const b=balls[i];
+      if(stroke?.ball!==b) b.age+=dt;
+      if(b.age>45){ balls.splice(i,1);continue; }
+      const r=radius(b)*min(1,(45-b.age)/10);
+      ctx.save();
+      ctx.translate(b.x,b.y);
+      const shade=ctx.createRadialGradient(-r*.36,-r*.45,0,0,0,r);
+      shade.addColorStop(0,'#fff');
+      shade.addColorStop(.52,'#eff9ff');
+      shade.addColorStop(.84,'#c6deef');
+      shade.addColorStop(1,'#93b7d2');
+      ctx.shadowColor='#204a6155';ctx.shadowBlur=5;ctx.shadowOffsetY=3;
+      ctx.fillStyle=shade;
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor='transparent';
+      ctx.rotate(b.angle);
+      for(const [x,y,size] of grain) {
+        ctx.fillStyle=size>.044?'#ffffff96':'#6089ae40';
+        ctx.beginPath();ctx.arc(x*r,y*r,size*r,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   // Observe native gestures without taking pointer capture or changing touch-action.
   // Touch events keep reporting the stroke after a browser takes over a pan.
-  let stroke=null, hover=null, release=null;
+  let stroke=null, hover=null, release=null, loose=null;
   function resetSweep() { stroke=hover=release=null; }
   function sweepLine(a,b) {
     const dx=b.x-a.x,dy=b.y-a.y;
@@ -209,7 +279,7 @@
     return hit;
   }
   function directMove(e) {
-    if(dialog.open || !canvas.isConnected || e.target===host) { resetSweep(); return; }
+    if(dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
     const touch=e.type.startsWith('touch');
     if(!touch && (e.pointerType==='touch' || !e.isPrimary)) return;
     if(touch && e.touches.length>1) {resetSweep();return;}
@@ -219,7 +289,11 @@
     if(e.type==='touchstart' || e.type==='pointerdown') {
       resetSweep();
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
-      stroke={start:p,last:p,touch,button:e.target.closest?.('button,a[href],[role=button]')};
+      const ball=balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<radius(b)+6);
+      const mass=!touch && loose && performance.now()-loose.time<900 &&
+        Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
+      loose=null;
+      stroke={start:p,last:p,touch,ball,mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
     const end=e.type==='touchend'||e.type==='pointerup';
@@ -228,7 +302,6 @@
       if(!touch && !end && e.buttons===0) {
         const now=performance.now();
         if(hover && now-hover.time<100) sweepLine(hover,p);
-        else brush(p.x,p.y,true);
         hover={...p,time:now};
       }
       return;
@@ -241,11 +314,13 @@
     }
     if(stroke.active) {
       if(sweepLine(stroke.last,p)) stroke.hit=true;
+      roll(p);
       stroke.last=p;
     }
     if(end) {
       // Some browsers synthesize a click after dragging across the same button.
-      if(stroke.hit && stroke.button && max(dx,dy)>=10)
+      if(!stroke.ball) collected=min(40,collected+stroke.mass);
+      if(stroke.hit && stroke.button)
         release={button:stroke.button,time:performance.now()};
       stroke=null;
     }
@@ -486,6 +561,7 @@
     ctx.globalAlpha = 1;
     drawBank(0);
     drawBank(1);
+    drawBalls(dt);
     for(const p of people) snowman(p,dt);
     for(let i=dust.length-1;i>=0;i--){
       const d=dust[i];
@@ -500,7 +576,7 @@
 
   let scanAt=0;
   function followScroll() {
-    if(!dialog.open) {ledges=[];scanAt=performance.now()+90;}
+    if(!dialog.open) {ledges=[];scanAt=performance.now()+90;stroke=loose=null;}
   }
   function sync() {
     cancelAnimationFrame(frame);
