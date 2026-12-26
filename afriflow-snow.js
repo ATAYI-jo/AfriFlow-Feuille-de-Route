@@ -11,7 +11,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const print = matchMedia('print');
   const { sin, exp, random, min, max } = Math;
-  let w, h, floor, nextCheck, span, peak, flakes, frame, last, time = 0;
+  let density, w, h, floor, nextCheck, span, peak, flakes, frame, last, time = 0;
   const banks = [new Float32Array(65), new Float32Array(65)];
 
   // Cache a soft ice-blue fringe and a bright, slightly irregular core.
@@ -144,7 +144,7 @@
     const style=getComputedStyle(node);
     const left=corner(style.borderTopLeftRadius,r.width,r.height);
     const right=corner(style.borderTopRightRadius,r.width,r.height);
-    const start=max(1,left.rx*.28),end=max(1,right.rx*.28);
+    const start=max(1,left.rx*.42),end=max(1,right.rx*.42);
     const width=r.width-start-end;
     const arc=(distance,c)=>distance>=c.rx?0:
       c.ry*(1-Math.sqrt(max(0,1-(1-distance/c.rx)**2)));
@@ -513,17 +513,22 @@
 
   function resize() {
     const oldW=w,oldH=h;
-    w = max(1, canvas.clientWidth);
-    h = max(1, canvas.clientHeight);
+    const box=canvas.getBoundingClientRect();
+    w=max(1,box.width);
+    h=max(1,box.height);
     nextCheck = scanAt = 0;
-    const scale = min(devicePixelRatio, 2, Math.sqrt(3200000 / (w*h)));
+    density=devicePixelRatio;
+    const scale = min(density, 2, Math.sqrt(3200000 / (w*h)));
     if(canvas.width!==Math.ceil(w*scale)) canvas.width=Math.ceil(w*scale);
     if(canvas.height!==Math.ceil(h*scale)) canvas.height=Math.ceil(h*scale);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
     span = min(265, w * 0.29);
     peak = min(w < 650 ? 22 : 44, h * 0.055);
-    if(flakes && w===oldW && Math.abs(h-oldH)<180) {
-      for(const f of flakes) if(f.y>h) f.y-=oldH;
+    if(flakes && Math.abs(w-oldW)<64 && Math.abs(h-oldH)<180) {
+      for(const f of flakes) {
+        f.x*=w/oldW;
+        if(f.y>h) f.y-=oldH;
+      }
       return;
     }
     flakes = Array.from({length: min(185, Math.ceil(w*h/7800)+18)}, () => {
@@ -578,7 +583,12 @@
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    if (!moving && now-last < 31) return;
+    // A scrollbar can change the CSS width of the canvas without window.resize.
+    // Reconcile before drawing, so resizing never clears an already painted frame.
+    const box=canvas.getBoundingClientRect();
+    const resized=density!==devicePixelRatio || box.width!==w || box.height!==h;
+    if(resized) resize();
+    if (!resized && !moving && now-last < 31) return;
     const dt = min(0.08,(now-last)/1000);
     last = now;
     time += dt;
@@ -670,7 +680,7 @@
   function sync() {
     cancelAnimationFrame(frame);
     directEvents(false);
-    window.removeEventListener('resize',resize);
+
     document.removeEventListener('scroll',followScroll,true);
     if (motion.matches || print.matches || document.hidden) {
       if(dialog.open) dialog.close();
@@ -681,7 +691,7 @@
     directEvents(true);
     document.addEventListener('scroll',followScroll,{capture:true,passive:true});
     resize();
-    window.addEventListener('resize',resize);
+
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }
