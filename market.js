@@ -3356,12 +3356,18 @@ scan();
       }
       grid.classList.remove("show");q(".view").scrollTop=0;
     }
-    const items=[["card","Ma carte de membre"],["home","Accueil"],["market","Marketplace"],["documents","Documents","[data-dv-nav]"],["marketing","Marketing","[data-fdr-nav]"],["presence","Mes présences","[data-jp-nav]"],["treasury","Trésorerie"],["direction","Direction et secrétariat"],["messages","Messagerie"]];
-    if(u.censor)items.splice(7,0,["censor","Censeur","[data-cs-nav]"]);
+    const items=[["home","Accueil"],["documents","Documents","[data-dv-nav]"],["treasury","Trésorerie"],["direction","Direction et secrétariat"],["presence","Mes présences","[data-jp-nav]"],["marketing","Marketing","[data-fdr-nav]"],["messages","Messagerie"],["market","Marketplace"],["card","Ma carte de membre"]];
+    if(u.censor)items.splice(3,0,["censor","Censeur","[data-cs-nav]"]);
     for(const [key,fallback,selector] of items){
       const live=selector||["treasury","direction"].includes(key)?document.querySelector("#navList .nv"+(selector||'[data-id="'+key+'"]')):null;
       const title=live?.textContent.trim().replace(/\s*\(\d+\)$/,"")||fallback;
       const b=node("button",title,q("nav"));b.type="button";b.dataset.page=key;b.onclick=()=>page(key,title);
+      if(key==="card"&&typeof window.AfriHolderCard==="function"){
+        b.setAttribute("aria-label",title);b.setAttribute("data-card-mini","");
+        b.style.cssText="padding:0;background:transparent;border:0;flex:none;width:100%";
+        const mini=node("div","",b);mini.setAttribute("data-holder-card","");
+        window.AfriHolderCard(mini,{name:u.first||first,job:u.job,compact:true,preview:true});
+      }
     }
     q("#back").onclick=()=>{grid.classList.add("show");q(".view").scrollTop=0;};
     q("#desktop").onclick=()=>mode(false);q("#phone").onclick=()=>mode(true);
