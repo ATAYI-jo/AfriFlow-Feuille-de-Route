@@ -109,7 +109,47 @@
   const host = document.createElement('div');
   const dialog = {open:false, close(){}};
   const status = {textContent:''};
-  const cover = new WeakMap(), people = [], dust = [];
+  const cover = new WeakMap(), dust = [];
+  // Bonhomme pro construit par l'utilisateur : trois boules au sol à
+  // empiler base -> ventre -> tête, snap magnétique, animé dès le 2e
+  // empilement, vivant au 3e. Aucun bouton, aucune indication.
+  const builder = {
+    balls: [
+      {r:86, seed:11, placed:false, x:0, y:0},
+      {r:62, seed:23, placed:false, x:0, y:0},
+      {r:44, seed:37, placed:false, x:0, y:0}
+    ],
+    stage2At:0, stage3At:0, laid:false
+  };
+  const builderScale = () => min(w < 650 ? .60 : .82, h / 900);
+  const builderCx = () => max(96, min(150, w * .30));
+  function builderTarget(i) {
+    const sc = builderScale(), r = builder.balls.map(b => b.r * sc), cx = builderCx(), g = floor - 4;
+    if (i === 0) return {x:cx, y:g - r[0] * .82};
+    if (i === 1) return {x:cx, y:g - r[0] * .82 - r[0] * .62 - r[1] * .55};
+    return {x:cx, y:g - r[0] * .82 - r[0] * .62 - r[1] * .55 - r[1] * .58 - r[2] * .55};
+  }
+  function builderLayout() {
+    const sc = builderScale(), cx = builderCx(), g = floor - 4;
+    const homes = [cx + 128 * sc + 40, max(52, cx - 118 * sc - 18), min(w - 46, cx + 215 * sc + 70)];
+    builder.balls.forEach((b, i) => {
+      b.R = b.r * sc;
+      if (b.placed) { const t = builderTarget(i); b.x = t.x; b.y = t.y; }
+      else if (!builder.laid) { b.x = homes[i]; b.y = g - b.R * .82; }
+      else { b.x = max(b.R * .7, min(w - b.R * .7, b.x)); b.y = min(b.y, g - b.R * .82); }
+    });
+    builder.laid = true;
+  }
+  function builderPlace(i) {
+    const b = builder.balls[i], t = builderTarget(i);
+    b.x = t.x; b.y = t.y;
+    if (!b.placed) {
+      b.placed = true;
+      if (i === 1) builder.stage2At = performance.now();
+      if (i === 2) builder.stage3At = performance.now();
+      puff(b.x, b.y + b.R * .6);
+    }
+  }
   let ledges = [], collected = 0;
   banks.forEach(b => b.fill(.36));
 
@@ -291,12 +331,6 @@
         amount+=b.mass; balls.splice(i,1);
       }
     }
-    if(!direct) for(let i=people.length-1;i>=0;i--){
-      const p=people[i];
-      if(Math.hypot(x-p.x*w,y-p.y*floor+36)<44) {
-        people.splice(i,1); amount+=6;
-      }
-    }
     if(amount>0) {
       if(!direct || amount>.12) puff(x,y);
       if(direct && stroke) stroke.mass+=amount;
@@ -416,7 +450,10 @@
     if(e.type==='touchstart' || e.type==='pointerdown') {
       resetSweep();
       if((!touch && e.button!==0) || e.target.closest?.('input,textarea,select,[contenteditable=true],[role=slider]')) return;
-      const ball=balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
+      const bi=builder.balls.findIndex(b=>!b.placed);
+      const bb=bi>=0?builder.balls[bi]:null;
+      const build=bb && Math.hypot(p.x-bb.x,p.y-bb.y)<max(52,bb.R*1.45) ? bb : null;
+      const ball=!build && balls.slice().reverse().find(b=>Math.hypot(p.x-b.x,p.y-b.y)<max(46,radius(b)+30));
       // Double toucher sur une boule : elle éclate en particules de neige.
       if(ball) {
         const now=performance.now();
@@ -435,7 +472,7 @@
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
       if(ball){ball.vx=ball.vy=0;ball.tx=ball.x;ball.ty=ball.y;}
-      stroke={start:p,last:p,touch,ball,mass,button:e.target.closest?.('button,a[href],[role=button]')};
+      stroke={start:p,last:p,touch,ball,build,buildDx:build?build.x-p.x:0,buildDy:build?build.y-p.y:0,mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
     }
     const end=e.type==='touchend'||e.type==='pointerup';
@@ -451,17 +488,32 @@
     if(touch!==stroke.touch) return;
     const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
-      if(touch && dy>dx && !stroke.ball) {stroke=null;return;}
+      if(touch && dy>dx && !stroke.ball && !stroke.build) {stroke=null;return;}
       stroke.active=true;
     }
     if(stroke.active) {
-      if(sweepLine(stroke.last,p)) stroke.hit=true;
-      roll(p);
+      if(stroke.build) {
+        const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
+        b.x=max(b.R*.6,min(w-b.R*.6,p.x+stroke.buildDx));
+        b.y=min(p.y+stroke.buildDy,floor-4-b.R*.82);
+        const d=Math.hypot(b.x-t.x,b.y-t.y);
+        if(d<b.R*.95){ b.x+=(t.x-b.x)*.45; b.y+=(t.y-b.y)*.45;
+          if(d<b.R*.32){ builderPlace(i); stroke.build=null; stroke.hit=true; } }
+      } else {
+        if(sweepLine(stroke.last,p)) stroke.hit=true;
+        roll(p);
+      }
       stroke.last=p;
     }
     if(end) {
+      if(stroke.build) {
+        const b=stroke.build, i=builder.balls.indexOf(b), t=builderTarget(i);
+        if(Math.hypot(b.x-t.x,b.y-t.y)<b.R*1.0) builderPlace(i);
+        else b.y=floor-4-b.R*.82;
+        stroke.hit=true;
+      }
       // Some browsers synthesize a click after dragging across the same button.
-      if(!stroke.ball) collected=min(40,collected+stroke.mass);
+      if(!stroke.ball && !stroke.build) collected=min(40,collected+stroke.mass);
       if(stroke.hit && stroke.button)
         release={button:stroke.button,time:performance.now()};
       stroke=null;
@@ -512,33 +564,137 @@
     if(e.pointerType!=='touch') resetSweep();
   }
 
-  function snowman(p,dt) {
-    p.age+=dt;
+  // Rendu pro de l'aperçu validé : grains, scintillements, ombre de
+  // contact, écharpe pagne, visage vivant. Animé dès le ventre posé.
+  function builderBall(b, now) {
+    const sc = builderScale();
+    let R = b.R, ox = 0;
+    if (b === builder.balls[1] && b.placed && !builder.balls[2].placed) {
+      const k = min(1, (now - builder.stage2At) / 700);
+      R *= 1 + sin(now / 480) * .018 * k;
+      ox = sin(now / 620) * 3.5 * sc * k;
+    }
+    const bx = b.x + ox, by = b.y;
     ctx.save();
-    ctx.translate(p.x*w,p.y*floor);
-    const scale=min(1,p.age*4);
-    ctx.scale(scale,scale);
-    function disc(x,y,r,fill) {
-      ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle = 'rgba(70,110,140,.26)';
+    ctx.beginPath(); ctx.ellipse(bx, min(floor + 2, by + R * .88), R * .86, R * .15, 0, 0, 7);
+    ctx.filter = 'blur(5px)'; ctx.fill(); ctx.restore();
+    let g = ctx.createRadialGradient(bx - R*.38, by - R*.45, R*.08, bx, by, R*1.05);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(.45,'#f4f9fc');
+    g.addColorStop(.78,'#dbeaf2'); g.addColorStop(1,'#aecadb');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, R, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, R, 0, 7); ctx.clip();
+    let seed = b.seed * 997;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 150; i++) {
+      const a = rnd() * 7, d = Math.sqrt(rnd()) * R * .96;
+      ctx.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.55)' : 'rgba(150,180,200,.20)';
+      ctx.beginPath(); ctx.arc(bx + Math.cos(a)*d, by + Math.sin(a)*d, .6 + rnd()*1.5, 0, 7); ctx.fill();
     }
-    function ball(y,r) {
-      const g=ctx.createRadialGradient(-r*.34,y-r*.44,1,0,y,r);
-      g.addColorStop(0,'white');g.addColorStop(.67,'#eaf7ff');g.addColorStop(1,'#9bbbd0');
-      disc(0,y,r,g);
+    for (let i = 0; i < 16; i++) {
+      const a = rnd() * 7, d = Math.sqrt(rnd()) * R * .9;
+      const sx = bx + Math.cos(a)*d, sy = by + Math.sin(a)*d;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (.35 + .65*Math.abs(sin(now/700 + i))) + ')';
+      ctx.lineWidth = 1; ctx.beginPath();
+      ctx.moveTo(sx-3, sy); ctx.lineTo(sx+3, sy); ctx.moveTo(sx, sy-3); ctx.lineTo(sx, sy+3); ctx.stroke();
     }
-    ctx.lineWidth=2;ctx.strokeStyle='#70503b';ctx.lineCap='round';
-    for(const sign of [-1,1]){
-      ctx.beginPath();ctx.moveTo(sign*9,-37);ctx.lineTo(sign*28,-49);
-      ctx.moveTo(sign*22,-45);ctx.lineTo(sign*23,-52);ctx.stroke();
-    }
-    ball(-17,18);ball(-39,14);ball(-59,12);
-    ctx.fillStyle='#aa392d';ctx.fillRect(-12,-51,24,5);ctx.fillRect(5,-50,5,14);
-    for(const y of [-40,-31,-21]) disc(0,y,1.8,'#183743');
-    for(const x of [-4,4]) disc(x,-61,1.55,'#183743');
-    ctx.fillStyle='#e77820';ctx.beginPath();ctx.moveTo(-1,-59);ctx.lineTo(10,-56);ctx.lineTo(-1,-55);ctx.fill();
-    ctx.fillStyle='#154537';ctx.fillRect(-9,-78,18,11);ctx.fillRect(-14,-69,28,4);
-    ctx.fillStyle='#eab750';ctx.fillRect(-9,-72,18,3);
+    g = ctx.createRadialGradient(bx + R*.55, by + R*.6, R*.1, bx + R*.3, by + R*.3, R*1.2);
+    g.addColorStop(0,'rgba(110,150,185,.28)'); g.addColorStop(1,'rgba(110,150,185,0)');
+    ctx.fillStyle = g; ctx.fillRect(bx - R, by - R, R*2, R*2);
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = max(2, R*.045);
+    ctx.beginPath(); ctx.arc(bx, by, R*.965, Math.PI*1.05, Math.PI*1.55); ctx.stroke();
     ctx.restore();
+    ctx.strokeStyle = 'rgba(130,165,190,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(bx, by, R - .5, 0, 7); ctx.stroke();
+  }
+  const easeOut = t => 1 - Math.pow(1 - max(0, min(1, t)), 3);
+  function drawBuilder(now) {
+    if (!w || !floor) return;
+    builderLayout();
+    const sc = builderScale(), cx = builderCx();
+    const [base, belly, head] = builder.balls, full = head.placed;
+    builderBall(base, now);
+    if (belly.placed) { // bras en branches dès le 2e empilement
+      const grow = full ? 1 : easeOut((now - builder.stage2At) / 900);
+      const sway = sin(now / (full ? 300 : 620)) * (full ? .18 : .10) * grow;
+      ctx.strokeStyle = '#6b4630'; ctx.lineCap = 'round';
+      for (const [sd, a] of [[-1, .30 + sway], [1, full ? -.72 + sin(now/240)*.38 : -.18 - sway]]) {
+        const sx = cx + sd * belly.R * .74, sy = belly.y - belly.R * .12;
+        const len = belly.R * 1.02 * grow;
+        const ex = sx + sd * Math.cos(a) * len, ey = sy + sin(a) * len;
+        ctx.lineWidth = 7 * sc; ctx.beginPath(); ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + sd*len*.5, sy - belly.R*.16*grow + sway*10*sc, ex, ey); ctx.stroke();
+        ctx.lineWidth = 4 * sc;
+        for (let f = -1; f <= 1; f++) {
+          ctx.beginPath(); ctx.moveTo(ex, ey);
+          ctx.lineTo(ex + sd*16*sc*grow, ey + (f*13 - 6)*sc*grow); ctx.stroke();
+        }
+      }
+    }
+    builderBall(belly, now);
+    if (belly.placed) { // boutons un par un + scintillements au 2e
+      [-.28, .05, .38].forEach((o, i) => {
+        const pop = full ? 1 : easeOut(((now - builder.stage2At) - 250 - i*260) / 420);
+        if (pop <= 0) return;
+        const r = 5.8 * sc * pop * (1 + sin(now/500 + i) * .05);
+        const yy = belly.y + o * belly.R + (full ? 0 : sin(now/620) * 2 * sc);
+        ctx.fillStyle = '#24343d'; ctx.beginPath(); ctx.arc(cx, yy, r, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.beginPath(); ctx.arc(cx - r*.3, yy - r*.3, r*.3, 0, 7); ctx.fill();
+      });
+      if (!full) for (let i = 0; i < 10; i++) {
+        const a = now/900 + i*2.4, rr = belly.R * (1.12 + .08*sin(now/400 + i));
+        const sx = cx + Math.cos(a)*rr, sy = belly.y + sin(a)*rr*.72;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (.25 + .55*Math.abs(sin(now/350 + i*1.7))) + ')';
+        ctx.lineWidth = 1.4; ctx.beginPath();
+        ctx.moveTo(sx - 4*sc, sy); ctx.lineTo(sx + 4*sc, sy);
+        ctx.moveTo(sx, sy - 4*sc); ctx.lineTo(sx, sy + 4*sc); ctx.stroke();
+      }
+    }
+    builderBall(head, now);
+    if (full) { // 3e empilement : visage vivant + écharpe pagne
+      const R = head.R, hy = head.y + sin(now/420) * 2 * sc, sy = hy + R * .78;
+      ctx.save(); ctx.translate(cx, sy);
+      let g = ctx.createLinearGradient(-R, 0, R, 0);
+      g.addColorStop(0,'#14532d'); g.addColorStop(.5,'#1e7a3c'); g.addColorStop(1,'#0f4023');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, R*.92, R*.30, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(R*.54, R*.08); ctx.rotate(sin(now/380) * .07);
+      ctx.translate(-R*.54, -R*.08); ctx.fillStyle = '#166534';
+      ctx.beginPath(); ctx.roundRect(R*.28, R*.08, R*.52, R*1.05, R*.14); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#f59e0b';
+      for (let i = 0; i < 4; i++) {
+        ctx.save(); ctx.translate(R*.54, R*(.32 + i*.27)); ctx.rotate(Math.PI/4);
+        ctx.fillRect(-R*.09, -R*.09, R*.18, R*.18); ctx.restore();
+      }
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(-R*.92, -R*.30, R*1.84, R*.09); ctx.fillRect(-R*.92, R*.20, R*1.84, R*.07);
+      ctx.restore();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4 * sc;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath(); ctx.moveTo(cx + R*(.34 + i*.11), sy + R*1.12);
+        ctx.lineTo(cx + R*(.34 + i*.11), sy + R*1.30); ctx.stroke();
+      }
+      const blink = ((now/1000) % 3.4) < .12;
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = '#1c2b33'; ctx.beginPath();
+        if (blink) ctx.ellipse(cx + sd*R*.34, hy - R*.16, R*.085, R*.018, 0, 0, 7);
+        else ctx.arc(cx + sd*R*.34, hy - R*.16, R*.085, 0, 7);
+        ctx.fill();
+        if (!blink) { ctx.fillStyle = '#fff'; ctx.beginPath();
+          ctx.arc(cx + sd*R*.34 - R*.03, hy - R*.19, R*.028, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = 'rgba(90,60,40,.75)'; ctx.lineWidth = 2.6 * sc;
+        ctx.beginPath(); ctx.arc(cx + sd*R*.34, hy - R*.30, R*.13, Math.PI*1.15, Math.PI*1.85); ctx.stroke();
+        ctx.fillStyle = 'rgba(244,150,140,.38)'; ctx.beginPath();
+        ctx.ellipse(cx + sd*R*.55, hy + R*.14, R*.16, R*.10, 0, 0, 7); ctx.fill();
+      }
+      g = ctx.createLinearGradient(cx, hy, cx + R*.95, hy + R*.12);
+      g.addColorStop(0,'#fb923c'); g.addColorStop(1,'#ea580c');
+      ctx.fillStyle = g; ctx.beginPath();
+      ctx.moveTo(cx - R*.02, hy - R*.02); ctx.lineTo(cx + R*.98, hy + R*.13);
+      ctx.lineTo(cx - R*.02, hy + R*.20); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3 * sc;
+      ctx.beginPath(); ctx.arc(cx - R*.08, hy + R*.16, R*.34, Math.PI*.18, Math.PI*.78); ctx.stroke();
+    }
   }
 
   function resize() {
@@ -744,7 +900,7 @@
     drawBank(1);
     drawGround();
     drawBalls(dt);
-    for(const p of people) snowman(p,dt);
+    drawBuilder(now);
     for(let i=dust.length-1;i>=0;i--){
       const d=dust[i];
       d.life-=dt;
