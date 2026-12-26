@@ -274,7 +274,7 @@
     if(drawerOpen){candidates=[];track();return;}
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
       .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
-    track(true);
+    track(false);
   }
   // Paint in button coordinates so compositor scrolling moves both together.
   function detach(b) {
@@ -305,11 +305,14 @@
     b.local=layer.getContext('2d');
     b.local.setTransform(layer.width/r.width,0,0,layer.height/16,0,0);
     b.base=inset?12.65:Math.min(7,r.height*.19);
-    b.node=node;
+    b.node=node;b.paintAt=0;
     if(layer.parentNode!==node) node.appendChild(layer);
   }
   function track(refresh=false) {
     const visible=[];
+    // Gather layout reads first; attaching canvases during the reads
+    // repeatedly forces layout on a long desktop marketplace.
+    const measurements=[];
     for(const node of candidates) {
       if(node.closest("#side"))continue;
       const r=node.getBoundingClientRect();
@@ -317,15 +320,19 @@
          r.top>floor-6 || r.right<1 || r.left>=w) continue;
       const hit=document.elementFromPoint(r.left+r.width/2,r.top+6);
       if(!node.contains(hit)) continue;
+      measurements.push({node,r});
+      if(measurements.length===35)break;
+    }
+    for(const {node,r} of measurements) {
       let b=cover.get(node);
       if(!b) {
         b={snow:Float32Array.from({length:25},()=>.17+random()*.10),
           phase:random()*6.28,side:random()<.5?-1:1,next:time+5+random()*5};
         cover.set(node,b);
       }
-      if(refresh || b.w!==r.width || b.h!==r.height || b.layer?.parentNode!==node) {
+      if(refresh || b.w!==r.width || b.h!==r.height || b.layer?.parentNode!==node || b.className!==node.className) {
         Object.assign(b,geometry(node,r));
-        attach(b,node,r);
+        attach(b,node,r);b.className=node.className;
       }
       b.x=r.left+b.start;
       b.y=r.top+.65;
@@ -343,7 +350,6 @@
   function cap(b,dt) {
     const {width,snow,offsets}=b;
     const ctx=b.local,x=b.start,y=b.base;
-    ctx.clearRect(0,0,b.w,16);
     for(let i=0;i<=24;i++)
       snow[i]=min(1,snow[i]+dt*(.043+.009*sin(i*.7+b.phase)));
     // Shed a small section at a time, leaving a gap that fills up again.
@@ -360,6 +366,11 @@
         b.side*=-1;b.next=time+6+random()*7;
       } else b.next=time+1;
     }
+    // The drift changes slowly; the browser scrolls the already painted
+    // canvas with its button. Update the texture at 12 Hz, not every frame.
+    if(time<(b.paintAt||0))return;
+    b.paintAt=time+.069+(b.phase/6.28)*.028;
+    ctx.clearRect(0,0,b.w,16);
     ctx.beginPath();
     for(let i=0;i<=48;i++) {
       const px=x+i*width/48,py=y+offsets[i]-heightAt(b,i);
@@ -656,7 +667,7 @@
         scatterParticle(x,b.y,(random()-.5)*speed*1.6+direction*70,-75-random()*240,j%6===0?1:0);
         if(j%8===0)scatterParticle(x,b.y,(random()-.5)*speed,-100-random()*130,2);
       }
-      b.snow.fill(0);
+      b.snow.fill(0);b.paintAt=0;
     }
     if(flakes)for(const f of flakes) {
       const dx=(f.x-w*.5)/max(1,w*.5),dy=(f.y-h*.5)/max(1,h*.5);
@@ -665,7 +676,7 @@
       f.y=-f.size-random()*h*.6;
     }
     for(const row of banks) row.fill(0);
-    spills.length=0;groundT0=time;
+    spills.length=0;groundT0=time;groundPaintAt=-Infinity;
     // Keep a small ordinary dust component for loose powder near the floor.
     for(let i=0;i<16&&dust.length<120;i++)dust.push({x:random()*w,y:floor-8,vx:(random()-.5)*400,vy:-180-random()*220,life:.8+random()*.3});
   }
@@ -1087,7 +1098,7 @@
   }
 
   function resize() {
-    const oldW=w,oldH=h;
+    const oldW=w,oldH=h;groundPaintAt=-Infinity;
     const box=canvas.getBoundingClientRect();
     w=max(1,box.width);
     h=max(1,box.height);
@@ -1150,7 +1161,7 @@
     ctx.fillStyle = shade;
     ctx.beginPath();
     ctx.moveTo(-2,2);
-    for (let x=0; x<=span; x++) {
+    for (let x=0; x<=span; x+=2) {
       const grain = (0.48*sin(x*1.6)+0.4*sin(x*0.52+side))*(1-x/span);
       ctx.lineTo(x,-depth(side,x/span)+grain);
     }
@@ -1169,8 +1180,13 @@
   // swallowing the safe-area strip where a stray swipe leaves the app.
   // Aucun tas pendant la vidéo d'intro ; après, accumulation progressive :
   // d'abord une couche fine, puis chaque tas monte à son rythme.
+  let groundPaintAt=-Infinity;
   function drawGround() {
     if (!gtx || !w) return;
+    // This separate canvas has no rapidly moving particles. Repaint it
+    // only eight times per second while preserving its exact geometry.
+    if(time<groundPaintAt)return;
+    groundPaintAt=time+.125;
     const H = 72;
     gtx.clearRect(0, 0, w, H);
     if (introOn) return;
@@ -1180,17 +1196,26 @@
       {lift: 6, a: '#f4fbff', b: '#c3ddef', f: 2.6, p: .4, delay: 1, tau: 11},
       {lift: 0, a: '#ffffff', b: '#d7ecfa', f: 3.9, p: 4.0, delay: 0, tau: 8}
     ];
-    // Hauteur accumulée en u pour une couche, entre 0 et sa hauteur finale.
-    const heightAt = (u, L) => {
-      const edge = Math.pow(Math.abs(u - .5) * 2, 2.4);
-      const sheet = growth(L.delay, L.tau);
-      let tas = 0;
-      for (const m of mounds)
-        tas += m.amp * Math.exp(-((u - m.u) ** 2) / .0032) * growth(m.delay, m.tau);
-      return (base * .40 + L.lift * .8) * sheet
-        + (base * .35 + edge * 12) * moundGrowth(u)
-        + tas * (L.lift ? .55 : 1)
-        + (3.2 * sin(u * 19 * L.f + L.p) + 1.7 * sin(u * 47 * L.f + L.p * 2)) * sheet;
+    // Geometry is identical for the three layers. Calculate the mound
+    // growth once per repaint and reuse every sampled horizontal point.
+    const progress=mounds.map(m=>growth(m.delay,m.tau));
+    const sheets=new Map(layers.map(L=>[L,growth(L.delay,L.tau)]));
+    const pointCache=new Map();
+    const heightAt=(u,L)=>{
+      let point=pointCache.get(u);
+      if(!point){
+        let weight=0,sum=0,tas=0;
+        for(let i=0;i<mounds.length;i++){
+          const m=mounds[i],d=(u-m.u)**2,g=exp(-d/.012);
+          sum+=g*progress[i];weight+=g;tas+=m.amp*exp(-d/.0032)*progress[i];
+        }
+        const edge=Math.pow(Math.abs(u-.5)*2,2.4);
+        point={base:(base*.35+edge*12)*(weight?sum/weight:growth(0,24)),tas};
+        pointCache.set(u,point);
+      }
+      const sheet=sheets.get(L);
+      return (base*.40+L.lift*.8)*sheet+point.base+point.tas*(L.lift?.55:1)
+        +(3.2*sin(u*19*L.f+L.p)+1.7*sin(u*47*L.f+L.p*2))*sheet;
     };
     for (const L of layers) {
       gtx.beginPath();
@@ -1225,11 +1250,15 @@
     frame = requestAnimationFrame(tick);
     // A scrollbar can change the CSS width of the canvas without window.resize.
     // Reconcile before drawing, so resizing never clears an already painted frame.
-    if (viewportDirty || moving || now>=nextCheck) alignViewport();
-    const box=canvas.getBoundingClientRect();
-    const resized=density!==devicePixelRatio || box.width!==w || box.height!==h;
+    const reconcile=viewportDirty||moving||now>=nextCheck||density!==devicePixelRatio;
+    if (reconcile) alignViewport();
+    const box=reconcile?canvas.getBoundingClientRect():null;
+    const resized=density!==devicePixelRatio || (box&&(box.width!==w || box.height!==h));
     if(resized) resize();
-    if (!resized && !moving && now-last < 31) return;
+    // Desktop follows a normal ~60 Hz refresh, while coarse-pointer mobile
+    // retains its previous battery-conscious 30 Hz cadence.
+    const minimumFrame=mobileViewport.matches?31:15;
+    if (!resized && !moving && now-last < minimumFrame) return;
     const dt = min(0.08,(now-last)/1000);
     last = now;
     time += dt;
@@ -1328,6 +1357,7 @@
       !document.documentElement.classList.contains('no-intro') &&
       !document.documentElement.classList.contains('af-intro-finished') &&
       getComputedStyle(intro).display!=='none');
+    if(introOn!==playing)groundPaintAt=-Infinity;
     introOn=playing;
     if (playing) groundT0=null;
     else if (groundT0===null) groundT0=time;
