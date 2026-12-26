@@ -1,173 +1,173 @@
 /* Styles de la carte d’origine, isolés du profil administrateur. */
-#profileMain [data-holder-card]{--afv-edge:rgba(255,255,255,.8);--afv-ink:#10231a;--afv-muted:#33523f;margin-block:12px 20px;}
-#profileMain [data-holder-card] .afv2-cardzone{max-width: 700px; margin: 0px auto 18px;}
-#profileMain [data-holder-card] .afv2-cardwrap{container-type: inline-size; width: 100%; min-width: 0px;}
-#profileMain [data-holder-card] .afv2-card{position: relative; display: block; aspect-ratio: 1.586 / 1; perspective: 1500px; cursor: pointer; border-radius: clamp(20px, 5.2cqw, 36px); -webkit-tap-highlight-color: transparent;}
-#profileMain [data-holder-card] .afv2-card:focus-visible{outline: rgb(247, 161, 2) solid 3px; outline-offset: 4px;}
-#profileMain [data-holder-card] .afv2-card-inner{position: absolute; inset: 0px; transform-style: preserve-3d; transition: transform 0.85s cubic-bezier(0.22, 0.75, 0.25, 1);}
-#profileMain [data-holder-card] .afv2-card.flipped .afv2-card-inner{transform: rotateY(180deg);}
-#profileMain [data-holder-card] .afv2-face{position: absolute; inset: 0px; overflow: hidden; border-radius: clamp(20px, 5.2cqw, 36px); color: rgb(18, 46, 32); padding: 0px; display: flex; flex-direction: column; line-height: 1.25; background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(233, 248, 241, 0.68) 45%, rgba(206, 241, 226, 0.72) 100%); backdrop-filter: blur(22px) saturate(185%) brightness(1.08); border: 1px solid rgba(255, 255, 255, 0.96); box-shadow: rgba(18, 60, 40, 0.24) 0px 18px 44px, rgb(255, 255, 255) 0px 1px 0px inset, rgba(125, 195, 165, 0.38) 0px 0px 0px 1px inset; backface-visibility: hidden !important;}
-#profileMain [data-holder-card] .afv2-face::before{content: ""; position: absolute; inset: 0px; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 38%), linear-gradient(115deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 34%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, 0.18) 68%, rgba(255, 255, 255, 0) 84%), radial-gradient(52cqw 34cqw at 108% -14%, rgba(244, 182, 79, 0.16), transparent 64%), radial-gradient(46cqw 32cqw at -12% 114%, rgba(110, 200, 165, 0.18), transparent 64%);}
-#profileMain [data-holder-card] .afv2-face > *{position: relative; z-index: 1;}
-#profileMain [data-holder-card] .afv2-front{transform: rotateY(0deg) translateZ(0.5px);}
-#profileMain [data-holder-card] .afv2-back{transform: rotateY(180deg) translateZ(0.5px);}
-#profileMain [data-holder-card] .afv2-mc-head{display: flex; align-items: center; gap: 3cqw; padding: 2.1cqw 5cqw 1.9cqw; background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));}
-#profileMain [data-holder-card] .afv2-mc-logo{flex: 0 0 auto; line-height: 0;}
-#profileMain [data-holder-card] .afv2-mc-logo img{height: 12.6cqw; width: auto; display: block;}
-#profileMain [data-holder-card] .afv2-mc-brand{min-width: 0px;}
-#profileMain [data-holder-card] .afv2-mc-brand b{display: block; font-size: 5.3cqw; line-height: 1.02; font-weight: 850; letter-spacing: -0.015em; color: rgb(20, 83, 47);}
-#profileMain [data-holder-card] .afv2-mc-brand span{display: block; margin-top: 0.6cqw; font-size: 2.7cqw; font-weight: 700; color: rgb(51, 82, 63);}
-#profileMain [data-holder-card] .afv2-mc-title{margin-left: auto; text-align: right; flex: 0 0 auto;}
-#profileMain [data-holder-card] .afv2-mc-title b{display: block; font-size: 3.5cqw; font-weight: 850; letter-spacing: 0.13em; line-height: 1.15; color: rgb(23, 51, 38);}
-#profileMain [data-holder-card] .afv2-mc-title span{display: block; margin-top: 0.5cqw; font-size: 3cqw; font-weight: 800; color: rgb(143, 82, 8);}
-#profileMain [data-holder-card] .afv2-mc-body{display: flex; gap: 4.6cqw; align-items: flex-start; padding: 3.8cqw 5cqw 0px; flex: 1 1 0%; min-height: 0px;}
-#profileMain [data-holder-card] .afv2-mc-photo{flex: 0 0 auto; width: 23.5cqw; aspect-ratio: 3 / 3.85; background: rgb(255, 255, 255); padding: 0.7cqw; border: 0.28cqw solid rgba(255, 255, 255, 0.9); border-radius: 1.2cqw; box-shadow: rgba(10, 45, 28, 0.22) 0px 4px 14px, rgba(31, 93, 58, 0.18) 0px 0px 0px 1px inset; display: flex; align-items: center; justify-content: center; overflow: hidden;}
-#profileMain [data-holder-card] .afv2-mc-photo img{width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block; border-radius: 0.6cqw;}
-#profileMain [data-holder-card] .afv2-mc-photo .afv-initials{font-size: 8cqw;}
-#profileMain [data-holder-card] .afv2-mc-fields{min-width: 0px; flex: 1 1 0%;}
-#profileMain [data-holder-card] .afv2-mc-row{padding: 1.55cqw 0px 1.7cqw;}
-#profileMain [data-holder-card] .afv2-mc-row:first-child{padding-top: 0.2cqw;}
-#profileMain [data-holder-card] .afv2-mc-label{display: block; font-size: 2.3cqw; font-weight: 850; letter-spacing: 0.15em; text-transform: uppercase; color: rgb(33, 64, 46);}
-#profileMain [data-holder-card] .afv2-mc-name{font-size: 6cqw; line-height: 1.08; font-weight: 850; letter-spacing: -0.01em; color: rgb(18, 61, 39); margin-top: 0.4cqw; overflow-wrap: anywhere;}
-#profileMain [data-holder-card] .afv2-mc-value{display: flex; align-items: center; gap: 1.4cqw; font-size: 3.6cqw; font-weight: 800; line-height: 1.2; margin-top: 0.5cqw; color: rgb(23, 51, 38); font-variant-numeric: tabular-nums; white-space: nowrap;}
-#profileMain [data-holder-card] .afv2-mc-dot{width: 1.9cqw; height: 1.9cqw; border-radius: 50%; background: rgb(31, 157, 85); flex: 0 0 auto; box-shadow: rgba(31, 157, 85, 0.18) 0px 0px 0px 0.55cqw;}
-#profileMain [data-holder-card] .afv2-mc-grid{display: grid; grid-template-columns: 1fr 1fr; gap: 3.4cqw;}
-#profileMain [data-holder-card] .afv2-mc-grid .afv2-mc-row{padding-bottom: 0px;}
-#profileMain [data-holder-card] .afv2-mc-foot{margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; background: transparent; color: rgb(39, 68, 52); padding: 1.6cqw 5cqw 2.4cqw; font-size: 2.65cqw;}
-#profileMain [data-holder-card] .afv2-mc-slogan{font-style: italic; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-#profileMain [data-holder-card] .afv2-card.flipped .afv2-hand{display: none;}
-#profileMain [data-holder-card] .afv2-mc-stripe{height: 6.8cqw; margin-top: 2.2cqw; background: linear-gradient(rgba(51, 51, 51, 0.92), rgba(20, 20, 20, 0.94) 55%, rgba(35, 35, 35, 0.92));}
-#profileMain [data-holder-card] .afv2-mc-backhead{display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 1.7cqw 5cqw 0px;}
-#profileMain [data-holder-card] .afv2-mc-backhead b{font-size: 3.1cqw; font-weight: 850; color: rgb(20, 83, 47);}
-#profileMain [data-holder-card] .afv2-mc-backhead b span{color: rgb(51, 82, 63); font-weight: 750;}
-#profileMain [data-holder-card] .afv2-mc-watermark{position: absolute; right: -5cqw; bottom: 4cqw; width: 44cqw; height: auto; opacity: 0.09; pointer-events: none; z-index: 0;}
-#profileMain [data-holder-card] .afv2-mc-backbody{display: flex; gap: 4.6cqw; align-items: flex-start; padding: 2.2cqw 5cqw 0px; flex: 1 1 0%; min-height: 0px;}
-#profileMain [data-holder-card] .afv2-mc-qr{flex: 0 0 auto; width: 22cqw; background: rgb(255, 255, 255); border: 0.28cqw solid rgba(255, 255, 255, 0.95); border-radius: 1.2cqw; padding: 1.5cqw; text-align: center; color: rgb(20, 64, 28); box-shadow: rgba(10, 45, 28, 0.22) 0px 4px 14px, rgba(31, 93, 58, 0.18) 0px 0px 0px 1px inset;}
-#profileMain [data-holder-card] .afv2-mc-qr .afv-ic{display: flex; justify-content: center;}
-#profileMain [data-holder-card] .afv2-mc-qr b{display: block; margin-top: 1.1cqw; font-size: 2.25cqw; font-weight: 850; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(20, 83, 47);}
-#profileMain [data-holder-card] .afv2-mc-qr small{display: block; margin-top: 0.3cqw; font-size: 1.9cqw; font-weight: 750; color: rgb(51, 82, 63); line-height: 1.35;}
-#profileMain [data-holder-card] .afv2-mc-backfields{min-width: 0px; flex: 1 1 0%; padding-top: 0.6cqw;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-row{display: flex; align-items: baseline; gap: 2cqw; padding: 1.55cqw 0px;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-label{flex: 0 0 auto; width: 21.5cqw; font-size: 2.1cqw;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-value{font-size: 3.25cqw; margin-top: 0px;}
-#profileMain [data-holder-card] .afv2-mc-mentions{margin: 0px 5cqw; padding: 1.9cqw 0px 2.6cqw; font-size: 2.2cqw; line-height: 1.45; color: rgb(36, 63, 48); font-weight: 550;}
-#profileMain [data-holder-card] .afv2-mc-mentions p{margin: 0px;}
-#profileMain [data-holder-card] .afv2-mc-mentionfoot{font-style: italic; color: rgb(39, 68, 52); margin-top: 1cqw !important;}
-#profileMain [data-holder-card] .afv2-cardactions{display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;}
-#profileMain [data-holder-card] .afv2-cardactions button{min-height: 48px; padding: 12px 18px; border-radius: 14px; font-weight: 750; background: var(--afv-glass-strong); color: var(--afv-ink); border: 1px solid var(--afv-edge);}
-#profileMain [data-holder-card] .afv2-cardactions button.primary{background: rgb(31, 93, 58); color: rgb(255, 255, 255); border-color: rgb(31, 93, 58);}
-#profileMain [data-holder-card] .afv2-cardnote{margin: 10px 2px 0px; font-size: 0.88rem; line-height: 1.5; color: var(--afv-ink); text-shadow: rgba(255, 255, 255, 0.65) 0px 1px 10px;}
-body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardnote{text-shadow: rgba(0, 0, 0, 0.55) 0px 1px 10px;}
-#profileMain [data-holder-card] .afv2-card2{border-radius: 24px; padding: clamp(20px, 3.4vw, 30px); background: var(--afv-glass-strong); color: var(--afv-ink); border: 1px solid var(--afv-edge); box-shadow: rgba(18, 55, 34, 0.14) 0px 16px 42px, rgba(255, 255, 255, 0.5) 0px 1px 0px inset; backdrop-filter: blur(18px) saturate(150%);}
-#profileMain [data-holder-card] .afv2-card2 h3{margin: 0px; font-size: clamp(1.25rem, 2.6vw, 1.55rem); line-height: 1.2; color: var(--afv-ink);}
-@media (max-width: 720px) {#profileMain [data-holder-card] .afv2-card2{padding: 20px 16px; border-radius: 20px;}
-#profileMain [data-holder-card] .afv2-cardactions button{flex: 1 1 150px;}}
-@media (prefers-reduced-motion: reduce) {#profileMain [data-holder-card] .afv2-card-inner{transition: none;}}
-#profileMain [data-holder-card] .afv-motif{inset: 0px; width: 100%; height: 100%; pointer-events: none; opacity: 0.34; position: absolute !important; z-index: 0 !important;}
-#profileMain [data-holder-card] .afv2-face .afv-motif{opacity: 0.3;}
-#profileMain [data-holder-card] .afv-frise{left: 0px; right: 0px; bottom: 0px; height: 1.7cqw; min-height: 5px; pointer-events: none; opacity: 0.85; background: repeating-linear-gradient(90deg, rgb(32, 110, 31) 0px, rgb(32, 110, 31) 26px, rgb(248, 194, 6) 26px, rgb(248, 194, 6) 34px, rgb(228, 92, 57) 34px, rgb(228, 92, 57) 52px, rgb(39, 121, 36) 52px, rgb(39, 121, 36) 60px, rgb(245, 130, 0) 60px, rgb(245, 130, 0) 78px); position: absolute !important; z-index: 2 !important;}
-#profileMain [data-holder-card] .afv2-mc-foot{padding-bottom: 3.6cqw;}
-#profileMain [data-holder-card] .afv2-mc-mentions{padding-bottom: 3.8cqw;}
-#profileMain [data-holder-card] .afv2-mc-name.long{font-size: 4.55cqw; line-height: 1.14;}
-#profileMain [data-holder-card] .afv2-cardactions button.primary{box-shadow: rgba(31, 93, 58, 0.32) 0px 10px 24px; background: linear-gradient(135deg, rgb(48, 135, 35), rgb(31, 93, 58)) !important; color: rgb(255, 255, 255) !important; border: 1px solid rgb(31, 93, 58) !important;}
-#profileMain [data-holder-card] .afv2-cardactions button:not(.primary){background: rgb(255, 255, 255) !important; color: rgb(16, 35, 26) !important; border: 1px solid rgba(16, 35, 26, 0.25) !important;}
-body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:not(.primary){background: rgba(12, 52, 30, 0.92) !important; color: rgb(244, 255, 248) !important; border-color: rgba(180, 255, 205, 0.4) !important;}
-#profileMain [data-holder-card] .afv2-face{background: linear-gradient(135deg, rgba(255, 255, 255, 0.66) 0%, rgba(233, 248, 241, 0.56) 45%, rgba(206, 241, 226, 0.6) 100%);}
-#profileMain [data-holder-card] .afv-frise{min-height: 0px; border-radius: inherit; opacity: 0.42; filter: blur(0.4px); background: repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left top / 100% max(4px, 1.15cqw) no-repeat, repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left bottom / 100% max(4px, 1.15cqw) no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left top / max(4px, 1.15cqw) 100% no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) right top / max(4px, 1.15cqw) 100% no-repeat; box-shadow: rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.28) 0px 0px 2.6cqw inset; inset: 0px !important; height: auto !important;}
-#profileMain [data-holder-card] .afv-frise{opacity: 0.16; filter: blur(0.8px); background: repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left top / 100% max(3px, 0.9cqw) no-repeat, repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left bottom / 100% max(3px, 0.9cqw) no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left top / max(3px, 0.9cqw) 100% no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) right top / max(3px, 0.9cqw) 100% no-repeat; box-shadow: rgba(255, 255, 255, 0.5) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.22) 0px 0px 2.2cqw inset;}
-#profileMain [data-holder-card] .afv2-mc-fields{display: flex; flex-direction: column; justify-content: center; gap: 2.2cqw;}
-#profileMain [data-holder-card] .afv2-mc-poste{font-size: 4.3cqw; font-weight: 850; line-height: 1.18; margin-top: 0.6cqw; color: rgb(143, 82, 8);}
-#profileMain [data-holder-card] .afv2-mc-poste small{display: block; margin-top: 1cqw; font-size: 2.9cqw; font-weight: 700; line-height: 1.35; color: rgb(51, 82, 63);}
-#profileMain [data-holder-card] .afv2-mc-backfields{min-width: 0px;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-row{align-items: flex-start;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-label{width: 17cqw;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-value{white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-width: 0px; flex: 1 1 0%;}
-#profileMain [data-holder-card] .afv2-mc-name,#profileMain [data-holder-card] .afv2-mc-poste,#profileMain [data-holder-card] .afv2-mc-poste small{overflow-wrap: anywhere; white-space: normal;}
-#profileMain [data-holder-card] .afv2-face{overflow: hidden;}
-#profileMain [data-holder-card] .afv2-card-inner{border-radius: clamp(20px, 5.2cqw, 36px);}
-#profileMain [data-holder-card] .afv2-face{border-radius: clamp(20px, 5.2cqw, 36px); clip-path: inset(0px round clamp(20px, 5.2cqw, 36px));}
-#profileMain [data-holder-card] .afv2-face::before,#profileMain [data-holder-card] .afv-motif,#profileMain [data-holder-card] .afv-frise{border-radius: inherit;}
-#profileMain [data-holder-card] .afv2-face .afv-motif,#profileMain [data-holder-card] .afv2-face .afv-frise{border-radius: clamp(20px, 5.2cqw, 36px);}
-#profileMain [data-holder-card] .afv2-mc-head{flex: 0 0 auto; padding: 1.6cqw 5cqw 1.2cqw;}
-#profileMain [data-holder-card] .afv2-mc-logo img{height: 10cqw;}
-#profileMain [data-holder-card] .afv2-mc-brand b{font-size: 4.7cqw;}
-#profileMain [data-holder-card] .afv2-mc-brand span{font-size: 2.4cqw; margin-top: 0.4cqw;}
-#profileMain [data-holder-card] .afv2-mc-title b{font-size: 3.1cqw;}
-#profileMain [data-holder-card] .afv2-mc-title span{font-size: 2.7cqw;}
-#profileMain [data-holder-card] .afv2-mc-body{padding: 2cqw 5cqw 0px; gap: 4cqw; overflow: hidden;}
-#profileMain [data-holder-card] .afv2-mc-photo{width: 20cqw;}
-#profileMain [data-holder-card] .afv2-mc-fields{gap: 1.2cqw; min-height: 0px;}
-#profileMain [data-holder-card] .afv2-mc-row{padding: 0.5cqw 0px;}
-#profileMain [data-holder-card] .afv2-mc-row:first-child{padding-top: 0px;}
-#profileMain [data-holder-card] .afv2-mc-label{font-size: 2.1cqw;}
-#profileMain [data-holder-card] .afv2-mc-name{font-size: 5.2cqw; line-height: 1.08;}
-#profileMain [data-holder-card] .afv2-mc-name.long{font-size: 4.9cqw;}
-#profileMain [data-holder-card] .afv2-mc-poste{font-size: 3.7cqw; line-height: 1.15; margin-top: 0.4cqw;}
-#profileMain [data-holder-card] .afv2-mc-poste small{font-size: 2.45cqw; line-height: 1.3; margin-top: 0.7cqw;}
-#profileMain [data-holder-card] .afv2-mc-foot{flex: 0 0 auto; padding: 1cqw 5cqw 1.8cqw; font-size: 2.4cqw;}
-#profileMain [data-holder-card] .afv2-mc-stripe{flex: 0 0 auto; height: 5.5cqw; margin-top: 1.6cqw;}
-#profileMain [data-holder-card] .afv2-mc-backhead{flex: 0 0 auto; padding: 1.4cqw 5cqw 0px;}
-#profileMain [data-holder-card] .afv2-mc-backbody{padding: 1.6cqw 5cqw 0px; overflow: hidden;}
-#profileMain [data-holder-card] .afv2-mc-qr{width: 20cqw; padding: 1.2cqw;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-row{padding: 1cqw 0px;}
-#profileMain [data-holder-card] .afv2-mc-backfields .afv2-mc-value{font-size: 3cqw;}
-#profileMain [data-holder-card] .afv2-mc-mentions{flex: 0 0 auto; padding: 1.4cqw 0px 2cqw; font-size: 2.05cqw; line-height: 1.4;}
-#profileMain [data-holder-card] .afv-photo-btn{position: relative; cursor: pointer; font: inherit; background: linear-gradient(160deg, rgb(238, 240, 239), rgb(221, 225, 223)) !important; border-color: rgba(120, 128, 124, 0.55) !important;}
-#profileMain [data-holder-card] .afv-photo-btn:focus-visible{outline: rgb(47, 158, 95) solid 3px; outline-offset: 2px;}
-#profileMain [data-holder-card] .afv-photo-label{position: absolute; left: 0px; right: 0px; bottom: 0px; z-index: 2; padding: 1.5cqw 1cqw; background: rgba(52, 58, 55, 0.78); color: rgb(255, 255, 255); text-align: center; font-size: 2.05cqw; line-height: 1.25; font-weight: 800; pointer-events: none;}
-#profileMain [data-holder-card] .afv-photo-btn:hover .afv-photo-label{background: rgba(31, 93, 58, 0.88);}
-#profileMain [data-holder-card] .afv-photo-btn{overflow: visible; background: transparent !important; border: 0px !important; box-shadow: none !important; padding: 0px !important;}
-#profileMain [data-holder-card] .afv2-mc-photo img{border-radius: 0px; mask-image: radial-gradient(88% 88% at 50% 46%, rgb(0, 0, 0) 58%, transparent 97%);}
-#profileMain [data-holder-card] .afv-photo-label{left: 50%; right: auto; transform: translateX(-50%); bottom: -0.4cqw; width: max-content; max-width: 118%; border-radius: 999px; padding: 1cqw 2.2cqw; background: rgba(52, 58, 55, 0.55); backdrop-filter: blur(8px);}
-#profileMain [data-holder-card] .afv2-mc-backbody{align-items: center; gap: 5cqw; padding-top: 2.4cqw;}
-#profileMain [data-holder-card] .afv2-mc-qr{width: 30cqw; padding: 2cqw; border-radius: 2.4cqw; box-shadow: rgba(16, 52, 30, 0.16) 0px 10px 28px;}
-#profileMain [data-holder-card] .afv2-mc-qr .afv-ic svg{width: 19cqw; height: 19cqw;}
-#profileMain [data-holder-card] .afv2-mc-qr b{font-size: 2.6cqw;}
-#profileMain [data-holder-card] .afv2-mc-qr small{font-size: 2.1cqw;}
-#profileMain [data-holder-card] .afv2-mc-id{font-weight: 900; letter-spacing: 0.06em; color: rgb(20, 83, 47);}
-#profileMain [data-holder-card] .afv2-mc-backnote{margin: 0px; font-size: 2.7cqw; line-height: 1.5; color: rgb(51, 82, 63); font-weight: 650;}
-#profileMain [data-holder-card] .afv2-cardzone{margin-bottom: 0px;}
-#profileMain [data-holder-card] .afv2-mc-photo{transform: translateY(2.4cqw);}
-#profileMain [data-holder-card] .afv2-mc-photo img{mask-image: radial-gradient(96% 94% at 50% 47%, rgb(0, 0, 0) 36%, rgba(0, 0, 0, 0.82) 54%, rgba(0, 0, 0, 0.42) 71%, rgba(0, 0, 0, 0.14) 84%, transparent 97%);}
-#profileMain [data-holder-card] .afv-photo-label{background: rgba(52, 58, 55, 0.42); backdrop-filter: blur(12px);}
-#profileMain [data-holder-card] .afv2-mc-photo,#profileMain [data-holder-card] .afv-photo-btn{background: none transparent !important; border: 0px !important; border-radius: 0px !important; box-shadow: none !important; outline: none !important; padding: 0px !important; overflow: visible !important;}
-#profileMain [data-holder-card] .afv2-mc-photo{transform: translateY(3.2cqw);}
-#profileMain [data-holder-card] .afv2-mc-photo img{transform: scale(1.18); mask-image: radial-gradient(72% 70% at 50% 44%, rgb(0, 0, 0) 40%, rgba(0, 0, 0, 0.78) 56%, rgba(0, 0, 0, 0.38) 70%, rgba(0, 0, 0, 0.12) 82%, transparent 93%); border: 0px !important; border-radius: 0px !important; box-shadow: none !important;}
-#profileMain [data-holder-card] .afv-photo-label{bottom: -3.4cqw; font-size: 1.9cqw; font-weight: 800; text-decoration: underline 1px dotted rgba(20, 83, 47, 0.55); text-underline-offset: 0.7cqw; text-shadow: rgba(255, 255, 255, 0.9) 0px 1px 6px; background: transparent !important; backdrop-filter: none !important; border: 0px !important; box-shadow: none !important; border-radius: 0px !important; padding: 0px !important; color: rgb(20, 83, 47) !important;}
-#profileMain [data-holder-card] .afv-photo-btn:hover .afv-photo-label,#profileMain [data-holder-card] .afv-photo-btn:focus-visible .afv-photo-label{background: transparent !important; color: rgb(13, 61, 34) !important;}
-#profileMain [data-holder-card] .afv2-mc-photo img{transform: scale(1.28); mask-image: radial-gradient(60% 58% at 50% 41%, rgb(0, 0, 0) 34%, rgba(0, 0, 0, 0.72) 50%, rgba(0, 0, 0, 0.34) 64%, rgba(0, 0, 0, 0.1) 76%, transparent 88%);}
-#profileMain [data-holder-card] .afv-photo-label{text-decoration: none !important;}
-#profileMain [data-holder-card] .afv2-mc-photo img{transform: scale(1.38); mix-blend-mode: multiply; mask-image: radial-gradient(74% 72% at 50% 42%, rgb(0, 0, 0) 42%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.42) 72%, rgba(0, 0, 0, 0.14) 84%, transparent 95%);}
-#profileMain [data-holder-card] .afv2-mc-photo-stack{flex: 0 0 20cqw; min-inline-size: 0px;}
-#profileMain [data-holder-card] .afv2-mc-photo-stack > .afv2-mc-photo{width: 100%;}
-#profileMain [data-holder-card] .afv2-mc-photo-stack > .afv2-photo-status{display: block; position: static; width: 100%; margin: 5px 0px 0px; padding: 3px 2px; border: 0px; background: transparent; color: inherit; text-decoration: underline; overflow-wrap: anywhere; white-space: normal;}
-@media (max-width: 700px) {#profileMain [data-holder-card] .afv2-cardzone{width: min(100%, 700px); min-width: 0px;}
-#profileMain [data-holder-card] .afv2-card{aspect-ratio: auto;}
-#profileMain [data-holder-card] .afv2-card-inner{position: relative; inset: auto; display: grid; grid-template-columns: minmax(0px, 1fr); min-height: calc(63.0517cqw);}
-#profileMain [data-holder-card] .afv2-card-inner > .afv2-face{position: relative; inset: auto; grid-area: 1 / 1; min-width: 0px; align-self: stretch;}
-#profileMain [data-holder-card] .afv2-mc-body,#profileMain [data-holder-card] .afv2-mc-backbody{overflow: visible;}
-#profileMain [data-holder-card] .afv2-mc-fields,#profileMain [data-holder-card] .afv2-mc-backfields{min-width: 0px;}
-#profileMain [data-holder-card] :is(.afv2-mc-name, .afv2-mc-poste, .afv2-mc-value, .afv2-mc-backnote){overflow-wrap: anywhere; white-space: normal;}
-#profileMain [data-holder-card] .afv2-mc-title{min-width: 0px;}
-#profileMain [data-holder-card] .afv2-mc-name,#profileMain [data-holder-card] .afv2-mc-name.long{font-size: clamp(14px, 4.9cqw, 26px);}
-#profileMain [data-holder-card] .afv2-mc-poste{font-size: clamp(11px, 3.8cqw, 19px);}
-#profileMain [data-holder-card] .afv2-mc-poste small{font-size: clamp(9px, 2.4cqw, 14px);}
-#profileMain [data-holder-card] .afv2-mc-qr img{max-inline-size: 100%; width: min(100%, 16cqw) !important; height: auto !important;}
-#profileMain [data-holder-card] .afv2-mc-photo-stack > .afv2-mc-photo{transform: none;}
-#profileMain [data-holder-card] .afv2-mc-photo-stack > .afv2-photo-status{font-size: clamp(9px, 2.6cqw, 12px); min-height: 32px;}
-#profileMain [data-holder-card] .afv2-mc-foot{padding-inline-end: calc(6cqw + 20px);}}
-#profileMain [data-holder-card] .afv2-cardnote{display: inline-block; max-width: 100%; padding: 4px 8px; border-radius: 7px; background: var(--afv-glass-strong); color: var(--afv-ink);}
-#profileMain [data-holder-card] :is([data-afv-panel="overview"], [data-afv-panel="parts"]) :is(.afv2-card2, .afv2-tile, .afv2-empty){background: var(--afv-part-surface) !important; color: var(--afv-ink) !important; border-color: var(--afv-part-line) !important; box-shadow: none !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-body{gap: 2.5cqw; isolation: isolate;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo-stack{flex: 0 0 32cqw;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo{width: 100%; aspect-ratio: 1 / 1.08; transform: none; overflow: visible !important; background: none !important; border: 0px !important; border-radius: 0px !important; box-shadow: none !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo img{inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 32%; transform: none; mix-blend-mode: normal; border-radius: 0px; mask-image: radial-gradient(50% 48% at 50% 48%, rgb(0, 0, 0) 46%, rgba(0, 0, 0, 0.92) 58%, rgba(0, 0, 0, 0.45) 76%, transparent 100%); mask-composite: add; filter: none !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo.afv-photo-cut img{object-fit: contain; object-position: center bottom; mask-image: linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 72%, rgba(0, 0, 0, 0.72) 86%, transparent 100%) !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-photo-status{transform: none !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline: rgb(20, 83, 53) solid 2px !important; outline-offset: 2px !important;}
-#profileMain [data-holder-card] .afv2-front .afv2-mc-fields{z-index: 2; position: relative;}
+:is(#profileMain,[data-card-mini]) [data-holder-card]{--afv-edge:rgba(255,255,255,.8);--afv-ink:#10231a;--afv-muted:#33523f;margin-block:12px 20px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardzone{max-width: 700px; margin: 0px auto 18px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardwrap{container-type: inline-size; width: 100%; min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card{position: relative; display: block; aspect-ratio: 1.586 / 1; perspective: 1500px; cursor: pointer; border-radius: clamp(20px, 5.2cqw, 36px); -webkit-tap-highlight-color: transparent;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card:focus-visible{outline: rgb(247, 161, 2) solid 3px; outline-offset: 4px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card-inner{position: absolute; inset: 0px; transform-style: preserve-3d; transition: transform 0.85s cubic-bezier(0.22, 0.75, 0.25, 1);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card.flipped .afv2-card-inner{transform: rotateY(180deg);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face{position: absolute; inset: 0px; overflow: hidden; border-radius: clamp(20px, 5.2cqw, 36px); color: rgb(18, 46, 32); padding: 0px; display: flex; flex-direction: column; line-height: 1.25; background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(233, 248, 241, 0.68) 45%, rgba(206, 241, 226, 0.72) 100%); backdrop-filter: blur(22px) saturate(185%) brightness(1.08); border: 1px solid rgba(255, 255, 255, 0.96); box-shadow: rgba(18, 60, 40, 0.24) 0px 18px 44px, rgb(255, 255, 255) 0px 1px 0px inset, rgba(125, 195, 165, 0.38) 0px 0px 0px 1px inset; backface-visibility: hidden !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face::before{content: ""; position: absolute; inset: 0px; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 38%), linear-gradient(115deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 34%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, 0.18) 68%, rgba(255, 255, 255, 0) 84%), radial-gradient(52cqw 34cqw at 108% -14%, rgba(244, 182, 79, 0.16), transparent 64%), radial-gradient(46cqw 32cqw at -12% 114%, rgba(110, 200, 165, 0.18), transparent 64%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face > *{position: relative; z-index: 1;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front{transform: rotateY(0deg) translateZ(0.5px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-back{transform: rotateY(180deg) translateZ(0.5px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-head{display: flex; align-items: center; gap: 3cqw; padding: 2.1cqw 5cqw 1.9cqw; background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-logo{flex: 0 0 auto; line-height: 0;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-logo img{height: 12.6cqw; width: auto; display: block;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-brand{min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-brand b{display: block; font-size: 5.3cqw; line-height: 1.02; font-weight: 850; letter-spacing: -0.015em; color: rgb(20, 83, 47);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-brand span{display: block; margin-top: 0.6cqw; font-size: 2.7cqw; font-weight: 700; color: rgb(51, 82, 63);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title{margin-left: auto; text-align: right; flex: 0 0 auto;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title b{display: block; font-size: 3.5cqw; font-weight: 850; letter-spacing: 0.13em; line-height: 1.15; color: rgb(23, 51, 38);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title span{display: block; margin-top: 0.5cqw; font-size: 3cqw; font-weight: 800; color: rgb(143, 82, 8);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-body{display: flex; gap: 4.6cqw; align-items: flex-start; padding: 3.8cqw 5cqw 0px; flex: 1 1 0%; min-height: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo{flex: 0 0 auto; width: 23.5cqw; aspect-ratio: 3 / 3.85; background: rgb(255, 255, 255); padding: 0.7cqw; border: 0.28cqw solid rgba(255, 255, 255, 0.9); border-radius: 1.2cqw; box-shadow: rgba(10, 45, 28, 0.22) 0px 4px 14px, rgba(31, 93, 58, 0.18) 0px 0px 0px 1px inset; display: flex; align-items: center; justify-content: center; overflow: hidden;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block; border-radius: 0.6cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo .afv-initials{font-size: 8cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-fields{min-width: 0px; flex: 1 1 0%;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-row{padding: 1.55cqw 0px 1.7cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-row:first-child{padding-top: 0.2cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-label{display: block; font-size: 2.3cqw; font-weight: 850; letter-spacing: 0.15em; text-transform: uppercase; color: rgb(33, 64, 46);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name{font-size: 6cqw; line-height: 1.08; font-weight: 850; letter-spacing: -0.01em; color: rgb(18, 61, 39); margin-top: 0.4cqw; overflow-wrap: anywhere;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-value{display: flex; align-items: center; gap: 1.4cqw; font-size: 3.6cqw; font-weight: 800; line-height: 1.2; margin-top: 0.5cqw; color: rgb(23, 51, 38); font-variant-numeric: tabular-nums; white-space: nowrap;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-dot{width: 1.9cqw; height: 1.9cqw; border-radius: 50%; background: rgb(31, 157, 85); flex: 0 0 auto; box-shadow: rgba(31, 157, 85, 0.18) 0px 0px 0px 0.55cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-grid{display: grid; grid-template-columns: 1fr 1fr; gap: 3.4cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-grid .afv2-mc-row{padding-bottom: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-foot{margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; background: transparent; color: rgb(39, 68, 52); padding: 1.6cqw 5cqw 2.4cqw; font-size: 2.65cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-slogan{font-style: italic; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card.flipped .afv2-hand{display: none;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-stripe{height: 6.8cqw; margin-top: 2.2cqw; background: linear-gradient(rgba(51, 51, 51, 0.92), rgba(20, 20, 20, 0.94) 55%, rgba(35, 35, 35, 0.92));}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backhead{display: flex; align-items: center; justify-content: space-between; gap: 3cqw; padding: 1.7cqw 5cqw 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backhead b{font-size: 3.1cqw; font-weight: 850; color: rgb(20, 83, 47);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backhead b span{color: rgb(51, 82, 63); font-weight: 750;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-watermark{position: absolute; right: -5cqw; bottom: 4cqw; width: 44cqw; height: auto; opacity: 0.09; pointer-events: none; z-index: 0;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backbody{display: flex; gap: 4.6cqw; align-items: flex-start; padding: 2.2cqw 5cqw 0px; flex: 1 1 0%; min-height: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr{flex: 0 0 auto; width: 22cqw; background: rgb(255, 255, 255); border: 0.28cqw solid rgba(255, 255, 255, 0.95); border-radius: 1.2cqw; padding: 1.5cqw; text-align: center; color: rgb(20, 64, 28); box-shadow: rgba(10, 45, 28, 0.22) 0px 4px 14px, rgba(31, 93, 58, 0.18) 0px 0px 0px 1px inset;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr .afv-ic{display: flex; justify-content: center;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr b{display: block; margin-top: 1.1cqw; font-size: 2.25cqw; font-weight: 850; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(20, 83, 47);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr small{display: block; margin-top: 0.3cqw; font-size: 1.9cqw; font-weight: 750; color: rgb(51, 82, 63); line-height: 1.35;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields{min-width: 0px; flex: 1 1 0%; padding-top: 0.6cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-row{display: flex; align-items: baseline; gap: 2cqw; padding: 1.55cqw 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-label{flex: 0 0 auto; width: 21.5cqw; font-size: 2.1cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-value{font-size: 3.25cqw; margin-top: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-mentions{margin: 0px 5cqw; padding: 1.9cqw 0px 2.6cqw; font-size: 2.2cqw; line-height: 1.45; color: rgb(36, 63, 48); font-weight: 550;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-mentions p{margin: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-mentionfoot{font-style: italic; color: rgb(39, 68, 52); margin-top: 1cqw !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions{display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button{min-height: 48px; padding: 12px 18px; border-radius: 14px; font-weight: 750; background: var(--afv-glass-strong); color: var(--afv-ink); border: 1px solid var(--afv-edge);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button.primary{background: rgb(31, 93, 58); color: rgb(255, 255, 255); border-color: rgb(31, 93, 58);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardnote{margin: 10px 2px 0px; font-size: 0.88rem; line-height: 1.5; color: var(--afv-ink); text-shadow: rgba(255, 255, 255, 0.65) 0px 1px 10px;}
+body[data-theme=dark] :is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardnote{text-shadow: rgba(0, 0, 0, 0.55) 0px 1px 10px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card2{border-radius: 24px; padding: clamp(20px, 3.4vw, 30px); background: var(--afv-glass-strong); color: var(--afv-ink); border: 1px solid var(--afv-edge); box-shadow: rgba(18, 55, 34, 0.14) 0px 16px 42px, rgba(255, 255, 255, 0.5) 0px 1px 0px inset; backdrop-filter: blur(18px) saturate(150%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card2 h3{margin: 0px; font-size: clamp(1.25rem, 2.6vw, 1.55rem); line-height: 1.2; color: var(--afv-ink);}
+@media (max-width: 720px) {:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card2{padding: 20px 16px; border-radius: 20px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button{flex: 1 1 150px;}}
+@media (prefers-reduced-motion: reduce) {:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card-inner{transition: none;}}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-motif{inset: 0px; width: 100%; height: 100%; pointer-events: none; opacity: 0.34; position: absolute !important; z-index: 0 !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face .afv-motif{opacity: 0.3;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-frise{left: 0px; right: 0px; bottom: 0px; height: 1.7cqw; min-height: 5px; pointer-events: none; opacity: 0.85; background: repeating-linear-gradient(90deg, rgb(32, 110, 31) 0px, rgb(32, 110, 31) 26px, rgb(248, 194, 6) 26px, rgb(248, 194, 6) 34px, rgb(228, 92, 57) 34px, rgb(228, 92, 57) 52px, rgb(39, 121, 36) 52px, rgb(39, 121, 36) 60px, rgb(245, 130, 0) 60px, rgb(245, 130, 0) 78px); position: absolute !important; z-index: 2 !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-foot{padding-bottom: 3.6cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-mentions{padding-bottom: 3.8cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name.long{font-size: 4.55cqw; line-height: 1.14;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button.primary{box-shadow: rgba(31, 93, 58, 0.32) 0px 10px 24px; background: linear-gradient(135deg, rgb(48, 135, 35), rgb(31, 93, 58)) !important; color: rgb(255, 255, 255) !important; border: 1px solid rgb(31, 93, 58) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button:not(.primary){background: rgb(255, 255, 255) !important; color: rgb(16, 35, 26) !important; border: 1px solid rgba(16, 35, 26, 0.25) !important;}
+body[data-theme=dark] :is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardactions button:not(.primary){background: rgba(12, 52, 30, 0.92) !important; color: rgb(244, 255, 248) !important; border-color: rgba(180, 255, 205, 0.4) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face{background: linear-gradient(135deg, rgba(255, 255, 255, 0.66) 0%, rgba(233, 248, 241, 0.56) 45%, rgba(206, 241, 226, 0.6) 100%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-frise{min-height: 0px; border-radius: inherit; opacity: 0.42; filter: blur(0.4px); background: repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left top / 100% max(4px, 1.15cqw) no-repeat, repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left bottom / 100% max(4px, 1.15cqw) no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) left top / max(4px, 1.15cqw) 100% no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.85) 0px, rgba(32, 110, 31, 0.85) 26px, rgba(248, 194, 6, 0.85) 26px, rgba(248, 194, 6, 0.85) 34px, rgba(228, 92, 57, 0.85) 34px, rgba(228, 92, 57, 0.85) 52px, rgba(39, 121, 36, 0.85) 52px, rgba(39, 121, 36, 0.85) 60px, rgba(245, 130, 0, 0.85) 60px, rgba(245, 130, 0, 0.85) 78px) right top / max(4px, 1.15cqw) 100% no-repeat; box-shadow: rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.28) 0px 0px 2.6cqw inset; inset: 0px !important; height: auto !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-frise{opacity: 0.16; filter: blur(0.8px); background: repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left top / 100% max(3px, 0.9cqw) no-repeat, repeating-linear-gradient(90deg, rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left bottom / 100% max(3px, 0.9cqw) no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) left top / max(3px, 0.9cqw) 100% no-repeat, repeating-linear-gradient(rgba(32, 110, 31, 0.8) 0px, rgba(32, 110, 31, 0.8) 26px, rgba(248, 194, 6, 0.8) 26px, rgba(248, 194, 6, 0.8) 34px, rgba(228, 92, 57, 0.8) 34px, rgba(228, 92, 57, 0.8) 52px, rgba(39, 121, 36, 0.8) 52px, rgba(39, 121, 36, 0.8) 60px, rgba(245, 130, 0, 0.8) 60px, rgba(245, 130, 0, 0.8) 78px) right top / max(3px, 0.9cqw) 100% no-repeat; box-shadow: rgba(255, 255, 255, 0.5) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.22) 0px 0px 2.2cqw inset;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-fields{display: flex; flex-direction: column; justify-content: center; gap: 2.2cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste{font-size: 4.3cqw; font-weight: 850; line-height: 1.18; margin-top: 0.6cqw; color: rgb(143, 82, 8);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste small{display: block; margin-top: 1cqw; font-size: 2.9cqw; font-weight: 700; line-height: 1.35; color: rgb(51, 82, 63);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields{min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-row{align-items: flex-start;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-label{width: 17cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-value{white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-width: 0px; flex: 1 1 0%;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste small{overflow-wrap: anywhere; white-space: normal;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face{overflow: hidden;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card-inner{border-radius: clamp(20px, 5.2cqw, 36px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face{border-radius: clamp(20px, 5.2cqw, 36px); clip-path: inset(0px round clamp(20px, 5.2cqw, 36px));}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face::before,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-motif,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-frise{border-radius: inherit;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face .afv-motif,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-face .afv-frise{border-radius: clamp(20px, 5.2cqw, 36px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-head{flex: 0 0 auto; padding: 1.6cqw 5cqw 1.2cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-logo img{height: 10cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-brand b{font-size: 4.7cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-brand span{font-size: 2.4cqw; margin-top: 0.4cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title b{font-size: 3.1cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title span{font-size: 2.7cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-body{padding: 2cqw 5cqw 0px; gap: 4cqw; overflow: hidden;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo{width: 20cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-fields{gap: 1.2cqw; min-height: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-row{padding: 0.5cqw 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-row:first-child{padding-top: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-label{font-size: 2.1cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name{font-size: 5.2cqw; line-height: 1.08;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name.long{font-size: 4.9cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste{font-size: 3.7cqw; line-height: 1.15; margin-top: 0.4cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste small{font-size: 2.45cqw; line-height: 1.3; margin-top: 0.7cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-foot{flex: 0 0 auto; padding: 1cqw 5cqw 1.8cqw; font-size: 2.4cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-stripe{flex: 0 0 auto; height: 5.5cqw; margin-top: 1.6cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backhead{flex: 0 0 auto; padding: 1.4cqw 5cqw 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backbody{padding: 1.6cqw 5cqw 0px; overflow: hidden;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr{width: 20cqw; padding: 1.2cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-row{padding: 1cqw 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields .afv2-mc-value{font-size: 3cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-mentions{flex: 0 0 auto; padding: 1.4cqw 0px 2cqw; font-size: 2.05cqw; line-height: 1.4;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn{position: relative; cursor: pointer; font: inherit; background: linear-gradient(160deg, rgb(238, 240, 239), rgb(221, 225, 223)) !important; border-color: rgba(120, 128, 124, 0.55) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn:focus-visible{outline: rgb(47, 158, 95) solid 3px; outline-offset: 2px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-label{position: absolute; left: 0px; right: 0px; bottom: 0px; z-index: 2; padding: 1.5cqw 1cqw; background: rgba(52, 58, 55, 0.78); color: rgb(255, 255, 255); text-align: center; font-size: 2.05cqw; line-height: 1.25; font-weight: 800; pointer-events: none;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn:hover .afv-photo-label{background: rgba(31, 93, 58, 0.88);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn{overflow: visible; background: transparent !important; border: 0px !important; box-shadow: none !important; padding: 0px !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{border-radius: 0px; mask-image: radial-gradient(88% 88% at 50% 46%, rgb(0, 0, 0) 58%, transparent 97%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-label{left: 50%; right: auto; transform: translateX(-50%); bottom: -0.4cqw; width: max-content; max-width: 118%; border-radius: 999px; padding: 1cqw 2.2cqw; background: rgba(52, 58, 55, 0.55); backdrop-filter: blur(8px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backbody{align-items: center; gap: 5cqw; padding-top: 2.4cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr{width: 30cqw; padding: 2cqw; border-radius: 2.4cqw; box-shadow: rgba(16, 52, 30, 0.16) 0px 10px 28px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr .afv-ic svg{width: 19cqw; height: 19cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr b{font-size: 2.6cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr small{font-size: 2.1cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-id{font-weight: 900; letter-spacing: 0.06em; color: rgb(20, 83, 47);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backnote{margin: 0px; font-size: 2.7cqw; line-height: 1.5; color: rgb(51, 82, 63); font-weight: 650;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardzone{margin-bottom: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo{transform: translateY(2.4cqw);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{mask-image: radial-gradient(96% 94% at 50% 47%, rgb(0, 0, 0) 36%, rgba(0, 0, 0, 0.82) 54%, rgba(0, 0, 0, 0.42) 71%, rgba(0, 0, 0, 0.14) 84%, transparent 97%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-label{background: rgba(52, 58, 55, 0.42); backdrop-filter: blur(12px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn{background: none transparent !important; border: 0px !important; border-radius: 0px !important; box-shadow: none !important; outline: none !important; padding: 0px !important; overflow: visible !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo{transform: translateY(3.2cqw);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{transform: scale(1.18); mask-image: radial-gradient(72% 70% at 50% 44%, rgb(0, 0, 0) 40%, rgba(0, 0, 0, 0.78) 56%, rgba(0, 0, 0, 0.38) 70%, rgba(0, 0, 0, 0.12) 82%, transparent 93%); border: 0px !important; border-radius: 0px !important; box-shadow: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-label{bottom: -3.4cqw; font-size: 1.9cqw; font-weight: 800; text-decoration: underline 1px dotted rgba(20, 83, 47, 0.55); text-underline-offset: 0.7cqw; text-shadow: rgba(255, 255, 255, 0.9) 0px 1px 6px; background: transparent !important; backdrop-filter: none !important; border: 0px !important; box-shadow: none !important; border-radius: 0px !important; padding: 0px !important; color: rgb(20, 83, 47) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn:hover .afv-photo-label,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-btn:focus-visible .afv-photo-label{background: transparent !important; color: rgb(13, 61, 34) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{transform: scale(1.28); mask-image: radial-gradient(60% 58% at 50% 41%, rgb(0, 0, 0) 34%, rgba(0, 0, 0, 0.72) 50%, rgba(0, 0, 0, 0.34) 64%, rgba(0, 0, 0, 0.1) 76%, transparent 88%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv-photo-label{text-decoration: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo img{transform: scale(1.38); mix-blend-mode: multiply; mask-image: radial-gradient(74% 72% at 50% 42%, rgb(0, 0, 0) 42%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.42) 72%, rgba(0, 0, 0, 0.14) 84%, transparent 95%);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo-stack{flex: 0 0 20cqw; min-inline-size: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo-stack > .afv2-mc-photo{width: 100%;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo-stack > .afv2-photo-status{display: block; position: static; width: 100%; margin: 5px 0px 0px; padding: 3px 2px; border: 0px; background: transparent; color: inherit; text-decoration: underline; overflow-wrap: anywhere; white-space: normal;}
+@media (max-width: 700px) {:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardzone{width: min(100%, 700px); min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card{aspect-ratio: auto;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card-inner{position: relative; inset: auto; display: grid; grid-template-columns: minmax(0px, 1fr); min-height: calc(63.0517cqw);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-card-inner > .afv2-face{position: relative; inset: auto; grid-area: 1 / 1; min-width: 0px; align-self: stretch;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-body,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backbody{overflow: visible;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-fields,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-backfields{min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] :is(.afv2-mc-name, .afv2-mc-poste, .afv2-mc-value, .afv2-mc-backnote){overflow-wrap: anywhere; white-space: normal;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-title{min-width: 0px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name,:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-name.long{font-size: clamp(14px, 4.9cqw, 26px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste{font-size: clamp(11px, 3.8cqw, 19px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-poste small{font-size: clamp(9px, 2.4cqw, 14px);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-qr img{max-inline-size: 100%; width: min(100%, 16cqw) !important; height: auto !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo-stack > .afv2-mc-photo{transform: none;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-photo-stack > .afv2-photo-status{font-size: clamp(9px, 2.6cqw, 12px); min-height: 32px;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-mc-foot{padding-inline-end: calc(6cqw + 20px);}}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-cardnote{display: inline-block; max-width: 100%; padding: 4px 8px; border-radius: 7px; background: var(--afv-glass-strong); color: var(--afv-ink);}
+:is(#profileMain,[data-card-mini]) [data-holder-card] :is([data-afv-panel="overview"], [data-afv-panel="parts"]) :is(.afv2-card2, .afv2-tile, .afv2-empty){background: var(--afv-part-surface) !important; color: var(--afv-ink) !important; border-color: var(--afv-part-line) !important; box-shadow: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-body{gap: 2.5cqw; isolation: isolate;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo-stack{flex: 0 0 32cqw;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo{width: 100%; aspect-ratio: 1 / 1.08; transform: none; overflow: visible !important; background: none !important; border: 0px !important; border-radius: 0px !important; box-shadow: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo img{inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 32%; transform: none; mix-blend-mode: normal; border-radius: 0px; mask-image: radial-gradient(50% 48% at 50% 48%, rgb(0, 0, 0) 46%, rgba(0, 0, 0, 0.92) 58%, rgba(0, 0, 0, 0.45) 76%, transparent 100%); mask-composite: add; filter: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo.afv-photo-cut img{object-fit: contain; object-position: center bottom; mask-image: linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 72%, rgba(0, 0, 0, 0.72) 86%, transparent 100%) !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-photo-status{transform: none !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo-stack > .afv2-mc-photo:focus-visible{outline: rgb(20, 83, 53) solid 2px !important; outline-offset: 2px !important;}
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-fields{z-index: 2; position: relative;}
 
-#profileMain [data-holder-card] .afv2-front .afv2-mc-photo img{
+:is(#profileMain,[data-card-mini]) [data-holder-card] .afv2-front .afv2-mc-photo img{
   inline-size:100%;block-size:100%;object-fit:cover;object-position:50% 30%;
   transform:none;mix-blend-mode:normal;filter:none!important;
   -webkit-mask:radial-gradient(ellipse 52% 52% at 50% 48%,#000 46%,rgba(0,0,0,.98) 54%,rgba(0,0,0,.76) 65%,rgba(0,0,0,.32) 77%,rgba(0,0,0,.04) 88%,transparent 91%) center / 100% 100% no-repeat!important;
@@ -185,7 +185,7 @@ body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:n
 #side[data-member-menu] #navList .nv:not([data-id="market"]) {
  display:flex;align-items:center;gap:10px;min-height:44px!important;border-radius:12px
 }
-#profileMain [data-holder-card][role="status"] {padding:12px 16px;border:1px solid #b7cfc0;border-radius:14px;line-height:1.45}
+:is(#profileMain,[data-card-mini]) [data-holder-card][role="status"] {padding:12px 16px;border:1px solid #b7cfc0;border-radius:14px;line-height:1.45}
 #side .af-local-icon {display:none!important}
 #side[data-member-menu] #navList .nv:not(:has(.afv-member-icon)) > .af-local-icon {
  display:inline-block!important;width:18px;height:18px;flex:none;pointer-events:none
@@ -211,3 +211,25 @@ body[data-theme=dark] #profileMain [data-holder-card] .afv2-cardactions button:n
 #side #sideClose .ic{width:25px;height:25px}
 #side #sideClose:hover{color:var(--green)!important}
 #side #sideClose:focus-visible{outline:2px solid var(--green)!important;outline-offset:2px;border-radius:8px!important}
+
+/* Shared menu order without granting any new destinations. */
+#side[data-member-menu] #navList{display:flex;flex-direction:column;flex:0 0 auto}
+#side[data-member-menu] #navList .nvr{order:50;flex-shrink:0}
+#side[data-member-menu] #navList .nvr:has([data-dv-nav],[data-id="documents"]){order:1}
+#side[data-member-menu] #navList .nvr:has([data-id="treasury"]){order:2}
+#side[data-member-menu] #navList .nvr:has([data-cs-nav]){order:3}
+#side[data-member-menu] #navList .nvr:has([data-id="direction"]){order:4}
+#side[data-member-menu] #navList .nvr:has([data-jp-nav]){order:6}
+#side[data-member-menu] #navList .nvr:has([data-fdr-nav]){order:8}
+#side[data-member-menu] #navList .nvr:has([data-id="messages"]){order:9}
+#side[data-member-menu] #navList .nvr:has([data-id="market"]){order:90}
+#side[data-member-menu] #afMemberEntry[data-card-mini]{
+ display:block!important;box-sizing:border-box!important;flex:none!important;min-height:0!important;
+ height:auto!important;border:none!important;background:transparent!important;box-shadow:none!important;
+ margin:7px 0 12px!important;padding:0!important;overflow:visible!important;text-align:left!important;
+ white-space:normal!important;text-transform:none!important;letter-spacing:normal!important
+}
+[data-card-mini] [data-holder-card]{pointer-events:none}
+#side #afMemberEntry[data-card-mini] [data-holder-card]{margin:0}
+[data-card-mini] .afv2-mc-photo{display:grid!important;place-items:center}
+[data-card-mini] .afv2-mc-photo .afv-initials{display:grid;place-items:center;border-radius:50%;background:#c9e6d8;color:#175c39;width:75%;aspect-ratio:1;height:auto}
