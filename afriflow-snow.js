@@ -570,6 +570,7 @@
     // The mobile dock is mounted independently when switching views.
     if (now >= nextCheck) {
       nextCheck = now + 400;
+      introLayer();
       const dock = document.querySelector('body.af-market-mode > nav.afm-customer-dock:not([hidden]):not([aria-hidden="true"])');
       const box = dock?.getBoundingClientRect();
       floor = box?.height && box.height<=min(150,h*.28) && Math.abs(box.bottom-h)<=3 &&
@@ -648,6 +649,16 @@
   }
 
   let scanAt=0,moving=false;
+  // Flakes fall from the intro video onward: above the intro layer while it
+  // plays, back to the usual layer once it is gone.
+  function introLayer() {
+    const intro=document.getElementById('intro');
+    const playing=intro && !intro.classList.contains('out') &&
+      !document.documentElement.classList.contains('no-intro') &&
+      !document.documentElement.classList.contains('af-intro-finished') &&
+      getComputedStyle(intro).display!=='none';
+    canvas.style.zIndex=playing?'10001':'34';
+  }
   function followScroll() {
     if(!dialog.open) {moving=true;stroke=loose=null;}
   }
@@ -713,6 +724,7 @@
       return;
     }
     document.body.append(probe,canvas);
+    introLayer();
     alignViewport();
     for(const node of [sidebar]) if(node)
       drawerChanges.observe(node,{attributeFilter:['class']});
