@@ -7,7 +7,7 @@
   if (!ctx) return;
   canvas.id = 'afSnow';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none!important;z-index:34;user-select:none';
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;pointer-events:none!important;z-index:34;user-select:none';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const print = matchMedia('print');
   const { sin, exp, random, min, max } = Math;
@@ -157,11 +157,12 @@
   }
   function scan() {
     if(dialog.open) return;
+    if(drawerOpen){candidates=[];track();return;}
     const under=document.elementsFromPoint(29,h-parseFloat(host.style.bottom)-21).find(n=>n!==host && n.closest('button,a,input,select,textarea,[role=button]'));
     host.style.left=under?'auto':'calc(8px + env(safe-area-inset-left))';
     host.style.right=under?'calc(8px + env(safe-area-inset-right))':'auto';
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
-      .filter(node=>!node.closest('dialog, .afm-customer-dock, [aria-hidden=true]'));
+      .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(true);
   }
   // Paint in button coordinates so compositor scrolling moves both together.
@@ -199,6 +200,7 @@
   function track(refresh=false) {
     const visible=[];
     for(const node of candidates) {
+      if(node.closest("#side"))continue;
       const r=node.getBoundingClientRect();
       if(r.width<38 || r.height<28 || r.height>94 || r.top<0 ||
          r.top>floor-6 || r.right<1 || r.left>=w) continue;
@@ -399,7 +401,7 @@
     return hit;
   }
   function directMove(e) {
-    if(dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
+    if(drawerOpen || dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
     const touch=e.type.startsWith('touch');
     if(!touch && (e.pointerType==='touch' || !e.isPrimary)) return;
     if(touch && e.touches.length>1) {resetSweep();return;}
@@ -622,6 +624,7 @@
     frame = requestAnimationFrame(tick);
     // A scrollbar can change the CSS width of the canvas without window.resize.
     // Reconcile before drawing, so resizing never clears an already painted frame.
+    if (viewportDirty || moving || now>=nextCheck) alignViewport();
     const box=canvas.getBoundingClientRect();
     const resized=density!==devicePixelRatio || box.width!==w || box.height!==h;
     if(resized) resize();
@@ -633,9 +636,10 @@
     // The mobile dock is mounted independently when switching views.
     if (now >= nextCheck) {
       nextCheck = now + 400;
-      const dock = document.querySelector('body > nav.afm-customer-dock');
+      const dock = document.querySelector('body.af-market-mode > nav.afm-customer-dock:not([hidden]):not([aria-hidden="true"])');
       const box = dock?.getBoundingClientRect();
-      floor = box?.height && box.top > h * 0.6 && box.top < h
+      floor = box?.height && box.height<=min(150,h*.28) && Math.abs(box.bottom-h)<=3 &&
+          box.top<h && getComputedStyle(dock).visibility!=='hidden' && getComputedStyle(dock).opacity!=='0'
         ? Math.round(box.top + 1) : h;
       host.style.bottom=(h-floor+8)+'px';
     }
@@ -714,16 +718,55 @@
   function followScroll() {
     if(!dialog.open) {moving=true;stroke=loose=null;}
   }
-  // The workspace drawer blurs the layer below it. Keep the snow above
-  // the scrim but below the navigation text and keep clicks transparent.
+  // Keep the drawer clear, including its translucent areas and its animation.
   const sidebar=document.getElementById('side');
-  const scrim=document.getElementById('scrim');
+  let drawerOpen=false,viewportDirty=true,shift=0;
   function alignDrawer() {
-    const open=sidebar?.classList.contains('on') && scrim?.classList.contains('on');
-    canvas.style.zIndex=open ? '1201' : '34';
+    drawerOpen=!!sidebar?.classList.contains('on');
+    if(drawerOpen){
+      resetSweep();
+      candidates=[];track();
+    }
+    host.style.visibility=drawerOpen?'hidden':'';
+    canvas.style.clipPath=drawerOpen?'inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)':'';
     scanAt=0;
   }
   const drawerChanges=new MutationObserver(alignDrawer);
+  const probe=document.createElement('div');
+  probe.setAttribute('aria-hidden','true');
+  probe.style.cssText='position:fixed;inset:0 auto 0 0;width:0;pointer-events:none;visibility:hidden';
+  const ruler=document.createElement('div');
+  ruler.style.cssText='height:100%;height:100dvh';
+  probe.append(ruler);
+  const standalone=matchMedia('(display-mode: standalone)');
+  const mobileViewport=matchMedia('(pointer:coarse)');
+  function alignViewport(){
+    viewportDirty=false;
+    const vv=window.visualViewport;
+    const normal=!vv || Math.abs(vv.scale-1)<.02;
+    const mobile=mobileViewport.matches||standalone.matches||navigator.standalone;
+    const layout=probe.getBoundingClientRect().height;
+    // A standalone WebKit view can retain a keyboard-sized fixed layer.
+    // Reconcile against the current window without chasing pinch zoom.
+    let target=ruler.getBoundingClientRect().height||layout;
+    const typing=document.activeElement?.matches('input,textarea,[contenteditable="true"]');
+    if(mobile && normal && !typing)target=max(target,window.innerHeight,vv?.height||0);
+    if(!mobile||!normal||typing)target=layout;
+    const delta=Math.round(target-layout);
+    if(delta!==shift){
+      shift=delta;
+      if(shift)document.documentElement.style.setProperty('--af-bottom-shift',shift+'px');
+      else document.documentElement.style.removeProperty('--af-bottom-shift');
+    }
+    const size=target>0?target+'px':'100%';
+    if(canvas.style.height!==size)canvas.style.height=size;
+    if(drawerOpen)canvas.style.clipPath='inset(0 0 0 '+Math.ceil(sidebar.getBoundingClientRect().width)+'px)';
+  }
+  function viewportChanged(){viewportDirty=true;nextCheck=0;scanAt=0;}
+  for(const name of ['resize','orientationchange','pageshow','focusin','focusout'])
+    window.addEventListener(name,viewportChanged,{passive:true});
+  window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});
+  window.visualViewport?.addEventListener('scroll',viewportChanged,{passive:true});
   function sync() {
     cancelAnimationFrame(frame);
     directEvents(false);
@@ -733,11 +776,13 @@
     if (motion.matches || print.matches || document.hidden) {
       if(dialog.open) dialog.close();
       ledges.forEach(detach);ledges=[];
-      host.remove();canvas.remove();
+      host.remove();canvas.remove();probe.remove();
+      shift=0;document.documentElement.style.removeProperty("--af-bottom-shift");
       return;
     }
-    document.body.append(canvas,host);
-    for(const node of [sidebar,scrim]) if(node)
+    document.body.append(probe,canvas,host);
+    alignViewport();
+    for(const node of [sidebar]) if(node)
       drawerChanges.observe(node,{attributeFilter:['class']});
     alignDrawer();
     directEvents(true);
