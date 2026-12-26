@@ -38,6 +38,14 @@ function updateHeader(p,d,user){
   }
   if(g)g.textContent=first?"Hey "+first:"Hey";
   if(a){a.dataset.profileOwner=String(user&&user.email||"").trim().toLowerCase();a.innerHTML=avatar((d&&d.avatar_kind)||"dicebear",(d&&d.avatar_value)||"afriflow",first);}
+  const portrait=a?.querySelector("img");
+  if(portrait)portrait.addEventListener("error",function(){
+    if(!a.contains(portrait))return;
+    const fallback=document.createElement("span");
+    fallback.textContent=first.slice(0,1).toUpperCase()||"A";
+    fallback.style.cssText="display:grid;place-items:center;width:100%;height:100%;background:#c9e6d8;color:#175c39;font-weight:700;font-size:26px";
+    portrait.replaceWith(fallback);
+  },{once:true});
   var incomplete=shareholderProfileRequired()&&!(p&&p.profile_completed_at);if(b)b.classList.toggle("needs-profile",!!window.loggedUserEmail&&incomplete);
   updateReminder(incomplete,p&&p.profile_due_at);
 }
