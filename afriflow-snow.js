@@ -350,18 +350,18 @@
           if(dt>0){b.vx=(nx-b.x)/dt;b.vy=(ny-b.y)/dt;}
           b.angle+=(nx-b.x)/max(1,rr);
           b.x=nx;b.y=ny;
-        } else if(b.vx||b.vy) {
-          b.vy+=900*dt;
-          b.x+=b.vx*dt;b.y+=b.vy*dt;
+        } else if(b.vx||b.vy||b.y<floor-rr) {
+          // Pas de gravité ni de rebond : la boule redescend en douceur
+          // jusqu'au sol, puis roule/glisse au sol sans jamais sauter.
+          b.vy=0;
+          b.x+=b.vx*dt;
+          b.y+=(floor-rr-b.y)*(1-exp(-dt*7));
+          if(floor-rr-b.y<.5)b.y=floor-rr;
           b.angle+=b.vx*dt/max(1,rr);
-          if(b.x<rr){b.x=rr;b.vx=Math.abs(b.vx)*.45;}
-          if(b.x>w-rr){b.x=w-rr;b.vx=-Math.abs(b.vx)*.45;}
-          if(b.y>=floor-rr){
-            b.y=floor-rr;
-            b.vy=Math.abs(b.vy)>160?-b.vy*.32:0;
-            b.vx*=exp(-dt*2.2);
-            if(Math.abs(b.vx)<4)b.vx=0;
-          }
+          if(b.x<rr){b.x=rr;b.vx=0;}
+          if(b.x>w-rr){b.x=w-rr;b.vx=0;}
+          b.vx*=exp(-dt*2.2);
+          if(Math.abs(b.vx)<4)b.vx=0;
         }
       }
       if(b.age>45){ balls.splice(i,1);continue; }
