@@ -1,0 +1,10 @@
+/* V4 stays beneath the local decorative lens, preserving true transparency,
+   contrast, borders, hit targets, layout and focus. No live DOM capture. */
+[data-af-glass-hq] > [data-lg-layer] {
+  pointer-events:none!important;
+  opacity:.64;
+}
+[data-af-glass-hq] > [data-lg-layer] canvas {pointer-events:none!important;}
+@media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+  [data-af-glass-hq] > [data-lg-layer]{display:none!important;}
+}
