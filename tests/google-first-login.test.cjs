@@ -21,7 +21,27 @@ test('Client and partner do not see shareholder workspace',()=>{
  assert.match(core,/\["shareholder_approved","collaborator"\]\.includes\(accessMode\)/);
  assert.match(market,/\["client", "shareholder_pending", "partner_waiting", "partner_approved"\]/);
  assert.match(market,/mode === "partner_approved"/);
- assert.match(market,/Cet espace est réservé aux actionnaires approuvés/);
+ // Exercise the guard itself, including a session change after rendering.
+ const session={USER_ROLE:'reader'};
+ let signedIn=true,preview=false,closed=false;
+ const guard=market.slice(market.indexOf('function workspaceAvailable()'),market.indexOf('function openAuth(mode)'));
+ const api=require('node:vm').runInNewContext(guard+'\n;({workspaceAvailable,closeToWorkspace})',{
+   window:session,marketAccountSignedIn:()=>signedIn,inCustomerPreview:()=>preview,
+   notice:()=>{},mt:fr=>fr,showWorkspace:()=>{closed=true;},clearTimers:()=>{},
+   document:{querySelector:()=>({click(){}})},el:()=>null
+ });
+ for(const access_mode of ['shareholder_approved','collaborator']){
+   session.afriMarketSession={access_mode};
+   assert.equal(api.workspaceAvailable(),true);
+   signedIn=false;assert.equal(api.workspaceAvailable(),false);signedIn=true;
+   preview=true;assert.equal(api.workspaceAvailable(),false);preview=false;
+ }
+ for(const access_mode of ['public','client','shareholder_pending','partner_waiting','partner_approved','onboarding_required',undefined]){
+   session.afriMarketSession={access_mode};
+   assert.equal(api.workspaceAvailable(),false);
+   api.closeToWorkspace();
+   assert.equal(closed,false);
+ }
  assert.match(html,/af-role-checking/);
  assert.match(market,/document\.documentElement\.classList\.remove\("af-role-checking"\)/);
 });
