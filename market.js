@@ -3267,10 +3267,113 @@ scan();
   function node(tag,text,parent){
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
   }
+  // Isolate preview controls from application event delegation, snow and admin CSS.
+  // Never switch the current user, obtain member credentials or replay member requests.
+  function previewMember(u,rows,valid,trigger){
+    if(!valid()||u.access_mode!=="shareholder_approved"||document.getElementById("afMemberPreview"))return;
+    const dialog=document.createElement("dialog");
+    dialog.id="afMemberPreview";
+    dialog.setAttribute("aria-label","Aperçu de l’espace actionnaire");
+    dialog.style.cssText="width:min(1100px,96vw);height:min(870px,94dvh);max-height:94%;max-width:96vw;padding:0;border:0;border-radius:20px;overflow:hidden;background:#eff4ef;color:#173c31;margin:auto";
+    const shell=document.createElement("div");shell.style.height="100%";dialog.append(shell);
+    const root=shell.attachShadow({mode:"open"});
+    const css=document.querySelector('link[href^="./afriflow-holder-card.css?"]');
+    
+    root.innerHTML=`<style>
+      *{box-sizing:border-box} .layout{font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100%;overflow:auto;overscroll-behavior:contain}
+      header,.bar,.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      header{background:#123d32;color:white;padding:13px 18px;justify-content:space-between}
+      h2,p,h3{margin:0}h2{font-size:18px;overflow-wrap:anywhere} small{font-size:12px}
+      button{border:1px solid #b5cfc4;background:#fff;color:#164836;cursor:pointer;min-height:42px;padding:8px 13px;border-radius:12px;font:inherit;font-weight:600}
+      button:focus-visible{outline:3px solid #db8416;outline-offset:-3px}
+      .bar{padding:10px 16px}.bar output{flex:1 1 270px;font-size:13px}
+      .bar button[aria-pressed=true],nav button[aria-current=page]{background:#145943;color:white}
+      .view{width:100%;margin:0 auto;container-type:inline-size;flex:1;min-height:300px;overflow:auto;background:linear-gradient(155deg,#dceff6,#f3f5e9 56%,#bfdcbc);border-radius:16px}
+      .view.mobile{max-width:375px}.view:not(.mobile) .grid{min-width:800px}@container(max-width:680px){.view:not(.mobile) .grid{display:grid}.view:not(.mobile) .grid nav{display:flex}.view:not(.mobile) .grid main{display:block}.view:not(.mobile) .grid main>button{display:none}}
+      .grid{display:grid;grid-template-columns:265px minmax(0,1fr);min-height:100%}
+      nav{background:#ffffffbd;padding:16px;display:flex;flex-direction:column;gap:4px}
+      .who{font-weight:750;font-size:17px;padding-bottom:12px;overflow-wrap:anywhere}
+      .who span{display:grid;place-items:center;background:#ffdd96;border-radius:50%;width:43px;height:43px;color:#194433}
+      nav button{text-align:left;background:transparent;border-color:transparent}
+      nav button:hover{border-color:#356451}nav button[data-page=market]{background:linear-gradient(100deg,#ffd569,#ed8544);color:#163d32;text-align:center}
+      main{min-width:0;padding:22px}main>button{display:none}h3{font-size:20px;margin-bottom:12px}
+      .note,footer{padding:12px 16px;font-size:13px} .note{background:#ffffffb8;border-radius:14px}
+      .step{margin:12px 0;padding:16px;background:white;border-left:4px solid #edab41;border-radius:12px}
+      .step small{display:block;color:#426856}
+      #profileMain [data-holder-card] .afv2-card::after{content:"APERÇU";position:absolute;inset:0;display:grid;place-items:center;transform:rotate(-18deg);font:bold 10cqw system-ui;color:#25544240;pointer-events:none}
+      #profileMain [data-holder-card] .afv2-cardactions,#profileMain [data-holder-card] [data-af-card-sharing],.afv-photo-label{display:none!important}
+      @container(max-width:680px){.grid{display:block}.grid:not(.show) nav,.show main{display:none}main{padding:12px}main>button{display:block;margin-bottom:12px}nav{min-height:100%}}
+      @media(max-width:600px){header{padding:10px}h2{font-size:16px}.bar,footer{padding:8px 10px}.bar{gap:5px}.bar button{min-height:35px}.layout{font-size:13px}}
+    </style>
+    <div class="layout"><header><div><small>LECTURE SEULE · VERSION ACTUELLE</small><h2></h2></div><button id="leave">Quitter l’aperçu</button></header>
+    <div class="bar"><button id="desktop">PC</button><button id="phone">Mobile</button><output></output></div>
+    <div class="view"><div class="grid show"><nav aria-label="Menu actionnaire"><div class="who"><span></span><b></b></div></nav>
+    <main><button id="back">☰ Menu</button><h3></h3><div id="profileMain"></div></main></div></div>
+    <footer>Reconstitution du menu et de la carte. Aucun accès aux messages, aux fichiers privés ou à l’écran de cette personne.</footer></div>`;
+    if(css)root.prepend(css.cloneNode());
+    const q=s=>root.querySelector(s),name=u.name||"Actionnaire",first=u.first||name.split(" ")[0];
+    q("h2").textContent="Voir comme "+(u.name||u.email||"cet actionnaire");
+    q(".who b").textContent="Hey "+first;
+    q(".who span").textContent=first.slice(0,1).toUpperCase();
+    const grid=q(".grid"),panel=q("#profileMain");
+    function mode(mobile){
+      q(".view").classList.toggle("mobile",mobile);
+      q("#desktop").setAttribute("aria-pressed",String(!mobile));
+      q("#phone").setAttribute("aria-pressed",String(mobile));
+      const reports=rows.filter(r=>r.device===(mobile?"mobile":"desktop"));
+      q("output").textContent="Aperçu "+release+" · "+(reports.length?reports.map(r=>"Signal "+r.build+" du "+date(r.last_seen)).join(" / "):"Aucun signal pour ce format");
+      grid.classList.add("show");q(".view").scrollTop=0;
+    }
+    function page(key,title){
+      if(!valid()){dialog.close();return;}
+      q("h3").textContent=title;
+      root.querySelectorAll("nav button").forEach(b=>b.dataset.page===key?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+      panel.replaceChildren();
+      if(key==="card"&&typeof window.AfriHolderCard==="function"){
+        const card=node("section","",panel);card.dataset.holderCard="";
+        window.AfriHolderCard(card,{name,job:u.job,preview:true});
+      }else if(key==="home"){
+        const logo=node("img","",panel);logo.src="logo.svg";logo.width=90;logo.alt="AfriFlow";
+        document.querySelectorAll("#roadStepsList .step-card").forEach(el=>{
+          const title=el.querySelector("b")?.textContent;
+          if(!title)return;
+          const part=node("div","",panel);part.className="step";
+          node("strong",title,part);node("small",el.querySelector(".date-badge")?.textContent||"",part);
+        });
+        if(!panel.querySelector(".step"))node("p","Du territoire africain vers le monde.",panel);
+      }else{
+        node("p","Cette rubrique figure dans le menu. Son contenu reste masqué dans l’aperçu.",panel).className="note";
+      }
+      grid.classList.remove("show");q(".view").scrollTop=0;
+    }
+    const items=[["card","Ma carte de membre"],["home","Accueil"],["market","Marketplace"],["documents","Documents","[data-dv-nav]"],["marketing","Marketing","[data-fdr-nav]"],["presence","Mes présences","[data-jp-nav]"],["treasury","Trésorerie"],["direction","Direction et secrétariat"],["messages","Messagerie"]];
+    if(u.censor)items.splice(7,0,["censor","Censeur","[data-cs-nav]"]);
+    for(const [key,fallback,selector] of items){
+      const live=selector||["treasury","direction"].includes(key)?document.querySelector("#navList .nv"+(selector||'[data-id="'+key+'"]')):null;
+      const title=live?.textContent.trim().replace(/\s*\(\d+\)$/,"")||fallback;
+      const b=node("button",title,q("nav"));b.type="button";b.dataset.page=key;b.onclick=()=>page(key,title);
+    }
+    q("#back").onclick=()=>{grid.classList.add("show");q(".view").scrollTop=0;};
+    q("#desktop").onclick=()=>mode(false);q("#phone").onclick=()=>mode(true);
+    q("#leave").onclick=()=>dialog.close();
+    const guard=()=>{if(!valid())dialog.close();};
+    const watcher=new MutationObserver(guard);
+    dialog.onclose=()=>{
+      watcher.disconnect();window.removeEventListener("afriflow:verified-role",guard);
+      window.removeEventListener("pagehide",closePreview);dialog.remove();
+      if(trigger.isConnected)trigger.focus({preventScroll:true});
+    };
+    function closePreview(){dialog.close();}
+    window.addEventListener("pagehide",closePreview);
+    window.addEventListener("afriflow:verified-role",guard);
+    watcher.observe(document.body,{childList:true,subtree:true});
+    document.body.append(dialog);dialog.showModal();
+    page("card","Ma carte de membre");mode(window.innerWidth<700);
+  }
   function mount(host,users){
     if(!admin()||!host.isConnected)return;
     const owner=window.loggedUserEmail;
-    const members=users.filter(u=>u.access_mode==="shareholder_approved");
+    const members=users.filter(u=>u.access_mode==="shareholder_approved").map(u=>({...u}));
     const box=document.createElement("section");box.className="af-versions";
     host.prepend(box);
     node("h3","Mises à jour des actionnaires",box);
@@ -3291,7 +3394,7 @@ scan();
       list.replaceChildren();
       for(const {u,rows,state} of records){
         if(+filter.value&&state!==+filter.value)continue;
-        if(![u.name,u.email].join(" ").toLowerCase().includes(q))continue;
+        if(![u.name,u.email,u.first].join(" ").toLowerCase().includes(q))continue;
         const item=node("article","",list);
         const line=node("div","",item);line.className="av-line";
         const id=node("div","",line);
@@ -3303,6 +3406,10 @@ scan();
           node("strong",(row.device==="mobile"?"Mobile":"Ordinateur")+" · "+row.build,d);
           node("span","Reçue le "+date(row.first_seen)+" · Dernier signal le "+date(row.last_seen),d);
         }
+        const view=node("button","Voir comme cet actionnaire",item);view.type="button";
+        view.style.cssText="margin:5px 8px 5px 0;background:#16563e;color:white";
+        view.setAttribute("aria-label","Voir comme cet actionnaire · "+(u.name||u.email||"Membre"));
+        view.onclick=()=>previewMember(u,rows,valid,view);
         if(u.email&&u.email.toLowerCase()!==owner.toLowerCase()){
           const invite=node("button","Préparer un partage d’écran",item);invite.type="button";
           invite.onclick=()=>{
@@ -3336,9 +3443,30 @@ scan();
         status.textContent="Version de cet espace · "+release+" — "+n(1)+"/"+members.length+" à jour · "+n(2)+" partielle(s) · "+n(3)+" autre version · "+n(4)+" sans confirmation";
         ready=true;draw();
       }catch(_){
-        ready=false;records=[];list.replaceChildren();status.textContent="Suivi indisponible. Réessaie dans un instant.";
+        records=members.map(u=>({u,rows:[],state:4}));ready=true;draw();
+        status.textContent="Relevés de version indisponibles. L’aperçu indique le rendu actuel.";
       }finally{loading=false;reload.disabled=false;}
     }
+    // Resolve only the directory labels used in the view. Never open a member session.
+    async function labels(){
+      const client=window.__sb;
+      const [directory,meeting]=await Promise.allSettled([
+        client.from("afriflow_member_directory").select("user_id,first_name,display_name,job_title").limit(1000),
+        client.from(window.__TABLE||"afriflow_state").select("value").eq("key","pub:meetcfg").maybeSingle()
+      ]);
+      if(!valid()||client!==window.__sb)return;
+      const byId=new Map((directory.value?.data||[]).map(d=>[d.user_id,d]));
+      const censors=meeting.value?.data?.value?.censeurs||[];
+      for(const u of members){
+        const d=byId.get(u.user_id);
+        u.name=d?.display_name||d?.first_name||u.name;
+        u.first=d?.first_name;
+        u.job=d?.job_title;
+        u.censor=!!u.email&&Array.isArray(censors)&&censors.some(e=>String(e).toLowerCase()===u.email.toLowerCase());
+      }
+      if(!box.contains(document.activeElement)||document.activeElement===search)draw();
+    }
+    labels().catch(()=>{});
     reload.onclick=refresh;
     refresh();
     window.addEventListener("afriflow-update-ready",warn);
