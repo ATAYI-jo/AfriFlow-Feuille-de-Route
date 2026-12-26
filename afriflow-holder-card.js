@@ -90,6 +90,25 @@
       '<p data-qr-status role="status"></p></details></div>' +
       '</section>';
   }
+    // A single, non-interactive face inside the menu's existing profile button.
+    if(info.compact===true){
+      const face=document.createElement("div");
+      face.className="afv2-face afv2-front";
+      face.innerHTML=cardFrontHTML();
+      const photo=face.querySelector("[data-holder-photo]");
+      const portrait=document.createElement("span");
+      portrait.className="afv2-mc-photo";
+      portrait.append(photo.firstElementChild);
+      photo.replaceWith(portrait);
+      if(info.preview)face.querySelector(".afv2-mc-title b").textContent="APERÇU · CARTE";
+      const frame=document.createElement("div");
+      frame.className="afv2-cardwrap";
+      const card=document.createElement("div");card.className="afv2-card";
+      const inner=document.createElement("div");inner.className="afv2-card-inner";
+      inner.append(face);card.append(inner);frame.append(card);
+      host.replaceChildren(frame);
+      return;
+    }
     host.innerHTML=memberCardHTML();
     const card=host.querySelector("[data-holder-card-face]");
     if(info.preview===true){
