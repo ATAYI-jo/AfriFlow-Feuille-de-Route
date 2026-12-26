@@ -6,7 +6,7 @@
   let api, currentAppearance, timer, busy=false, disabled=false, samples=0, sampling=false;
   const introVisible=()=>{const el=document.querySelector("#intro:not(.out)");if(!el||document.documentElement.matches(".no-intro,.af-intro-finished"))return false;const s=getComputedStyle(el),r=el.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity)>0&&r.width>0&&r.height>0;};
   const startupBusy=()=>document.documentElement.classList.contains("af-startup-pending")||introVisible();
-  const cssFallback = () => media.some(m=>m.matches)||document.hidden||startupBusy()||navigator.connection?.saveData||navigator.hardwareConcurrency<4||navigator.deviceMemory<3||new URLSearchParams(location.search).get("glass")==="css";
+  const cssFallback = () => media.some(m=>m.matches)||document.hidden||startupBusy()||navigator.connection?.saveData||navigator.deviceMemory<2||new URLSearchParams(location.search).get("glass")==="css";
   function visible(el) {
     if (!el || !el.isConnected || el.closest('[hidden],[aria-hidden="true"]')) return false;
     const r=el.getBoundingClientRect(), c=getComputedStyle(el);
@@ -17,8 +17,8 @@
     const menu=document.querySelector('#side.on, #side.open, #side[aria-expanded="true"]');
     const dock=[...document.querySelectorAll('nav.afm-customer-dock')].find(visible);
     // One expensive surface at a time; a visible small button is permitted alongside.
-    const main=[menu,menu?.querySelector(".side-h"),dock,document.querySelector('.afm-head'),document.querySelector('#viewHost .toolbar')].find(visible);
-    const button=[document.querySelector('#menuBtn'),document.querySelector('.afm-searchform button'),document.querySelector('.afm-quote-trigger')].find(e=>visible(e)&&!main?.contains(e));
+    const main=[menu,menu?.querySelector(".side-h"),dock,document.querySelector(".afm-head"),document.querySelector("#viewHost .toolbar"),document.querySelector("#afHomeTheme"),document.querySelector("#afHomeUrgent")].find(visible);
+    const button=[document.querySelector('#menuBtn'),document.querySelector('#afHomeUrgent'),document.querySelector('#afPwaInstallBtn'),document.querySelector('.afm-searchform button'),document.querySelector('.afm-quote-trigger')].find(e=>visible(e)&&!main?.contains(e));
     return [main,button].filter(Boolean);
   }
   const opts = el => ({radius:Math.max(12,parseFloat(getComputedStyle(el).borderTopLeftRadius)||22),material:"clear",
@@ -94,7 +94,7 @@
   }
   function schedule(){if(timer)return;timer=setTimeout(()=>{timer=undefined;refresh();},450);}
   function start(){
-    new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-lg-ignore')&&(n.matches?.('nav.afm-customer-dock,.afm-head,.afm-searchform,.afm-quote-trigger,#side,#menuBtn,.toolbar')||n.querySelector?.('nav.afm-customer-dock,.afm-head,.afm-searchform,.afm-quote-trigger,#side,#menuBtn,.toolbar')))||r.type==='attributes'&&['side','menuBtn','market-view','viewHost','intro'].includes(r.target.id)||r.type==='attributes'&&[document.body,document.documentElement].includes(r.target)))schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-expanded','data-theme']});
+    new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-lg-ignore')&&(n.matches?.('nav.afm-customer-dock,.afm-head,.afm-searchform,.afm-quote-trigger,#side,#menuBtn,.toolbar,#afHomeTheme,#afHomeUrgent,#afPwaInstallBtn,.af-home-tools')||n.querySelector?.('nav.afm-customer-dock,.afm-head,.afm-searchform,.afm-quote-trigger,#side,#menuBtn,.toolbar,#afHomeTheme,#afHomeUrgent,#afPwaInstallBtn,.af-home-tools')))||r.type==='attributes'&&['side','menuBtn','market-view','viewHost','view-home','intro','afHomeTheme','afHomeUrgent','afPwaInstallBtn'].includes(r.target.id)||r.type==='attributes'&&[document.body,document.documentElement].includes(r.target)))schedule();}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-expanded','data-theme']});
     media.forEach(m=>m.addEventListener('change',schedule));
     const intro=document.querySelector('#intro');intro?.addEventListener('transitionend',schedule);intro?.addEventListener('animationend',schedule);addEventListener('load',schedule,{once:true});
     addEventListener('resize',schedule,{passive:true});addEventListener('scroll',guardPerformance,{passive:true});document.addEventListener('visibilitychange',schedule);window.addEventListener("afriflow:startup-ready",schedule);

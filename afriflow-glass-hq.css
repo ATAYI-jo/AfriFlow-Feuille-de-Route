@@ -1,10 +1,81 @@
 /* V4 stays beneath the local decorative lens, preserving true transparency,
    contrast, borders, hit targets, layout and focus. No live DOM capture. */
+[data-af-glass-hq] {isolation:isolate!important;}
 [data-af-glass-hq] > [data-lg-layer] {
+  z-index:-1!important;
   pointer-events:none!important;
-  opacity:.64;
+  opacity:.75;
 }
 [data-af-glass-hq] > [data-lg-layer] canvas {pointer-events:none!important;}
 @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
   [data-af-glass-hq] > [data-lg-layer]{display:none!important;}
+}
+
+/* Visible optical layer on the actual member shell, independent of GPU support.
+   No layout or hit targets change. The Glass-HQ engine adds the rendered lens
+   on supported controls; this lightweight layer remains on every listed surface. */
+@media screen {
+  :root {
+    --af-hq-fill: rgba(245,255,248,.36);
+    --af-hq-rim: rgba(255,255,255,.66);
+    --af-hq-light: rgba(255,255,255,.37);
+    --af-hq-low: rgba(17,55,43,.17);
+    --af-hq-shadow: rgba(19,46,36,.19);
+  }
+  :root[data-theme="dark"], body.af-night, body.afv-night, #market-view .afm-night {
+    --af-hq-fill: rgba(15,34,32,.39);
+    --af-hq-rim: rgba(230,255,248,.34);
+    --af-hq-light: rgba(222,255,247,.22);
+    --af-hq-low: rgba(0,0,0,.27);
+    --af-hq-shadow: rgba(0,0,0,.30);
+  }
+  @media (prefers-color-scheme:dark) {
+    :root:not([data-theme="light"]) {
+      --af-hq-fill: rgba(15,34,32,.39);
+      --af-hq-rim: rgba(230,255,248,.34);
+      --af-hq-light: rgba(222,255,247,.22);
+      --af-hq-low: rgba(0,0,0,.27);
+      --af-hq-shadow: rgba(0,0,0,.30);
+    }
+  }
+  html:root body #side#side#side, html:root body #menuBtn#menuBtn#menuBtn, html:root body #afHomeTheme#afHomeTheme#afHomeTheme,
+  html:root body #market-view#market-view#market-view :is(.af-shop,.afm) :is(.afm-head, .afm-searchform),
+  html:root body:has(#market-view#market-view#market-view) nav.afm-customer-dock,
+  html:root body #viewHost#viewHost#viewHost .toolbar:not(#msgBox .toolbar) {
+    background: linear-gradient(155deg,var(--af-hq-light) 0%,transparent 34%,transparent 69%,var(--af-hq-low) 100%),var(--af-hq-fill)!important;
+    border-color:var(--af-hq-rim)!important;
+    box-shadow:inset 0 0 0 1px var(--af-hq-rim),inset 0 2px 6px var(--af-hq-light),0 6px 20px var(--af-hq-shadow)!important;
+    -webkit-backdrop-filter:blur(5px) saturate(165%)!important;
+    backdrop-filter:blur(5px) saturate(165%)!important;
+  }
+  /* Larger menu stays readable over both the day and night backgrounds. */
+  html:root body #side#side#side {
+    background:linear-gradient(155deg,var(--af-hq-light),transparent 30%,transparent 74%,var(--af-hq-low)),color-mix(in srgb,var(--card) 48%,transparent)!important;
+    -webkit-backdrop-filter:blur(8px) saturate(155%)!important;
+    backdrop-filter:blur(8px) saturate(155%)!important;
+  }
+  /* Keep semantic green, orange and selected button colours. */
+  html:root body #side#side#side .nv.on, html:root body #side#side#side .side-h :is(button),
+  html:root body #afHomeTheme#afHomeTheme#afHomeTheme button[aria-pressed="true"], html:root body #afHomeUrgent#afHomeUrgent#afHomeUrgent,
+  html:root body #afPwaInstallBtn#afPwaInstallBtn#afPwaInstallBtn, html:root body #view-home#view-home#view-home :is(.start-pill,.plus-card,.export-add),
+  html:root body #market-view#market-view#market-view :is(.af-shop,.afm) :is(.afm-quote-trigger,.afm-searchform button,.afm-customer-dock button),
+  html:root body:has(#market-view#market-view#market-view) nav.afm-customer-dock button,
+  html:root body #viewHost#viewHost#viewHost .toolbar button {
+    box-shadow:inset 0 0 0 1px var(--af-hq-rim),inset 0 2px 5px var(--af-hq-light),0 3px 9px var(--af-hq-shadow)!important;
+  }
+  /* Do not impose glass on intentionally disabled or hidden elements. */
+  html:root body #viewHost#viewHost#viewHost .toolbar button:disabled {box-shadow:none!important;}
+}
+
+@media (prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more) {
+  html:root body #side#side#side, html:root body #menuBtn#menuBtn#menuBtn, html:root body #afHomeTheme#afHomeTheme#afHomeTheme,
+  html:root body #market-view#market-view#market-view :is(.af-shop,.afm) :is(.afm-head, .afm-searchform),
+  html:root body:has(#market-view#market-view#market-view) nav.afm-customer-dock,
+  html:root body #viewHost#viewHost#viewHost .toolbar:not(#msgBox .toolbar) {
+    background:var(--card,Canvas)!important;
+    border-color:currentColor!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
 }
