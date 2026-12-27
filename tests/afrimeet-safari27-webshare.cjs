@@ -37,19 +37,23 @@ const assert=require("node:assert/strict");
    await page.evaluate(()=>window.AfriVisio.open({meeting:{id:"mobile-test",mode:"visio",start:Date.now(),dur:60,title:"Test Safari"},serverNow:Date.now(),visio:{token:"dummy",moderator:false,roster:[{identity:"a",name:"Test"}]}},"test"));
    const share=page.locator("#share");
    assert.equal(await share.getAttribute("aria-disabled"),String(!supported));
-   await share.tap({force:true});
+   // Playwright Linux WebKit touch emulation is not a real iPhone. Inspect hit testing;
+   // use the actual desktop-pointer button for this capability/handler regression.
+   console.log(scenario,"button",await share.evaluate(el=>{const r=el.getBoundingClientRect();const hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,hit:hit?.id||hit?.tagName};}));
+   await share.click({force:!supported});
+   console.log(scenario,"calls after click",await page.evaluate(()=>window.captureCalls));
    await page.waitForFunction(()=>document.querySelector("#afVisio > div")?.shadowRoot?.querySelector("#share")?.disabled===false);
    if(scenario==='accept'){
      await page.locator("#am-share-live").waitFor({state:"visible"});
      assert.equal(await share.getAttribute("aria-pressed"),"true");
      assert.equal(await page.evaluate(()=>window.captureCalls),1);
      await page.waitForTimeout(450);
-     await share.tap();
+     await share.click();
      await page.locator("#am-share-live").waitFor({state:"hidden"});
      assert.equal(await page.evaluate(()=>window.stopCalls),1);
      assert.equal(await share.getAttribute("aria-pressed"),"false");
    }else if(scenario==='deny'){
-     await page.waitForFunction(()=>window.captureCalls===1);
+     await page.waitForFunction(()=>window.captureCalls===1,{},{timeout:5000});
      const status=await page.locator("main > output").textContent();
      console.log("Refusal status:",status,"calls:",await page.evaluate(()=>window.captureCalls),"pressed:",await share.getAttribute("aria-pressed"));
      assert.match(status,/Partage annulé ou non autorisé/);
@@ -62,7 +66,7 @@ const assert=require("node:assert/strict");
      assert.equal(await page.evaluate(()=>window.captureCalls),0);
    }
    await page.waitForTimeout(400);
-   await page.locator("#leave").tap();
+   await page.locator("#leave").click();
    assert.deepEqual(errors,[]);
    console.log(scenario,"PASS");
    await page.close();
