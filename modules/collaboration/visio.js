@@ -527,7 +527,7 @@ async function open({meeting,visio,serverNow,record},account){
   const reactions=Object.freeze({clap:["👏","Bravo"],like:["👍","J’aime"],love:["❤️","Cœur"],laugh:["😂","Rire"],wow:["😮","Surpris"],party:["🎉","Félicitations"]});
   // Noto Emoji by Google LLC, CC BY 4.0. Animated WebP (resized, one cycle),
   // self-hosted to avoid external requests and a heavy animation runtime.
-  const reactionArt=Object.freeze({"clap":["/assets/afrimeet/emoji/clap-29a4195264af.webp",660],"like":["/assets/afrimeet/emoji/like-c4ddea0129b2.webp",720],"love":["/assets/afrimeet/emoji/love-9a2c3f277d15.webp",1800],"laugh":["/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",1770],"wow":["/assets/afrimeet/emoji/wow-5904f44149db.webp",2280],"party":["/assets/afrimeet/emoji/party-998ce271c578.webp",1380],"hand":["/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",1020]});
+  const reactionArt=Object.freeze({"clap":["/assets/afrimeet/emoji/clap-2f6812de6dee.webp",1320],"like":["/assets/afrimeet/emoji/like-c4ddea0129b2.webp",720],"love":["/assets/afrimeet/emoji/love-9a2c3f277d15.webp",1800],"laugh":["/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",1770],"wow":["/assets/afrimeet/emoji/wow-5904f44149db.webp",2280],"party":["/assets/afrimeet/emoji/party-998ce271c578.webp",1380],"hand":["/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",1020]});
   const reactionTimes=new Map(),flights=new Map(),effects=new Set(),effectURLs=new Map(),effectTimers=new Map(),artCache=new Map();
   const tray=q("#am-reactions"),reactionButton=q("#reaction");
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;

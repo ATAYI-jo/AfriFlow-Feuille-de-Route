@@ -11,6 +11,7 @@ fs.mkdirSync(output);
 const workerAssets = [
   "/assets/afrimeet/emoji/NOTICE.txt",
   "/assets/afrimeet/emoji/clap-29a4195264af.webp",
+  "/assets/afrimeet/emoji/clap-2f6812de6dee.webp",
   "/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",
   "/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",
   "/assets/afrimeet/emoji/like-c4ddea0129b2.webp",
