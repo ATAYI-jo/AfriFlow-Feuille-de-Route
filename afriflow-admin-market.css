@@ -2355,41 +2355,41 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
  html body #side#side{
   background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
   border-right-color:var(--af-liquid-edge)!important;
-  box-shadow:inset -1px 0 0 var(--af-liquid-highlight),8px 0 30px var(--af-liquid-shadow)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),8px 0 30px var(--af-liquid-shadow)!important;
   -webkit-backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
   backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
  }
  html body #menuBtn#menuBtn{
   background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
   border-color:var(--af-liquid-edge)!important;
-  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 4px 14px var(--af-liquid-shadow)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 4px 14px var(--af-liquid-shadow)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  /* Preserve the original marketplace's textile artwork in its header. */
  html body :is(.afm-sourcing,.afm-public-shell)>.afm-head.afm-head,
  html body #market-view .af-market-nav,
  html body #viewHost .toolbar{
-  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 16px var(--af-liquid-shadow)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 5px 16px var(--af-liquid-shadow)!important;
  }
  /* Solid brand-colored primary buttons keep their text contrast and active
     semantics. The shine is inset and never extends over another hit target. */
  html body :is(#viewHost,#profilePanel,#auth-screen,#msgBox) button.p:not(:disabled,[aria-disabled="true"]),
  html body :is(.afm-public-shell,.afm-sourcing) :is(.afm-searchform button,.afm-cart,.afm-add,.afm-add-product,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]),
  html body #side :is(#addNav,#fdrFooter,.nv[data-id="market"]):not(:disabled,[aria-disabled="true"]){
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.12),0 2px 5px var(--af-liquid-shadow)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 2px 5px var(--af-liquid-shadow)!important;
  }
  html body #side #navList .nv[aria-current="page"]{
-  box-shadow:inset 0 1px 0 var(--af-liquid-highlight)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
  }
  html body :is(.afm-public-shell,.afm-sourcing) .af-tools :is(button,a):not(:disabled,[aria-disabled="true"]),
  html body #viewHost .toolbar button:not(.p,.danger,:disabled,[aria-disabled="true"]){
-  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
  }
  @media(max-width:700px){
   html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
    background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
    border-color:var(--af-liquid-edge)!important;
-   box-shadow:inset 0 1px 1px var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 18px var(--af-liquid-shadow)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 5px 18px var(--af-liquid-shadow)!important;
    -webkit-backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
    backdrop-filter:blur(var(--af-liquid-blur)) saturate(135%)!important;
   }
@@ -2414,7 +2414,7 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
  html body #market-view>.afm-public-shell>.afm-head.afm-head,
  html body>.afm.afm-sourcing>.afm-head.afm-head{
   background:var(--af-liquid-sheen),var(--af-liquid-surface)!important;
-  box-shadow:inset 0 1px 0 var(--af-liquid-highlight),inset 0 -1px 0 var(--af-liquid-edge),0 5px 16px var(--af-liquid-shadow)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 5px 16px var(--af-liquid-shadow)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  @media(max-width:700px){
@@ -2482,14 +2482,14 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
   html body #side#side{
    background:var(--af-lens-fill),var(--af-lens-menu)!important;
    border-right-color:var(--af-lens-edge)!important;
-   box-shadow:inset -1px 0 1px var(--af-lens-glint),inset -4px 0 9px var(--af-lens-lower),8px 0 28px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),8px 0 28px var(--af-lens-depth)!important;
    -webkit-backdrop-filter:blur(10px) saturate(150%)!important;
    backdrop-filter:blur(10px) saturate(150%)!important;
   }
   html body #menuBtn#menuBtn{
    background:var(--af-lens-fill),var(--af-lens-clear)!important;
    border-radius:50%!important;border-color:var(--af-lens-edge)!important;
-   box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 1px -2px 4px var(--af-lens-lower),0 4px 12px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 4px 12px var(--af-lens-depth)!important;
    -webkit-backdrop-filter:blur(8px) saturate(145%)!important;backdrop-filter:blur(8px) saturate(145%)!important;
   }
   @media(max-width:700px){
@@ -2497,7 +2497,7 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
     border-radius:999px!important;
     background:var(--af-lens-fill),var(--af-lens-clear)!important;
     border-color:var(--af-lens-edge)!important;
-    box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 2px -2px 4px var(--af-lens-lower),inset -1px 0 2px var(--af-lens-edge),0 7px 21px var(--af-lens-depth)!important;
+    box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 7px 21px var(--af-lens-depth)!important;
     -webkit-backdrop-filter:blur(5px) saturate(160%)!important;backdrop-filter:blur(5px) saturate(160%)!important;
    }
    html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock>button[data-mobile-store][aria-current="page"]{
@@ -2506,12 +2506,12 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
   }
   html body #market-view>.afm-public-shell>.afm-head.afm-head,
   html body>.afm.afm-sourcing>.afm-head.afm-head{
-   box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -2px 3px var(--af-lens-lower),0 6px 16px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 6px 16px var(--af-lens-depth)!important;
   }
   html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) :is(.afm-searchform button,.afm-open-offer,.afm-quote-trigger):not(:disabled,[aria-disabled="true"]),
   html body #side :is(#addNav,.nv[data-id="market"]):not(:disabled,[aria-disabled="true"]){
    border-radius:999px!important;
-   box-shadow:inset 0 1px 2px rgba(255,255,255,.81),inset 1px -2px 3px rgba(255,255,255,.20),inset -1px 0 2px rgba(0,0,0,.12),0 3px 6px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 3px 6px var(--af-lens-depth)!important;
   }
   @media(prefers-reduced-transparency:reduce){
    html body #side#side,html body #menuBtn#menuBtn,
@@ -2526,16 +2526,16 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
 @media(forced-colors:none){
  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head :is(.afm-languages,.af-currency select){
   border-radius:999px!important;
-  box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -1px 1px var(--af-lens-lower)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
  }
  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-languages button{
   border-radius:999px!important;
  }
  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-languages button[aria-pressed="true"]{
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 1px rgba(0,0,0,.14)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
  }
  html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
-  box-shadow:inset 0 1px 2px var(--af-lens-glint),inset 0 -2px 3px var(--af-lens-lower)!important;
+  box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
  }
  @media(prefers-reduced-transparency:no-preference){
   html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
@@ -2567,46 +2567,43 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
  }
 }
 
-/* Reference-inspired optical rim. A low-blur center keeps underlying detail
-   visible; the edge highlights/shadows suggest a convex lens. Real optical
-   displacement via SVG backdrop filters is not relied on (Safari support
-   varies). No extra composited layer, image assets, or JS animation. */
+/* Keep glass transparency with a uniform, thin edge. */
 :root{
  --af-optical-rim:rgba(255,255,255,.92);
  --af-optical-shade:rgba(42,57,51,.24);
- --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.48),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.32),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.11),transparent 41%,rgba(255,255,255,.10));
+ --af-optical-fill:var(--af-lens-fill);
 }
 :root[data-theme="dark"],body.afv-night,.afm-night{
  --af-optical-rim:rgba(240,255,247,.65);
  --af-optical-shade:rgba(0,0,0,.42);
- --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.26),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.14),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 41%,rgba(255,255,255,.04));
+ --af-optical-fill:var(--af-lens-fill);
 }
 @media(prefers-color-scheme:dark){
  :root:not([data-theme="light"]){
   --af-optical-rim:rgba(240,255,247,.65);--af-optical-shade:rgba(0,0,0,.42);
-  --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.26),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.14),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 41%,rgba(255,255,255,.04));
+  --af-optical-fill:var(--af-lens-fill);
  }
 }
 :is(.afm-public-shell,.afm-sourcing,.afm-customer-dock):not(.afm-night){
  --af-optical-rim:rgba(255,255,255,.92);--af-optical-shade:rgba(42,57,51,.24);
- --af-optical-fill:radial-gradient(ellipse at 4% 12%,rgba(255,255,255,.48),transparent 13%),radial-gradient(ellipse at 95% 91%,rgba(255,255,255,.32),transparent 17%),linear-gradient(180deg,rgba(255,255,255,.11),transparent 41%,rgba(255,255,255,.10));
+ --af-optical-fill:var(--af-lens-fill);
 }
 @media(forced-colors:none) and (prefers-reduced-transparency:no-preference){
  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   html body #side#side{
    background:var(--af-optical-fill),var(--af-lens-menu)!important;
-   box-shadow:inset -1px 0 1px var(--af-optical-rim),inset -6px 0 8px var(--af-lens-lower),inset -9px 0 14px var(--af-optical-shade),8px 0 28px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),8px 0 28px var(--af-lens-depth)!important;
    -webkit-backdrop-filter:blur(7px) saturate(150%)!important;backdrop-filter:blur(7px) saturate(150%)!important;
   }
   html body #menuBtn#menuBtn{
    background:var(--af-optical-fill),var(--af-lens-clear)!important;
-   box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 1px 2px 6px var(--af-lens-lower),inset -3px -3px 4px var(--af-optical-shade),0 4px 12px var(--af-lens-depth)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 4px 12px var(--af-lens-depth)!important;
    -webkit-backdrop-filter:blur(2px) saturate(145%)!important;backdrop-filter:blur(2px) saturate(145%)!important;
   }
   @media(max-width:700px){
    html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock{
     background:var(--af-optical-fill),var(--af-lens-clear)!important;
-    box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 3px 3px 7px var(--af-lens-lower),inset -3px -3px 5px var(--af-optical-shade),inset 0 -1px 1px var(--af-optical-rim),0 6px 16px var(--af-lens-depth)!important;
+    box-shadow:inset 0 0 0 1px rgba(127,149,137,.20),0 6px 16px var(--af-lens-depth)!important;
    }
    html :is(#market-view,body>.afm.afm-sourcing,body)>nav.afm-customer-dock.afm-customer-dock:not(.afm-night){
     -webkit-backdrop-filter:blur(2px) saturate(153%) brightness(1.13)!important;
@@ -2625,7 +2622,7 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
    }
   }
   html body :is(#market-view>.afm-public-shell,.afm.afm-sourcing) .afm-head .afm-searchform{
-   box-shadow:inset 0 0 0 1px var(--af-optical-rim),inset 0 2px 5px var(--af-lens-lower),inset 0 -2px 3px var(--af-optical-shade)!important;
+   box-shadow:inset 0 0 0 1px rgba(127,149,137,.20)!important;
   }
  }
 }

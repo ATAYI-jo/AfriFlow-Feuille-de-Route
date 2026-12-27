@@ -2,6 +2,9 @@
 // Every other request ends here, without looking up repository assets.
 const publicRoutes = new Set([
   "/market-store.css",
+  "/assets/storefront/mamie-bf0da77f96923e5b.webm",
+  "/assets/storefront/mamie-e1d9937d78cc6bbd.webm",
+  "/assets/storefront/mamie-b2c1c09ddb298a46.webm",
   "/assets/storefront/mamie-26beb0697af3d140.webp",
   "/assets/storefront/mamie-f4851313323fb2b2.webp",
   "/assets/storefront/pagne-1d42983d05fc5fba.svg",

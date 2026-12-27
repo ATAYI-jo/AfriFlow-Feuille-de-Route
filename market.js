@@ -311,44 +311,67 @@
     const sheets=['26beb0697af3d140','f4851313323fb2b2'].map(hash=>{
       const img=new Image();img.dataset.file='./assets/storefront/mamie-'+hash+'.webp';return img;
     });
-    function stopMotion(){cancelAnimationFrame(frameJob);clearTimeout(closeJob);}
+    const moviePaths={"intro":"assets/storefront/mamie-bf0da77f96923e5b.webm","accept":"assets/storefront/mamie-e1d9937d78cc6bbd.webm","deny":"assets/storefront/mamie-b2c1c09ddb298a46.webm"};
+    let movies,playing,refreshAfterClose=false;
+    function stopMotion(){
+      cancelAnimationFrame(frameJob);clearTimeout(closeJob);
+      if(playing){
+        playing.onended=playing.onerror=null;
+        playing.pause();playing=null;
+      }
+    }
     function motion(kind){
       stopMotion();
-      const canvas=root.getElementById('mamie'),ctx=canvas.getContext('2d');
-      const sprite=sheets[kind==='deny'?1:0],intro=kind==='intro';
+      const stage=root.getElementById('mamie'),canvas=stage.querySelector('canvas'),intro=kind==='intro';
       const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if(!intro&&(reduce||!sprite.naturalWidth)){dialog.close();return;}
-      const smooth=desktopMotion.matches;
-      let start,previous;
-      function draw(n){
-        ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
+      if(!intro&&reduce){dialog.close();return;}
+      if(intro){
+        stage.hidden=false;canvas.hidden=false;
+        if(movies)Object.values(movies).forEach(v=>v.hidden=true);
       }
-      function paint(now){
-        if(!dialog.open)return;
-        if(!sprite.naturalWidth){if(!sprite.complete)frameJob=requestAnimationFrame(paint);else canvas.hidden=true;return;}
-        start??=now;
-        // Limit skipped poses after a long browser task.
-        if(smooth&&previous!==undefined)start+=Math.max(0,now-previous-46);
-        previous=now;
-        const t=reduce?1:Math.min(1,(now-start)/(intro?1250:2160));
-        const position=intro?16*(1-t):45*t;
-        if(smooth){
-          const n=Math.floor(position);
-          draw(n);
-          if(position>n){
-            ctx.globalAlpha=position-n;
-            draw(n+1);
-            ctx.globalAlpha=1;
-          }
-        }else draw(Math.round(position));
-        if(t<1)frameJob=requestAnimationFrame(paint);
-        else if(smooth&&!intro){
-          clearTimeout(closeJob);
-          closeJob=setTimeout(()=>dialog.close(),310);
+      if(intro&&desktopMotion.matches&&!reduce&&!movies&&document.createElement('video').canPlayType('video/webm; codecs="vp9"')){
+        movies={};
+        for(const [key,path] of Object.entries(moviePaths)){
+          const v=document.createElement('video');
+          v.hidden=true;v.muted=true;v.playsInline=true;v.preload='auto';
+          v.disablePictureInPicture=true;v.src='./'+path;stage.append(v);movies[key]=v;
         }
       }
-      frameJob=requestAnimationFrame(paint);
-      if(!intro)closeJob=setTimeout(()=>dialog.close(),smooth?3500:2470);
+      const fallback=()=>{
+        if(movies)Object.values(movies).forEach(v=>v.hidden=true);
+        canvas.hidden=false;
+        for(const img of sheets)if(!img.src)img.src=img.dataset.file;
+        const sprite=sheets[kind==='deny'?1:0],ctx=canvas.getContext('2d');
+        if(!intro&&!sprite.naturalWidth){dialog.close();return;}
+        let start;
+        function paint(now){
+          if(!dialog.open)return;
+          if(!sprite.naturalWidth){if(!sprite.complete)frameJob=requestAnimationFrame(paint);else stage.hidden=true;return;}
+          start??=now;
+          const t=reduce?1:Math.min(1,(now-start)/(intro?1250:2160));
+          const n=Math.round(intro?16*(1-t):45*t);
+          ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
+          if(t<1)frameJob=requestAnimationFrame(paint);
+        }
+        frameJob=requestAnimationFrame(paint);
+        if(!intro)closeJob=setTimeout(()=>dialog.close(),2470);
+      };
+      if(!movies||reduce||!desktopMotion.matches||movies[kind].error){fallback();return;}
+      const v=playing=movies[kind];
+      const fail=()=>{if(playing===v){stopMotion();fallback();}};
+      v.onerror=fail;
+      v.onended=()=>{
+        clearTimeout(closeJob);
+        if(!intro)closeJob=setTimeout(()=>dialog.close(),280);
+      };
+      closeJob=setTimeout(()=>intro?fail():dialog.close(),4000);
+      v.currentTime=0;
+      v.hidden=false;
+      v.play().then(()=>{
+        if(playing!==v)return;
+        canvas.hidden=true;
+        Object.values(movies).forEach(other=>other.hidden=other!==v);
+      }).catch(fail);
     }
     function save(all){
       if(responding)return;
@@ -360,12 +383,16 @@
       if(all===undefined)dialog.close();
       else{
         responding=true;
-        if(desktopMotion.matches)dialog.style.height=dialog.getBoundingClientRect().height+'px';
+        dialog.style.height=dialog.getBoundingClientRect().height+'px';
         root.getElementById('intro').hidden=true;
         root.getElementById('done').hidden=false;
         root.getElementById('finish').focus();
         motion(all?'accept':'deny');
       }
+      if(responding&&desktopMotion.matches)refreshAfterClose=true;
+      else refreshStore();
+    }
+    function refreshStore(){
       if(document.body.classList.contains('af-market-mode') && publicMode() && mobileStoreView==='home' && !catalogNarrowed())render();
     }
     function panel(details){
@@ -395,16 +422,16 @@ button{color:#075b42;font:700 14px Montserrat;cursor:pointer;background:none;bor
 small{display:block;font-size:11px;color:#486459;margin-top:8px}
 label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px solid #bed8ce}input{accent-color:#076344;width:20px;height:20px}#save{margin:20px 0}#open{position:fixed;bottom:15px;left:15px}
 @media(max-width:550px){section{padding:14px 18px 22px}h1{font-size:21px}p{font-size:14px}button{font-size:13px}header b,aside div:last-child{display:none}header{gap:15px}article{font-size:28px}aside div{font-size:45px}svg{height:min(30dvh,218px)}}
-#mamie{display:block;width:min(30dvh,235px,100%);height:auto;margin:5px auto 16px;border-radius:24% 24% 12% 12%}
+#mamie canvas,#mamie video{display:block;position:absolute;inset:0;width:100%;height:100%}#mamie{position:relative;overflow:hidden;aspect-ratio:1;display:block;width:min(30dvh,235px,100%);height:auto;margin:5px auto 16px;border-radius:24% 24% 12% 12%}
 .row button:last-child{background:#ffffffa8;color:#075b42}
 button{font-family:Montserrat,system-ui,sans-serif;min-height:44px}
 button:focus-visible{outline:2px solid #19755b;outline-offset:3px}
 h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:11px 0}label small{margin:3px 0 0;font-size:12px}input{flex:none}
 #back{display:block;margin:auto}#finish{background:#076344;color:white}
-@media(min-width:769px) and (pointer:fine){dialog::backdrop{backdrop-filter:none;background:#011911bd}#mamie{contain:paint;transform:translateZ(0)}}
+@media(min-width:769px) and (pointer:fine){dialog::backdrop{backdrop-filter:none;background:#143c33}#mamie{contain:paint;transform:translateZ(0)}}
 @media(max-width:550px){#mamie{max-width:205px}}
 @media(max-height:650px){#mamie{width:20dvh}section{padding-block:10px}}
-</style><dialog><section><canvas id="mamie" width="240" height="240" aria-hidden="true"></canvas>
+</style><dialog><section><div id="mamie" aria-hidden="true"><canvas width="240" height="240"></canvas></div>
 <div id="done" hidden><h1 role="status">Choix pris en compte</h1><button id="finish">Continuer</button></div>
 <div id="intro"><h1 id="title" tabindex="-1" autofocus>Et pour les cookies, que préférez-vous ?</h1>
 <p>Avec votre accord, AfriFlow mémorise vos préférences, mesure vos visites et vos actions sur cet appareil et adapte la boutique à vos favoris.<span id="adsInfo" hidden> Google Ads peut mesurer les conversions et personnaliser les annonces.</span></p>
@@ -428,7 +455,7 @@ h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:
         on('deny',()=>save(false));on('accept',()=>save(true));
         on('more',()=>panel(true));on('back',()=>panel(false));on('save',()=>save());
         dialog.addEventListener('cancel',e=>{e.preventDefault();if(!root.getElementById('options').hidden)panel(false);else dialog.close();});
-        dialog.addEventListener('close',()=>{stopMotion();document.documentElement.classList.remove('af-choosing-cookies');});
+        dialog.addEventListener('close',()=>{stopMotion();document.documentElement.classList.remove('af-choosing-cookies');if(refreshAfterClose){refreshAfterClose=false;refreshStore();}});
       }
       if(dialog.open)return;
       responding=false;
@@ -441,16 +468,19 @@ h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:
       panel(false);
       document.documentElement.classList.add('af-choosing-cookies');
       dialog.showModal();
-      for(const img of sheets)if(!img.src){
-        img.src=img.dataset.file;
-        if(desktopMotion.matches)img.decode?.().catch(()=>{});
-      }
       motion('intro');
     }
     if(document.getElementById('af-inline-policy')){
       reconcile();
       const style=document.createElement('style');
       style.textContent='html.af-choosing-cookies,html.af-choosing-cookies body{overflow:hidden!important} [data-af-cookies]{cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}';
+      style.textContent+='@media(min-width:769px) and (pointer:fine){html.af-choosing-cookies body > :not(#afCookieSettings){visibility:hidden!important}html.af-choosing-cookies body *{animation-play-state:paused!important}}#afCookieShortcut{display:none}html:not(.af-choosing-cookies) body.af-market-mode:has(.afm-foot) #afCookieShortcut{display:grid;place-items:center;position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:85;width:44px;height:44px;padding:5px;border:1px solid #fff9;border-radius:50%;background:#064c39;box-shadow:0 3px 12px #01291c33}#afCookieShortcut:focus-visible{outline:3px solid #db8121;outline-offset:3px}@media(max-width:900px){html:not(.af-choosing-cookies) body.af-market-mode:has(.afm-foot) #afCookieShortcut{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}';
+      const shortcut=document.createElement('button');
+      shortcut.type='button';shortcut.id='afCookieShortcut';shortcut.dataset.afCookies='';
+      shortcut.title='Gérer mes cookies';shortcut.setAttribute('aria-label',shortcut.title);
+      shortcut.setAttribute('aria-haspopup','dialog');
+      shortcut.innerHTML='<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffc76d" stroke="#fff1d2" stroke-width="1.5" d="M17 3A13 13 0 1 0 29 16Q23 17 23 11Q16 11 17 3Z"/><g fill="#633724"><circle cx="10" cy="11" r="2"/><circle cx="17" cy="16" r="2.4"/><circle cx="10" cy="21" r="1.7"/><circle cx="21" cy="23" r="2"/></g></svg>';
+      document.body.append(shortcut);
       document.head.append(style);
       document.addEventListener('click',e=>{
         if(e.target.closest?.('[data-af-cookies]')){e.preventDefault();open();}
