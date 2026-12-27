@@ -10,6 +10,7 @@ function SB(){return window.__sb} function TB(){return window.__TABLE||"afriflow
 function me(){return String(window.loggedUserEmail||"").toLowerCase()}
 function isAdmin(){return window.USER_ROLE==="admin"}
 function isCens(){return isAdmin()||(cfg.censeurs||[]).indexOf(me())>-1}
+function maySchedule(){return !!me()&&(isAdmin()||(cfgFor===me()&&cfg.censeurs.includes(me())))}
 window.AfriCensorAccess=function(){return isAdmin()?true:(me()&&cfgFor===me()?isCens():null)};
 function invited(m,email){
   if(!m||!Array.isArray(m.invitees))return true; // Older/all-member meetings.
@@ -81,7 +82,7 @@ async function load(){
     var a=await SB().from(TB()).select("value").eq("key",CFG).maybeSingle();
     if(email!==me()||sequence!==loadSequence)return;
     if(a.error)throw a.error;
-    cfg=a.data&&a.data.value||{link:"",censeurs:[]};cfg.censeurs=(cfg.censeurs||[]).map(function(x){return String(x).toLowerCase()});cfgFor=email;
+    cfg=a.data&&a.data.value||{link:"",censeurs:[]};cfg.censeurs=(cfg.censeurs||[]).map(function(x){return String(x).toLowerCase()});cfgFor=email;syncAdminConfig();
     var responses=await Promise.all([
       SB().from(TB()).select("key,value").like("key",PRE+"%").order("key").limit(300),
       readPointages(isCens()?ATT+"m%":ATT+"m%:"+email),
@@ -319,15 +320,24 @@ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",fu
 });
 
 /* ---------- Réglage admin (dans la page Administration) ---------- */
+function syncAdminConfig(){
+  var b=$("mtAdmin"),l=$("mtLink"),c=$("mtCens"),save=$("mtASave"),err=$("mtAErr");
+  if(!b||!l||!c||!save||!err)return;
+  var owner=me(),ready=!!owner&&isAdmin()&&cfgFor===owner;
+  if(b.dataset.configOwner!==owner){b.dataset.configOwner=owner;delete b.dataset.configDirty;l.value="";c.value="";}
+  l.disabled=c.disabled=save.disabled=!ready;
+  if(!ready){err.textContent="Chargement des réglages enregistrés…";return;}
+  if(!b.dataset.configDirty){l.value=cfg.link||"";c.value=(cfg.censeurs||[]).join(", ");err.textContent="";}
+}
 function injectAdmin(){
-  var ad=$("adOn");if(!isAdmin()||!ad||$("mtAdmin"))return;
+  var ad=$("adOn");if(!isAdmin()||!ad)return;if($("mtAdmin")){syncAdminConfig();return;}
   var b=document.createElement("div");b.id="mtAdmin";b.className="mt-adm";
   b.innerHTML='<h3>Réunions</h3><button type="button" id="amHealth">Vérifier la connexion AfriMeet</button><p id="amService" role="status"></p>'
    +'<div class="mt-grid" style="grid-template-columns:1fr"><label>Lien Teams par défaut<input id="mtLink" placeholder="https://teams.microsoft.com/l/meetup-join/…" autocomplete="off"></label>'
    +'<label>Censeur(s) — adresses email séparées par des virgules<input id="mtCens" placeholder="prenom@exemple.com, autre@exemple.com" autocomplete="off"></label></div>'
    +'<div class="mt-err" id="mtAErr" role="alert"></div><button type="button" class="p" id="mtASave">Enregistrer</button>';
   ad.before(b);
-  $("mtLink").value=cfg.link||"";$("mtCens").value=(cfg.censeurs||[]).join(", ");
+  $("mtLink").oninput=$("mtCens").oninput=function(){b.dataset.configDirty="1"};syncAdminConfig();
   $("amHealth").onclick=async function(){
     var label=$("amService");this.disabled=true;
     label.textContent="Vérification de LiveKit en cours…";
@@ -338,12 +348,13 @@ function injectAdmin(){
     finally{this.disabled=false}
   };
   $("mtASave").onclick=async function(){
+    if(!isAdmin()||!me()||cfgFor!==me()||b.dataset.configOwner!==me())return;
     var l=$("mtLink").value.trim(),c=$("mtCens").value.split(/[,;\s]+/).map(function(x){return x.trim().toLowerCase()}).filter(Boolean),er=$("mtAErr");
     if(l&&!okUrl(l)){er.textContent="Le lien doit commencer par https://";return}
     er.textContent="";
     var r=await SB().from(TB()).upsert({key:CFG,value:{link:l,censeurs:c,at:Date.now(),by:me()},updated_at:new Date().toISOString()});
     if(r.error){er.textContent="Enregistrement impossible : "+(r.error.message||r.error);return}
-    cfg={link:l,censeurs:c};toast("Réunion en ligne enregistrée.");drawCard();inject();
+    cfg={link:l,censeurs:c};delete b.dataset.configDirty;syncAdminConfig();toast("Réunion en ligne enregistrée.");drawCard();inject();
   };
 }
 
@@ -451,14 +462,14 @@ async function render(supportEmail){
   host.oninput=function(event){if(event.target.closest(".mt-box"))host.dataset.meetingDraft="yes";};
   delete host.dataset.meetingDraft;
   var createButton=$("csGo");if(createButton&&memberLoadError)createButton.disabled=true;
-  var select=$("csMode"),link=$("csL"),canSchedule=cfg.censeurs.includes(me()),changed=false;
+  var select=$("csMode"),link=$("csL"),canSchedule=maySchedule(),changed=false;
   select.value="teams";
   function updateMode(){
     var external=["teams","meet","zoom"].includes(select.value);
     $("csLinkLabel").style.display=external?"":"none";
     link.disabled=!external;
     link.placeholder=select.value==="teams"&&cfg.link?"Lien Teams général par défaut":"https://…";
-    $("csModeHelp").textContent=!canSchedule?"Choix réservé aux Censeurs désignés.":select.options[0].disabled?"Visio et audio internes en attente de configuration.":"";
+    $("csModeHelp").textContent=!canSchedule?"Choix réservé aux administrateurs et aux censeurs désignés.":select.options[0].disabled?"Visio et audio internes en attente de configuration.":"";
   }
   select.onchange=function(){changed=true;link.value="";updateMode()};
   select.disabled=!canSchedule;
@@ -513,7 +524,7 @@ async function onClick(e){
       if(!(Number.isInteger(du)&&du>=5&&du<=600)){er.textContent="Indiquez une durée entre 5 et 600 minutes.";return}
       if(!(Number.isInteger(g)&&g>=0&&g<=120)){er.textContent="Indiquez une tolérance entre 0 et 120 minutes.";return}
       var mode=$("csMode").value;
-      if(!cfg.censeurs.includes(me())||$("csMode").selectedOptions[0].disabled)return;
+      if(!maySchedule()||$("csMode").selectedOptions[0].disabled)return;
       if(!okUrl(l||(mode==="teams"?cfg.link:""),mode)){er.textContent="Indiquez un lien "+modes[mode]+" valide.";return}
       var st=new Date(d+"T"+hh).getTime();if(isNaN(st)){er.textContent="Date ou heure invalide.";return}
       if(!isFutureMeetingStart(st,Date.now())){er.textContent="Choisissez une heure de début au moins 2 minutes dans le futur. La sélection d’invités ne déclenche pas d’appel immédiat.";return}
