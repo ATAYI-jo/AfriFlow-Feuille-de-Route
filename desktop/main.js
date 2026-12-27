@@ -191,6 +191,68 @@ ipcMain.handle('afriflow:open-teams', async (event, rawUrl) => {
     return {ok:false,reason:'open_failed'};
   }
 });
+/* A trusted, local and sandboxed chooser. The captured media source is returned
+   only after the user explicitly selects it and presses Partager. */
+function chooseScreenSource(target, eligible) {
+  return new Promise(resolve=>{
+    let picker, finished=false, revision=0, kind='', sources=new Map(), ready=false;
+    const channel={list:'afriflow:share-picker:list',choose:'afriflow:share-picker:choose',cancel:'afriflow:share-picker:cancel'};
+    let listBound=false,chooseBound=false,cancelBound=false;
+    const expectedUrl=require('node:url').pathToFileURL(path.join(__dirname,'share-picker.html')).href;
+    function finish(source){
+      if(finished)return;finished=true;revision++;sources.clear();
+      if(listBound)ipcMain.removeHandler(channel.list);
+      if(chooseBound)ipcMain.removeHandler(channel.choose);
+      if(cancelBound)ipcMain.removeListener(channel.cancel,cancel);
+      if(picker&&!picker.isDestroyed())picker.destroy();
+      resolve(source||null);
+    }
+    function pickerSender(event){
+      return !finished&&ready&&picker&&!picker.isDestroyed()
+        &&event.sender===picker.webContents&&event.senderFrame===picker.webContents.mainFrame
+        &&event.senderFrame.url===expectedUrl;
+    }
+    function authorized(event){return pickerSender(event)&&eligible();}
+    async function list(event,type){
+      if(!authorized(event)||!['screen','window'].includes(type))return [];
+      const run=++revision;kind=type;sources.clear();
+      // Never capture thumbnails or window icons; source names remain in this
+      // local trusted dialog and do not leave the computer.
+      const items=await desktopCapturer.getSources({types:[type],thumbnailSize:{width:0,height:0},fetchWindowIcons:false});
+      if(!authorized(event)||run!==revision)return [];
+      for(const src of items){
+        if(!src||typeof src.id!=='string'||!src.id||src.id.length>180)continue;
+        if(type==='window'&&src.id===picker.getMediaSourceId?.())continue;
+        sources.set(src.id,src);
+      }
+      return [...sources.values()].map((src,i)=>({id:src.id,name:String(src.name||('Source '+(i+1))).replace(/[\r\n]/g,' ').slice(0,160)}));
+    }
+    function choose(event,type,id){
+      if(!authorized(event)||type!==kind||typeof id!=='string'||!sources.has(id))return false;
+      const source=sources.get(id);
+      // Capture occurs only after the final explicit click in the local UI.
+      finish(source);return true;
+    }
+    function cancel(event){if(pickerSender(event))finish(null);}
+    try{
+      picker=new BrowserWindow({parent:target,modal:true,width:730,height:560,minWidth:530,minHeight:440,
+        show:false,frame:false,resizable:true,minimizable:false,maximizable:false,fullscreenable:false,
+        title:'AfriMeet · Partage d’écran',backgroundColor:'#edf3ef',
+        webPreferences:{preload:path.join(__dirname,'share-picker-preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,partition:'afriflow-share-picker',spellcheck:false}});
+      picker.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+      picker.webContents.on('will-navigate',event=>event.preventDefault());
+      picker.webContents.on('render-process-gone',()=>finish(null));
+      picker.once('closed',()=>finish(null));
+      picker.once('ready-to-show',()=>{if(!eligible()){finish(null);return;}picker.show();picker.focus();});
+      ipcMain.handle(channel.list,list);listBound=true;
+      ipcMain.handle(channel.choose,choose);chooseBound=true;
+      ipcMain.on(channel.cancel,cancel);cancelBound=true;
+      // The exact URL and sender checks still apply to IPC while loading.
+      ready=true;
+      picker.loadFile(path.join(__dirname,'share-picker.html')).catch(()=>finish(null));
+    }catch(error){console.warn('AfriMeet screen picker:',error?.name||'error');finish(null);}
+  });
+}
 function configureScreenShare(target) {
   let selecting=false;
   const web=target.webContents;
@@ -202,23 +264,9 @@ function configureScreenShare(target) {
     if(selecting||!eligible(request)){callback({});return;}
     selecting=true;let result={};
     try{
-      const type=await dialog.showMessageBox(target,{type:"question",title:"AfriMeet — Partage d’écran",message:"Que veux-tu partager ?",detail:"Seule la source choisie sera partagée. Le son système reste désactivé.",buttons:["Annuler","Un écran entier","Une fenêtre"],defaultId:0,cancelId:0,noLink:true});
-      if(!type.response||!eligible(request))return;
-      const sources=await desktopCapturer.getSources({types:[type.response===1?"screen":"window"],thumbnailSize:{width:0,height:0},fetchWindowIcons:false});
-      if(!sources.length||!eligible(request))return;
-      const pageSize=7;let page=0;
-      while(eligible(request)){
-        const start=page*pageSize,items=sources.slice(start,start+pageSize);
-        const options=["Annuler",...items.map((x,i)=>String(x.name||("Source "+(start+i+1))).replace(/[\r\n]/g," ").slice(0,100))];
-        const next=start+pageSize<sources.length;
-        if(next)options.push("Autres sources…");if(page>0)options.push("Page précédente");
-        const selected=await dialog.showMessageBox(target,{type:"question",title:"AfriMeet — Choisir la source",message:"Choisis exactement ce que tu souhaites partager.",detail:"Vérifie que la fenêtre ou l’écran ne contient rien de confidentiel. Tu peux arrêter le partage à tout moment.",buttons:options,defaultId:0,cancelId:0,noLink:true});
-        if(!selected.response||!eligible(request))break;
-        if(selected.response<=items.length){result={video:items[selected.response-1]};break;}
-        if(next&&selected.response===items.length+1){page++;continue;}
-        if(page>0){page--;continue;}break;
-      }
-    }catch(e){console.warn("AfriMeet screen selection:",e?.name||"error");}
+      const source=await chooseScreenSource(target,()=>eligible(request));
+      if(source&&eligible(request))result={video:source};
+    }catch(error){console.warn('AfriMeet screen selection:',error?.name||'error');}
     finally{selecting=false;try{callback(eligible(request)?result:{});}catch{}}
   },{useSystemPicker:false});
 }
@@ -325,3 +373,4 @@ app.whenReady().then(()=>{
 app.on('window-all-closed',()=>{ /* Stay in tray until explicit Quit */ });
 app.on('activate',reveal);
 app.on('before-quit',()=>{quitting=true});
+
