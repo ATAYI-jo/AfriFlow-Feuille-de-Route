@@ -387,9 +387,9 @@ async function open({meeting,visio,serverNow,record},account){
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div class="am-stage"><section></section><aside hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
-  <output role="status">Connexion…</output><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
+  <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
-  const meetingThemeKey="afriflow_meet_theme_v1:"+String(local.identity);
+  const meetingThemeKey="afriflow_meet_theme_v2:"+String(record?.userId||account);
   let themeChoice=document.documentElement.dataset.theme==="dark"?"dark":"light";
   try{const saved=localStorage.getItem(meetingThemeKey);if(saved==="dark"||saved==="light")themeChoice=saved;}catch{}
   function applyMeetingTheme(theme){
@@ -412,8 +412,8 @@ async function open({meeting,visio,serverNow,record},account){
   const realJoinTimes=new Map(),seen=new Set(),departures=new Map(),reconnectedUntil=new Map();
   // First authenticated pointage is retained server-side; do not overwrite with a later SDK join.
   const officialAt=Number(record?.at);
-  if(record?.meet===meeting.id&&Number.isFinite(officialAt)&&officialAt>0)realJoinTimes.set(local.identity,officialAt);
-  const ownSessionKey="af-meet-view:"+String(local.identity)+":"+String(meeting.id);
+  if(record?.meet===meeting.id&&Number.isFinite(officialAt)&&officialAt>0&&local.identity)realJoinTimes.set(local.identity,officialAt);
+  const ownSessionKey="af-meet-view:"+String(record?.userId||account)+":"+String(meeting.id);
   let ownSession=null,ownConnected=false;
   try{const x=JSON.parse(sessionStorage.getItem(ownSessionKey)||"null");if(x&&Number.isFinite(x.first)&&x.first>0&&x.first<Number(meeting.start)+Number(meeting.dur)*60000)ownSession=x;}catch{}
   function rememberOwn(lastLeave){
@@ -433,7 +433,7 @@ async function open({meeting,visio,serverNow,record},account){
   }
   
   const rosterById=new Map((roster||[]).map(x=>[x.identity,x]));
-  function setParticipantFace(element,identity,name,localUser=false){
+  function drawParticipantFace(element,identity,name,localUser=false){
     let value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar,ownPortrait=null;
     // The card portrait is private. Match this signed-in user's existing greeting locally;
     // never attach this photo to a room message, roster or another member's view.
@@ -451,6 +451,10 @@ async function open({meeting,visio,serverNow,record},account){
     if(ownPortrait){img.style.objectFit="cover";img.style.objectPosition="50% 24%";img.style.borderRadius="50%";}
     img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
   }
+  function setParticipantFace(element,identity,name,localUser=false){
+    try{drawParticipantFace(element,identity,name,localUser);}
+    catch{element.textContent=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
+  }
   const localServerOffset=performance.now();
   const serverTime=()=>Number(serverNow)+performance.now()-localServerOffset;
   function displayLate(identity,joinedAt){
@@ -461,20 +465,24 @@ async function open({meeting,visio,serverNow,record},account){
     const delay=Math.floor((at-Number(meeting.start))/60000);return delay?"Retard +"+delay+" min":"Retard < 1 min";
   }
   const hands=new Set(),deadline=performance.now()+meeting.start*1+meeting.dur*60000-serverNow;
-  let closed=false, disposeGlass=()=>{}, voiceTimer;
+  let closed=false, disposeGlass=()=>{}, voiceTimer, closeReason="", connected=false, renderFailed=false;
   const entered=performance.now();
   function clock(){
     const elapsed=Math.floor((performance.now()-entered)/1000);
     q("#time").textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
   }
   clock();
-  function leave(){
+  function leave(reason){
     if(closed)return;
+    closeReason=typeof reason==="string"?reason:"fermeture";
     rememberOwn(serverTime());closed=true;disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
-    clock();if(roster)refreshAbsentStatus();if(reconnectedUntil.size)refreshReconnectLabels();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
+    if(performance.now()>deadline){leave("horaire");return;}
+    if(String(window.loggedUserEmail||"").toLowerCase()!==account){leave("session");return;}
+    try{clock();if(roster)refreshAbsentStatus();if(reconnectedUntil.size)refreshReconnectLabels();}catch(error){reportRenderError(error);}
+
   },1000);
   window.addEventListener("pagehide",leave);
   dialog.oncancel=leave;q("#leave").onclick=leave;
@@ -598,7 +606,7 @@ async function open({meeting,visio,serverNow,record},account){
       if(r.error)throw r.error;
     });
   }
-  function voiceFrame(){
+  function renderVoiceFrame(){
     if(closed||document.hidden)return;
     const participants=[local,...room.remoteParticipants.values()];
     const levels=new Map();
@@ -629,7 +637,7 @@ async function open({meeting,visio,serverNow,record},account){
       for(const path of badge.querySelectorAll(".am-pulse"))path.setAttribute("stroke-dasharray",height.toFixed(3)+" 1");
     }
   }
-  function draw(){
+  function drawParticipants(){
     if(closed)return;
     controls();
     const count=room.remoteParticipants.size+1;
@@ -648,12 +656,12 @@ async function open({meeting,visio,serverNow,record},account){
         let placeholder=null;
         if(tile?.classList.contains("am-absent")){previous.delete(tile);placeholder=tile;tile=null;}
         if(!tile){
-          tile=document.createElement("article");tile.dataset.key=key;if(placeholder)placeholder.replaceWith(tile);else grid.append(tile);
+          tile=document.createElement("article");tile.dataset.key=key;
           const initials=document.createElement("b");initials.className="initials";
           setParticipantFace(initials,p.identity,p.name,p===local);
           const hand=document.createElement("span");hand.className="am-hand-badge";hand.textContent="✋";hand.setAttribute("aria-label","Main levée");hand.hidden=true;
           const delay=document.createElement("span");delay.className="am-lateness";delay.hidden=true;
-          tile.append(initials,document.createElement("div"),hand,delay);
+          tile.append(initials,document.createElement("div"),hand,delay);if(placeholder)placeholder.replaceWith(tile);else grid.append(tile);
         }
         previous.delete(tile);
         tile.className=screen?"share":"";
@@ -697,6 +705,22 @@ async function open({meeting,visio,serverNow,record},account){
     const tileCount=grid.querySelectorAll("article:not(.share)").length;grid.dataset.count=String(tileCount);
     grid.dataset.columns=String(tileCount<=1?1:tileCount<=4?2:tileCount<=9?3:4);voiceFrame();
   }
+  function reportRenderError(error){
+    if(closed)return;
+    const name=String(error?.name||"Error").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,40)||"Error";
+    if(!renderFailed)console.warn("AfriMeet UI:",name);
+    renderFailed=true;
+    if(connected){status.textContent="L’affichage de la salle a rencontré un problème ("+name+"). La connexion n’est pas coupée.";q("#am-render-retry").hidden=false;}
+  }
+  function voiceFrame(){try{renderVoiceFrame();}catch(error){reportRenderError(error);}}
+  function draw(){
+    if(closed)return;
+    try{
+      drawParticipants();
+      if(renderFailed){renderFailed=false;q("#am-render-retry").hidden=true;if(connected)status.textContent="";}
+    }catch(error){reportRenderError(error);}
+  }
+  button(q("#am-render-retry"),()=>draw());
   function refreshReconnectLabels(){
     for(const p of [local,...room.remoteParticipants.values()]){
       const tile=[...grid.children].find(el=>el.dataset.key===p.identity+":false"&&!el.classList.contains("am-absent")),badge=tile?.querySelector(".am-lateness");
@@ -781,7 +805,7 @@ async function open({meeting,visio,serverNow,record},account){
   });
   room.on(E.Reconnecting,()=>{departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
   room.on(E.Reconnected,()=>{status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
-  room.on(E.AudioPlaybackStatusChanged,controls);
+  room.on(E.AudioPlaybackStatusChanged,()=>{try{controls();}catch(error){reportRenderError(error);}});
   room.on(E.Disconnected,leave);
   button(q("#sound"),()=>room.startAudio());
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
@@ -824,13 +848,26 @@ async function open({meeting,visio,serverNow,record},account){
   try{
     await Promise.race([room.connect(visio.url,visio.token),new Promise((_,reject)=>{connectTimer=setTimeout(()=>reject(new Error("Connexion trop longue")),20000)})]);
     clearTimeout(connectTimer);
-    if(closed){await room.disconnect();return}
-    ownConnected=true;
+  }catch(error){
+    clearTimeout(connectTimer);leave("connexion");
+    const name=String(error?.name||"Error").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,40)||"Error";
+    throw new Error("Connexion à la salle impossible ("+name+"). Votre pointage reste enregistré. Réessayez.");
+  }
+  if(closed){
+    try{await room.disconnect();}catch{}
+    throw new Error(closeReason==="session"?"Session de compte modifiée. Reconnectez-vous.":closeReason==="horaire"?"Cette réunion est terminée.":"La salle s’est fermée pendant la connexion. Réessayez.");
+  }
+  // The media connection has succeeded. Optional DOM elements (portrait,
+  // controls, glass, status) must never be able to disconnect it.
+  connected=true;ownConnected=true;
+  try{
+    if(record?.meet===meeting.id&&Number.isFinite(officialAt)&&officialAt>0)realJoinTimes.set(local.identity,officialAt);
     if(ownSession?.first){if(!realJoinTimes.has(local.identity))realJoinTimes.set(local.identity,ownSession.first);markReconnected(local.identity,ownSession.lastLeave);}
-    rememberOwn();status.textContent="";draw();
-    // Glass is optional and cannot prevent the call from opening.
-    try{disposeGlass=afriMeetingGlass(root,dialog);}catch{disposeGlass=()=>{};}
-  }catch{clearTimeout(connectTimer);leave();throw new Error("Connexion à la salle impossible. Votre pointage reste enregistré. Réessayez.")}
+    rememberOwn();
+  }catch(error){reportRenderError(error);}
+  status.textContent="";draw();
+  try{disposeGlass=afriMeetingGlass(root,dialog);}catch{disposeGlass=()=>{};}
+
 }
 window.AfriVisio={open};
 })();
