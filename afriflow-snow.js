@@ -269,11 +269,13 @@
     }
     return {start,width,offsets,w:r.width,h:r.height};
   }
+  // Installation/download controls are always clean, including when a theme or route changes.
+  const noSnowControl = '#afCookieShortcut, #afPwaInstallBtn, #afDownloadPanel, [data-af-market-install], #afMarketInstallOptions, #side, dialog, .afm-customer-dock, [aria-hidden=true]';
   function scan() {
     if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
-      .filter(node=>!node.closest('#afCookieShortcut, #side, dialog, .afm-customer-dock, [aria-hidden=true]'));
+      .filter(node=>!node.closest(noSnowControl));
     track(false);
   }
   // Paint in button coordinates so compositor scrolling moves both together.
@@ -314,7 +316,7 @@
     // repeatedly forces layout on a long desktop marketplace.
     const measurements=[];
     for(const node of candidates) {
-      if(node.closest("#side"))continue;
+      if(node.closest(noSnowControl))continue;
       const r=node.getBoundingClientRect();
       if(r.width<38 || r.height<28 || r.height>94 || r.top<0 ||
          r.top>floor-6 || r.right<1 || r.left>=w) continue;
