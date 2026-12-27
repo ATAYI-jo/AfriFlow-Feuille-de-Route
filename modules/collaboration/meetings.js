@@ -236,7 +236,7 @@ async function joinMeeting(id,options){
     var msg=error.message||"Pointage indisponible. Réessayez.";
     if(pointageOk&&screen&&account===me()){
       retainError=true;screen.classList.remove("confirmed");
-      var label=screen.querySelector("p");label.textContent="Pointage conservé. "+msg;
+      var label=screen.querySelector("p");label.textContent=/pointage (?:conservé|reste enregistré)/i.test(msg)?msg:"Pointage conservé. "+msg;
       var row=document.createElement("div");row.style.cssText="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px";
       var retry=document.createElement("button"),close=document.createElement("button");
       retry.type=close.type="button";retry.textContent="Réessayer";close.textContent="Fermer";

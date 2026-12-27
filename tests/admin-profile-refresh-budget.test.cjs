@@ -39,18 +39,20 @@ test("role loss cancels a pending callback before clearing the profile",()=>{
  const h=harness();h.activate();const n=h.checks.nav;h.mutate(20);h.changeRole(false);
  assert.equal(h.frames.size,0);assert.equal(h.intervals.size,0);assert.equal(h.promo,null);
  h.flush();assert.equal(h.checks.nav,n);h.mutate(4);assert.equal(h.frames.size,0);
- h.changeRole(true);assert.equal(h.themeTimers,1);assert.equal(h.promoTimers,1);
+ h.changeRole(true);assert.equal(h.themeTimers,1);assert.equal(h.promoTimers,0);assert.ok(h.promo.isConnected);
 });
 test("three reconnects cannot accumulate timers; no timers remain for non-admin",()=>{
- const h=harness();for(let i=0;i<3;i++){h.activate();assert.equal(h.themeTimers,1);assert.equal(h.promoTimers,1);h.deactivate();assert.equal(h.intervals.size,0)}
+ const h=harness();for(let i=0;i<3;i++){h.activate();assert.equal(h.themeTimers,1);assert.equal(h.promoTimers,0);assert.ok(h.promo.isConnected);h.deactivate();assert.equal(h.intervals.size,0)}
  assert.ok(h.observers.every(o=>!o.connected));
 });
 test("fallback without animation-frame support is cancellable and coalesced",()=>{
  const h=harness(source,{frameSupport:false});h.activate();h.mutate(20);assert.equal(h.ticks.size,1);h.flush();assert.equal(h.checks.identity,1);
  h.mutate(10);h.deactivate();assert.equal(h.ticks.size,0);h.flush();assert.equal(h.checks.identity,1);
 });
-test("detached promo stops its own timer rather than animating removed DOM",()=>{
- const h=harness();h.activate();const p=h.promo;p.remove();const timer=[...h.intervals.values()].find(x=>x.ms===4000);timer.fn();assert.equal(h.promoTimers,0);
+test("static promo has one slide and never starts a rotation timer",()=>{
+ const h=harness();h.activate();const p=h.promo;assert.equal((p.innerHTML.match(/afv-promo-slide/g)||[]).length,1);
+ assert.equal(h.intervals.size,1);assert.equal(h.themeTimers,1);
+ p.remove();h.mutate(1);h.flush();assert.equal(h.promoTimers,0);assert.equal(p.isConnected,false);
  h.deactivate();assert.equal(h.intervals.size,0);
 });
 if(process.env.AFRIFLOW_REFRESH_BASELINE)test("controlled before/after comparison of actual dispatches and active timers",()=>{

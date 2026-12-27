@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const desktopRequire = require("node:module").createRequire(path.resolve(__dirname, "../desktop/main.js"));
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
 function desktop() {
@@ -25,7 +26,7 @@ function desktop() {
     webContents: { getURL: () => 'https://afriflow.pages.dev/', isLoading: () => false, send: (name, data) => previews.push({ name, data }) }
   };
   const context = vm.createContext({
-    require(name) { return name === 'electron' ? electron : name === 'electron-updater' ? { autoUpdater: {} } : require(name); },
+    require(name) { return name === 'electron' ? electron : name === 'electron-updater' ? { autoUpdater: {} } : desktopRequire(name); },
     __dirname: path.join(__dirname, '..', 'desktop'), process: { argv: [], platform: 'linux' },
     URL, console, __testWindow: window, setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, setInterval() {}
   });

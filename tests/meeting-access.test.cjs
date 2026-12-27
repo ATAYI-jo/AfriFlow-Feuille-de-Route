@@ -31,8 +31,8 @@ function harness(options = {}) {
   const timers = [], intervals = [], reads = [], held = new Map();
   const card = { id: 'meetCard', innerHTML: '', dataset: {}, style: {} };
   const state = { meetings: [{ ...MEETING }], pointages: [], fail: '', nativeResult: { ok: true }, showResult: true };
-  const statuses=[],times=[],drawn=[];
-  function element(){const label={};Object.defineProperty(label,'textContent',{set:value=>statuses.push(value)});return {classList:{add(){}},querySelector:name=>name==='p'?label:name==='.af-pointage-photo'?{getAttribute:()=>null,set src(value){drawn.push(value)}}:name==='time'?{set dateTime(value){times.push(value)}}:{},remove(){}}}
+  const statuses=[],times=[],drawn=[],actions=[];
+  function element(){const label={};Object.defineProperty(label,'textContent',{set:value=>statuses.push(value)});return {classList:{add(){},remove(){}},style:{},append(...buttons){actions.push(...buttons)},querySelector:name=>name==='.af-pointage-card'?{append(){}}:name==='p'?label:name==='.af-pointage-photo'?{getAttribute:()=>null,set src(value){drawn.push(value)}}:name==='time'?{set dateTime(value){times.push(value)}}:{},remove(){}}}
   const surface={createElement:element,head:{appendChild(){}},body:{appendChild(){}}};
   const document = Object.assign(target(), {
     hidden: false,
@@ -110,7 +110,7 @@ function harness(options = {}) {
     setInterval(fn, ms) { intervals.push({ fn, ms }); return intervals.length; },
     MutationObserver: class { observe() {} },
   }, { filename: 'modules/collaboration/meetings.js' });
-  return { window, document, state, card, statuses, times, drawn, events, tabs, invocations, nativeOpens, assigned, shown, notices, reads,
+  return { window, document, state, card, actions, statuses, times, drawn, events, tabs, invocations, nativeOpens, assigned, shown, notices, reads,
     async refresh() { window.dispatchEvent({ type: 'afriflow:attendance-changed' }); await settle(); },
     async fire(type) { window.dispatchEvent({ type }); await settle(); },
     draw() { intervals.find(item => item.ms === 1000).fn(); },
@@ -199,6 +199,8 @@ test('native launch waits for check-in; opening failure retains the record and r
   const failed = await first;
   assert.equal(failed.ok, false); assert.match(failed.error, /Pointage conservé/);
   h.draw(); assert.match(h.card.innerHTML, /pointage enregistré/);
+  assert.deepEqual(h.actions.map(b=>b.textContent),['Réessayer','Fermer']);
+  assert.equal(h.statuses.at(-1), failed.error);
   h.state.nativeResult = { ok: true };
   const second = h.window.AfriMeetings.join(ID, { source: 'desktop' });
   assert.equal(h.invocations.length, 2, 'local cache must not bypass current server authorization');

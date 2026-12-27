@@ -46,7 +46,7 @@ test('Teams stays in AfriFlow for check-in and navigates only after server confi
  const navigation=join.indexOf('window.location.assign(target)');
  assert.ok(screen>=0&&checkin>screen&&validation>checkin&&navigation>validation);
  assert.doesNotMatch(join,/window\.open\s*\(/);
- assert.match(join,/finally\{if\(screen\)screen\.remove\(\);joining\.delete\(id\);\}/);
+ assert.match(join,/finally\{if\(screen&&!retainError\)screen\.remove\(\);joining\.delete\(id\);\}/);
  assert.match(meetings,/window\.AfriMeetings=\{join:joinMeeting,preview:previewMeeting\}/);
 });
 

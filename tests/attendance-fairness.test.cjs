@@ -40,6 +40,7 @@ function harness(options = {}) {
     const attrs = new Map();
     const node = Object.defineProperties(target(), Object.getOwnPropertyDescriptors({
       tagName: tag.toUpperCase(), children: [], parentNode: null, dataset: {}, style: {}, value: '', disabled: false,
+      get options() { return this.querySelectorAll("option"); },
       get isConnected() { return this === document?.body || !!this.parentNode?.isConnected; },
       get innerHTML() { return content; },
       set innerHTML(value) {
@@ -90,6 +91,11 @@ function harness(options = {}) {
     return { data: data.slice(query.from || 0, query.to == null ? undefined : query.to + 1) };
   }
   const api = {
+    functions: { async invoke(name, {body}) {
+      assert.equal(name, "afriflow-meeting-checkin");
+      assert.equal(body.action, "capabilities");
+      return {data:{visio:false,reason:"configuration"}};
+    } },
     from(name) {
       const query = { table: name, select() { return this; }, like(_, pattern) { this.pattern = pattern; return this; }, eq(_, value) { this.pattern = value; return this; }, maybeSingle() { this.single = true; return this; }, order() { return this; }, limit() { return this; }, range(from, to) { this.from = from; this.to = to; return this; },
         then(resolve, reject) { queries.push({ table: this.table, pattern: this.pattern, from: this.from, to: this.to }); return Promise.resolve(config.respond ? config.respond(this, response) : response(this)).then(resolve, reject); }
