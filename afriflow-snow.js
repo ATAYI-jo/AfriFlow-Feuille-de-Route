@@ -734,13 +734,10 @@
   }
   function hideShakePrompt() {shakePrompt?.remove();shakePrompt=null;}
   function maybeShakePrompt() {
-    if(shakePromptShown||shakeSeen||shakeChoice==='declined'||!shakeSupported()||introOn||
+    if(shakePromptShown||shakeSeen||shakeChoice==='declined'||shakeChoice==='enabled'||document.documentElement.classList.contains('af-choosing-cookies')||!shakeSupported()||introOn||
        drawerOpen||document.hidden||motion.matches||stroke||groundAge()<2.5||
        document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
     if(document.querySelector('#auth-screen:not(.off)'))return;
-    // A prior yes may be recognised by the browser; wait briefly for sensor
-    // events before offering a reactivation after a fresh PWA launch.
-    if(shakeEnabled&&groundAge()<5)return;
     shakePromptShown=true;
     const box=document.createElement('section');shakePrompt=box;
     box.setAttribute('data-af-snow-motion','');box.setAttribute('role','region');
@@ -1248,6 +1245,9 @@
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
+    if(document.documentElement.classList.contains('af-choosing-cookies')&&matchMedia('(min-width: 769px) and (pointer: fine)').matches){
+      last=now;return;
+    }
     // A scrollbar can change the CSS width of the canvas without window.resize.
     // Reconcile before drawing, so resizing never clears an already painted frame.
     const reconcile=viewportDirty||moving||now>=nextCheck||density!==devicePixelRatio;

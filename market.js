@@ -306,6 +306,7 @@
       if(prefs.includes(k))memory.set(k,value);
       try{if(!prefs.includes(k)||allowed('preferences'))localStorage.setItem(k,value);}catch(_){}
     }
+    const desktopMotion=matchMedia('(min-width: 769px) and (pointer: fine)');
     let frameJob,closeJob,responding=false;
     const sheets=['26beb0697af3d140','f4851313323fb2b2'].map(hash=>{
       const img=new Image();img.dataset.file='./assets/storefront/mamie-'+hash+'.webp';return img;
@@ -317,18 +318,37 @@
       const sprite=sheets[kind==='deny'?1:0],intro=kind==='intro';
       const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
       if(!intro&&(reduce||!sprite.naturalWidth)){dialog.close();return;}
-      let start;
+      const smooth=desktopMotion.matches;
+      let start,previous;
+      function draw(n){
+        ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
+      }
       function paint(now){
         if(!dialog.open)return;
         if(!sprite.naturalWidth){if(!sprite.complete)frameJob=requestAnimationFrame(paint);else canvas.hidden=true;return;}
         start??=now;
+        // Limit skipped poses after a long browser task.
+        if(smooth&&previous!==undefined)start+=Math.max(0,now-previous-46);
+        previous=now;
         const t=reduce?1:Math.min(1,(now-start)/(intro?1250:2160));
-        const n=Math.round(intro?16*(1-t):45*t);
-        ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
+        const position=intro?16*(1-t):45*t;
+        if(smooth){
+          const n=Math.floor(position);
+          draw(n);
+          if(position>n){
+            ctx.globalAlpha=position-n;
+            draw(n+1);
+            ctx.globalAlpha=1;
+          }
+        }else draw(Math.round(position));
         if(t<1)frameJob=requestAnimationFrame(paint);
+        else if(smooth&&!intro){
+          clearTimeout(closeJob);
+          closeJob=setTimeout(()=>dialog.close(),310);
+        }
       }
       frameJob=requestAnimationFrame(paint);
-      if(!intro)closeJob=setTimeout(()=>dialog.close(),2470);
+      if(!intro)closeJob=setTimeout(()=>dialog.close(),smooth?3500:2470);
     }
     function save(all){
       if(responding)return;
@@ -340,6 +360,7 @@
       if(all===undefined)dialog.close();
       else{
         responding=true;
+        if(desktopMotion.matches)dialog.style.height=dialog.getBoundingClientRect().height+'px';
         root.getElementById('intro').hidden=true;
         root.getElementById('done').hidden=false;
         root.getElementById('finish').focus();
@@ -380,6 +401,7 @@ button{font-family:Montserrat,system-ui,sans-serif;min-height:44px}
 button:focus-visible{outline:2px solid #19755b;outline-offset:3px}
 h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:11px 0}label small{margin:3px 0 0;font-size:12px}input{flex:none}
 #back{display:block;margin:auto}#finish{background:#076344;color:white}
+@media(min-width:769px) and (pointer:fine){dialog::backdrop{backdrop-filter:none;background:#011911bd}#mamie{contain:paint;transform:translateZ(0)}}
 @media(max-width:550px){#mamie{max-width:205px}}
 @media(max-height:650px){#mamie{width:20dvh}section{padding-block:10px}}
 </style><dialog><section><canvas id="mamie" width="240" height="240" aria-hidden="true"></canvas>
@@ -410,6 +432,7 @@ h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:
       }
       if(dialog.open)return;
       responding=false;
+      dialog.style.height='';
       root.getElementById('done').hidden=true;
       const x=allowed('audience')?counts():null;
       root.getElementById('summary').textContent=x?' Fiches : '+(x.view_item||0)+' · Ajouts : '+(x.add_to_cart||0)+' · Devis : '+(x.generate_lead||0)+' · Temps actif : '+(x.seconds||0)+' s':'';
@@ -418,7 +441,10 @@ h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:
       panel(false);
       document.documentElement.classList.add('af-choosing-cookies');
       dialog.showModal();
-      for(const img of sheets)if(!img.src)img.src=img.dataset.file;
+      for(const img of sheets)if(!img.src){
+        img.src=img.dataset.file;
+        if(desktopMotion.matches)img.decode?.().catch(()=>{});
+      }
       motion('intro');
     }
     if(document.getElementById('af-inline-policy')){
