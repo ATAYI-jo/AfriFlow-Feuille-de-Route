@@ -48,7 +48,7 @@ function afriMeetingGlass(root,dialog){
     const w=Math.min(1200,innerWidth),h=Math.min(1200,innerHeight);
     source.width=w;source.height=h;
     const ctx=source.getContext('2d');if(!ctx)return;
-    const dark=document.documentElement.dataset.theme==='dark';
+    const dark=root.host.dataset.amTheme==='dark';
     const g=ctx.createLinearGradient(0,0,w,h);
     g.addColorStop(0,dark?'#223532':'#f3f6f4');g.addColorStop(.58,dark?'#182421':'#e5eae7');g.addColorStop(1,dark?'#272f32':'#dce4e1');
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
@@ -95,7 +95,7 @@ function afriMeetingGlass(root,dialog){
   }
   function schedule(){clearTimeout(resizeTimer);resizeTimer=setTimeout(refresh,160);}
   if(!allowed()||(!window.WebGLRenderingContext&&!window.WebGL2RenderingContext))return stop;
-  observer=new MutationObserver(schedule);observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  observer=new MutationObserver(schedule);observer.observe(root.host,{attributes:true,attributeFilter:['data-am-theme']});
   window.addEventListener('resize',schedule,{passive:true});document.addEventListener('visibilitychange',schedule);
   for(const m of preference)m.addEventListener('change',schedule);
   import('/vendor/simple-liquid-glass/web-component.esm.js').then(()=>{if(!closed)refresh();}).catch(stop);
@@ -175,9 +175,9 @@ async function open({meeting,visio,serverNow,record},account){
   article{background:radial-gradient(ellipse at 10% 0%,#235a4a,transparent 85%),#0e302b;isolation:isolate}
   article:nth-child(even){background:linear-gradient(125deg,#2c4b50,#102c37)}
   article div{bottom:14px;left:14px}
-  .initials{position:absolute;background:linear-gradient(150deg,#fff3ca,#e3b764);color:#322805;font-size:clamp(22px,3vw,34px);border-radius:50%;width:clamp(68px,7vw,88px);aspect-ratio:1;display:grid;place-items:center;box-shadow:0 0 0 8px #ffffff12;z-index:-1}
+  .initials{position:absolute;background:linear-gradient(150deg,#fff3ca,#e3b764);color:#322805;font-size:clamp(22px,3vw,34px);border-radius:50%;width:clamp(68px,7vw,88px);height:clamp(68px,7vw,88px);aspect-ratio:1;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 8px #ffffff12;z-index:-1}
   video{z-index:0}article div{z-index:1}
-  .initials .am-profile-photo{width:100%;height:100%;object-fit:cover;object-position:50% 30%;border-radius:inherit;display:block}.initials:has(.am-profile-photo){border-radius:50%;background:transparent;box-shadow:none}.initials .am-profile-photo{object-fit:cover;object-position:50% 30%;border-radius:50%!important}
+  .initials .am-profile-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:50% 24%!important;border-radius:50%!important;display:block;margin:0!important}.initials:has(.am-profile-photo){border-radius:50%;background:transparent;box-shadow:none}.initials .am-profile-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:100%!important;max-width:100%!important;object-fit:cover!important;object-position:50% 24%!important;border-radius:50%!important;margin:0!important}
   article.am-absent .am-profile-photo{filter:grayscale(100%);opacity:.80}
   footer{align-self:center;gap:6px;max-width:100%;box-shadow:0 6px 22px #14372910}
   footer button{font-weight:500;font-size:14px;border:0;background:transparent;display:flex;align-items:center;gap:6px;min-height:44px}
@@ -209,8 +209,8 @@ async function open({meeting,visio,serverNow,record},account){
      Only control surfaces are blurred, never participant video tiles. */
   :host{--am-ink:#183e2d;--am-muted:#476b55;--am-glass:#f7fff4;--am-line:#ffffffb5;--am-lit:#e4f5df80;--am-shadow:#264c3633}
   main{background:radial-gradient(ellipse at 12% 4%,#9ec7a69e,transparent 63%),radial-gradient(ellipse at 90% 100%,#e6bd6090,transparent 60%),linear-gradient(145deg,#e8efe4,#b6dac6 62%,#cad9c3);color:var(--am-ink)}
-  :host-context(html[data-theme="dark"]){--am-ink:#edf9ee;--am-muted:#cbdfcd;--am-glass:#254439;--am-line:#ffffff45;--am-lit:#447f5b50;--am-shadow:#0006}
-  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 10% 0%,#325e48,transparent 65%),radial-gradient(ellipse at 90% 100%,#574928,transparent 58%),linear-gradient(145deg,#173e34,#142d29)}
+  :host([data-am-theme="dark"]){--am-ink:#edf9ee;--am-muted:#cbdfcd;--am-glass:#254439;--am-line:#ffffff45;--am-lit:#447f5b50;--am-shadow:#0006}
+  :host([data-am-theme="dark"]) main{background:radial-gradient(ellipse at 10% 0%,#325e48,transparent 65%),radial-gradient(ellipse at 90% 100%,#574928,transparent 58%),linear-gradient(145deg,#173e34,#142d29)}
   header,footer,aside,#poll{position:relative;isolation:isolate;color:var(--am-ink);border:1px solid var(--am-line);border-radius:24px;
     background:linear-gradient(155deg,var(--am-lit),transparent 62%),color-mix(in srgb,var(--am-glass) 59%,transparent);
     -webkit-backdrop-filter:blur(18px) saturate(143%);backdrop-filter:blur(18px) saturate(143%);
@@ -220,9 +220,9 @@ async function open({meeting,visio,serverNow,record},account){
   footer button:not([aria-pressed="true"]),aside form button{border:1px solid #ffffff60;border-radius:20px;background:linear-gradient(145deg,#ffffff36,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff69;color:var(--am-ink)}
   footer button[aria-pressed=true]{border:1px solid #6cb87e;border-radius:20px;background:linear-gradient(145deg,#287a50,#164a36);box-shadow:inset 0 1px 1px #b9f4c980;color:white}
   footer button:active{transform:scale(.97)}
-  :host-context(html[data-theme="dark"]) header .am-name{color:#94d576}
-  :host-context(html[data-theme="dark"]) .am-name i{color:#ffae57}
-  :host-context(html[data-theme="dark"]) output{color:#ffd4bf}
+  :host([data-am-theme="dark"]) header .am-name{color:#94d576}
+  :host([data-am-theme="dark"]) .am-name i{color:#ffae57}
+  :host([data-am-theme="dark"]) output{color:#ffd4bf}
   @media(min-width:681px){
     section[data-columns="1"]{grid-template-columns:1fr}
     section[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -240,14 +240,14 @@ async function open({meeting,visio,serverNow,record},account){
   @media(prefers-reduced-transparency:reduce){header,footer,aside,#poll{background:var(--am-glass);backdrop-filter:none;-webkit-backdrop-filter:none}}
   aside input, #poll input{background:#f6fff8;color:#16392f;caret-color:#165c38;border:1px solid #8eaf9d;box-shadow:inset 0 1px 5px #204a2c14}
   aside input::placeholder,#poll input::placeholder{color:#557063;opacity:1}
-  :host-context(html[data-theme="dark"]) aside input,:host-context(html[data-theme="dark"]) #poll input{background:#19392f;color:#f1fff5;caret-color:#afe7be;border-color:#789f89}
-  :host-context(html[data-theme="dark"]) aside input::placeholder,:host-context(html[data-theme="dark"]) #poll input::placeholder{color:#b4cebf;opacity:1}
+  :host([data-am-theme="dark"]) aside input,:host([data-am-theme="dark"]) #poll input{background:#19392f;color:#f1fff5;caret-color:#afe7be;border-color:#789f89}
+  :host([data-am-theme="dark"]) aside input::placeholder,:host([data-am-theme="dark"]) #poll input::placeholder{color:#b4cebf;opacity:1}
   aside input:focus-visible,#poll input:focus-visible{outline:2px solid #63b67c;outline-offset:1px}
   /* Frosted liquid-glass treatment limited to the controls; video stays unfiltered. */
   :host{--am-glass-fill:#f0fff32b;--am-glass-rim:#ffffffb5;--am-glass-shadow:#2a6b542b;--am-glass-highlight:#ffffffb0;--am-button-fill:#ffffff23;--am-button-shadow:#28634b24}
-  :host-context(html[data-theme="dark"]){--am-glass-fill:#a1e5c41a;--am-glass-rim:#d3ffe277;--am-glass-shadow:#030f0d7a;--am-glass-highlight:#d5ffe26b;--am-button-fill:#d9ffea12;--am-button-shadow:#030e0c65}
+  :host([data-am-theme="dark"]){--am-glass-fill:#a1e5c41a;--am-glass-rim:#d3ffe277;--am-glass-shadow:#030f0d7a;--am-glass-highlight:#d5ffe26b;--am-button-fill:#d9ffea12;--am-button-shadow:#030e0c65}
   main{background:radial-gradient(ellipse at 2% 5%,#f2ffe1b3,transparent 37%),radial-gradient(ellipse at 85% 4%,#7dbb9c9c,transparent 63%),radial-gradient(ellipse at 100% 100%,#eac56c9c,transparent 48%),linear-gradient(145deg,#dcf0e2,#9cc8b0 60%,#c7ddd0)}
-  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 5% 0%,#4b8d72a8,transparent 40%),radial-gradient(ellipse at 98% 90%,#8d693b66,transparent 45%),linear-gradient(145deg,#1d5143,#102d28 65%,#142e28)}
+  :host([data-am-theme="dark"]) main{background:radial-gradient(ellipse at 5% 0%,#4b8d72a8,transparent 40%),radial-gradient(ellipse at 98% 90%,#8d693b66,transparent 45%),linear-gradient(145deg,#1d5143,#102d28 65%,#142e28)}
   header,footer,aside,#poll{
     background:linear-gradient(145deg,#ffffff42 0%,#ffffff04 28%,transparent 68%,#ffffff1d 100%),var(--am-glass-fill);
     border:1px solid var(--am-glass-rim);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);
@@ -322,16 +322,16 @@ async function open({meeting,visio,serverNow,record},account){
   @media(prefers-reduced-motion:reduce){article.am-absent .am-absence-status[data-state="absent"]{animation:none;opacity:1;transform:none}}
     /* Meeting-room professional treatment. Neutral glass, color reserved for states. */
   :host{--am-ink:#22352f;--am-muted:#51615b;--am-glass:#f5f7f6;--am-glass-fill:#f9fbfa68;--am-glass-rim:#ffffffa8;--am-glass-shadow:#263e3317;--am-glass-highlight:#ffffff8c;--am-button-fill:#ffffff1a;--am-button-shadow:#213a2910}
-  :host-context(html[data-theme="dark"]){--am-ink:#e7eeea;--am-muted:#a8b7b1;--am-glass:#25312f;--am-glass-fill:#283a365c;--am-glass-rim:#d8e6e13a;--am-glass-shadow:#0004;--am-glass-highlight:#c7e9d53b;--am-button-fill:#ffffff0b;--am-button-shadow:#0002}
+  :host([data-am-theme="dark"]){--am-ink:#e7eeea;--am-muted:#a8b7b1;--am-glass:#25312f;--am-glass-fill:#283a365c;--am-glass-rim:#d8e6e13a;--am-glass-shadow:#0004;--am-glass-highlight:#c7e9d53b;--am-button-fill:#ffffff0b;--am-button-shadow:#0002}
   main{background:radial-gradient(ellipse at 4% 1%,#ffffff9c,transparent 58%),linear-gradient(145deg,#f0f3f1,#dfe7e3);gap:10px}
-  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 8% 0%,#3d605136,transparent 48%),linear-gradient(145deg,#1d2825,#131d1a 72%,#252b2a)}
+  :host([data-am-theme="dark"]) main{background:radial-gradient(ellipse at 8% 0%,#3d605136,transparent 48%),linear-gradient(145deg,#1d2825,#131d1a 72%,#252b2a)}
   header,footer,aside,#poll{border-radius:18px;border:1px solid var(--am-glass-rim);background:var(--am-glass-fill);box-shadow:inset 0 1px 0 var(--am-glass-highlight),0 4px 16px var(--am-glass-shadow);backdrop-filter:blur(20px) saturate(112%);-webkit-backdrop-filter:blur(20px) saturate(112%)}
   header::before,footer::before,aside::before{inset:1px;background:none;box-shadow:inset 0 1px 0 var(--am-glass-highlight)}
   header[data-am-optical],footer[data-am-optical]{box-shadow:inset 0 1px 1px var(--am-glass-highlight),0 4px 16px var(--am-glass-shadow)}
   [data-am-optical]>.am-optical-lens{opacity:.68}
   footer button:not([aria-pressed="true"]){border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none}aside form button{border:0;border-radius:10px;background:var(--am-button-fill);box-shadow:none}
-  footer button[aria-pressed="true"]{border:1px solid #36745a;border-radius:12px;background:#36745a14;color:#22583e;box-shadow:none}:host-context(html[data-theme="dark"]) footer button[aria-pressed="true"]{color:#b6e4c8;border-color:#76ae8d;background:#70b28a1f}
-  footer button{font-weight:700}footer button:hover{background:#527b6910;box-shadow:none;filter:none}:host-context(html[data-theme="dark"]) footer button:hover{background:#d2f3df15}
+  footer button[aria-pressed="true"]{border:1px solid #36745a;border-radius:12px;background:#36745a14;color:#22583e;box-shadow:none}:host([data-am-theme="dark"]) footer button[aria-pressed="true"]{color:#b6e4c8;border-color:#76ae8d;background:#70b28a1f}
+  footer button{font-weight:700}footer button:hover{background:#527b6910;box-shadow:none;filter:none}:host([data-am-theme="dark"]) footer button:hover{background:#d2f3df15}
   header #leave{border-radius:10px;background:#a33236;border:1px solid #8a2c31;color:#fff;box-shadow:none}
   article:nth-child(n):not(.am-absent){border-radius:16px;background:radial-gradient(ellipse at 40% 15%,#2c3c39,#1b2826 85%)}
   article.am-absent:nth-child(n){border-radius:16px;background:linear-gradient(145deg,#777c7b,#626866)}
@@ -341,9 +341,14 @@ async function open({meeting,visio,serverNow,record},account){
   article .am-hand-badge{background:#253a32;border:1px solid #d5ab45;box-shadow:none}
   #am-reactions{border-radius:14px;box-shadow:0 4px 12px var(--am-glass-shadow)}
   @media(max-width:680px){main{gap:7px}header,footer,aside{border-radius:16px}footer{padding:6px;gap:3px}footer button{border-radius:10px!important}}
+  #am-theme-toggle{width:40px;height:40px;display:grid;place-items:center;flex:none;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%;padding:7px;color:var(--am-ink)}
+  #am-theme-toggle svg{width:25px;height:25px;display:block;pointer-events:none}
+  #am-theme-toggle:hover{background:#527b6910!important}
+  :host([data-am-theme="dark"]) #am-theme-toggle{color:#f4cd7b}
+  @media(max-width:680px){#am-theme-toggle{width:34px;height:34px;padding:5px}}
   /* Subtle, static AfriFlow pagne and a discussion column that never overlays video. */
   main{background-image:linear-gradient(145deg,#f0f3f1be,#dfe7e3c9),url('/assets/storefront/pagne-010a02575755160a.webp');background-size:cover,220px auto;background-position:center,center top;background-repeat:no-repeat,repeat}
-  :host-context(html[data-theme="dark"]) main{background-image:linear-gradient(145deg,#1d2825d8,#131d1add),url('/assets/storefront/pagne-010a02575755160a.webp');background-size:cover,220px auto;background-position:center,center top;background-repeat:no-repeat,repeat}
+  :host([data-am-theme="dark"]) main{background-image:linear-gradient(145deg,#1d2825d8,#131d1add),url('/assets/storefront/pagne-010a02575755160a.webp');background-size:cover,220px auto;background-position:center,center top;background-repeat:no-repeat,repeat}
   .am-stage{display:flex;flex:1;min-height:0;min-width:0;gap:10px;overflow:hidden}
   .am-stage>section{min-width:0;flex:1;height:100%}
   .am-stage>aside{width:clamp(280px,28vw,380px);max-width:40%;flex:none;min-height:0;max-height:none;display:flex;flex-direction:column;overflow:hidden;padding:12px}
@@ -365,16 +370,28 @@ async function open({meeting,visio,serverNow,record},account){
   }
     #poll button{background:#f2f7f3;color:#193e30;border:1px solid #879e94;box-shadow:none}
   #poll button.am-poll-primary{background:#29664c;color:#fff;border-color:#29664c}
-  :host-context(html[data-theme="dark"]) #poll button{background:#2b463d;color:#eef8f1;border-color:#769a87}
-  :host-context(html[data-theme="dark"]) #poll button.am-poll-primary{background:#327952;color:#fff;border-color:#6fa585}
+  :host([data-am-theme="dark"]) #poll button{background:#2b463d;color:#eef8f1;border-color:#769a87}
+  :host([data-am-theme="dark"]) #poll button.am-poll-primary{background:#327952;color:#fff;border-color:#6fa585}
   #poll button:disabled{opacity:.68}
     @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
-  <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
+  <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div class="am-stage"><section></section><aside hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
   <output role="status">Connexion…</output><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
-  q("strong").textContent=meeting.title;
+  const meetingThemeKey="afriflow_meet_theme_v1:"+String(local.identity);
+  let themeChoice=document.documentElement.dataset.theme==="dark"?"dark":"light";
+  try{const saved=localStorage.getItem(meetingThemeKey);if(saved==="dark"||saved==="light")themeChoice=saved;}catch{}
+  function applyMeetingTheme(theme){
+    themeChoice=theme;root.host.dataset.amTheme=theme;
+    const target=theme==="dark"?"Activer le thème clair":"Activer le thème sombre";
+    const toggle=q("#am-theme-toggle");toggle.setAttribute("aria-label",target);toggle.setAttribute("aria-pressed",String(theme==="dark"));toggle.title=target;
+    const shape=theme==="dark"?'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-17-7 2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>':'<path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/>';
+    toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg>';
+  }
+  applyMeetingTheme(themeChoice);
+  q("#am-theme-toggle").onclick=()=>{applyMeetingTheme(themeChoice==="dark"?"light":"dark");try{localStorage.setItem(meetingThemeKey,themeChoice);}catch{}};
+    q("strong").textContent=meeting.title;
   if(meeting.mode==="audio")q(".am-name small").textContent="Audio · by AfriFlow";
   q("#camera").hidden=meeting.mode==="audio";
   const canShare=meeting.mode!=="audio"&&typeof navigator.mediaDevices?.getDisplayMedia==="function";
@@ -421,7 +438,7 @@ async function open({meeting,visio,serverNow,record},account){
     element.textContent=letters;
     if(typeof value!=="string"||value.length>(ownPortrait?1500000:100000)||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value))return;
     const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.src=value;
-    if(ownPortrait){img.style.objectFit="cover";img.style.objectPosition="50% 30%";img.style.borderRadius="50%";}
+    if(ownPortrait){img.style.objectFit="cover";img.style.objectPosition="50% 24%";img.style.borderRadius="50%";}
     img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
   }
   const localServerOffset=performance.now();
