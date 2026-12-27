@@ -1,5 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 let background = false;
+let haloGrant=null,shareStopHandler=null;
+ipcRenderer.on("afriflow:share-indicator:stop",(_event,p)=>{if(haloGrant&&p?.id===haloGrant.id&&shareStopHandler)shareStopHandler();});
+ipcRenderer.on("afriflow:share-indicator:grant",(_event,g)=>{if(g&&typeof g.id==="string")haloGrant=g;});
 ipcRenderer.on('afriflow:window-visibility', (_event, hidden) => { background = !!hidden; });
 ipcRenderer.on('afriflow:refresh', () => {
   window.dispatchEvent(new Event('afriflow:refresh'));
@@ -20,6 +23,9 @@ function meetingDetails(payload) {
 }
 contextBridge.exposeInMainWorld('AfriFlowNative', Object.freeze({
   meetingInvitationsVersion: 1,
+  onStopScreenShare(handler){shareStopHandler=typeof handler==="function"?handler:null;},
+  screenShareIndicator(active){if(haloGrant)ipcRenderer.send("afriflow:share-indicator:state",{id:haloGrant.id,active:active===true})},
+  endScreenShareIndicator(){if(haloGrant)ipcRenderer.send("afriflow:share-indicator:state",{id:haloGrant.id,active:false,end:true});haloGrant=null},
   isBackground: () => background,
   openTeams: (url) => ipcRenderer.invoke('afriflow:open-teams', String(url || '').slice(0, 2048)),
   notify: (payload) => {

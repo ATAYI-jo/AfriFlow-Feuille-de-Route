@@ -1,9 +1,10 @@
-const { app, BrowserWindow, shell, Tray, Menu, Notification, ipcMain, nativeImage, powerMonitor, dialog, desktopCapturer } = require('electron');
+const { app, BrowserWindow, shell, Tray, Menu, Notification, ipcMain, nativeImage, powerMonitor, dialog, desktopCapturer, screen } = require('electron');
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); }
 catch (error) { console.warn('AfriFlow: updater unavailable; manual installation remains possible:', error?.code || error?.name || 'error'); }
 const path = require('path');
 const fs = require('fs');
+const createShareIndicator = require('./share-indicator');
 const HOME = 'https://afriflow.pages.dev/';
 const allowed = new Set(['afriflow.pages.dev','atayi-jo.github.io']);
 const teamsHosts = new Set(['teams.microsoft.com','teams.live.com','teams.microsoft.us']);
@@ -253,7 +254,7 @@ function chooseScreenSource(target, eligible) {
     }catch(error){console.warn('AfriMeet screen picker:',error?.name||'error');finish(null);}
   });
 }
-function configureScreenShare(target) {
+function configureScreenShare(target, indicator=null) {
   let selecting=false;
   const web=target.webContents;
   function eligible(request){
@@ -267,7 +268,7 @@ function configureScreenShare(target) {
       const source=await chooseScreenSource(target,()=>eligible(request));
       if(source&&eligible(request))result={video:source};
     }catch(error){console.warn('AfriMeet screen selection:',error?.name||'error');}
-    finally{selecting=false;try{callback(eligible(request)?result:{});}catch{}}
+    finally{selecting=false;try{if(eligible(request)&&result.video){try{indicator?.grant(result.video,request.frame);}catch{indicator?.clear();}}callback(eligible(request)?result:{});}catch{indicator?.clear();}}
   },{useSystemPicker:false});
 }
 function createWindow() {
@@ -282,7 +283,7 @@ function createWindow() {
       backgroundThrottling:false
     }
   });
-  configureScreenShare(win);
+  configureScreenShare(win,createShareIndicator(win,{BrowserWindow,ipcMain,screen,powerMonitor,app,Menu,parseSafeUrl}));
   win.webContents.setWindowOpenHandler(({url}) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url).catch(()=>{});
     return {action:'deny'};

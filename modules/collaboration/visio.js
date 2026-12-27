@@ -123,6 +123,7 @@ async function open({meeting,visio,serverNow,record},account){
   <style>
   :host{display:block;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;margin:0;color:#16392f;background:linear-gradient(145deg,#f8fcf8,#cbe5db);font:15px system-ui}
   *{box-sizing:border-box}
+  #am-share-live{font-weight:700;color:#205e26;background:transparent} :host([data-am-theme="dark"]) #am-share-live{color:#9df2d5} #am-share-live[hidden]{display:none}
   main{height:100%;display:flex;flex-direction:column;gap:12px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
   header,footer,form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   header,footer,aside{background:#ffffffbf;border:1px solid white;backdrop-filter:blur(16px);border-radius:20px;padding:10px}
@@ -390,7 +391,7 @@ async function open({meeting,visio,serverNow,record},account){
   #poll button:disabled{opacity:.68}
     @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
-  <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
+  <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div class="am-stage"><section></section><aside hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
   <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
@@ -438,11 +439,19 @@ async function open({meeting,visio,serverNow,record},account){
   }
   
   const rosterById=new Map((roster||[]).map(x=>[x.identity,x]));
+  function isMeetingAvatar(value){
+    const base='https://api.dicebear.com/10.x/lorelei/svg?';
+    if(typeof value!=='string'||value.length>1024||!value.startsWith(base))return false;
+    const q=new URLSearchParams(value.slice(base.length)),seen=new Set();
+    const allowed={seed:/^[A-Za-z0-9_-]{1,120}$/,hairVariant:/^variant(?:0[1-9]|[1-3][0-9]|4[0-8])$/,hairColor:/^[0-9a-f]{6}$/i,skinColor:/^[0-9a-f]{6}$/i,backgroundColor:/^[0-9a-f]{6}$/i,glassesProbability:/^100$/,glassesVariant:/^variant01$/,earringsProbability:/^100$/,earringsVariant:/^variant01$/,hairAccessoriesProbability:/^100$/,hairAccessoriesVariant:/^flowers$/,flip:/^horizontal$/};
+    for(const [key,val] of q){if(seen.has(key)||!Object.hasOwn(allowed,key)||!allowed[key].test(val))return false;seen.add(key);}
+    return seen.has('seed');
+  }
   function drawParticipantFace(element,identity,name,localUser=false){
     let value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar,ownPortrait=null;
     // The card portrait is private. Match this signed-in user's existing greeting locally;
     // never attach this photo to a room message, roster or another member's view.
-    if(localUser&&String(window.loggedUserEmail||"").toLowerCase()===account){
+    if(localUser&&!isMeetingAvatar(value)&&String(window.loggedUserEmail||"").toLowerCase()===account){
       const host=document.getElementById("sideAvatar"),photo=host?.classList.contains("afv-greeting-card-ready")&&host.querySelector("img[data-afv-greeting-photo]");
       const src=photo?.getAttribute("src");
       if(host?.dataset.profileOwner===account&&photo?.complete&&photo.naturalWidth&&typeof src==="string"&&src.length<=1500000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(src)){
@@ -451,8 +460,8 @@ async function open({meeting,visio,serverNow,record},account){
     }
     const letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
     element.textContent=letters;
-    if(typeof value!=="string"||value.length>(ownPortrait?1500000:100000)||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value))return;
-    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.src=value;
+    if(!isMeetingAvatar(value)&&(typeof value!=="string"||value.length>(ownPortrait?1500000:100000)||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)))return;
+    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.referrerPolicy="no-referrer";img.src=value;
     if(ownPortrait){img.style.objectFit="cover";img.style.objectPosition="50% 24%";img.style.borderRadius="50%";}
     img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
   }
@@ -471,6 +480,20 @@ async function open({meeting,visio,serverNow,record},account){
   }
   const hands=new Set(),deadline=performance.now()+meeting.start*1+meeting.dur*60000-serverNow;
   let closed=false, disposeGlass=()=>{}, voiceTimer, closeReason="", connected=false, renderFailed=false;
+  let shareTrack=null,shareNativeTimer=null,shareReconnecting=false;
+  function endShareIndicator(){
+    if(shareTrack)shareTrack.removeEventListener('ended',endShareIndicator);shareTrack=null;
+    const badge=q('#am-share-live');if(badge)badge.hidden=true;
+    window.AfriFlowNative?.endScreenShareIndicator?.();
+  }
+  function syncShareIndicator(){
+    if(closed)return;
+    const publication=local.getTrackPublication?.(Track.Source.ScreenShare),track=publication?.track?.mediaStreamTrack;
+    if(!track||track.readyState!=='live'){if(shareTrack)endShareIndicator();return;}
+    if(shareTrack!==track){shareTrack?.removeEventListener('ended',endShareIndicator);shareTrack=track;track.addEventListener('ended',endShareIndicator,{once:true});}
+    const active=!!local.isScreenShareEnabled&&!publication.isMuted&&!shareReconnecting&&room.state==='connected';
+    const badge=q('#am-share-live');if(badge)badge.hidden=!active;window.AfriFlowNative?.screenShareIndicator?.(active);
+  }
   const entered=performance.now();
   function clock(){
     const elapsed=Math.floor((performance.now()-entered)/1000);
@@ -480,7 +503,7 @@ async function open({meeting,visio,serverNow,record},account){
   function leave(reason){
     if(closed)return;
     closeReason=typeof reason==="string"?reason:"fermeture";
-    rememberOwn(serverTime());closed=true;disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
+    rememberOwn(serverTime());closed=true;clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
@@ -845,6 +868,8 @@ async function open({meeting,visio,serverNow,record},account){
     }catch{}
   });
   for(const event of [E.TrackSubscribed,E.TrackUnsubscribed,E.TrackMuted,E.TrackUnmuted,E.LocalTrackPublished,E.LocalTrackUnpublished,E.Reconnected])room.on(event,draw);
+  for(const event of [E.LocalTrackPublished,E.LocalTrackUnpublished,E.TrackMuted,E.TrackUnmuted])room.on(event,syncShareIndicator);
+  shareNativeTimer=setInterval(syncShareIndicator,2000);
   room.on(E.ActiveSpeakersChanged,voiceFrame);
   voiceTimer=setInterval(voiceFrame,125);
   room.on(E.ParticipantConnected,p=>{if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}draw()});
@@ -852,8 +877,8 @@ async function open({meeting,visio,serverNow,record},account){
     departures.set(p.identity,serverTime());hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
     if(current&&!current.done&&p.identity===current.owner){current.done=true;paintPoll()}draw();
   });
-  room.on(E.Reconnecting,()=>{departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
-  room.on(E.Reconnected,()=>{status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
+  room.on(E.Reconnecting,()=>{shareReconnecting=true;syncShareIndicator();departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
+  room.on(E.Reconnected,()=>{shareReconnecting=false;syncShareIndicator();status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
   room.on(E.AudioPlaybackStatusChanged,()=>{try{controls();}catch(error){reportRenderError(error);}});
   room.on(E.Disconnected,leave);
   button(q("#sound"),()=>room.startAudio());
@@ -864,13 +889,24 @@ async function open({meeting,visio,serverNow,record},account){
     try{
       if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
       else await local.setScreenShareEnabled(true,{audio:false});
-      draw();
+      syncShareIndicator();if(!local.isScreenShareEnabled)endShareIndicator();draw();
     }catch(error){
+      if(!local.isScreenShareEnabled)endShareIndicator();
       if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent="Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
       else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError")status.textContent="Le sélecteur de partage d’écran n’est pas disponible. Vérifiez que votre application AfriFlow est à jour.";
       else status.textContent="Impossible de démarrer le partage d’écran. Vérifiez les autorisations système et navigateur.";
       draw();
     }
+  });
+  // The trusted native badge's stop menu never enables capture. It only
+  // stops the currently published screen track and asks LiveKit to unpublish it.
+  window.AfriFlowNative?.onStopScreenShare?.(async()=>{
+    if(closed)return;
+    try{
+      const publication=local.getTrackPublication?.(Track.Source.ScreenShare);
+      publication?.track?.mediaStreamTrack?.stop();endShareIndicator();
+      await local.setScreenShareEnabled(false);draw();
+    }catch{status.textContent="Partage arrêté localement. Vérifiez son état dans la salle.";syncShareIndicator();}
   });
   button(q("#hand"),async()=>{const hand=!hands.has(local.identity);await send({hand});hand?hands.add(local.identity):hands.delete(local.identity);draw();if(hand)animateHand(local);else cancelHand(local)});
   function keyboardLayout(){

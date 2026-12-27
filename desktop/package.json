@@ -1,11 +1,11 @@
 {
   "name": "afriflow-desktop",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "AfriFlow Desktop",
   "main": "main.js",
   "private": true,
   "scripts": {
-    "dist": "node --test test-share-picker.cjs && electron-builder --win nsis --x64 --publish never && node verify-packaged-runtime.cjs"
+    "dist": "node --test test-share-picker.cjs test-share-indicator.cjs && electron-builder --win nsis --x64 --publish never && node verify-packaged-runtime.cjs"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -22,7 +22,13 @@
       "share-picker.html",
       "share-picker.css",
       "share-picker.js",
-      "share-picker-preload.js"
+      "share-picker-preload.js",
+      "share-indicator.js",
+      "share-indicator.html",
+      "share-indicator.css",
+      "share-indicator-badge.html",
+      "share-indicator-badge.js",
+      "share-indicator-badge-preload.js"
     ],
     "directories": {
       "output": "dist"
