@@ -335,6 +335,14 @@ async function open({meeting,visio,serverNow,record},account){
   header #leave{border-radius:10px;background:#a33236;border:1px solid #8a2c31;color:#fff;box-shadow:none}
   article:nth-child(n):not(.am-absent){border-radius:16px;background:radial-gradient(ellipse at 40% 15%,#2c3c39,#1b2826 85%)}
   article.am-absent:nth-child(n){border-radius:16px;background:linear-gradient(145deg,#777c7b,#626866)}
+  /* Camera-off tiles follow the room theme; actual video and shared screens retain a neutral dark matte. */
+  :host([data-am-theme="light"]) article:nth-child(n):not(.am-absent):not(.share):not(:has(video)){background:radial-gradient(ellipse at 38% 18%,#f8faf8,#e1e9e3 88%);color:#22352f;box-shadow:inset 0 0 0 1px #bccbc440}
+  :host([data-am-theme="light"]) article:not(.am-absent):not(.share):not(:has(video))>div>span{background:#e5eee7ed;color:#22352f}
+  :host([data-am-theme="light"]) article.am-absent:nth-child(n){background:linear-gradient(145deg,#898f8d,#6e7774)}
+  :host([data-am-theme="dark"]) article.am-absent:nth-child(n){background:linear-gradient(145deg,#666e6a,#4c5551)}
+  :host([data-am-theme="light"]) article:not(.am-absent):not(.share):not(:has(video)) .am-voice svg{filter:drop-shadow(0 1px 2px #25443955)}
+  :host([data-am-theme="light"]) article.talk:not(.am-absent):not(.share):not(:has(video)){box-shadow:inset 0 0 0 2px #72aa83}
+
   article .am-lateness{background:#713d26;color:#fff}
   article.talk{box-shadow:inset 0 0 0 2px #82ba91}
   article.talk:after{border-width:2px;border-color:#82ba91}
