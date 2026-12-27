@@ -209,19 +209,85 @@
   const privacy = (() => {
     const key='af_cookie_choices_v1', visits='af_store_visits_v1', ttl=180*86400000;
     const prefs=['af_market_lang','afriflow_market_currency'];
-    const flags=['preferences','statistics','recommendations'];
+    const baseFlags=['preferences','statistics','recommendations'];
+    const flags=[...baseFlags,'audience'];
+    const metricsKey='af_shop_counts_v1';
+    const ads={id:'',labels:{generate_lead:'',add_to_cart:'',begin_checkout:''}};
+    const configured=/^AW-[0-9]{6,15}$/.test(ads.id);
+    if(configured)flags.push('ads','remarketing');
     const memory=new Map();
     function read(){
       try{
         const v=JSON.parse(localStorage.getItem(key));
         if(v && Number.isFinite(v.until) && v.until>Date.now() && v.until<=Date.now()+ttl &&
-           flags.every(k=>typeof v[k]==='boolean')) return v;
+           baseFlags.every(k=>typeof v[k]==='boolean')) return v;
       }catch(_){}
       return null;
     }
     let choice=read(), counted=false, host, root, dialog;
     const allowed=k=>!!choice && choice.until>Date.now() && choice[k]===true;
+    let loaded=false, lastActive=0, activityTimer, expiryTimer;
+    function tag(){(window.dataLayer=window.dataLayer||[]).push(arguments);}
+    function syncAds(){
+      if(!configured)return;
+      const measure=allowed('ads'),personal=allowed('remarketing');
+      const permit=measure||personal;
+      if(!loaded&&!permit)return;
+      const denied={analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
+      if(!loaded)tag('consent','default',denied);
+      tag('consent','update',permit?{...denied,ad_storage:'granted',ad_user_data:'granted',ad_personalization:personal?'granted':'denied'}:denied);
+      if(!permit){
+        for(const c of document.cookie.split(';')){
+          const name=c.trim().split('=')[0];
+          if(/^_gcl_[a-z0-9_]+$/i.test(name))document.cookie=name+'=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+        }
+        return;
+      }
+      if(loaded)return;
+      loaded=true;
+      tag('js',new Date());
+      tag('config',ads.id,{send_page_view:false,page_location:location.origin+'/',page_referrer:'',cookie_domain:'none'});
+      const script=document.createElement('script');
+      script.async=true;script.referrerPolicy='no-referrer';
+      script.src='https://www.googletagmanager.com/gtag/js?id='+ads.id;
+      document.head.append(script);
+    }
+    function counts(){
+      try{const x=JSON.parse(localStorage.getItem(metricsKey));if(x?.until>Date.now()&&x.until<=Date.now()+30*86400000)return x;}catch(_){}
+      return {until:Date.now()+30*86400000};
+    }
+    function track(event,amount=1){
+      if(!document.body.classList.contains('af-market-mode')||!publicMode()||inCustomerPreview())return;
+      if(allowed('audience')){
+        try{
+          const x=counts();
+          x[event]=(Number(x[event])||0)+amount;
+          if(event==='visit'){
+            x.screen=innerWidth<768?'mobile':'large';
+            x.origin=!document.referrer?'direct':new URL(document.referrer).origin===location.origin?'internal':'external';
+          }
+          localStorage.setItem(metricsKey,JSON.stringify(x));
+        }catch(_){}
+      }
+      if(!configured||!loaded)return;
+      const label=ads.labels[event];
+      if(allowed('ads')&&label&&/^[a-zA-Z0-9_-]+$/.test(label))tag('event','conversion',{send_to:ads.id+'/'+label});
+      if(allowed('remarketing')&&['view_item','add_to_cart','begin_checkout'].includes(event))tag('event',event,{send_to:ads.id});
+    }
+    let visited=false;
+    function visit(){if(!visited&&allowed('audience')&&document.body.classList.contains('af-market-mode')&&publicMode()&&!inCustomerPreview()){visited=true;track('visit');}}
+    function active(){if(allowed('audience'))lastActive=Date.now();}
     function reconcile(){
+      syncAds();
+      clearTimeout(expiryTimer);
+      if(choice)expiryTimer=setTimeout(()=>{choice=read();reconcile();},Math.min(86400000,Math.max(1,choice.until-Date.now()+1)));
+      if(!allowed('audience')){
+        clearInterval(activityTimer);activityTimer=null;lastActive=0;visited=false;
+        try{localStorage.removeItem(metricsKey);}catch(_){}
+      }else if(!activityTimer){
+        active();queueMicrotask(visit);
+        activityTimer=setInterval(()=>{if(!document.hidden&&Date.now()-lastActive<30000)track('seconds',5);},5000);
+      }
       try{
         if(!allowed('preferences'))prefs.forEach(k=>localStorage.removeItem(k));
         if(!allowed('statistics')){localStorage.removeItem(visits);counted=false;}
@@ -240,19 +306,51 @@
       if(prefs.includes(k))memory.set(k,value);
       try{if(!prefs.includes(k)||allowed('preferences'))localStorage.setItem(k,value);}catch(_){}
     }
+    let frameJob,closeJob,responding=false;
+    const sheets=['26beb0697af3d140','f4851313323fb2b2'].map(hash=>{
+      const img=new Image();img.dataset.file='./assets/storefront/mamie-'+hash+'.webp';return img;
+    });
+    function stopMotion(){cancelAnimationFrame(frameJob);clearTimeout(closeJob);}
+    function motion(kind){
+      stopMotion();
+      const canvas=root.getElementById('mamie'),ctx=canvas.getContext('2d');
+      const sprite=sheets[kind==='deny'?1:0],intro=kind==='intro';
+      const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!intro&&(reduce||!sprite.naturalWidth)){dialog.close();return;}
+      let start;
+      function paint(now){
+        if(!dialog.open)return;
+        if(!sprite.naturalWidth){if(!sprite.complete)frameJob=requestAnimationFrame(paint);else canvas.hidden=true;return;}
+        start??=now;
+        const t=reduce?1:Math.min(1,(now-start)/(intro?1250:2160));
+        const n=Math.round(intro?16*(1-t):45*t);
+        ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
+        if(t<1)frameJob=requestAnimationFrame(paint);
+      }
+      frameJob=requestAnimationFrame(paint);
+      if(!intro)closeJob=setTimeout(()=>dialog.close(),2470);
+    }
     function save(all){
+      if(responding)return;
       choice={until:Date.now()+ttl};
       for(const k of flags)choice[k]=all??root.getElementById(k).checked;
       try{localStorage.setItem(key,JSON.stringify(choice));}catch(_){}
       reconcile();
       if(choice.preferences)memory.forEach((value,k)=>set(k,value));
-      dialog.close();
+      if(all===undefined)dialog.close();
+      else{
+        responding=true;
+        root.getElementById('intro').hidden=true;
+        root.getElementById('done').hidden=false;
+        root.getElementById('finish').focus();
+        motion(all?'accept':'deny');
+      }
       if(document.body.classList.contains('af-market-mode') && publicMode() && mobileStoreView==='home' && !catalogNarrowed())render();
     }
     function panel(details){
       root.getElementById('intro').hidden=details;
       root.getElementById('options').hidden=!details;
-      root.querySelector('svg').hidden=details;
+      root.getElementById('mamie').hidden=details;
       dialog.setAttribute('aria-labelledby',details?'detailsTitle':'title');
       dialog.scrollTop=0;
       if(dialog.open)root.getElementById(details?'detailsTitle':'title').focus();
@@ -276,68 +374,52 @@ button{color:#075b42;font:700 14px Montserrat;cursor:pointer;background:none;bor
 small{display:block;font-size:11px;color:#486459;margin-top:8px}
 label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px solid #bed8ce}input{accent-color:#076344;width:20px;height:20px}#save{margin:20px 0}#open{position:fixed;bottom:15px;left:15px}
 @media(max-width:550px){section{padding:14px 18px 22px}h1{font-size:21px}p{font-size:14px}button{font-size:13px}header b,aside div:last-child{display:none}header{gap:15px}article{font-size:28px}aside div{font-size:45px}svg{height:min(30dvh,218px)}}
-#face{transform-origin:150px 127px;animation:nod 4s infinite}#eyes{transform-origin:150px 86px;animation:blink 4s infinite}#plate{transform-origin:160px 180px;animation:offer 4s infinite}.heart{animation:float 4s infinite;transform-box:fill-box;transform-origin:center}
-@keyframes nod{0%,100%{transform:rotate(-4deg)}45%,60%{transform:rotate(5deg) translateY(3px)}}
-@keyframes blink{0%,25%,31%,77%,83%,100%{transform:scaleY(1)}28%,80%{transform:scaleY(.04)}}
-@keyframes offer{0%,100%{transform:translateY(4px) scale(.96)}42%,61%{transform:translateY(-6px) scale(1.09)}}
-@keyframes float{0%,22%{opacity:0;transform:translateY(24px) scale(.4)}42%,64%{opacity:1}85%,100%{transform:translateY(-18px);opacity:0}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-@keyframes smile{0%,100%{transform:scale(.8,.55)}45%,60%{transform:scale(1.05,1)}} button:focus-visible{outline:2px solid #19755b;outline-offset:3px}label{align-items:center;text-align:left;gap:12px;padding:11px 0}label small{margin:3px 0 0;font-size:12px}input{flex:none}h1:focus{outline:none}#save{margin:14px 0 0}#back{display:block;margin:auto}#options{padding-top:5px}dialog:not([open]) *{animation-play-state:paused!important}@media(max-height:650px){svg{height:22dvh}section{padding-block:10px}}</style><dialog><section><svg aria-hidden="true" viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<pattern id="wax" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#087666"/><path d="M16 0L32 16 16 32 0 16Z" fill="#ffb331"/><path d="M16 4L26 16 16 28 6 16Z" fill="#b53f21"/><circle cx="16" cy="16" r="5" fill="#ffe2a3"/></pattern>
-<g id="biscuit"><circle r="19" fill="#ac5022"/><circle cy="-3" r="18" fill="#ffbd58"/><path d="M-14 -10Q-6 -23 8 -16" fill="none" stroke="#ffe0a2" stroke-width="3"/><g fill="#703319"><circle cx="-8" cy="-6" r="3"/><circle cx="6" cy="-11" r="3.3"/><circle cx="10" cy="3" r="3"/><circle cx="-4" cy="7" r="3.5"/><circle r="2"/></g></g>
-<path id="mango" d="M0 0Q15 -30 46 -20Q51 -15 34 -9Q8 9 0 0" fill="#ffbc19" stroke="#e7830c" stroke-width="3"/>
-<path id="love" d="M0 0C-34 -21 -7 -35 0 -21C10 -35 33 -21 0 0" fill="#e85739"/>
-</defs>
-<circle cx="150" cy="133" r="112" fill="#ffdd94" opacity=".55"/>
-<g class="heart"><use href="#love" transform="translate(241 69) rotate(15)"/><use href="#love" transform="translate(55 107) rotate(-18) scale(.64)"/></g>
-<ellipse cx="150" cy="247" rx="96" ry="9" fill="#164333" opacity=".15"/>
-<path d="M67 225Q55 118 150 117Q245 118 233 225Q150 271 67 225" fill="url(#wax)"/>
-<path d="M106 131L116 128L123 151H177L184 128L194 131L206 237Q150 256 94 237Z" fill="#fff5d8"/>
-<image href="./logo.svg" x="125" y="201" width="50" height="42"/>
-<g id="face">
-<circle cx="150" cy="73" r="61" fill="url(#wax)"/>
-<path d="M96 72Q103 35 196 10Q213 4 201 29Q157 28 96 72" fill="#f3a927"/>
-<path d="M98 73Q182 7 211 22Q220 35 196 47Z" fill="url(#wax)"/>
-<g fill="#90432a"><circle cx="100" cy="92" r="13"/><circle cx="200" cy="92" r="13"/></g>
-<path d="M99 81Q100 43 150 43Q200 43 201 81V97C201 155 99 155 99 97Z" fill="#a95131"/>
-<path fill="#fff0d6" d="M98 91Q82 51 142 44Q111 55 98 91M202 91Q218 51 158 44Q189 55 202 91"/>
-<g fill="#ffbc32" stroke="#ffdf79" stroke-width="2"><circle cx="94" cy="105" r="7"/><circle cx="206" cy="105" r="7"/></g>
-<path d="M116 69Q124 62 134 67M166 67Q176 62 184 69" fill="none" stroke="#ffebce" stroke-width="4" stroke-linecap="round"/>
-<g id="eyes" fill="#321b1c"><ellipse cx="126" cy="86" rx="5" ry="7"/><ellipse cx="174" cy="86" rx="5" ry="7"/><g fill="white"><circle cx="128" cy="83" r="2"/><circle cx="176" cy="83" r="2"/></g></g>
-<g stroke="#29252b" stroke-width="4" fill="none"><circle cx="126" cy="87" r="19"/><circle cx="174" cy="87" r="19"/><path d="M145 86Q150 81 155 86"/></g>
-<g style="transform-origin:150px 111px;animation:smile 4s infinite"><path d="M130 111Q150 117 170 111Q151 143 130 111" fill="#521b22"/><path d="M133 112Q150 116 167 112Q150 126 133 112" fill="white"/></g>
-</g>
-<g id="plate"><ellipse cx="150" cy="185" rx="101" ry="14" fill="#66371c"/>
-<use href="#biscuit" x="185" y="166"/><use href="#biscuit" x="210" y="172"/><use href="#biscuit" x="162" y="174"/><use href="#biscuit" x="186" y="181"/>
-<use href="#mango" x="75" y="181"/><use href="#mango" x="93" y="168"/><use href="#mango" x="100" y="183"/><use href="#mango" x="114" y="186"/>
-<path d="M48 182Q150 195 252 182L231 200Q150 210 69 200Z" fill="#9d4923"/><path d="M48 182Q150 195 252 182" fill="none" stroke="#f49b4d" stroke-width="6" stroke-linecap="round"/>
-<g fill="#a95131" stroke="#79321f" stroke-width="2"><rect x="51" y="173" width="30" height="37" rx="15" transform="rotate(-25 66 191)"/><rect x="219" y="173" width="30" height="37" rx="15" transform="rotate(25 234 191)"/></g></g></svg>
-<div id="intro"><h1 id="title" tabindex="-1" autofocus>Préparés avec amour !</h1>
-<p>Avec ton accord, AfriFlow utilise le stockage de cet appareil pour retenir tes préférences, compter les visites et te proposer des produits selon tes favoris.</p>
+#mamie{display:block;width:min(30dvh,235px,100%);height:auto;margin:5px auto 16px;border-radius:24% 24% 12% 12%}
+.row button:last-child{background:#ffffffa8;color:#075b42}
+button{font-family:Montserrat,system-ui,sans-serif;min-height:44px}
+button:focus-visible{outline:2px solid #19755b;outline-offset:3px}
+h1:focus{outline:none}label{align-items:center;text-align:left;gap:12px;padding:11px 0}label small{margin:3px 0 0;font-size:12px}input{flex:none}
+#back{display:block;margin:auto}#finish{background:#076344;color:white}
+@media(max-width:550px){#mamie{max-width:205px}}
+@media(max-height:650px){#mamie{width:20dvh}section{padding-block:10px}}
+</style><dialog><section><canvas id="mamie" width="240" height="240" aria-hidden="true"></canvas>
+<div id="done" hidden><h1 role="status">Choix pris en compte</h1><button id="finish">Continuer</button></div>
+<div id="intro"><h1 id="title" tabindex="-1" autofocus>Et pour les cookies, que préférez-vous ?</h1>
+<p>Avec votre accord, AfriFlow mémorise vos préférences, mesure vos visites et vos actions sur cet appareil et adapte la boutique à vos favoris.<span id="adsInfo" hidden> Google Ads peut mesurer les conversions et personnaliser les annonces.</span></p>
 <div class="row"><button id="deny">Tout refuser</button><button id="accept">Tout accepter</button></div>
 <button id="more">Personnaliser mes choix</button>
-<small>Tu peux changer d’avis dans « Gérer mes cookies ».</small></div>
+<small>Vous pouvez changer d’avis dans « Gérer mes cookies ».</small></div>
 <div hidden id="options"><h1 id="detailsTitle" tabindex="-1">Mes préférences</h1>
 <label><span>Essentiels<small>Connexion, panier, favoris et choix de cookies.</small></span><input type="checkbox" checked disabled></label>
 <label><span>Préférences<small>Mémoriser la langue et la devise de la boutique.</small></span><input type="checkbox" id="preferences"></label>
 <label><span>Visites sur cet appareil<span id="total"></span><small>Compteur local, sans envoi à un serveur.</small></span><input type="checkbox" id="statistics"></label>
-<label><span>Recommandations<small>Afficher en premier les catégories de tes favoris.</small></span><input type="checkbox" id="recommendations"></label>
+<label><span>Recommandations<small>Afficher en premier les catégories de vos favoris.</small></span><input type="checkbox" id="recommendations"></label>
+<label><span>Parcours sur cet appareil<small>Fiches, clics, panier, devis, temps actif, origine générale et format d’écran. Compteurs locaux sur 30 jours, sans envoi.<span id="summary"></span></small></span><input type="checkbox" id="audience"></label>
+<div id="adsOptions" hidden><label><span>Conversions Google Ads<small>Partager avec Google les ajouts au panier, débuts de commande et demandes de devis pour mesurer les annonces.</small></span><input type="checkbox" id="ads"></label>
+<label><span>Publicité personnalisée Google Ads<small>Partager avec Google les interactions avec la boutique pour le reciblage publicitaire.</small></span><input type="checkbox" id="remarketing"></label></div>
 <small>Choix conservés 180 jours sur ce navigateur si le stockage est disponible.</small>
 <button id="save">Valider mes choix</button><button id="back">Retour</button></div></section></dialog>`;
         dialog=root.querySelector('dialog');
         const on=(id,fn)=>root.getElementById(id).addEventListener('click',fn);
+        on('finish',()=>dialog.close());
+        root.getElementById('adsInfo').hidden=root.getElementById('adsOptions').hidden=!configured;
         on('deny',()=>save(false));on('accept',()=>save(true));
         on('more',()=>panel(true));on('back',()=>panel(false));on('save',()=>save());
         dialog.addEventListener('cancel',e=>{e.preventDefault();if(!root.getElementById('options').hidden)panel(false);else dialog.close();});
-        dialog.addEventListener('close',()=>{document.documentElement.classList.remove('af-choosing-cookies');});
+        dialog.addEventListener('close',()=>{stopMotion();document.documentElement.classList.remove('af-choosing-cookies');});
       }
       if(dialog.open)return;
+      responding=false;
+      root.getElementById('done').hidden=true;
+      const x=allowed('audience')?counts():null;
+      root.getElementById('summary').textContent=x?' Fiches : '+(x.view_item||0)+' · Ajouts : '+(x.add_to_cart||0)+' · Devis : '+(x.generate_lead||0)+' · Temps actif : '+(x.seconds||0)+' s':'';
       for(const k of flags)root.getElementById(k).checked=allowed(k);
       try{root.getElementById('total').textContent=allowed('statistics')?' · '+(localStorage.getItem(visits)||0):'';}catch(_){}
       panel(false);
       document.documentElement.classList.add('af-choosing-cookies');
       dialog.showModal();
+      for(const img of sheets)if(!img.src)img.src=img.dataset.file;
+      motion('intro');
     }
     if(document.getElementById('af-inline-policy')){
       reconcile();
@@ -364,7 +446,9 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
       if(intro)observer.observe(intro,{attributes:true,attributeFilter:['class','style']});
       start();
     }
-    return {get,set,allowed};
+    for(const type of ['pointerdown','keydown','scroll'])document.addEventListener(type,active,{passive:true,capture:true});
+    document.addEventListener('click',e=>{if(allowed('audience')&&e.target.closest?.('.afm-public-shell button,.afm-public-shell a'))track('click');},true);
+    return {get,set,allowed,track,visit};
   })();
   function readHeroLocal() { try { return JSON.parse(localStorage.getItem(HERO_LS) || "{}") || {}; } catch (error) { return {}; } }
   /* Le bandeau est toujours repris depuis le serveur : aucune ancienne image locale ne réapparaît au rechargement. */
@@ -948,7 +1032,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
         var r = await sb().functions.invoke("afriflow-market-quote", { body: request });
         if (r.error) { var details = ""; try { details = (await r.error.context.json()).error || ""; } catch (ignore) {} throw new Error(details || r.error.message); }
         if (r.data && r.data.error) throw new Error(r.data.error);
-        closeModal(); notice("Demande envoyée à AfriFlow. L’équipe a reçu une alerte urgente et vous répondra rapidement.");
+        privacy.track('generate_lead'); closeModal(); notice("Demande envoyée à AfriFlow. L’équipe a reçu une alerte urgente et vous répondra rapidement.");
       } catch (error) { b.disabled = false; notice("Envoi impossible : " + (error.message || error)); }
     };
   }
@@ -1750,7 +1834,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
     if(!Number.isSafeInteger(count)||count<1||count>1000000||(!row&&count<min))return notice("Quantité invalide. Minimum : "+min+" unités.");
     if(row){if(!Number.isSafeInteger(row.quantity+count)||row.quantity+count>1000000)return notice("Quantité trop élevée.");row.quantity=Math.max(min,row.quantity+count);}
     else state.cart.push({ id: product.id, name: product.name, price: product.price, currency: product.currency, quantity: count });
-    persistShop(); render(); notice("Produit ajouté au panier.");
+    privacy.track('add_to_cart'); persistShop(); render(); notice("Produit ajouté au panier.");
   }
   function favoriteButton(product) {
     var selected=state.favorites.indexOf(product.id)>-1;
@@ -1786,6 +1870,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
   // merchant is approved and a server-side FedaPay payment session is deployed.
   function openGuestCheckout() {
     if (!state.cart.length) return notice("Votre panier est vide.");
+    privacy.track('begin_checkout');
     var html = '<button type="button" class="af-modal-x" aria-label="Fermer">×</button>' +
       '<div class="af-cart af-guest-checkout"><h3>Commander sans compte</h3>' +
       '<p>Préparez votre commande en tant qu’invité. Aucun compte AfriFlow n’est requis.</p>' +
@@ -1818,7 +1903,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
       var send = this; send.disabled = true;
       try {
         for (var i = 0; i < state.cart.length; i += 1) { var item = state.cart[i]; var response = await sb().functions.invoke("afriflow-market-quote", { body: { productId: item.id, qty: String(item.quantity), message: "Demande groupée depuis le panier AfriFlow." } }); if (response.error || response.data && response.data.error) throw new Error(response.data && response.data.error || response.error.message); }
-        state.cart = []; persistShop(); closeModal(); render(); notice("Votre demande groupée a été envoyée à AfriFlow.");
+        privacy.track('generate_lead'); state.cart = []; persistShop(); closeModal(); render(); notice("Votre demande groupée a été envoyée à AfriFlow.");
       } catch (error) { send.disabled = false; notice("Envoi impossible : " + (error.message || error)); }
     };
   }
@@ -2405,7 +2490,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
     if(view==="home"){
       state.favoriteOnly=false;state.term="";clearCatalogFilters();state.category=category||"";
     }
-    rolePanel=false;mobileStoreView=view;render();scheduleImages();
+    rolePanel=false;mobileStoreView=view;privacy.track('navigation');render();scheduleImages();
     window.scrollTo(0,0);
     if(category)el("afProductsTop")?.scrollIntoView({block:"start"});
     else if(view==="home")document.querySelector('.afm-customer-dock [data-mobile-store="home"]')?.focus({preventScroll:true});
@@ -2451,6 +2536,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
       }
       products.sort(function(a,b){return Number(preferred.has(b.category))-Number(preferred.has(a.category)) || (rank.get(publicAssetKey(a))??100)-(rank.get(publicAssetKey(b))??100);});
     }
+    queueMicrotask(privacy.visit);
     var shell='<section class="afm-public-shell afm-public-wax afm-public-sourcing'+(publicTheme()==="dark"?" afm-night":"")+'" lang="'+publicLang()+'">';
     if(mobileStoreMedia.matches&&mobileStoreView!=="home")return shell+mobileStorePanel()+'</section>'+mobileStoreDock();
     shell=shell.replace("afm-public-shell","afm-public-shell af-shop");
@@ -2465,6 +2551,7 @@ label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px 
   }
   var deliveryCountryDraft="";
   function showPublicOffer(p){
+    privacy.track('view_item');
     var canBuy=publicCanBuy(p),minimum=Math.max(1,Math.ceil(Number(p.minimum_order_quantity)||1));
     var material=p.description||mt("Contacte AfriFlow pour confirmer les caractéristiques, la disponibilité et les conditions de livraison.","Contact AfriFlow to confirm specifications, availability and delivery terms.");
     var mail="mailto:afriflow.info@gmail.com?subject="+encodeURIComponent("AfriFlow · "+p.name);
