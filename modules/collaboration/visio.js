@@ -41,6 +41,19 @@ async function open({meeting,visio,serverNow},account){
   span{background:#07221edb;padding:6px 10px;border-radius:12px;overflow-wrap:anywhere;max-width:100%}
   video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .share{grid-column:1/-1;min-height:44dvh;grid-row:1}
+  article.am-absent:nth-child(n){background:linear-gradient(140deg,#777d7b,#565d5b);color:#fff;box-shadow:none}
+  article.am-absent .initials{background:#c9cdcc;color:#525b59;box-shadow:none}
+  article .am-lateness{position:absolute;z-index:3;right:14px;top:14px;border-radius:12px;padding:5px 8px;background:#8b351a;color:#fff;font-size:12px;font-weight:700}
+  article:has(.am-hand-badge:not([hidden])) .am-lateness{right:70px}
+  @media(max-width:600px){article .am-lateness{right:7px;top:7px;font-size:10px}article:has(.am-hand-badge:not([hidden])) .am-lateness{right:52px}}
+  .am-hand-badge{position:absolute;z-index:4;right:14px;top:14px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#19332cee;color:#ffc640;border:2px solid #f6c45b;font-size:32px;padding:0;box-shadow:0 4px 20px #0004;pointer-events:none}
+  .am-hand-badge:not([hidden]){animation:amHandRaise .45s cubic-bezier(.2,.8,.25,1.2) both}
+  @keyframes amHandRaise{from{transform:translateY(18px) rotate(-16deg) scale(.75);opacity:.45}to{transform:none;opacity:1}}
+  #hand .am-hand-icon{font-size:20px;line-height:1;padding:0;background:none}
+  @media(max-width:600px){.am-hand-badge{width:38px;height:38px;font-size:25px;right:8px;top:8px}}
+  @media(prefers-reduced-motion:reduce){.am-hand-badge:not([hidden]){animation:none}}
+  #share[aria-disabled=true]{opacity:.65}
+
   button,input{font:inherit;font-size:16px;border:1px solid #c5dcd3;border-radius:16px;padding:10px;background:white;color:inherit}
   article button{color:#14392f;font-size:13px;padding:6px}
   button{cursor:pointer}button[aria-pressed=true]{background:#126451;color:white}
@@ -82,6 +95,40 @@ async function open({meeting,visio,serverNow},account){
   .am-name small{display:block;font-size:10px;font-weight:600;letter-spacing:0;text-align:right;margin-top:3px}
   @media(prefers-reduced-motion:reduce){header .am-globe img{height:100%;object-fit:contain}}
   @media(max-width:680px){header .am-globe{width:44px;height:26px}header .am-name{font-size:16px}header .am-name small{font-size:9px}}
+  /* Reuse the frosted-glass palette of AfriFlow inside this isolated view.
+     Only control surfaces are blurred, never participant video tiles. */
+  :host{--am-ink:#183e2d;--am-muted:#476b55;--am-glass:#f7fff4;--am-line:#ffffffb5;--am-lit:#e4f5df80;--am-shadow:#264c3633}
+  main{background:radial-gradient(ellipse at 12% 4%,#9ec7a69e,transparent 63%),radial-gradient(ellipse at 90% 100%,#e6bd6090,transparent 60%),linear-gradient(145deg,#e8efe4,#b6dac6 62%,#cad9c3);color:var(--am-ink)}
+  :host-context(html[data-theme="dark"]){--am-ink:#edf9ee;--am-muted:#cbdfcd;--am-glass:#254439;--am-line:#ffffff45;--am-lit:#447f5b50;--am-shadow:#0006}
+  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 10% 0%,#325e48,transparent 65%),radial-gradient(ellipse at 90% 100%,#574928,transparent 58%),linear-gradient(145deg,#173e34,#142d29)}
+  header,footer,aside,#poll{position:relative;isolation:isolate;color:var(--am-ink);border:1px solid var(--am-line);border-radius:24px;
+    background:linear-gradient(155deg,var(--am-lit),transparent 62%),color-mix(in srgb,var(--am-glass) 59%,transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(143%);backdrop-filter:blur(18px) saturate(143%);
+    box-shadow:0 8px 23px var(--am-shadow),inset 0 1.5px 1px #fff8,inset 0 -1px 1px #0f382623}
+  header strong{color:var(--am-muted)}
+  footer{border-radius:28px;padding:8px}
+  footer button:not([aria-pressed="true"]),aside form button{border:1px solid #ffffff60;border-radius:20px;background:linear-gradient(145deg,#ffffff36,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff69;color:var(--am-ink)}
+  footer button[aria-pressed=true]{border:1px solid #6cb87e;border-radius:20px;background:linear-gradient(145deg,#287a50,#164a36);box-shadow:inset 0 1px 1px #b9f4c980;color:white}
+  footer button:active{transform:scale(.97)}
+  :host-context(html[data-theme="dark"]) header .am-name{color:#94d576}
+  :host-context(html[data-theme="dark"]) .am-name i{color:#ffae57}
+  :host-context(html[data-theme="dark"]) output{color:#ffd4bf}
+  @media(min-width:681px){
+    section[data-columns="1"]{grid-template-columns:1fr}
+    section[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    section[data-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+    section[data-columns="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+    section[data-count] article:nth-child(n){grid-column:auto;grid-row:auto}
+    section[data-count] article.share{grid-column:1/-1;grid-row:1}
+  }
+  @media(max-width:680px){
+    section[data-count] article:nth-child(n){grid-column:auto;grid-row:auto}
+    section[data-columns="1"]{grid-template-columns:1fr}
+    section[data-count] article.share{grid-column:1/-1;grid-row:1}
+    header,footer,aside{border-radius:22px}
+  }
+  @media(prefers-reduced-transparency:reduce){header,footer,aside,#poll{background:var(--am-glass);backdrop-filter:none;-webkit-backdrop-filter:none}}
+  @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
   <section></section><div id="poll" hidden aria-live="polite"></div><aside hidden><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside>
@@ -90,7 +137,21 @@ async function open({meeting,visio,serverNow},account){
   q("strong").textContent=meeting.title;
   if(meeting.mode==="audio")q(".am-name small").textContent="Audio · by AfriFlow";
   q("#camera").hidden=meeting.mode==="audio";
-  q("#share").hidden=meeting.mode==="audio"||!navigator.mediaDevices?.getDisplayMedia;
+  const canShare=meeting.mode!=="audio"&&typeof navigator.mediaDevices?.getDisplayMedia==="function";
+  q("#share").hidden=meeting.mode==="audio";
+  q("#share").setAttribute("aria-disabled",String(!canShare));
+  if(!canShare&&meeting.mode!=="audio")q("#share").title="Le partage d’écran n’est pas disponible dans ce navigateur."
+  const roster=Array.isArray(visio.roster)?visio.roster.filter(x=>x&&typeof x.identity==="string"&&typeof x.name==="string").slice(0,300):null;
+  const realJoinTimes=new Map(),seen=new Set();
+  const localServerOffset=performance.now();
+  const serverTime=()=>Number(serverNow)+performance.now()-localServerOffset;
+  function displayLate(identity,joinedAt){
+    if(joinedAt instanceof Date&&Number.isFinite(joinedAt.getTime())){
+      const t=joinedAt.getTime();realJoinTimes.set(identity,Math.min(t,realJoinTimes.get(identity)??t));
+    }
+    const at=realJoinTimes.get(identity);if(!Number.isFinite(at)||at<=Number(meeting.start))return "";
+    const delay=Math.floor((at-Number(meeting.start))/60000);return delay?"Retard +"+delay+" min":"Retard < 1 min";
+  }
   const hands=new Set(),deadline=performance.now()+meeting.start*1+meeting.dur*60000-serverNow;
   let closed=false;
   const entered=performance.now();
@@ -105,7 +166,7 @@ async function open({meeting,visio,serverNow},account){
     room.disconnect();dialog.close();dialog.remove();
   }
   const timer=setInterval(()=>{
-    clock();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
+    clock();if(roster)refreshAbsentStatus();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
   },1000);
   window.addEventListener("pagehide",leave);
   dialog.oncancel=leave;q("#leave").onclick=leave;
@@ -122,7 +183,9 @@ async function open({meeting,visio,serverNow},account){
       q("#"+id).setAttribute("aria-pressed",String(!!active));
     q("#mic").textContent=local.isMicrophoneEnabled?"Couper le micro":"Activer le micro";
     q("#camera").textContent=local.isCameraEnabled?"Couper la caméra":"Activer la caméra";
-    q("#hand").textContent=hands.has(local.identity)?"Baisser la main":"Lever la main";
+    const handRaised=hands.has(local.identity);
+    if(q("#hand").dataset.raised!==String(handRaised)){q("#hand").dataset.raised=String(handRaised);const icon=document.createElement("span");icon.className="am-hand-icon";icon.setAttribute("aria-hidden","true");icon.textContent="✋";q("#hand").replaceChildren(icon,document.createTextNode(handRaised?"Baisser la main":"Lever la main"))}
+    q("#share").textContent=local.isScreenShareEnabled?"Arrêter le partage":"Partager l’écran";
     q("#sound").hidden=room.canPlaybackAudio;
   }
   function moderate(bar,p,label,action,sid){
@@ -137,20 +200,27 @@ async function open({meeting,visio,serverNow},account){
     if(closed)return;
     controls();
     const count=room.remoteParticipants.size+1;
-    q("#count").textContent=count+(count>1?" membres":" membre");
+    q("#count").textContent=roster?count+" connecté"+(count>1?"s":"")+" / "+roster.length+" invité"+(roster.length>1?"s":""):count+(count>1?" membres":" membre");
     const previous=new Set(grid.children);
-    for(const p of [local,...room.remoteParticipants.values()]){
+    const connected=[local,...room.remoteParticipants.values()];
+    const connectedIds=new Set(connected.map(p=>p.identity));
+    for(const p of connected){
+      seen.add(p.identity);
       const tracks=[...p.trackPublications.values()].filter(t=>t.track&&!t.isMuted);
       for(const screen of [false,true]){
         const video=tracks.find(t=>t.source===(screen?Track.Source.ScreenShare:Track.Source.Camera));
         if(screen&&!video)continue;
-        const key=p.sid+":"+screen;
+        const key=p.identity+":"+screen;
         let tile=[...previous].find(el=>el.dataset.key===key);
+        let placeholder=null;
+        if(tile?.classList.contains("am-absent")){previous.delete(tile);placeholder=tile;tile=null;}
         if(!tile){
-          tile=document.createElement("article");tile.dataset.key=key;grid.append(tile);
+          tile=document.createElement("article");tile.dataset.key=key;if(placeholder)placeholder.replaceWith(tile);else grid.append(tile);
           const initials=document.createElement("b");initials.className="initials";
           initials.textContent=(p.name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
-          tile.append(initials,document.createElement("div"));
+          const hand=document.createElement("span");hand.className="am-hand-badge";hand.textContent="✋";hand.setAttribute("aria-label","Main levée");hand.hidden=true;
+          const delay=document.createElement("span");delay.className="am-lateness";delay.hidden=true;
+          tile.append(initials,document.createElement("div"),hand,delay);
         }
         previous.delete(tile);
         tile.className=screen?"share":p.isSpeaking?"talk":"";
@@ -158,6 +228,8 @@ async function open({meeting,visio,serverNow},account){
         const mic=tracks.find(t=>t.source===Track.Source.Microphone);
         name.textContent=(p===local?"Vous":p.name||"Membre")+(screen?" · Écran":(mic?"":" · Micro coupé")+(hands.has(p.identity)?" · Main levée":""));
         bar.replaceChildren(name);
+        const handBadge=tile.querySelector(".am-hand-badge");handBadge.hidden=screen||!hands.has(p.identity);
+        const delay=tile.querySelector(".am-lateness"),late=displayLate(p.identity,p.joinedAt);delay.textContent=late;delay.hidden=screen||!late;
         if(!screen&&visio.moderator&&p!==local){
           if(mic)moderate(bar,p,"Couper le micro","mute",mic.trackSid);
           moderate(bar,p,"Retirer","remove");
@@ -172,7 +244,27 @@ async function open({meeting,visio,serverNow},account){
         }
       }
     }
+    if(roster){
+      for(const person of roster){
+        if(connectedIds.has(person.identity))continue;
+        const key=person.identity+":false";
+        let tile=[...previous].find(el=>el.dataset.key===key);
+        if(!tile){tile=document.createElement("article");tile.dataset.key=key;grid.append(tile);}
+        previous.delete(tile);tile.className="am-absent";
+        for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);
+        const initials=document.createElement("b");initials.className="initials";initials.textContent=person.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+        const bar=document.createElement("div"),name=document.createElement("span");name.textContent=person.name;
+        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.seen=String(seen.has(person.identity));bar.append(name,flag);
+        tile.replaceChildren(initials,bar);
+      }
+      refreshAbsentStatus();
+    }
     for(const tile of previous){for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);tile.remove()}
+    const tileCount=grid.querySelectorAll("article:not(.share)").length;grid.dataset.count=String(tileCount);
+    grid.dataset.columns=String(tileCount<=1?1:tileCount<=4?2:tileCount<=9?3:4);
+  }
+  function refreshAbsentStatus(){
+    for(const flag of grid.querySelectorAll(".am-absence-status"))flag.textContent=flag.dataset.seen==="true"?"Déconnecté":serverTime()<Number(meeting.start)?"En attente":"Absent";
   }
   function message(name,value){
     const p=document.createElement("p");p.textContent=name+" · "+value;log.append(p);
@@ -248,7 +340,19 @@ async function open({meeting,visio,serverNow},account){
   button(q("#sound"),()=>room.startAudio());
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
   button(q("#camera"),()=>local.setCameraEnabled(!local.isCameraEnabled));
-  button(q("#share"),()=>local.setScreenShareEnabled(!local.isScreenShareEnabled));
+  button(q("#share"),async()=>{
+    if(!canShare){status.textContent="Le partage d’écran n’est pas pris en charge par ce navigateur. Utilisez AfriFlow dans Chrome ou Edge sur ordinateur.";return;}
+    try{
+      if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
+      else await local.setScreenShareEnabled(true,{audio:false});
+      draw();
+    }catch(error){
+      if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent="Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
+      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError")status.textContent="Aucun sélecteur d’écran disponible. Essayez AfriFlow dans Chrome ou Edge sur ordinateur.";
+      else status.textContent="Impossible de démarrer le partage d’écran. Vérifiez les autorisations système et navigateur.";
+      draw();
+    }
+  });
   button(q("#hand"),async()=>{const hand=!hands.has(local.identity);await send({hand});hand?hands.add(local.identity):hands.delete(local.identity);draw()});
   button(q("#chat"),()=>{panel.hidden=!panel.hidden;q("#chat").textContent="Discussion";controls();if(!panel.hidden)q("input").focus()});
   q("form").onsubmit=async e=>{

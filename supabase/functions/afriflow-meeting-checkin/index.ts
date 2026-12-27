@@ -95,7 +95,27 @@ Deno.serve(async(req:Request)=>{
     const access=new AccessToken(key!,secret!,{identity:user.id,metadata:JSON.stringify({moderator}),name:String(user.user_metadata?.full_name||"Membre").slice(0,80),ttl:120});
     access.addGrant({room,roomJoin:true,canPublish:true,canSubscribe:true,canPublishData:true,canUpdateOwnMetadata:false,
       ...(meeting.mode==="audio"?{canPublishSources:[TrackSource.MICROPHONE]}:{})});
-    data.visio={url,token:await access.toJwt(),moderator};
+    // The meeting check-in above verified membership, invitation and time.
+    // Expose only the invited roster's display names and LiveKit identities.
+    // No email addresses, private profiles, or other meetings are returned.
+    let roster: {identity:string,name:string}[]|undefined;
+    if(Array.isArray(meeting.invitees)){
+      const invitees=[...new Set<string>(meeting.invitees.filter((e:unknown)=>typeof e==="string").map((e:string)=>e.trim().toLowerCase()).filter(Boolean))];
+      if(invitees.length<=300){
+        try{
+          const {data:people,error:rosterError}=invitees.length?await service.from("afriflow_member_directory").select("user_id,email,display_name,first_name,last_name").in("email",invitees):{data:[],error:null};
+          if(!rosterError){
+            const byEmail=new Map((people||[]).map(person=>[String(person.email).trim().toLowerCase(),person]));
+            roster=invitees.filter(email=>email!=="afriflow.info@gmail.com").map((email,index)=>{
+              const person=byEmail.get(email);
+              const name=person?.display_name||[person?.first_name,person?.last_name].filter(Boolean).join(" ");
+              return {identity:person?.user_id||("invited-"+index),name:String(name||"Invité "+(index+1)).slice(0,80)};
+            });
+          }
+        }catch{ /* The call itself must remain usable if the roster lookup is unavailable. */ }
+      }
+    }
+    data.visio={url,token:await access.toJwt(),moderator,roster};
   }
   return reply(req,data);
  }catch(e){console.error("afriflow-meeting-checkin",e instanceof Error?e.name:"error");return reply(req,{error:"Pointage indisponible"},503);}
