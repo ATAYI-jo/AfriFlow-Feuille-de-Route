@@ -273,7 +273,7 @@
     if(dialog.open) return;
     if(drawerOpen){candidates=[];track();return;}
     candidates=Array.from(document.querySelectorAll('button:not([hidden]):not(:disabled)'))
-      .filter(node=>!node.closest('#side, dialog, .afm-customer-dock, [aria-hidden=true]'));
+      .filter(node=>!node.closest('#afCookieShortcut, #side, dialog, .afm-customer-dock, [aria-hidden=true]'));
     track(false);
   }
   // Paint in button coordinates so compositor scrolling moves both together.
@@ -777,6 +777,7 @@
     return hit;
   }
   function directMove(e) {
+    if(e.target.closest?.('#afCookieShortcut, #afCookieSettings')){resetSweep();return;}
     if(e.target.closest?.('[data-af-snow-motion]'))return;
     if(introOn || drawerOpen || dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
     const touch=e.type.startsWith('touch');
