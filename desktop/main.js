@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Tray, Menu, Notification, ipcMain, nativeImage, powerMonitor, dialog } = require('electron');
+const { app, BrowserWindow, shell, Tray, Menu, Notification, ipcMain, nativeImage, powerMonitor, dialog, desktopCapturer } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -189,6 +189,37 @@ ipcMain.handle('afriflow:open-teams', async (event, rawUrl) => {
     return {ok:false,reason:'open_failed'};
   }
 });
+function configureScreenShare(target) {
+  let selecting=false;
+  const web=target.webContents;
+  function eligible(request){
+    return !target.isDestroyed()&&!web.isDestroyed()&&!!request.userGesture&&request.videoRequested===true
+      &&request.frame===web.mainFrame&&parseSafeUrl(request.securityOrigin)&&parseSafeUrl(web.getURL());
+  }
+  web.session.setDisplayMediaRequestHandler(async(request,callback)=>{
+    if(selecting||!eligible(request)){callback({});return;}
+    selecting=true;let result={};
+    try{
+      const type=await dialog.showMessageBox(target,{type:"question",title:"AfriMeet — Partage d’écran",message:"Que veux-tu partager ?",detail:"Seule la source choisie sera partagée. Le son système reste désactivé.",buttons:["Annuler","Un écran entier","Une fenêtre"],defaultId:0,cancelId:0,noLink:true});
+      if(!type.response||!eligible(request))return;
+      const sources=await desktopCapturer.getSources({types:[type.response===1?"screen":"window"],thumbnailSize:{width:0,height:0},fetchWindowIcons:false});
+      if(!sources.length||!eligible(request))return;
+      const pageSize=7;let page=0;
+      while(eligible(request)){
+        const start=page*pageSize,items=sources.slice(start,start+pageSize);
+        const options=["Annuler",...items.map((x,i)=>String(x.name||("Source "+(start+i+1))).replace(/[\r\n]/g," ").slice(0,100))];
+        const next=start+pageSize<sources.length;
+        if(next)options.push("Autres sources…");if(page>0)options.push("Page précédente");
+        const selected=await dialog.showMessageBox(target,{type:"question",title:"AfriMeet — Choisir la source",message:"Choisis exactement ce que tu souhaites partager.",detail:"Vérifie que la fenêtre ou l’écran ne contient rien de confidentiel. Tu peux arrêter le partage à tout moment.",buttons:options,defaultId:0,cancelId:0,noLink:true});
+        if(!selected.response||!eligible(request))break;
+        if(selected.response<=items.length){result={video:items[selected.response-1]};break;}
+        if(next&&selected.response===items.length+1){page++;continue;}
+        if(page>0){page--;continue;}break;
+      }
+    }catch(e){console.warn("AfriMeet screen selection:",e?.name||"error");}
+    finally{selecting=false;try{callback(eligible(request)?result:{});}catch{}}
+  },{useSystemPicker:false});
+}
 function createWindow() {
   win = new BrowserWindow({
     width:1200, height:840, minWidth:360, minHeight:540,
@@ -201,6 +232,7 @@ function createWindow() {
       backgroundThrottling:false
     }
   });
+  configureScreenShare(win);
   win.webContents.setWindowOpenHandler(({url}) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url).catch(()=>{});
     return {action:'deny'};
