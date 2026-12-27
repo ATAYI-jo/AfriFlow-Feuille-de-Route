@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 (async()=>{
  const browser=await chromium.launch({channel:"chrome",headless:true});
  try{
- for(const [width,height,moderator] of [[390,844,true],[1366,768,false],[320,640,true]]){
+ for(const [width,height,moderator] of [[375,812,true],[1366,768,false],[320,568,true],[568,320,true],[812,375,false],[768,1024,true]]){
  const page=await browser.newPage({viewport:{width,height}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route("https://test.invalid/**",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"}));
@@ -33,10 +33,21 @@ const assert=require("node:assert/strict");
  assert.equal(await page.locator("article").count(),3);
  assert.equal(await page.locator("#vote").isVisible(),moderator);
  await page.click("#hand");assert.match(await page.locator("article").first().innerText(),/Main levée/);
- await page.click("#chat");await page.fill("aside input","Bonjour");await page.click("aside button");assert.match(await page.locator("aside").innerText(),/Bonjour/);await page.click("#chat");
+ await page.click("#chat");await page.fill("aside input","Bonjour");await page.click("aside form button");assert.match(await page.locator("aside").innerText(),/Bonjour/);const visibleChat=await page.locator("aside form").evaluate(form=>{
+   const box=form.getBoundingClientRect(),stage=form.closest(".am-stage").getBoundingClientRect();
+   return box.bottom<=stage.bottom+1&&box.right<=stage.right+1&&box.bottom<=innerHeight;
+ });
+ assert.ok(visibleChat,"Chat accessible at "+width);
+ await page.keyboard.press("Escape");assert.equal(await page.locator("aside").isVisible(),false);
+ await page.click("#reaction");await page.keyboard.press("Escape");
+ assert.equal(await page.locator("#am-reactions").isVisible(),false);
+ await page.keyboard.press("Escape");assert.equal(await page.locator("dialog").count(),1);
+ await page.click("#am-theme-toggle");
  await page.evaluate(()=>window.events.DataReceived(new TextEncoder().encode(JSON.stringify({id:"x",question:"Faux"})),{identity:"b",metadata:"{}"},0,"af-visio"));
  assert.equal(await page.locator("#poll").isVisible(),false);
  if(moderator){
+ await page.click("#vote");await page.keyboard.press("Escape");
+ assert.equal(await page.locator("#poll").isVisible(),false);
  await page.click("#vote");await page.fill("#poll input","Valider le calendrier ?");await page.getByText("Lancer",{exact:true}).click();
  await page.getByText("Oui · 0").click();await page.getByText("Oui · 1").waitFor();
  await page.getByText("Clôturer").click();await page.getByText("Masquer").click();

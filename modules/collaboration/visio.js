@@ -390,10 +390,55 @@ async function open({meeting,visio,serverNow,record},account){
   :host([data-am-theme="dark"]) #poll button.am-poll-primary{background:#327952;color:#fff;border-color:#6fa585}
   #poll button:disabled{opacity:.68}
     @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
+  footer button span{background:none;padding:0;border-radius:0}
+  .am-short{display:none}
+  @media(max-width:680px),(max-height:480px){
+    article:not(.am-absent):not(:has(video)) .initials{width:54px;height:54px;top:24%;transform:translateY(-50%)}
+    article>div>span{font-size:12px;padding:4px 6px}
+  }
+  button:focus-visible,input:focus-visible{outline:2px solid var(--am-ink);outline-offset:1px}
+  #am-chat-close{min-width:40px;min-height:36px}
+  #poll{overflow-wrap:anywhere}
+  #poll input{max-width:100%;font-size:16px}
+  main{overflow-y:auto;overscroll-behavior:contain}
+  @media(max-width:1150px),(max-height:480px){
+    footer{width:100%;display:flex;justify-content:center;gap:4px;padding:5px}
+    footer button{flex:1 1 0;flex-direction:column;min-width:0;max-width:126px;min-height:52px;padding:4px 1px;gap:3px;font-size:12px;line-height:1.15}
+    .am-command-icon{width:21px;height:21px}
+    .am-full{display:none}.am-short{display:block}
+  }
+  @media(max-width:680px){
+    header{padding:5px 8px;gap:4px}
+    header .am-name{font-size:18px}
+    #am-theme-toggle,#leave{min-height:40px}
+    #am-theme-toggle{width:40px}
+    footer button{flex:1 1 22%;max-width:32%}
+    .am-stage>aside form button{min-height:40px}
+    .am-stage>aside{height:clamp(150px,24dvh,204px)}
+    .am-stage:has(aside:not([hidden])){min-height:244px}
+    :host([data-am-typing]) .am-stage{min-height:230px}
+    :host([data-am-typing]) .am-stage>aside{height:140px}
+  }
+  @media(max-width:359px){
+    header .am-globe{display:none}header .am-name{font-size:16px}
+    footer button{font-size:11px}
+  }
+  @media(min-width:500px) and (max-height:480px){
+    main{gap:5px;padding:5px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+    header{padding:3px 8px;gap:5px}header strong{display:none}
+    header .am-name{font-size:18px}#count{margin-left:auto}
+    .am-stage{flex-direction:row;min-height:124px}
+    .am-stage:has(aside:not([hidden])){min-height:145px}
+    .am-stage>aside{height:100%;width:43%;max-width:310px;padding:6px}
+    .am-stage>aside form input{width:0;min-width:0;flex:1}
+    .am-chat-title{padding-bottom:2px}
+    footer button{flex:1 1 0;min-height:44px;font-size:11px}
+    footer{padding:3px;gap:2px}
+  }
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
-  <div class="am-stage"><section></section><aside hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
-  <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
+  <div class="am-stage"><section></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
+  <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat" aria-controls="am-chat-panel" aria-expanded="false">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
   const meetingThemeKey="afriflow_meet_theme_v2:"+String(record?.userId||account);
   let themeChoice=document.documentElement.dataset.theme==="dark"?"dark":"light";
@@ -513,7 +558,19 @@ async function open({meeting,visio,serverNow,record},account){
 
   },1000);
   window.addEventListener("pagehide",leave);
-  dialog.oncancel=leave;q("#leave").onclick=leave;
+  dialog.setAttribute("aria-label","Réunion AfriMeet");
+  dialog.addEventListener("close",()=>leave("fermeture"),{once:true});
+  dialog.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!event.isComposing){event.stopPropagation();dialog.oncancel(event);}
+  });
+  dialog.oncancel=event=>{
+    event.preventDefault();
+    if(!tray.hidden){tray.hidden=true;reactionButton.setAttribute("aria-expanded","false");reactionButton.focus();return;}
+    if(!poll.hidden&&poll.querySelector("input")){poll.hidden=true;q("#vote").focus();return;}
+    if(!panel.hidden){toggleChat(false);return;}
+    q("#leave").focus();
+  };
+  q("#leave").onclick=leave;
   document.body.append(dialog);
   try{if(typeof dialog.showModal==="function")dialog.showModal();else throw new Error("dialog");}
   catch{dialog.setAttribute("open","");dialog.style.cssText+=";position:fixed;z-index:2147483647;display:block";}
@@ -654,7 +711,11 @@ async function open({meeting,visio,serverNow,record},account){
     if(el.dataset.command===key+"|"+label)return;
     const glyph=document.createElementNS("http://www.w3.org/2000/svg","svg");
     glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("class","am-command-icon");glyph.setAttribute("aria-hidden","true");glyph.setAttribute("fill","none");glyph.setAttribute("stroke","currentColor");glyph.setAttribute("stroke-width","1.7");glyph.setAttribute("stroke-linecap","round");glyph.setAttribute("stroke-linejoin","round");glyph.innerHTML=commandPaths[key];
-    el.dataset.command=key+"|"+label;el.replaceChildren(glyph,document.createTextNode(label));el.setAttribute("aria-label",label);el.title=label;
+    el.dataset.command=key+"|"+label;
+    const full=document.createElement("span"),short=document.createElement("span");
+    full.className="am-full";full.textContent=label;short.className="am-short";
+    short.textContent=({mic:"Micro",camera:"Caméra",share:key==="shareOff"?"Arrêter":"Partager",hand:key==="handDown"?"Baisser":"Main",chat:el.dataset.unread==="true"?"Chat •":"Chat",reaction:"Réagir",sound:"Son"})[id]||label;
+    el.replaceChildren(glyph,full,short);el.setAttribute("aria-label",label);el.title=label;
   }
 
   function controls(){
@@ -919,15 +980,20 @@ async function open({meeting,visio,serverNow,record},account){
   q("aside input").addEventListener("blur",()=>{root.host.removeAttribute("data-am-typing");dialog.style.height="100dvh";root.host.style.height="";});
   function toggleChat(force){
     const show=typeof force==="boolean"?force:panel.hidden;
-    panel.hidden=!show;q("#chat").dataset.unread="false";controls();
+    panel.hidden=!show;q("#chat").setAttribute("aria-expanded",String(show));q("#chat").dataset.unread="false";controls();
+    if(show){log.scrollTop=log.scrollHeight;}
     if(show&&innerWidth>680)q("aside input").focus();
     if(!show){q("aside input").blur();q("#chat").focus();keyboardLayout();}
   }
   button(q("#chat"),()=>toggleChat());
   button(q("#am-chat-close"),()=>toggleChat(false));
   q("form").onsubmit=async e=>{
-    e.preventDefault();const input=q("input"),text=input.value.trim();if(!text)return;
-    try{await send({text});message("Vous",text);input.value=""}catch{status.textContent="Message non envoyé."}
+    e.preventDefault();const input=q("aside input"),draft=input.value,text=draft.trim(),submit=q("aside form button");
+    if(!text||submit.disabled)return;
+    submit.disabled=true;status.textContent="";
+    try{await send({text});message("Vous",text);if(input.value===draft)input.value=""}
+    catch{status.textContent="Message non envoyé. Réessayez."}
+    finally{submit.disabled=false}
   };
   let connectTimer;
   try{
