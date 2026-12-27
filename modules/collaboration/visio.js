@@ -49,16 +49,16 @@ function afriMeetingGlass(root,dialog){
     const ctx=source.getContext('2d');if(!ctx)return;
     const dark=document.documentElement.dataset.theme==='dark';
     const g=ctx.createLinearGradient(0,0,w,h);
-    g.addColorStop(0,dark?'#285b4c':'#dff1dd');g.addColorStop(.58,dark?'#183c33':'#acd7bd');g.addColorStop(1,dark?'#5c4c32':'#eddaae');
+    g.addColorStop(0,dark?'#223532':'#f3f6f4');g.addColorStop(.58,dark?'#182421':'#e5eae7');g.addColorStop(1,dark?'#272f32':'#dce4e1');
     ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-    for(const [x,y,r,c] of [[.13,.14,.56,dark?'#73b99b80':'#ffffe4cf'],[.93,.75,.51,dark?'#9b794e70':'#f1cc86a3']]){
+    for(const [x,y,r,c] of [[.13,.14,.58,dark?'#42675938':'#ffffff85'],[.93,.75,.51,dark?'#657d8329':'#c3d7ce50']]){
       const light=ctx.createRadialGradient(w*x,h*y,0,w*x,h*y,Math.max(w,h)*r);
       light.addColorStop(0,c);light.addColorStop(1,'#ffffff00');ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
     }
     // Draw only a decorative public color wave. Never read a participant's stream,
     // a screenshot, or meeting DOM; the source is independent of every private surface.
     ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w+10;x+=10)ctx.lineTo(x,h*(.70+.08*Math.sin(x/w*Math.PI*2)));
-    ctx.lineTo(w,h);ctx.fillStyle=dark?'#3a7a5a66':'#7bba9670';ctx.fill();
+    ctx.lineTo(w,h);ctx.fillStyle=dark?'#48645b22':'#b9c9c120';ctx.fill();
     for(const {lens} of lenses)lens.refreshBackdrop?.().catch(()=>{});
   }
   function refresh(){
@@ -74,7 +74,7 @@ function afriMeetingGlass(root,dialog){
       if(!node)continue;
       const lens=document.createElement('liquid-glass');
       lens.className='am-optical-lens';lens.setAttribute('aria-hidden','true');lens.setAttribute('role','presentation');
-      for(const [k,v] of Object.entries({renderer:'webgl','backdrop-selector':'#afri-meeting-glass-source','lens-profile':'player',radius:'24',strength:'.24',scale:'92',dispersion:'1',blur:'1',frost:'.02',saturation:'130','max-scale':'1',reveal:'immediate'}))lens.setAttribute(k,v);
+      for(const [k,v] of Object.entries({renderer:'webgl','backdrop-selector':'#afri-meeting-glass-source','lens-profile':'player',radius:'24',strength:'.15',scale:'64',dispersion:'.35',blur:'2',frost:'.08',saturation:'108','max-scale':'1',reveal:'immediate'}))lens.setAttribute(k,v);
       const sync=()=>{if(lens.dataset.glassStrategy==='webgl'||lens.dataset.glassStrategy==='svg')node.dataset.amOptical='';else node.removeAttribute('data-am-optical');};
       const watch=new MutationObserver(sync);watch.observe(lens,{attributes:true,attributeFilter:['data-glass-strategy']});
       lenses.push({node,lens,watch});node.prepend(lens);sync();
@@ -286,6 +286,30 @@ async function open({meeting,visio,serverNow},account){
     article div{font-size:13px;overflow-wrap:anywhere;max-width:calc(100% - 12px)}
     footer button{font-size:13px;padding:5px;min-height:54px;min-width:0;white-space:normal;overflow-wrap:anywhere}
   }
+  article.am-absent .am-absence-status[data-state="absent"]{animation:amAbsenceBreath 4.4s ease-in-out infinite}
+  @keyframes amAbsenceBreath{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.43;transform:scale(.97)}}
+  @media(prefers-reduced-motion:reduce){article.am-absent .am-absence-status[data-state="absent"]{animation:none;opacity:1;transform:none}}
+    /* Meeting-room professional treatment. Neutral glass, color reserved for states. */
+  :host{--am-ink:#22352f;--am-muted:#51615b;--am-glass:#f5f7f6;--am-glass-fill:#f9fbfa68;--am-glass-rim:#ffffffa8;--am-glass-shadow:#263e3317;--am-glass-highlight:#ffffff8c;--am-button-fill:#ffffff1a;--am-button-shadow:#213a2910}
+  :host-context(html[data-theme="dark"]){--am-ink:#e7eeea;--am-muted:#a8b7b1;--am-glass:#25312f;--am-glass-fill:#283a365c;--am-glass-rim:#d8e6e13a;--am-glass-shadow:#0004;--am-glass-highlight:#c7e9d53b;--am-button-fill:#ffffff0b;--am-button-shadow:#0002}
+  main{background:radial-gradient(ellipse at 4% 1%,#ffffff9c,transparent 58%),linear-gradient(145deg,#f0f3f1,#dfe7e3);gap:10px}
+  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 8% 0%,#3d605136,transparent 48%),linear-gradient(145deg,#1d2825,#131d1a 72%,#252b2a)}
+  header,footer,aside,#poll{border-radius:18px;border:1px solid var(--am-glass-rim);background:var(--am-glass-fill);box-shadow:inset 0 1px 0 var(--am-glass-highlight),0 4px 16px var(--am-glass-shadow);backdrop-filter:blur(20px) saturate(112%);-webkit-backdrop-filter:blur(20px) saturate(112%)}
+  header::before,footer::before,aside::before{inset:1px;background:none;box-shadow:inset 0 1px 0 var(--am-glass-highlight)}
+  header[data-am-optical],footer[data-am-optical]{box-shadow:inset 0 1px 1px var(--am-glass-highlight),0 4px 16px var(--am-glass-shadow)}
+  [data-am-optical]>.am-optical-lens{opacity:.68}
+  footer button:not([aria-pressed="true"]){border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none}aside form button{border:0;border-radius:10px;background:var(--am-button-fill);box-shadow:none}
+  footer button[aria-pressed="true"]{border:1px solid #36745a;border-radius:12px;background:#36745a14;color:#22583e;box-shadow:none}:host-context(html[data-theme="dark"]) footer button[aria-pressed="true"]{color:#b6e4c8;border-color:#76ae8d;background:#70b28a1f}
+  footer button{font-weight:700}footer button:hover{background:#527b6910;box-shadow:none;filter:none}:host-context(html[data-theme="dark"]) footer button:hover{background:#d2f3df15}
+  header #leave{border-radius:10px;background:#a33236;border:1px solid #8a2c31;color:#fff;box-shadow:none}
+  article:nth-child(n):not(.am-absent){border-radius:16px;background:radial-gradient(ellipse at 40% 15%,#2c3c39,#1b2826 85%)}
+  article.am-absent:nth-child(n){border-radius:16px;background:linear-gradient(145deg,#777c7b,#626866)}
+  article .am-lateness{background:#713d26;color:#fff}
+  article.talk{box-shadow:inset 0 0 0 2px #82ba91}
+  article.talk:after{border-width:2px;border-color:#82ba91}
+  article .am-hand-badge{background:#253a32;border:1px solid #d5ab45;box-shadow:none}
+  #am-reactions{border-radius:14px;box-shadow:0 4px 12px var(--am-glass-shadow)}
+  @media(max-width:680px){main{gap:7px}header,footer,aside{border-radius:16px}footer{padding:6px;gap:3px}footer button{border-radius:10px!important}}
   @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
