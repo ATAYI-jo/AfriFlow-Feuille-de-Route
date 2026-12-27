@@ -456,9 +456,15 @@ async function open({meeting,visio,serverNow,record},account){
   if(meeting.mode==="audio")q(".am-name small").textContent="Audio · by AfriFlow";
   q("#camera").hidden=meeting.mode==="audio";
   const canShare=meeting.mode!=="audio"&&typeof navigator.mediaDevices?.getDisplayMedia==="function";
+  // Test actual browser capability, never exclude mobile devices by user agent.
+  // Safari 27 on iOS/iPadOS exposes the standard screen capture API.
+  const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const shareUnavailable=appleMobile
+    ?"Le partage d’écran n’est pas disponible dans ce navigateur. Ouvrez AfriMeet dans Safari sur iOS ou iPadOS 27 (ou version ultérieure), si votre appareil le permet. Aucune application supplémentaire n’est requise."
+    :"Le partage d’écran n’est pas disponible dans ce navigateur. Utilisez un navigateur compatible et à jour.";
   q("#share").hidden=meeting.mode==="audio";
   q("#share").setAttribute("aria-disabled",String(!canShare));
-  if(!canShare&&meeting.mode!=="audio")q("#share").title="Le partage d’écran n’est pas encore disponible sur cet appareil."
+  if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
   const roster=Array.isArray(visio.roster)?visio.roster.filter(x=>x&&typeof x.identity==="string"&&typeof x.name==="string").slice(0,300):null;
   const realJoinTimes=new Map(),seen=new Set(),departures=new Map(),reconnectedUntil=new Map();
   // First authenticated pointage is retained server-side; do not overwrite with a later SDK join.
@@ -728,6 +734,7 @@ async function open({meeting,visio,serverNow,record},account){
     const handRaised=hands.has(local.identity);
     command("hand",handRaised?"handDown":"hand",handRaised?"Baisser la main":"Lever la main");
     command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":"Partager l’écran");
+    if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
     command("chat","chat",q("#chat").dataset.unread==="true"&&panel.hidden?"Discussion •":"Discussion");
     command("reaction","reaction","Réactions");
     command("vote","vote","Sondage");command("sound","sound","Activer le son");
@@ -1026,7 +1033,7 @@ async function open({meeting,visio,serverNow,record},account){
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
   button(q("#camera"),()=>local.setCameraEnabled(!local.isCameraEnabled));
   button(q("#share"),async()=>{
-    if(!canShare){status.textContent="Le partage d’écran n’est pas disponible sur cet appareil dans cette version d’AfriMeet.";return;}
+    if(!canShare){status.textContent=shareUnavailable;return;}
     try{
       if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
       else await local.setScreenShareEnabled(true,{audio:shareAudio});
