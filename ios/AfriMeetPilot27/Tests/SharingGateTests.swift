@@ -1,6 +1,18 @@
 import XCTest
 @testable import AfriMeetPilot27
 final class SharingGateTests: XCTestCase {
+    @MainActor func testSimulatorCannotCaptureOrConnect() async {
+        #if targetEnvironment(simulator)
+        XCTAssertFalse(NativeScreenShareAvailability.supportedBuild)
+        XCTAssertFalse(NativeScreenShareAvailability.available)
+        let model = PilotModel()
+        await model.join()
+        XCTAssertFalse(model.connected)
+        await model.requestShare()
+        XCTAssertFalse(model.sharing)
+        XCTAssertFalse(model.waiting)
+        #endif
+    }
     func testFreshExplicitConsent() {
         var g = SharingGate(); let now = Date()
         XCTAssertFalse(g.confirm(now: now, connected: true))

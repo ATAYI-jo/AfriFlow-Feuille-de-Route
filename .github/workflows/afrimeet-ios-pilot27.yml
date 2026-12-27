@@ -22,6 +22,12 @@ jobs:
         run: |
           command -v xcodegen || brew install xcodegen
           xcodegen generate
+      - name: Verify the actual device SDK and compile unsigned device app
+        run: |
+          set -o pipefail
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          test -d "$sdk/System/Library/Frameworks/ScreenCaptureKit.framework"
+          xcodebuild -project AfriMeetPilot27.xcodeproj -scheme AfriMeetPilot27 -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/afri-ios27-device" build
       - name: Choose an iOS 27 simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for rt,ds in json.load(sys.stdin)["devices"].items() if "iOS-27-" in rt for d in ds if "iPhone" in d["name"] and d.get("isAvailable")))')
@@ -33,7 +39,7 @@ jobs:
           xcodebuild -project AfriMeetPilot27.xcodeproj -scheme AfriMeetPilot27 -destination "platform=iOS Simulator,id=$SIMULATOR" CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/afri-ios27" test
       - name: Verify native app has no broadcast extension or App Group
         run: |
-          app=$(find "$RUNNER_TEMP/afri-ios27/Build/Products" -type d -name AfriMeetPilot27.app -print -quit)
+          app=$(find "$RUNNER_TEMP/afri-ios27-device/Build/Products" -type d -name AfriMeetPilot27.app -print -quit)
           test -n "$app"
           test -z "$(find "$app" -name '*.appex' -print -quit)"
           test -z "$(find "$app" -name '*.entitlements' -print -quit)"

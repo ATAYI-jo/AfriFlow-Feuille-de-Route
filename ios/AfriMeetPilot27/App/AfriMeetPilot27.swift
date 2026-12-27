@@ -1,7 +1,31 @@
 import SwiftUI
 import LiveKit
 import Combine
+#if !targetEnvironment(simulator)
+#if canImport(ScreenCaptureKit)
 import ScreenCaptureKit
+#else
+#error("ScreenCaptureKit is required for the iOS 27 device pilot; no ReplayKit fallback.")
+#endif
+#endif
+
+enum NativeScreenShareAvailability {
+    @MainActor static var available: Bool {
+        #if !targetEnvironment(simulator) && canImport(ScreenCaptureKit)
+        return SCContentSharingPicker.shared.isAvailable
+        #else
+        return false
+        #endif
+    }
+
+    static var supportedBuild: Bool {
+        #if !targetEnvironment(simulator) && canImport(ScreenCaptureKit)
+        return true
+        #else
+        return false
+        #endif
+    }
+}
 
 @main struct AfriMeetPilot27App: App {
     var body: some Scene { WindowGroup { PilotView() } }
@@ -14,7 +38,7 @@ import ScreenCaptureKit
     @Published private(set) var waiting = false
     @Published private(set) var sharing = false
     @Published private(set) var busy = false
-    @Published private(set) var status = "Salle d’essai uniquement"
+    @Published private(set) var status = NativeScreenShareAvailability.supportedBuild ? "Salle d’essai uniquement" : "Simulateur : capture système indisponible. Tests locaux uniquement."
     private var gate = SharingGate()
     private var room: Room?
     private var generation = UUID()
@@ -31,6 +55,7 @@ import ScreenCaptureKit
     }
 
     func join() async {
+        guard NativeScreenShareAvailability.supportedBuild else { status = "Capture système indisponible sur le simulateur. Aucune connexion ouverte."; return }
         guard !busy, !connected, let credentials = PilotCredentials(url: url, token: token) else {
             status = "Utiliser un jeton temporaire de salle afri-ios-test, dédié au partage."; return
         }
@@ -49,7 +74,7 @@ import ScreenCaptureKit
 
     func requestShare() async {
         // Disallow LiveKit's fallback to an in-app ReplayKit share when the native picker is unavailable.
-        guard SCContentSharingPicker.shared.isAvailable else {
+        guard NativeScreenShareAvailability.available else {
             status = "Sélecteur de partage système indisponible sur cet appareil."; return
         }
         guard !busy, !stopping, !leaving, let r = room, r.connectionState == .connected,
@@ -119,7 +144,7 @@ struct PilotView: View {
                 if !model.connected {
                     TextField("wss://…livekit.cloud", text: $model.url).textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
                     SecureField("Jeton temporaire d’essai", text: $model.token).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
-                    Button("Rejoindre la salle d’essai") { Task { await model.join() } }.buttonStyle(.borderedProminent).tint(green).disabled(model.busy)
+                    Button("Rejoindre la salle d’essai") { Task { await model.join() } }.buttonStyle(.borderedProminent).tint(green).disabled(model.busy || !NativeScreenShareAvailability.supportedBuild)
                 } else {
                     if model.waiting || model.sharing {
                         Button(model.sharing ? "Arrêter le partage" : "Annuler") { Task { await model.stopShare() } }.buttonStyle(.borderedProminent).tint(.red)
