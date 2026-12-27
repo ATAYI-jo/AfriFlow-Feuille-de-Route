@@ -1,0 +1,64 @@
+﻿name: AfriMeet isolated iPhone relay test
+on:
+  push:
+    branches: [afrimeet-moblin-bridge-test]
+    paths: ['tests/moblin-bridge/**', '.github/workflows/afrimeet-moblin-bridge-test.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-whip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned test clients
+        run: python -m pip install livekit==1.4.0 livekit-api==2.1.0 aiortc==1.18.0 av==19.1.0 aiohttp==3.14.5
+      - name: Start isolated local Redis, LiveKit, Ingress and run the test
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker logs afri-ingress --tail 60 2>/dev/null || true; docker logs afri-livekit --tail 40 2>/dev/null || true; docker rm -f afri-ingress afri-livekit afri-redis >/dev/null 2>&1 || true' EXIT
+          export AFRI_FIXTURE_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$AFRI_FIXTURE_SECRET"
+          cat > "$RUNNER_TEMP/afri-livekit.yml" <<EOF
+          port: 7880
+          bind_addresses: ["127.0.0.1"]
+          rtc:
+            tcp_port: 7881
+            udp_port: 7882
+            use_external_ip: false
+            enable_loopback_candidate: true
+          redis:
+            address: 127.0.0.1:6379
+          keys:
+            afri-test: "$AFRI_FIXTURE_SECRET"
+          ingress:
+            whip_base_url: http://127.0.0.1:8080/whip
+          EOF
+          cat > "$RUNNER_TEMP/afri-ingress.yml" <<EOF
+          api_key: afri-test
+          api_secret: "$AFRI_FIXTURE_SECRET"
+          ws_url: ws://127.0.0.1:7880
+          redis:
+            address: 127.0.0.1:6379
+          health_port: 8090
+          whip_port: 8080
+          rtc_config:
+            udp_port: 7885
+            tcp_port: 7886
+            use_external_ip: false
+            enable_loopback_candidate: true
+          EOF
+          docker run -d --name afri-redis --network host redis:7-alpine redis-server --bind 127.0.0.1 --protected-mode yes
+          docker run -d --name afri-livekit --network host -v "$RUNNER_TEMP/afri-livekit.yml:/config.yaml:ro" livekit/livekit-server:v1.14.1 --config /config.yaml
+          docker run -d --name afri-ingress --network host -e INGRESS_CONFIG_BODY="$(cat "$RUNNER_TEMP/afri-ingress.yml")" livekit/ingress:v1.7.0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:7880/ >/dev/null && curl -fsS http://127.0.0.1:8090/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:7880/ >/dev/null
+          curl -fsS http://127.0.0.1:8090/ >/dev/null
+          python tests/moblin-bridge/whip_test.py
