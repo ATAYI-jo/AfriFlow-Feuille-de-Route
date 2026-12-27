@@ -72,7 +72,7 @@ body.af-market-mode #market-view{display:block}
 
 /* ---------- Titres de section ---------- */
 .af-market-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:34px 0 16px}
-.af-announcements{margin:30px 0}.af-announcements-grid{grid-template-columns:repeat(auto-fit,minmax(240px,340px));justify-content:start;gap:14px}.af-product.af-announcement-card{height:330px;cursor:pointer;border-top:3px solid #1687db;background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(222,241,231,.64));box-shadow:0 12px 30px rgba(17,71,44,.13)}.af-announcement-card:hover{box-shadow:0 18px 38px rgba(17,71,44,.2)}.af-announcement-card .af-product-media{flex:0 0 43%}.af-announcement-card .af-product-body{position:relative;padding:15px;gap:0}.af-announcement-card .af-promo{position:absolute;margin:0}.af-announcement-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;color:var(--muted);font-size:.84rem;line-height:1.42}.af-announcement-label{margin-top:auto;align-self:flex-start;border-radius:999px;background:color-mix(in srgb,#0b75c9 12%,transparent);color:#0b75c9;padding:6px 10px;font-size:.78rem;font-weight:850}
+.af-announcements{margin:30px 0}.af-announcements-grid{grid-template-columns:repeat(auto-fit,minmax(240px,340px));justify-content:start;gap:14px}.af-product.af-announcement-card{height:330px;cursor:pointer;border:1px solid #1687db;background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(222,241,231,.64));box-shadow:0 12px 30px rgba(17,71,44,.13)}.af-announcement-card:hover{box-shadow:0 18px 38px rgba(17,71,44,.2)}.af-announcement-card .af-product-media{flex:0 0 43%}.af-announcement-card .af-product-body{position:relative;padding:15px;gap:0}.af-announcement-card .af-promo{position:absolute;margin:0}.af-announcement-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;color:var(--muted);font-size:.84rem;line-height:1.42}.af-announcement-label{margin-top:auto;align-self:flex-start;border-radius:999px;background:color-mix(in srgb,#0b75c9 12%,transparent);color:#0b75c9;padding:6px 10px;font-size:.78rem;font-weight:850}
 .af-market-section-head h2{font-size:1.5rem;margin:0}.af-market-section-head p{margin:0;color:var(--muted);font-size:.92rem}
 
 /* ---------- Plusieurs produits : grille centrée ---------- */
@@ -760,7 +760,7 @@ body.af-market-mode #market-view{display:block}
 .af-guest-checkout .af-guest-step select{width:100%;min-height:42px;border:1px solid #a9cdb9;border-radius:10px;padding:8px 11px;background:white;color:#143c2b;font:inherit}
 .af-guest-checkout .af-guest-step input[type=radio]{accent-color:#216f46}
 .af-guest-checkout .af-guest-step p{font-size:.82rem;margin:0;line-height:1.45}
-.af-guest-checkout .af-guest-pending{border-left:4px solid #bd8323;padding:12px;background:#fff7e9;border-radius:9px;color:#513613}
+.af-guest-checkout .af-guest-pending{border:1px solid #bd8323;padding:12px;background:#fff7e9;border-radius:9px;color:#513613}
 .af-guest-checkout .af-guest-pending p{margin:7px 0 0;font-size:.84rem;line-height:1.45}
 
 
@@ -1176,15 +1176,15 @@ body.af-market-mode #market-view{display:block}
 }
 #market-view .af-sale-simulator{
   background:linear-gradient(140deg,rgba(255,250,240,.87),rgba(231,245,239,.76));
-  border-top:5px solid #d5a349;
+  border:1px solid #d5a349;
 }
 #market-view .af-partner-order{
   background:linear-gradient(135deg,rgba(239,249,242,.9),rgba(214,235,220,.8));
-  border-top:5px solid #31845b;
+  border:1px solid #31845b;
 }
 #market-view .af-partner-report{
   background:linear-gradient(135deg,rgba(244,250,255,.94),rgba(217,237,247,.82));
-  border-top:5px solid #4b87ac;
+  border:1px solid #4b87ac;
 }
 #market-view .af-partner-section h2{font-size:clamp(1.3rem,2vw,1.7rem);margin-bottom:9px}
 #market-view .af-partner-sim-form{
@@ -1398,7 +1398,7 @@ body.af-market-mode #market-view{display:block}
   grid-column:1/-1;
   background:linear-gradient(132deg,rgba(255,239,223,.94),rgba(253,237,226,.79) 42%,rgba(232,248,238,.87))!important;
   border:1px solid rgba(203,117,66,.47)!important;
-  border-top:5px solid #c47441!important;
+  border:1px solid #c47441!important;
   box-shadow:0 18px 42px rgba(110,67,37,.18);
   padding:clamp(22px,3vw,36px);
 }

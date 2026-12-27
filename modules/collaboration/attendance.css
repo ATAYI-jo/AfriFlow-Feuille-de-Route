@@ -1,6 +1,6 @@
 body:has(> .af-att-overlay){overflow:hidden}
 .af-att-note,.af-att-zone,.af-att-evidence{font-size:.87rem;line-height:1.55;color:var(--muted,#52635a)}
-.af-att-zone{padding:9px 12px;border-left:3px solid var(--green,#176344);background:color-mix(in srgb,var(--green,#176344) 6%,transparent)}
+.af-att-zone{padding:9px 12px;border:1px solid color-mix(in srgb,var(--green,#176344) 40%,transparent);background:color-mix(in srgb,var(--green,#176344) 6%,transparent)}
 .af-att-evidence{margin:10px 0 0;max-width:420px}
 .af-att-table{overflow-x:auto}.af-att-table table{min-width:740px}.af-att-table td{vertical-align:top;min-width:160px}.af-att-table small,.af-att-history small,.af-att-case>small{display:block;margin-top:5px;color:var(--muted,#52635a)}
 .af-att-history{margin-top:12px}.af-att-history article{border-top:1px solid var(--line,#d8e1db);padding:12px 0}.af-att-history p,.af-att-case p,.af-att-claim p{white-space:pre-wrap;overflow-wrap:anywhere}

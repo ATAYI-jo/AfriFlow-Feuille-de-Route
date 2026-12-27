@@ -1,7 +1,7 @@
 /* AfriFlow: accessible meeting invitations and in-app alerts. */
 #af-notice-control{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);right:14px;z-index:800;max-width:230px;display:none}
 #af-notice-control button{padding:8px 12px;border:1px solid #dd9734;border-radius:999px;background:#155b38;color:#fff;font:600 12px system-ui;box-shadow:0 4px 12px #10291c3b;cursor:pointer}
-#af-alert-toast{position:fixed;right:16px;bottom:80px;z-index:14500;display:none;max-width:min(390px,calc(100vw - 32px));border-radius:16px;background:#fff;color:#173b29;padding:15px 18px;box-shadow:0 12px 40px #0003;border-left:5px solid #e99d36;font:14px/1.5 system-ui}
+#af-alert-toast{position:fixed;right:16px;bottom:80px;z-index:14500;display:none;max-width:min(390px,calc(100vw - 32px));border-radius:16px;background:#fff;color:#173b29;padding:15px 18px;box-shadow:0 12px 40px #0003;border:1px solid #e99d36;font:14px/1.5 system-ui}
 #af-meet-call[hidden]{display:none!important}
 #af-meet-call{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,20,13,.84);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);overscroll-behavior:contain}
 #af-meet-panel{box-sizing:border-box;position:relative;isolation:isolate;overflow:auto;width:min(480px,100%);max-height:calc(100dvh - 48px);border-radius:30px;padding:48px 32px 30px;background:radial-gradient(ellipse at 50% 0,rgba(70,167,112,.25),transparent 58%),linear-gradient(155deg,#164d35,#09291d);color:#fff;text-align:center;box-shadow:0 28px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);border:1px solid rgba(216,243,226,.22);font:16px/1.5 system-ui,sans-serif;scrollbar-width:thin}

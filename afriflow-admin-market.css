@@ -2070,9 +2070,9 @@ body.af-off :is(.afm,.afm-public-shell):is(.afm-sourcing,.afm-public-sourcing) {
 
 /* AfriFlow: editorial accents and mobile storefront destinations. */
 .afm-customer-dock,.afm-customer-panel{display:none}
-:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+1){border-top:3px solid #b66b3c}
-:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+2){border-top:3px solid #547544}
-:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n){border-top:3px solid #8a6175}
+:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+1){border:1px solid #b66b3c}
+:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n+2){border:1px solid #547544}
+:is(.afm-public-shell,[data-store-selections]) .afm-editorial-rhythm .afm-mini-board:nth-of-type(3n){border:1px solid #8a6175}
 @media(max-width:700px){
  #market-view .afm-public-shell{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  .afm-customer-dock{

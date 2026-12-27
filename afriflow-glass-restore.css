@@ -97,7 +97,7 @@ body #profilePanel .pf-certificates :is(p,small),
 body .af-modal .af-announcement-detail :is(a,.af-product-cat) {color:var(--af-glass-accent)!important}
 #roadStepsList .step-card .date-badge {
   background:var(--af-glass-base)!important;color:var(--af-glass-ink)!important;
-  border-inline-start:4px solid var(--c);padding-inline:10px;
+  border:1px solid color-mix(in srgb,var(--c) 32%,transparent);padding-inline:10px;
 }
 #profilePanel #pfIdentity code {display:inline-block;white-space:nowrap}
 

@@ -305,7 +305,7 @@ body.af-admin-v2 #profileMain.afv-main .profile-note,
 body.af-admin-v2 #profileMain.afv-main small{color:var(--afv-muted)!important;line-height:1.55}
 body.af-admin-v2 #profileMain.afv-main .profile-status{
   background:rgba(247,161,2,.15)!important;border:1px solid rgba(247,161,2,.45)!important;
-  border-left:4px solid #f7a102!important;border-radius:12px;padding:12px 14px;color:var(--afv-ink)!important;line-height:1.55}
+  border:1px solid #f7a102!important;border-radius:12px;padding:12px 14px;color:var(--afv-ink)!important;line-height:1.55}
 body.af-admin-v2 #profileMain.afv-main .profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 body.af-admin-v2 #profileMain.afv-main .profile-form label{display:block;font-weight:650;color:var(--afv-ink)!important;min-width:0}
 body.af-admin-v2 #profileMain.afv-main .profile-form .wide{grid-column:1/-1;min-width:0}
