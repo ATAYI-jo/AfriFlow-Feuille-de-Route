@@ -474,7 +474,7 @@ async function open({meeting,visio,serverNow,record},account){
   }
   function reconnectLabel(identity){
     const info=reconnectedUntil.get(identity);
-    if(!info||performance.now()>=info.until){reconnectedUntil.delete(identity);return "";}
+    if(!info||performance.now()>=info.until){reconnectedUntil.delete(identity);return presence.get(identity)?.returned?"Reconnecté":"";}
     const minutes=Math.floor((info.gap||0)/60000);
     return minutes?"Reconnecté après "+minutes+" min":"Reconnecté";
   }
@@ -549,7 +549,7 @@ async function open({meeting,visio,serverNow,record},account){
   function leave(reason){
     if(closed)return;
     closeReason=typeof reason==="string"?reason:"fermeture";
-    rememberOwn(serverTime());closed=true;disposeTools();clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
+    rememberOwn(serverTime());closed=true;clearTimeout(presenceTimer);document.removeEventListener("visibilitychange",resumePresence);disposeTools();clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
@@ -832,7 +832,7 @@ async function open({meeting,visio,serverNow,record},account){
         for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);
         const initials=document.createElement("b");initials.className="initials";setParticipantFace(initials,person.identity,person.name);
         const bar=document.createElement("div"),name=document.createElement("span");name.textContent=person.name;
-        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.seen=String(seen.has(person.identity));bar.append(name);
+        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.identity=person.identity;bar.append(name);
         tile.replaceChildren(initials,flag,bar);
       }
       refreshAbsentStatus();
@@ -865,8 +865,77 @@ async function open({meeting,visio,serverNow,record},account){
       badge.textContent=resumed||displayLate(p.identity,p.joinedAt);badge.hidden=!badge.textContent;
     }
   }
+  // LiveKit controls current membership. Only the authenticated snapshot can
+  // establish what happened before this browser joined.
+  let presence=new Map(),presenceState="pending",presenceTimer,presenceBusy=false;
+  const validSession=()=>!closed&&connected&&String(window.loggedUserEmail||"").toLowerCase()===account;
+  function schedulePresence(delay=1500){
+    clearTimeout(presenceTimer);
+    if(roster?.length&&meeting.id&&validSession())presenceTimer=setTimeout(syncPresence,delay);
+  }
+  async function syncPresence(){
+    if(!validSession()||presenceBusy||!roster?.length||!meeting.id)return;
+    const client=window.__sb;
+    presenceBusy=true;
+    try{
+      const result=await client.rpc("af_meeting_live_presence",{p_meeting_id:meeting.id});
+      if(!validSession()||client!==window.__sb)return;
+      if(result.error||!Array.isArray(result.data))throw Error("presence");
+      const next=new Map();
+      for(const row of result.data){
+        if(!rosterById.has(row?.identity)||typeof row.seen!=="boolean")continue;
+        next.set(row.identity,row);
+        if(row.seen)seen.add(row.identity);
+        const first=row.periods?.find(period=>Number.isFinite(period[0]))?.[0];
+        if(Number.isFinite(first))realJoinTimes.set(row.identity,Math.min(first,realJoinTimes.get(row.identity)??first));
+      }
+      presence=next;presenceState="ready";
+      refreshReconnectLabels();
+    }catch{
+      if(!validSession())return;
+      presenceState="offline";presence.clear();
+    }finally{
+      presenceBusy=false;
+      if(validSession()){refreshAbsentStatus();schedulePresence(document.hidden?60000:15000);}
+    }
+  }
+  function resumePresence(){if(!document.hidden)schedulePresence(100);}
+  function awayLabel(id){
+    if(seen.has(id))return "Déconnecté";
+    if(serverTime()<Number(meeting.start))return "En attente";
+    if(presenceState==="pending")return "Vérification…";
+    return presence.has(id)?"Absent":"Non confirmé";
+  }
   function refreshAbsentStatus(){
-    for(const flag of grid.querySelectorAll(".am-absence-status")){flag.textContent=flag.dataset.seen==="true"?"Déconnecté":serverTime()<Number(meeting.start)?"En attente":"Absent";flag.dataset.state=flag.textContent==="Absent"?"absent":"other";}
+    for(const flag of grid.querySelectorAll(".am-absence-status")){
+      const label=awayLabel(flag.dataset.identity);
+      if(flag.textContent!==label){flag.textContent=label;flag.dataset.state=label==="Absent"?"absent":"other";}
+    }
+  }
+  function renderPresence(target){
+    const live=new Map([local,...room.remoteParticipants.values()].map(p=>[p.identity,p]));
+    const clock=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const lines=[];
+    if(presenceState==="offline")lines.push("Historique momentanément indisponible.");
+    for(const member of roster||[]){
+      const id=member.identity,p=live.get(id),row=presence.get(id);
+      const state=p?(row?.returned||reconnectedUntil.has(id)?"Reconnecté":"Présent"):awayLabel(id);
+      lines.push((p===local?"Vous":member.name)+" · "+state);
+      if(!row?.periods?.length)continue;
+      let total=0,end=0,partial=false;
+      for(const [start,stop,sid] of row.periods){
+        const running=stop===null&&!!sid&&p?.sid===sid&&!shareReconnecting;
+        const until=running?serverTime():stop;
+        lines.push((Number.isFinite(start)?clock.format(start):"Arrivée inconnue")+" → "+
+          (running?"En cours":Number.isFinite(stop)?clock.format(stop):"Départ non confirmé"));
+        if(!Number.isFinite(start)||!Number.isFinite(until)||until<start){partial=true;continue;}
+        total+=Math.max(0,until-Math.max(start,end));end=Math.max(end,until);
+      }
+      const s=Math.floor(total/1000);
+      lines.push((partial?"Durée partielle":"Durée")+" · "+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,"0")).join(":"));
+    }
+    const value=lines.join("\n");
+    if(target.textContent!==value)target.textContent=value;
   }
   function message(name,value){
     const p=document.createElement("p");p.textContent=name+" · "+value;log.append(p);
@@ -936,13 +1005,13 @@ async function open({meeting,visio,serverNow,record},account){
   shareNativeTimer=setInterval(syncShareIndicator,2000);
   room.on(E.ActiveSpeakersChanged,voiceFrame);
   voiceTimer=setInterval(voiceFrame,125);
-  room.on(E.ParticipantConnected,p=>{if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}draw()});
+  room.on(E.ParticipantConnected,p=>{schedulePresence();if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}draw()});
   room.on(E.ParticipantDisconnected,p=>{
-    departures.set(p.identity,serverTime());hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
+    schedulePresence();departures.set(p.identity,serverTime());hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
     if(current&&!current.done&&p.identity===current.owner){current.done=true;paintPoll()}draw();
   });
   room.on(E.Reconnecting,()=>{shareReconnecting=true;syncShareIndicator();departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
-  room.on(E.Reconnected,()=>{shareReconnecting=false;syncShareIndicator();status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
+  room.on(E.Reconnected,()=>{shareReconnecting=false;schedulePresence();syncShareIndicator();status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
   room.on(E.AudioPlaybackStatusChanged,()=>{try{controls();}catch(error){reportRenderError(error);}});
   room.on(E.Disconnected,leave);
   button(q("#sound"),()=>room.startAudio());
@@ -1047,6 +1116,9 @@ async function open({meeting,visio,serverNow,record},account){
     <button id="am-full">Plein écran</button><button id="am-pip">Vidéo flottante</button>
     </details>
     <details><summary>Participants et mains levées</summary><div id="am-people"></div></details>
+    <details id="am-presence"><summary>Présences et horaires</summary>
+    <p>Heures locales · Les durées excluent les coupures. Le pointage officiel reste indépendant.</p>
+    <p id="am-timeline" style="overflow-wrap:anywhere;line-height:1.55"></p></details>
     <details id="am-direct"><summary>Messages individuels <span id="am-unread"></span></summary>
     <p>Envoi direct dans cette salle, sans archivage. Les messages individuels sont exclus du compte rendu.</p>
     <select id="am-to" aria-label="Destinataire"><option value="">Choisir un membre</option></select>
@@ -1128,6 +1200,7 @@ async function open({meeting,visio,serverNow,record},account){
         if(!s){until=0;status.textContent="Temps écoulé";get("left").textContent="Temps écoulé"}
       }
       if(box.hidden)return;
+      if(get("presence").open)renderPresence(get("timeline"));
       const people=[local,...room.remoteParticipants.values()],order=[...hands];
       get("health").textContent=people.length+" en ligne · Réseau "+({excellent:"excellent",good:"bon",poor:"faible",lost:"perdu"}[local.connectionQuality]||"en évaluation");
       const key=JSON.stringify([people.map(p=>[p.identity,p.name]),order,[...pins]]);
@@ -1141,6 +1214,8 @@ async function open({meeting,visio,serverNow,record},account){
         row.append(b);get("people").append(row);
       }
     }
+    get("presence").hidden=!roster?.length||!meeting.id;
+    get("presence").ontoggle=()=>{if(get("presence").open){renderPresence(get("timeline"));schedulePresence(100);}};
     const tick=setInterval(refresh,1000);disposeTools=()=>clearInterval(tick);
     const board=get("board"),ctx=board.getContext("2d");
     function clearBoard(){ctx.fillStyle="white";ctx.fillRect(0,0,800,500)}
@@ -1526,6 +1601,8 @@ async function open({meeting,visio,serverNow,record},account){
     rememberOwn();
   }catch(error){reportRenderError(error);}
   status.textContent="";draw();
+  document.addEventListener("visibilitychange",resumePresence);
+  void syncPresence();
   try{disposeGlass=afriMeetingGlass(root,dialog);}catch{disposeGlass=()=>{};}
 
 }

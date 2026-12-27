@@ -13,12 +13,17 @@ const assert=require("node:assert/strict");
  await page.goto("https://test.invalid/");
  await page.evaluate(()=>{
    window.loggedUserEmail="test";
+   window.__sb={rpc:async(name,params)=>{
+     if(name!=="af_meeting_live_presence"||params.p_meeting_id!=="mtest01")throw Error("unexpected query");
+     if(window.historyResponse)return window.historyResponse;
+     return new Promise(resolve=>window.finishHistory=resolve);
+   }};
    const participant=(name,sid)=>({name,sid,identity:sid,trackPublications:new Map()});
    class Room{
      localParticipant=participant("Joël Atayi","a");
      remoteParticipants=new Map([["b",participant("Marie K.","b")],["c",participant("Pierre D.","c")]]);
      canPlaybackAudio=true;
-     constructor(){this.localParticipant.publishData=async()=>{}}
+     constructor(){window.testRoom=this;this.localParticipant.publishData=async()=>{}}
      on(e,cb){const prev=window.events[e];window.events[e]=(...args)=>{prev?.(...args);cb(...args)}}
      connect(){} disconnect(){}
    }
@@ -26,11 +31,31 @@ const assert=require("node:assert/strict");
    window.LivekitClient={Room,RoomEvent:new Proxy({},{get:(t,k)=>k}),Track:{Source:{},Kind:{}}};
  });
  await page.addScriptTag({path:"modules/collaboration/visio.js"});
- await page.evaluate(moderator=>window.AfriVisio.open({meeting:{mode:"visio",start:Date.now(),dur:60,title:"Comité de direction · Suivi des activités"},serverNow:Date.now(),visio:{token:"dummy",moderator}},"test"),moderator);
+ await page.evaluate(moderator=>window.AfriVisio.open({meeting:{id:"mtest01",mode:"visio",start:Date.now(),dur:60,title:"Comité de direction · Suivi des activités"},serverNow:Date.now(),visio:{token:"dummy",moderator,roster:["a","b","c","d","e"].map(identity=>({identity,name:"Membre "+identity}))}},"test"),moderator);
  await page.locator("header img").evaluate(img=>img.decode());
  assert.match(await page.locator(".am-name").textContent(),/AfriMeetby AfriFlow/);
  assert.equal(await page.locator("header img").evaluate(img=>img.currentSrc.includes("webp")),width!==320);
- assert.equal(await page.locator("article").count(),3);
+ assert.equal(await page.locator("article").count(),5);
+ const past=page.locator('.am-absence-status[data-identity="d"]');
+ assert.equal(await past.textContent(),"Vérification…");
+ await page.evaluate(()=>{
+   const t=Date.now()-1800000;
+   window.finishHistory(window.historyResponse={data:[{identity:"d",seen:true,returned:true,periods:[[t,t+1035000,null],[t+1100000,t+1204000,null],[t+1205000,t+1237000,null]]},{identity:"e",seen:false},{identity:"b",seen:true,returned:true}]});
+ });
+ assert.equal(await past.textContent(),"Déconnecté");
+ assert.equal(await page.locator('.am-absence-status[data-identity="e"]').textContent(),"Absent");
+ assert.match(await page.locator('article[data-key="b:false"]').innerText(),/Reconnecté/);
+ await page.click("#am-tools");await page.click("#am-presence summary");
+ await page.locator("#am-timeline").filter({hasText:"00:19:31"}).waitFor();
+ assert.match(await page.locator("#am-timeline").innerText(),/Membre d · Déconnecté[\s\S]*00:19:31/);
+ await page.click("#am-close");
+ await page.evaluate(()=>{
+   const p={identity:"d",sid:"d2",name:"Membre d",trackPublications:new Map()};
+   testRoom.remoteParticipants.set("d",p);events.ParticipantConnected(p);
+ });
+ assert.equal(await past.count(),0);
+ await page.evaluate(()=>{const p=testRoom.remoteParticipants.get("d");testRoom.remoteParticipants.delete("d");events.ParticipantDisconnected(p)});
+ assert.equal(await past.textContent(),"Déconnecté");
  assert.equal(await page.locator("#vote").isVisible(),moderator);
  await page.click("#hand");assert.match(await page.locator("article").first().innerText(),/Main levée/);
  await page.click("#chat");await page.fill("aside input","Bonjour");await page.click("aside form button");assert.match(await page.locator("aside").innerText(),/Bonjour/);const visibleChat=await page.locator("aside form").evaluate(form=>{
