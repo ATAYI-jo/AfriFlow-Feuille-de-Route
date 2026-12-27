@@ -47,11 +47,17 @@ const assert=require("node:assert/strict");
      assert.equal(await page.evaluate(()=>window.stopCalls),1);
      await page.evaluate(()=>window.captureDenied=true);
      await share.click();
-     await page.locator("output").filter({hasText:"Partage annulé ou non autorisé"}).waitFor();
-     assert.equal(await page.evaluate(()=>window.captureCalls),2);
+     await page.waitForFunction(()=>window.captureCalls===2);
+     await page.waitForFunction(()=>[...document.querySelectorAll("dialog")].every(d=>!d.shadowRoot?.querySelector("#share")?.disabled));
+     const status=await page.locator("main > output").textContent();
+     console.log("Refusal status:",status,"calls:",await page.evaluate(()=>window.captureCalls),"pressed:",await share.getAttribute("aria-pressed"));
+     assert.match(status,/Partage annulé ou non autorisé/);
      assert.equal(await share.getAttribute("aria-pressed"),"false");
    }else{
-     await page.locator("output").filter({hasText:"Le partage d’écran n’est pas disponible"}).waitFor();
+     const status=await page.locator("main > output").textContent();
+     console.log("Unsupported status:",status);
+     assert.match(status,/Le partage d’écran n’est pas disponible/);
+     assert.match(status,/Safari sur iOS ou iPadOS 27/);
      assert.equal(await page.evaluate(()=>window.captureCalls),0);
    }
    await page.click("#leave");
