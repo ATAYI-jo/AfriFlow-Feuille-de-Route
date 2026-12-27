@@ -566,6 +566,7 @@ async function open({meeting,visio,serverNow,record},account){
   });
   dialog.oncancel=event=>{
     event.preventDefault();
+    if(q("#am-desk")&&!q("#am-desk").hidden){q("#am-close").click();return;}
     if(!tray.hidden){tray.hidden=true;reactionButton.setAttribute("aria-expanded","false");reactionButton.focus();return;}
     if(!poll.hidden&&poll.querySelector("input")){poll.hidden=true;q("#vote").focus();return;}
     if(!panel.hidden){toggleChat(false);return;}
@@ -1285,6 +1286,236 @@ async function open({meeting,visio,serverNow,record},account){
         if(box.hidden)toggle.textContent="••• ●";
       }catch{}
     });
+    // The recorder consumes only published tracks. Never capture the browser window or messages.
+    const recPanel=document.createElement("details");
+    recPanel.innerHTML=`<summary>Enregistrement local</summary>
+      <p>Les caméras, le son et les écrans partagés sont enregistrés sur l’appareil du modérateur. Les messages et les notes restent exclus. Durée maximale de 30 minutes.</p>
+      <button id="am-rec-request">Demander l’accord de tous</button>
+      <p id="am-rec-info" role="status"></p><a id="am-rec-file" hidden download style="color:inherit">Télécharger le dernier enregistrement</a>`;
+    get("direct").before(recPanel);
+    const recBar=document.createElement("div");
+    recBar.id="am-rec-banner";recBar.hidden=true;
+    recBar.innerHTML=`<style>#am-rec-banner:not([hidden]){position:absolute;inset:calc(58px + env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%);z-index:5010;width:max-content;max-width:96%;border-radius:14px;padding:8px 12px;color:white;background:#752738;box-shadow:0 6px 20px #0003;font:600 14px/1.35 system-ui;text-align:center}#am-rec-banner button{margin:3px;padding:8px 12px;min-height:40px;background:white;color:#642339;border-radius:10px;font:600 14px system-ui}#am-rec-banner button[hidden]{display:none!important}</style>
+    <span role="status"></span> <button id="am-rec-yes">Accepter</button><button id="am-rec-no">Refuser</button>`;
+    root.append(recBar);
+    const yes=q("#am-rec-yes"),no=q("#am-rec-no"),ask=get("rec-request"),info=get("rec-info"),file=get("rec-file");
+    const fmt=["video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(m=>window.MediaRecorder?.isTypeSupported?.(m));
+    const supported=fmt&&window.AudioContext&&HTMLCanvasElement.prototype.captureStream;
+    ask.hidden=!visio.moderator||!supported;
+    info.textContent=!visio.moderator?"Seul un modérateur peut demander un enregistrement.":!supported?"Enregistrement indisponible sur cet appareil.":"";
+    let session=null,fileURL=null;
+    const recTopic="af-record-v1";
+    function signal(s,action){
+      return local.publishData(new TextEncoder().encode(JSON.stringify({action,id:s.id})),{reliable:true,topic:recTopic});
+    }
+    function banner(label,allow,stop){
+      recBar.hidden=false;recBar.querySelector("span").textContent=label;
+      yes.hidden=!allow;no.textContent=stop;
+    }
+    function finish(s,notify=true){
+      if(!s||s!==session)return;
+      session=null;recBar.hidden=true;ask.disabled=false;
+      clearTimeout(s.timer);clearInterval(s.paint);
+      if(s.rec&&s.rec.state!=="inactive")s.rec.stop();
+      s.stream?.getTracks().forEach(t=>t.stop());
+      s.audio?.close().catch(()=>{});
+      if(notify)signal(s,"stop").catch(()=>{});
+      info.textContent=s.started?"Enregistrement arrêté.":"Demande annulée ou expirée.";
+    }
+    function begin(s){
+      if(session!==s||s.started||s.wait.size)return;
+      if(s.audio.state!=="running"){finish(s);return}
+      const canvas=document.createElement("canvas");canvas.width=960;canvas.height=540;
+      const pen=canvas.getContext("2d"),mix=s.audio.createMediaStreamDestination(),sources=new Map();
+      const roster=[local,...room.remoteParticipants.values()];
+      function paint(){
+        const playing=new Set(),views=[];
+        for(const p of roster){
+          for(const pub of p.trackPublications.values()){
+            const track=pub.track?.mediaStreamTrack;
+            if(pub.isMuted||!track||track.readyState!=="live"||!track.enabled)continue;
+            if(track.kind==="audio"){
+              playing.add(track);
+              if(!sources.has(track)){
+                const input=s.audio.createMediaStreamSource(new MediaStream([track]));
+                input.connect(mix);sources.set(track,input);
+              }
+            }
+          }
+        }
+        for(const [t,node] of sources)if(!playing.has(t)){node.disconnect();sources.delete(t)}
+        for(const video of grid.querySelectorAll("article video"))if(video.readyState>=2&&video.videoWidth)views.push(video);
+        pen.fillStyle="#102d28";pen.fillRect(0,0,960,540);
+        if(!views.length){pen.fillStyle="white";pen.font="28px system-ui";pen.fillText("AfriMeet · Audio",36,70)}
+        const cols=Math.ceil(Math.sqrt(views.length||1)),w=960/cols,h=540/Math.max(1,Math.ceil(views.length/cols));
+        views.forEach((v,i)=>{
+          const scale=Math.min(w/v.videoWidth,h/v.videoHeight),vw=v.videoWidth*scale,vh=v.videoHeight*scale;
+          pen.drawImage(v,(i%cols)*w+(w-vw)/2,Math.floor(i/cols)*h+(h-vh)/2,vw,vh);
+        });
+      }
+      paint();s.stream=canvas.captureStream(12);s.stream.addTrack(mix.stream.getAudioTracks()[0]);
+      const rec=s.rec=new MediaRecorder(s.stream,{mimeType:fmt,videoBitsPerSecond:850000}),parts=[];
+      let size=0;
+      rec.ondataavailable=e=>{
+        if(e.data.size){parts.push(e.data);size+=e.data.size;if(size>160000000)finish(s)}
+      };
+      rec.onerror=()=>finish(s);
+      rec.onstop=()=>{
+        if(session===s)finish(s);
+        if(!parts.length)return;
+        if(fileURL)URL.revokeObjectURL(fileURL);
+        const ext=fmt.includes("mp4")?"mp4":"webm";
+        const blob=new Blob(parts,{type:"video/"+ext});
+        fileURL=URL.createObjectURL(blob);file.href=fileURL;file.download="AfriMeet-"+Date.now()+"."+ext;
+        file.hidden=false;file.click();
+        if(closed)setTimeout(()=>URL.revokeObjectURL(fileURL),60000);
+      };
+      clearTimeout(s.timer);
+      s.paint=setInterval(()=>{try{paint()}catch{finish(s)}},85);
+      s.timer=setTimeout(()=>finish(s),1800000);
+      rec.start(1500);s.started=true;
+      banner("● Enregistrement local en cours",false,"Arrêter");
+      signal(s,"live").catch(()=>finish(s));
+    }
+    ask.onclick=async()=>{
+      if(session||!visio.moderator||!supported)return;
+      const s=session={id:crypto.randomUUID(),owner:local.identity,wait:new Set([...room.remoteParticipants.values()].map(p=>p.identity))};
+      ask.disabled=true;s.timer=setTimeout(()=>finish(s),60000);
+      try{
+        s.audio=new AudioContext();await s.audio.resume();if(session!==s)return;
+        banner("Accords en attente : "+s.wait.size,false,"Annuler");
+        await signal(s,"request");begin(s);
+      }catch{finish(s);info.textContent="Enregistrement indisponible. Vérifie le navigateur."}
+    };
+    no.onclick=()=>finish(session);
+    yes.onclick=()=>{
+      const s=session;if(!s||s.owner===local.identity||s.accepted)return;
+      s.accepted=true;banner("Accord donné · En attente",false,"Retirer mon accord");
+      signal(s,"accept").catch(()=>finish(s));
+    };
+    room.on(E.DataReceived,(bytes,p,_,channel)=>{
+      if(channel!==recTopic||!p||bytes.length>300||closed)return;
+      try{
+        const {id,action}=JSON.parse(new TextDecoder().decode(bytes));
+        if(typeof id!=="string"||!/^[a-f0-9-]{36}$/.test(id))return;
+        if(action==="request"&&!session&&JSON.parse(p.metadata||"{}").moderator===true){
+          const s=session={id,owner:p.identity};
+          s.timer=setTimeout(()=>finish(s),65000);
+          banner((p.name||"Le modérateur")+" souhaite enregistrer le son, les vidéos et les présentations sur son appareil.",true,"Refuser");return;
+        }
+        const s=session;if(!s||s.id!==id)return;
+        if(action==="stop"){finish(s,false);return}
+        if(action==="accept"&&s.owner===local.identity&&s.wait.delete(p.identity)){
+          banner("Accords en attente : "+s.wait.size,false,"Annuler");
+          try{begin(s)}catch{finish(s)}
+        }
+        if(action==="live"&&s.owner===p.identity&&s.accepted){
+          clearTimeout(s.timer);s.started=true;
+          banner("● Enregistrement par "+(p.name||"le modérateur"),false,"Retirer mon accord");
+        }
+      }catch{}
+    });
+    for(const ev of [E.ParticipantConnected,E.ParticipantDisconnected,E.Reconnecting])room.on(ev,()=>finish(session));
+    const releaseTools=disposeTools;
+    disposeTools=()=>{releaseTools();finish(session);if(fileURL){const old=fileURL;setTimeout(()=>URL.revokeObjectURL(old),60000)}};
+    const subtitles=document.createElement("details");
+    subtitles.innerHTML=`<summary>Sous-titres et transcription</summary>
+      <p>Les interventions sous-titrées sont partagées avec le groupe. Seuls les membres qui activent la transcription de leur micro ou saisissent du texte apparaissent ici.</p>
+      <label><input id="am-overlay" type="checkbox" checked> Afficher les sous-titres reçus</label>
+      <select id="am-lang" aria-label="Langue parlée"><option value="fr-FR">Français</option><option value="en-US">English</option><option value="es-ES">Español</option><option value="pt-PT">Português</option></select>
+      <button id="am-listen">Transcrire mon micro pour le groupe</button>
+      <button id="am-install" hidden>Installer la langue sur cet appareil</button>
+      <p role="status" id="am-speech-info"></p>
+      <textarea id="am-manual" maxlength="280" aria-label="Sous-titre manuel" placeholder="Saisir un sous-titre pour le groupe"></textarea>
+      <button id="am-caption-send">Partager ce sous-titre</button>
+      <div id="am-transcript" style="max-height:24dvh;overflow:auto"></div>
+      <button id="am-transcript-save">Exporter la transcription reçue</button>`;
+    recPanel.after(subtitles);
+    const caption=document.createElement("div");
+    caption.style.cssText="position:absolute;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:28%;overflow:auto;overflow-wrap:anywhere;pointer-events:none;background:#071711ef;color:white;font:600 17px/1.45 system-ui;padding:8px 14px;border-radius:10px;z-index:90";
+    caption.setAttribute("role","status");caption.hidden=true;root.append(caption);
+    const listen=get("listen"),lang=get("lang"),speechInfo=get("speech-info"),install=get("install");
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    const ccTopic="af-captions-v1",transcript=get("transcript");
+    let hideCaption,speech=null,watchMic;
+    get("overlay").onchange=()=>{caption.hidden=true};
+    function displayCaption(name,body){
+      const line=document.createElement("p");
+      const time=new Date().toLocaleTimeString("fr-FR");
+      line.textContent=time+" · "+name+" — "+body;
+      transcript.append(line);if(transcript.children.length>500)transcript.firstChild.remove();
+      transcript.scrollTop=transcript.scrollHeight;
+      if(!get("overlay").checked)return;
+      caption.textContent=name+" — "+body;caption.hidden=false;
+      clearTimeout(hideCaption);hideCaption=setTimeout(()=>caption.hidden=true,6500);
+    }
+    function sendCaption(body){
+      return local.publishData(new TextEncoder().encode(body),{reliable:true,topic:ccTopic}).then(()=>displayCaption("Vous",body));
+    }
+    room.on(E.DataReceived,(bytes,p,_,channel)=>{
+      if(channel!==ccTopic||!p||bytes.length>1120||closed)return;
+      const body=new TextDecoder().decode(bytes).trim().slice(0,280);
+      if(body)displayCaption(p.name||"Membre",body);
+    });
+    bind("caption-send",async()=>{
+      const el=get("manual"),body=el.value.trim();if(!body)return;
+      await sendCaption(body);if(el.value.trim()===body)el.value="";
+    });
+    bind("transcript-save",()=>{
+      if(!transcript.children.length)return feedback("Aucun sous-titre reçu.");
+      const text=[...transcript.children].map(p=>p.textContent).join("\n");
+      save(URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"})),"transcription.txt");
+    });
+    const compatible=Speech&&"processLocally" in Speech.prototype&&typeof Speech.available==="function";
+    if(!compatible){
+      listen.hidden=lang.hidden=true;speechInfo.textContent="Transcription locale indisponible ici. La saisie manuelle reste disponible.";
+    }
+    function stopSpeech(message){
+      const old=speech;speech=null;clearInterval(watchMic);lang.disabled=false;
+      listen.textContent="Transcrire mon micro pour le groupe";speechInfo.textContent=message;
+      try{old?.abort()}catch{}
+    }
+    const settings=()=>({langs:[lang.value],processLocally:true});
+    lang.onchange=()=>{install.hidden=true;speechInfo.textContent=""};
+    bind("install",async()=>{
+      lang.disabled=true;
+      try{
+        const ok=await Speech.install(settings());
+        speechInfo.textContent=ok?"Langue installée. Tu peux lancer la transcription.":"Installation impossible.";
+        install.hidden=ok;
+      }finally{lang.disabled=false}
+    });
+    const micTrack=()=>local.getTrackPublication?.(Track.Source.Microphone)?.track?.mediaStreamTrack;
+    bind("listen",async()=>{
+      if(speech)return stopSpeech("Transcription arrêtée.");
+      if(!local.isMicrophoneEnabled||!micTrack())return speechInfo.textContent="Active ton micro pour commencer.";
+      const state=await Speech.available(settings());
+      if(state!=="available"){
+        install.hidden=state!=="downloadable"||!Speech.install;
+        speechInfo.textContent=install.hidden?"Langue indisponible ou en cours d’installation.":"Un module de langue est requis. Son téléchargement consomme des données.";return;
+      }
+      const track=micTrack();if(closed||!track||!local.isMicrophoneEnabled)return;
+      const engine=speech=new Speech();
+      try{
+        engine.processLocally=true;if(engine.processLocally!==true)throw Error();
+        engine.lang=lang.value;engine.continuous=true;engine.interimResults=false;
+        const active=()=>speech===engine&&!closed&&local.isMicrophoneEnabled&&micTrack()===track&&track.enabled&&track.readyState==="live";
+        engine.onresult=e=>{
+          if(!active())return;
+          for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){
+            const body=e.results[i][0].transcript.trim();
+            for(const chunk of body.match(/[\s\S]{1,280}/gu)||[])sendCaption(chunk).catch(()=>stopSpeech("Transmission interrompue."));
+          }
+        };
+        engine.onerror=()=>{if(speech===engine)stopSpeech("Transcription locale indisponible.")};
+        engine.onend=()=>{if(speech===engine)stopSpeech("Transcription terminée.")};
+        engine.start(track);lang.disabled=true;install.hidden=true;
+        listen.textContent="Arrêter la transcription";speechInfo.textContent="Ton micro est transcrit localement pour le groupe.";
+        watchMic=setInterval(()=>{if(!active())stopSpeech("Micro coupé ou changé.")},200);
+      }catch{stopSpeech("Transcription locale indisponible.")}
+    });
+    const releaseMedia=disposeTools;
+    disposeTools=()=>{stopSpeech("");clearTimeout(hideCaption);releaseMedia()};
     toggle.addEventListener("click",()=>toggle.textContent="•••");
   }
   try{installTools()}catch(error){console.warn("AfriMeet outils",error.name)}

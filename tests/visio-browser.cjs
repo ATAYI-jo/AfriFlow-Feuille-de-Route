@@ -52,7 +52,18 @@ const assert=require("node:assert/strict");
  await page.getByText("Oui · 0").click();await page.getByText("Oui · 1").waitFor();
  await page.getByText("Clôturer").click();await page.getByText("Masquer").click();
  }
+ const request=async moderator=>page.evaluate(moderator=>{
+   const packet=new TextEncoder().encode(JSON.stringify({id:"01234567-0123-4567-89ab-0123456789ab",action:"request"}));
+   window.events.DataReceived(packet,{identity:"b",name:"Marie",metadata:JSON.stringify({moderator})},0,"af-record-v1");
+ },moderator);
+ await request(false);assert.equal(await page.locator("#am-rec-banner").isVisible(),false);
+ await request(true);await page.click("#am-rec-no");
+ assert.equal(await page.locator("#am-rec-banner").isVisible(),false);
  await page.click("#am-tools");
+ await page.getByText("Sous-titres et transcription",{exact:true}).click();
+ await page.fill("#am-manual","Bonjour au groupe");await page.click("#am-caption-send");
+ assert.match(await page.locator("#am-transcript").innerText(),/Bonjour au groupe/);
+ await page.getByText("Sous-titres et transcription",{exact:true}).click();
  await page.getByText("Questions et notes partagées",{exact:true}).click();
  await page.fill("#am-post","Ordre de passage");await page.click("#am-send");
  assert.match(await page.locator("#am-feed").innerText(),/Ordre de passage/);
