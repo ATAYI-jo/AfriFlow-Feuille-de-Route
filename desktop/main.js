@@ -1,5 +1,7 @@
 const { app, BrowserWindow, shell, Tray, Menu, Notification, ipcMain, nativeImage, powerMonitor, dialog, desktopCapturer } = require('electron');
-const { autoUpdater } = require('electron-updater');
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); }
+catch (error) { console.warn('AfriFlow: updater unavailable; manual installation remains possible:', error?.code || error?.name || 'error'); }
 const path = require('path');
 const fs = require('fs');
 const HOME = 'https://afriflow.pages.dev/';
@@ -42,16 +44,16 @@ function openLinkedMessage(args) {
 }
 // Keep the same installation and userData directory; do not uninstall to update.
 function installDownloadedUpdate() {
-  if (!updateReady) return;
+  if (!autoUpdater || !updateReady) return;
   quitting = true;
   autoUpdater.quitAndInstall(false, true);
 }
 function checkForUpdates() {
-  if (process.platform !== 'win32' || !app.isPackaged) return;
+  if (!autoUpdater || process.platform !== 'win32' || !app.isPackaged) return;
   autoUpdater.checkForUpdates().catch(err => console.warn('AfriFlow update check:', err.message));
 }
 function configureUpdates() {
-  if (process.platform !== 'win32' || !app.isPackaged) return;
+  if (!autoUpdater || process.platform !== 'win32' || !app.isPackaged) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowPrerelease = false;
