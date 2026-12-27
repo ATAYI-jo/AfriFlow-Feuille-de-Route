@@ -44,3 +44,23 @@ jobs:
           test -z "$(find "$app" -name '*.appex' -print -quit)"
           test -z "$(find "$app" -name '*.entitlements' -print -quit)"
           /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes:0' "$app/Info.plist" | grep '^screen-capture$'
+      - name: Package verified unsigned device build for personal testing
+        run: |
+          set -euo pipefail
+          app=$(find "$RUNNER_TEMP/afri-ios27-device/Build/Products" -type d -name AfriMeetPilot27.app -print -quit)
+          test -d "$app"
+          test -f "$app/AfriMeetPilot27"
+          test -z "$(find "$app" -name '*.appex' -print -quit)"
+          mkdir -p "$RUNNER_TEMP/afri-ios27-ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/afri-ios27-ipa/Payload/AfriMeetPilot27.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/afri-ios27-ipa/Payload" "$RUNNER_TEMP/AfriMeetPilot27-unsigned.ipa"
+          unzip -tq "$RUNNER_TEMP/AfriMeetPilot27-unsigned.ipa"
+          (cd "$RUNNER_TEMP"; shasum -a 256 AfriMeetPilot27-unsigned.ipa > AfriMeetPilot27-unsigned.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AfriMeetPilot27-unsigned-personal-test
+          path: |
+            ${{ runner.temp }}/AfriMeetPilot27-unsigned.ipa
+            ${{ runner.temp }}/AfriMeetPilot27-unsigned.sha256
+          if-no-files-found: error
+          retention-days: 7
