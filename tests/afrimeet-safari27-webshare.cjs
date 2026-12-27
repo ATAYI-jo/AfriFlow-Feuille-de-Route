@@ -9,7 +9,7 @@ const assert=require("node:assert/strict");
    const supported=scenario!=='unsupported';
    const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS "+(supported?"27_0":"26_4")+" like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/"+(supported?"27.0":"26.4")+" Mobile/15E148 Safari/604.1"});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.route("https://test.invalid/**",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"}));
+   await page.route("https://test.invalid/**",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body></body></html>'}));
    await page.goto("https://test.invalid/");
    await page.evaluate(({supported,scenario})=>{
     window.loggedUserEmail="test";
@@ -37,10 +37,11 @@ const assert=require("node:assert/strict");
    await page.evaluate(()=>window.AfriVisio.open({meeting:{id:"mobile-test",mode:"visio",start:Date.now(),dur:60,title:"Test Safari"},serverNow:Date.now(),visio:{token:"dummy",moderator:false,roster:[{identity:"a",name:"Test"}]}},"test"));
    const share=page.locator("#share");
    assert.equal(await share.getAttribute("aria-disabled"),String(!supported));
-   // Playwright Linux WebKit touch emulation is not a real iPhone. Inspect hit testing;
-   // use the actual desktop-pointer button for this capability/handler regression.
+   // Match AfriFlow's mobile viewport (missing meta tag caused a 980px layout).
+   // This is a simulated WebKit test, not capture on an actual iPhone.
+   assert.equal(await page.evaluate(()=>innerWidth),375);
    console.log(scenario,"button",await share.evaluate(el=>{const r=el.getBoundingClientRect();const hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,hit:hit?.id||hit?.tagName};}));
-   await share.click({force:!supported});
+   await share.tap({force:!supported});
    console.log(scenario,"calls after click",await page.evaluate(()=>window.captureCalls));
    await page.waitForFunction(()=>document.querySelector("#afVisio > div")?.shadowRoot?.querySelector("#share")?.disabled===false);
    if(scenario==='accept'){
@@ -48,7 +49,7 @@ const assert=require("node:assert/strict");
      assert.equal(await share.getAttribute("aria-pressed"),"true");
      assert.equal(await page.evaluate(()=>window.captureCalls),1);
      await page.waitForTimeout(450);
-     await share.click();
+     await share.tap();
      await page.locator("#am-share-live").waitFor({state:"hidden"});
      assert.equal(await page.evaluate(()=>window.stopCalls),1);
      assert.equal(await share.getAttribute("aria-pressed"),"false");
@@ -66,7 +67,7 @@ const assert=require("node:assert/strict");
      assert.equal(await page.evaluate(()=>window.captureCalls),0);
    }
    await page.waitForTimeout(400);
-   await page.locator("#leave").click();
+   await page.locator("#leave").tap();
    assert.deepEqual(errors,[]);
    console.log(scenario,"PASS");
    await page.close();
