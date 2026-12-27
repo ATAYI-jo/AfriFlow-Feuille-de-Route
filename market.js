@@ -311,7 +311,7 @@
     const sheets=['26beb0697af3d140','f4851313323fb2b2'].map(hash=>{
       const img=new Image();img.dataset.file='./assets/storefront/mamie-'+hash+'.webp';return img;
     });
-    const moviePaths={"intro":"assets/storefront/mamie-bf0da77f96923e5b.webm","accept":"assets/storefront/mamie-e1d9937d78cc6bbd.webm","deny":"assets/storefront/mamie-b2c1c09ddb298a46.webm"};
+    const moviePaths={"intro":"assets/storefront/mamie-bf0da77f96923e5b.webm","accept":"assets/storefront/mamie-20bb457275ff2016.webm","deny":"assets/storefront/mamie-b2c1c09ddb298a46.webm"};
     let movies,playing,refreshAfterClose=false;
     function stopMotion(){
       cancelAnimationFrame(frameJob);clearTimeout(closeJob);
@@ -349,7 +349,8 @@
           if(!sprite.naturalWidth){if(!sprite.complete)frameJob=requestAnimationFrame(paint);else stage.hidden=true;return;}
           start??=now;
           const t=reduce?1:Math.min(1,(now-start)/(intro?1250:2160));
-          const n=Math.round(intro?16*(1-t):45*t);
+          const frame=Math.round(33*t);
+          const n=intro?Math.round(16*(1-t)):kind==='accept'?(frame<9?frame:frame+12):Math.round(45*t);
           ctx.drawImage(sprite,n%8*240,Math.floor(n/8)*240,240,240,0,0,240,240);
           if(t<1)frameJob=requestAnimationFrame(paint);
         }
