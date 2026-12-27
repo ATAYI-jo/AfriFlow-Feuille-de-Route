@@ -1034,7 +1034,7 @@ async function open({meeting,visio,serverNow,record},account){
     #am-desk label{display:block;margin:7px 0}#am-desk input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
     #am-desk button:hover,#am-desk button:focus-visible{background:#115844;color:white}
     #am-desk [hidden]{display:none!important}#am-board{background:white;width:100%;touch-action:none;border-radius:10px}
-    #am-desk p{white-space:pre-wrap;margin:6px 0}#am-feedback{position:sticky;bottom:0;background:inherit;font-weight:bold}
+    #am-thread,#am-items,#am-feed{max-height:30dvh;overflow:auto}#am-desk p{white-space:pre-wrap;margin:6px 0}#am-feedback{position:sticky;bottom:0;background:inherit;font-weight:bold}
     article[data-pinned]{order:-1;grid-column:1/-1;outline:2px solid #20ab82}
     </style>
     <div class="top"><b>Outils de réunion</b><button id="am-close" aria-label="Fermer les outils">×</button></div>
@@ -1046,6 +1046,21 @@ async function open({meeting,visio,serverNow,record},account){
     <button id="am-full">Plein écran</button><button id="am-pip">Vidéo flottante</button>
     </details>
     <details><summary>Participants et mains levées</summary><div id="am-people"></div></details>
+    <details id="am-direct"><summary>Messages individuels <span id="am-unread"></span></summary>
+    <p>Envoi direct dans cette salle, sans archivage. Les messages individuels sont exclus du compte rendu.</p>
+    <select id="am-to" aria-label="Destinataire"><option value="">Choisir un membre</option></select>
+    <div id="am-thread" role="log"></div>
+    <textarea id="am-draft" maxlength="500" aria-label="Message individuel" placeholder="Écrire au destinataire"></textarea>
+    <button id="am-deliver">Envoyer au destinataire</button></details>
+    <details><summary>Décisions et tâches</summary>
+    <p>Brouillon personnel pour le compte rendu. Aucune notification envoyée.</p>
+    <div id="am-items"></div>
+    <select id="am-category" aria-label="Type de suivi"><option>Décision</option><option>Tâche</option></select>
+    <textarea id="am-desc" maxlength="400" aria-label="Description" placeholder="Décision ou tâche"></textarea>
+    <input id="am-who" maxlength="80" aria-label="Responsable" placeholder="Responsable">
+    <label>Échéance <input type="date" id="am-due"></label>
+    <button id="am-add">Ajouter au compte rendu</button>
+    <button id="am-minutes">Exporter le compte rendu</button></details>
     <details><summary>Questions et notes partagées</summary>
     <p>Visibles par les membres connectés au moment de l’envoi.</p>
     <div id="am-feed" role="log"></div>
@@ -1070,7 +1085,7 @@ async function open({meeting,visio,serverNow,record},account){
     };
     function show(on){
       box.hidden=!on;toggle.setAttribute("aria-expanded",String(on));
-      if(on){refresh();get("close").focus()}else toggle.focus();
+      if(on){refresh();displayThread();get("close").focus()}else toggle.focus();
     }
     toggle.onclick=()=>show(box.hidden);bind("close",()=>show(false));
     box.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();show(false)}};
@@ -1115,7 +1130,7 @@ async function open({meeting,visio,serverNow,record},account){
       const people=[local,...room.remoteParticipants.values()],order=[...hands];
       get("health").textContent=people.length+" en ligne · Réseau "+({excellent:"excellent",good:"bon",poor:"faible",lost:"perdu"}[local.connectionQuality]||"en évaluation");
       const key=JSON.stringify([people.map(p=>[p.identity,p.name]),order,[...pins]]);
-      if(last===key)return;last=key;
+      if(last===key)return;last=key;recipients();
       get("people").replaceChildren();
       for(const p of people.sort((a,b)=>(order.indexOf(a.identity)+1||999)-(order.indexOf(b.identity)+1||999))){
         const row=document.createElement("p"),b=document.createElement("button"),id=p.identity;
@@ -1132,7 +1147,7 @@ async function open({meeting,visio,serverNow,record},account){
     function save(url,name){const a=document.createElement("a");a.href=url;a.download="AfriMeet-"+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
     bind("png",()=>board.toBlob(blob=>save(URL.createObjectURL(blob),"tableau.png")));
     bind("export",()=>{
-      const lines=[meeting.title,new Date().toLocaleString("fr-FR"),"Notes privées",get("notes").value,"Contributions reçues",...[...get("feed").children].map(el=>el.textContent)];
+      const lines=[meeting.title,new Date().toLocaleString("fr-FR"),"Notes privées",get("notes").value,"Contributions reçues",...[...get("feed").children].map(el=>el.dataset.summary)];
       save(URL.createObjectURL(new Blob([lines.join("\n\n")],{type:"text/plain;charset=utf-8"})),"notes.txt");
     });
     function stroke(points,color){
@@ -1156,22 +1171,116 @@ async function open({meeting,visio,serverNow,record},account){
     board.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;board.setPointerCapture(pointer);path=[];point(e)};
     board.onpointermove=point;
     board.onlostpointercapture=e=>{if(e.pointerId===pointer){flush();pointer=null}};
-    function note(name,data){
+    const to=get("to"),inbox=new Map(),unread=new Set(),drafts=new Map();
+    let selected="";
+    function displayThread(){
+      const thread=get("thread");thread.replaceChildren();
+      for(const entry of inbox.get(selected)||[]){
+        const row=document.createElement("p");row.textContent=entry;thread.append(row);
+      }
+      if(!box.hidden&&get("direct").open)unread.delete(selected);
+      get("unread").textContent=unread.size?"("+unread.size+")":"";
+      for(const opt of to.options)if(opt.value)opt.textContent=(unread.has(opt.value)?"● ":"")+opt.dataset.label;
+      thread.scrollTop=thread.scrollHeight;
+    }
+    function recipients(){
+      const keep=to.value;
+      to.options.length=1;
+      for(const p of room.remoteParticipants.values()){
+        const opt=new Option(p.name||"Membre",p.identity);
+        opt.dataset.label=opt.textContent;to.add(opt);
+      }
+      if(keep&&!room.remoteParticipants.has(keep)){
+        const opt=new Option("Membre déconnecté",keep);opt.dataset.label=opt.textContent;to.add(opt);
+      }
+      to.value=keep;displayThread();
+    }
+    to.onchange=()=>{
+      if(selected)drafts.set(selected,get("draft").value);
+      selected=to.value;get("draft").value=drafts.get(selected)||"";displayThread();
+    };
+    get("direct").ontoggle=displayThread;
+    function direct(id,author,body){
+      const entries=inbox.get(id)||[];
+      entries.push(new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · "+author+" — "+body);
+      if(entries.length>60)entries.shift();inbox.set(id,entries);
+      displayThread();
+    }
+    bind("deliver",async()=>{
+      const dest=selected,el=get("draft"),body=el.value.trim();
+      if(!dest||!room.remoteParticipants.has(dest))return feedback("Choisis un membre connecté.");
+      if(!body)return feedback("Le message est vide.");
+      await local.publishData(new TextEncoder().encode(JSON.stringify({body,to:dest})),{reliable:true,topic:"af-direct-v1",destinationIdentities:[dest]});
+      direct(dest,"Vous",body);
+      if(selected===dest&&el.value.trim()===body)el.value="";
+      if(drafts.get(dest)?.trim()===body)drafts.delete(dest);
+    });
+    const items=[];
+    function renderItems(){
+      const list=get("items");list.replaceChildren();
+      items.forEach((value,i)=>{
+        const row=document.createElement("p"),remove=document.createElement("button");
+        row.textContent=value+" ";remove.textContent="Supprimer";
+        remove.onclick=()=>{items.splice(i,1);renderItems()};row.append(remove);list.append(row);
+      });
+    }
+    bind("add",()=>{
+      const desc=get("desc").value.trim(),who=get("who").value.trim(),due=get("due").value;
+      if(!desc)return feedback("Précise la décision ou la tâche.");
+      items.push(get("category").value+" — "+desc+(who?" · Responsable : "+who:"")+(due?" · Échéance : "+due.split("-").reverse().join("/"):""));
+      for(const id of ["desc","who","due"])get(id).value="";
+      renderItems();
+    });
+    bind("minutes",()=>{
+      const lines=["COMPTE RENDU À VALIDER",meeting.title,new Date().toLocaleString("fr-FR"),"Décisions et tâches",...items,"Contributions reçues en séance",...[...get("feed").children].map(el=>el.dataset.summary)];
+      save(URL.createObjectURL(new Blob([lines.join("\n\n")],{type:"text/plain;charset=utf-8"})),"compte-rendu.txt");
+    });
+    const questions=new Map();
+    function note(name,data,author){
       const line=document.createElement("p"),feed=get("feed");
-      line.textContent=data.kind+" · "+name+" — "+data.body;
-      feed.append(line);if(feed.children.length>100)feed.firstChild.remove();
+      const label=data.kind+" · "+name+" — "+data.body;
+      line.textContent=label;line.dataset.summary=label;
+      if(data.kind==="Question"&&typeof data.ref==="string"&&/^[a-f0-9-]{36}$/.test(data.ref)){
+        const key=JSON.stringify([author,data.ref]);
+        if(questions.has(key))return;
+        const voters=new Set(),vote=document.createElement("button");
+        function update(id,on){
+          if(on)voters.add(id);else voters.delete(id);
+          vote.textContent=(voters.has(local.identity)?"Retirer mon vote":"Soutenir")+" · "+voters.size;
+          vote.setAttribute("aria-pressed",String(voters.has(local.identity)));
+          line.dataset.summary=label+" ("+voters.size+" soutien(s))";
+        }
+        questions.set(key,update);line.dataset.question=key;update(local.identity,false);
+        button(vote,async()=>{
+          const on=!voters.has(local.identity);
+          await publish({support:key,on});update(local.identity,on);
+        });line.append(vote);
+      }
+      feed.append(line);
+      if(feed.children.length>100){questions.delete(feed.firstChild.dataset.question);feed.firstChild.remove()}
     }
     bind("send",async()=>{
       const el=get("post"),data={kind:get("kind").value,body:el.value.trim()};
       if(!data.body)return;
-      await publish(data);note("Vous",data);if(el.value.trim()===data.body)el.value="";
+      data.ref=crypto.randomUUID();await publish(data);note("Vous",data,local.identity);if(el.value.trim()===data.body)el.value="";
     });
     room.on(E.DataReceived,(bytes,p,_,channel)=>{
-      if(channel!==topic||!p||bytes.length>4096||closed)return;
+      if(!p||bytes.length>4096||closed)return;
+      if(channel==="af-direct-v1"){
+        try{
+          const data=JSON.parse(new TextDecoder().decode(bytes));
+          if(data.to!==local.identity||typeof data.body!=="string"||data.body.length>500||!room.remoteParticipants.has(p.identity))return;
+          unread.add(p.identity);direct(p.identity,p.name||"Membre",data.body);
+          if(box.hidden)toggle.textContent="••• ●";
+        }catch{}
+        return;
+      }
+      if(channel!==topic)return;
       try{
         const data=JSON.parse(new TextDecoder().decode(bytes)),a=data.points;
+        if(typeof data.support==="string"&&typeof data.on==="boolean"){questions.get(data.support)?.(p.identity,data.on);return}
         if(Array.isArray(a)&&a.length>=4&&a.length<=100&&a.length%2===0&&a.every(v=>Number.isInteger(v)&&Math.abs(v)<4000)&&[...get("ink").options].some(o=>o.value===data.color))stroke(a,data.color);
-        else if(typeof data.body==="string"&&data.body.length<=500&&[...get("kind").options].some(o=>o.value===data.kind))note(p.name||"Membre",data);
+        else if(typeof data.body==="string"&&data.body.length<=500&&[...get("kind").options].some(o=>o.value===data.kind))note(p.name||"Membre",data,p.identity);
         else return;
         if(box.hidden)toggle.textContent="••• ●";
       }catch{}
