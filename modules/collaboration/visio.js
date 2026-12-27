@@ -21,10 +21,11 @@ function sdk(){
   if(!loading)loading=new Promise((resolve,reject)=>{
     const script=document.createElement("script");
     script.src="https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js";
-    window.afPin(script,script.src);
-    script.onload=()=>window.LivekitClient?resolve(window.LivekitClient):script.onerror();
-    script.onerror=()=>{loading=null;script.remove();reject(new Error("Le module vidéo ne se charge pas. Vérifiez la connexion."))};
-    document.head.append(script);
+    let done=false;
+    const finish=(ok)=>{if(done)return;done=true;clearTimeout(timeout);if(ok&&window.LivekitClient)resolve(window.LivekitClient);else{loading=null;script.remove();reject(new Error("Le module vidéo ne se charge pas. Vérifiez la connexion puis réessayez."));}};
+    const timeout=setTimeout(()=>finish(false),12000);
+    script.onload=()=>finish(true);script.onerror=()=>finish(false);
+    try{window.afPin(script,script.src);document.head.append(script);}catch{finish(false);}
   });
   return loading;
 }
@@ -390,14 +391,16 @@ async function open({meeting,visio,serverNow,record},account){
   function leave(){
     if(closed)return;
     rememberOwn(serverTime());closed=true;disposeGlass();clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
-    room.disconnect();dialog.close();dialog.remove();
+    try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
     clock();if(roster)refreshAbsentStatus();if(reconnectedUntil.size)refreshReconnectLabels();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
   },1000);
   window.addEventListener("pagehide",leave);
   dialog.oncancel=leave;q("#leave").onclick=leave;
-  document.body.append(dialog);dialog.showModal();disposeGlass=afriMeetingGlass(root,dialog);
+  document.body.append(dialog);
+  try{if(typeof dialog.showModal==="function")dialog.showModal();else throw new Error("dialog");}
+  catch{dialog.setAttribute("open","");dialog.style.cssText+=";position:fixed;z-index:2147483647;display:block";}
   function button(el,run){
     el.onclick=async()=>{
       el.disabled=true;status.textContent="";
@@ -716,11 +719,17 @@ async function open({meeting,visio,serverNow,record},account){
     e.preventDefault();const input=q("input"),text=input.value.trim();if(!text)return;
     try{await send({text});message("Vous",text);input.value=""}catch{status.textContent="Message non envoyé."}
   };
-  try{await room.connect(visio.url,visio.token);if(closed){await room.disconnect();return}
+  let connectTimer;
+  try{
+    await Promise.race([room.connect(visio.url,visio.token),new Promise((_,reject)=>{connectTimer=setTimeout(()=>reject(new Error("Connexion trop longue")),20000)})]);
+    clearTimeout(connectTimer);
+    if(closed){await room.disconnect();return}
     ownConnected=true;
     if(ownSession?.first){if(!realJoinTimes.has(local.identity))realJoinTimes.set(local.identity,ownSession.first);markReconnected(local.identity,ownSession.lastLeave);}
-    rememberOwn();status.textContent="";draw()}
-  catch{leave();throw new Error("Connexion à la salle impossible. Votre pointage reste enregistré.")}
+    rememberOwn();status.textContent="";draw();
+    // Glass is optional and cannot prevent the call from opening.
+    try{disposeGlass=afriMeetingGlass(root,dialog);}catch{disposeGlass=()=>{};}
+  }catch{clearTimeout(connectTimer);leave();throw new Error("Connexion à la salle impossible. Votre pointage reste enregistré. Réessayez.")}
 }
 window.AfriVisio={open};
 })();

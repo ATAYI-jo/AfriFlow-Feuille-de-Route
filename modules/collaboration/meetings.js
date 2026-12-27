@@ -200,7 +200,7 @@ async function joinMeeting(id,options){
   if(joining.has(id))return {ok:false,error:"Le pointage est déjà en cours. Patientez un instant."};
   var account=me(),nativeOpen=window.AfriFlowNative&&typeof window.AfriFlowNative.openTeams==="function";
   joining.add(id);
-  var screen;
+  var screen,retainError=false,pointageOk=false;
   try{
     screen=pointageScreen(account);
     var result=await mark(id,options.source||"home");
@@ -209,7 +209,7 @@ async function joinMeeting(id,options){
     var target=result.meeting&&result.meeting.link;
     var mode=result.meeting.mode||"teams";
     if(!okUrl(target,mode))throw new Error("Accès à la réunion indisponible.");
-    screen.querySelector("p").textContent="Pointage enregistré";
+    pointageOk=true;screen.querySelector("p").textContent="Pointage enregistré";
     paintPointageAvatar(screen,account);
     var at=new Date(result.record.at),time=screen.querySelector("time");
     if(Number.isFinite(at.getTime())){
@@ -221,6 +221,8 @@ async function joinMeeting(id,options){
     await new Promise(function(resolve){setTimeout(resolve,2100)});
     if(account!==me())throw new Error("La session a changé. Reconnectez-vous avant de rejoindre la réunion.");
     if(mode==="visio"||mode==="audio"){
+      screen.querySelector("p").textContent="Connexion à AfriMeet…";
+      if(!window.AfriVisio||typeof window.AfriVisio.open!=="function")throw new Error("Le module AfriMeet doit être chargé. Actualisez AfriFlow puis réessayez.");
       await window.AfriVisio.open(result,account);
     }else if(mode==="onsite"){
       toast("Pointage enregistré à "+fh(result.record.at));
@@ -231,8 +233,20 @@ async function joinMeeting(id,options){
 
     return {ok:true,record:result.record};
   }catch(error){
-    return {ok:false,error:error.message||"Pointage indisponible. Réessayez."};
-  }finally{if(screen)screen.remove();joining.delete(id);}
+    var msg=error.message||"Pointage indisponible. Réessayez.";
+    if(pointageOk&&screen&&account===me()){
+      retainError=true;screen.classList.remove("confirmed");
+      var label=screen.querySelector("p");label.textContent="Pointage conservé. "+msg;
+      var row=document.createElement("div");row.style.cssText="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px";
+      var retry=document.createElement("button"),close=document.createElement("button");
+      retry.type=close.type="button";retry.textContent="Réessayer";close.textContent="Fermer";
+      retry.style.cssText="font:inherit;padding:10px 14px;border:0;border-radius:10px;background:#1f6b48;color:white";
+      close.style.cssText="font:inherit;padding:10px 14px;border:1px solid #b1c8b9;border-radius:10px;background:#f4faf6;color:#184b35";
+      retry.onclick=async function(){screen.remove();await joinMeeting(id,options);};close.onclick=function(){screen.remove();};
+      row.append(retry,close);screen.querySelector(".af-pointage-card").append(row);
+    }
+    return {ok:false,error:msg};
+  }finally{if(screen&&!retainError)screen.remove();joining.delete(id);}
 }
 async function mark(id,source){
   var email=me();
