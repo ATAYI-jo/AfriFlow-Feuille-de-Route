@@ -1,0 +1,56 @@
+name: Publish AfriFloW Windows 0.2.4
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: afriflow-release-windows-024
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify the tested Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "ATAYI-jo/AfriFlow-Feuille-de-Route"
+          gh run view 52056265293 --repo "$GH_REPO" --json headSha,jobs > run.json
+          jq -e '.headSha == "19e01144402e0e12c2ccf749319659ecd9370e4c" and any(.jobs[]; .name == "windows" and .conclusion == "success")' run.json >/dev/null
+          mkdir published
+          gh run download 52056265293 --repo "$GH_REPO" --name AfriFloW-Windows-EXE-test --dir published
+          test -f published/AfriFloW-Windows-Setup.exe
+          test -f published/AfriFloW-Windows-Setup.exe.blockmap
+          test -f published/latest.yml
+          grep -Eq '^version: 0\.2\.4[[:space:]]*$' published/latest.yml
+          expected=$(awk '/^sha512:/ {print $2}' published/latest.yml)
+          actual=$(openssl dgst -sha512 -binary published/AfriFloW-Windows-Setup.exe | base64 -w0)
+          test -n "$expected" && test "$expected" = "$actual"
+      - name: Preserve the previous Android test APK (unchanged)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v0.2.3 --repo "$GH_REPO" --pattern 'AfriFloW-Android-test.apk' --dir published
+          printf '%s  %s\n' 'abad0a8e6a4be4b73713146f1500a1bce551b2db0c0fcdf48a53ba6207b43955' 'published/AfriFloW-Android-test.apk' | sha256sum --check
+      - name: Publish the verified Windows update
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.2.4 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "v0.2.4 already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create v0.2.4 \
+            published/AfriFloW-Windows-Setup.exe \
+            published/AfriFloW-Windows-Setup.exe.blockmap \
+            published/latest.yml \
+            published/AfriFloW-Android-test.apk \
+            --repo "$GH_REPO" \
+            --target 19e01144402e0e12c2ccf749319659ecd9370e4c \
+            --latest --title "AfriFloW v0.2.4 — Windows" \
+            --notes "Windows : sélecteur natif de partage d'écran AfriMeet, avec confirmation explicite. Le partage réel reste à vérifier sur un PC Windows. Android : l'APK de test v0.2.3 est conservé à l'identique ; aucune nouvelle APK de production signée n'est publiée dans cette version."
