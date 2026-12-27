@@ -307,7 +307,7 @@
       try{if(!prefs.includes(k)||allowed('preferences'))localStorage.setItem(k,value);}catch(_){}
     }
     const desktopMotion=matchMedia('(min-width: 769px) and (pointer: fine)');
-    let frameJob,closeJob,responding=false;
+    let frameJob,closeJob,responding=false,folding=false,entryAnimation=null;
     const sheets=['26beb0697af3d140','f4851313323fb2b2'].map(hash=>{
       const img=new Image();img.dataset.file='./assets/storefront/mamie-'+hash+'.webp';return img;
     });
@@ -315,16 +315,34 @@
     let movies,playing,refreshAfterClose=false;
     function stopMotion(){
       cancelAnimationFrame(frameJob);clearTimeout(closeJob);
+      if(entryAnimation){entryAnimation.cancel();entryAnimation=null;}
       if(playing){
         playing.onended=playing.onerror=null;
         playing.pause();playing=null;
       }
     }
+    function foldClose(){
+      if(!dialog?.open||folding)return;
+      if(!responding||matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate){dialog.close();return;}
+      folding=true;stopMotion();
+      const page=document.documentElement;page.classList.add('af-cookie-folding');
+      const target=document.getElementById('afCookieShortcut'),r=dialog.getBoundingClientRect(),t=target?.getBoundingClientRect();
+      if(!t?.width||!t.height||!r.width||!r.height){dialog.close();return;}
+      const dx=t.left+t.width/2-(r.left+r.width/2),dy=t.top+t.height/2-(r.top+r.height/2),sx=t.width/r.width,sy=t.height/r.height;
+      dialog.classList.add('af-cookie-folding');
+      const animation=dialog.animate([
+        {transform:'translate(0,0) scale(1)',opacity:1,borderRadius:getComputedStyle(dialog).borderRadius},
+        {transform:`translate(${dx*.33}px,${dy*.33}px) scale(.65)`,opacity:.95,offset:.46,borderRadius:'35px'},
+        {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,opacity:0,borderRadius:'50%'}
+      ],{duration:570,easing:'cubic-bezier(.42,0,.2,1)',fill:'forwards'});
+      animation.finished.catch(()=>{}).then(()=>{if(dialog.open)dialog.close();animation.cancel();});
+      closeJob=setTimeout(()=>{if(dialog.open)dialog.close();animation.cancel();},850);
+    }
     function motion(kind){
       stopMotion();
       const stage=root.getElementById('mamie'),canvas=stage.querySelector('canvas'),intro=kind==='intro';
       const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if(!intro&&reduce){dialog.close();return;}
+      if(!intro&&reduce){foldClose();return;}
       if(intro){
         stage.hidden=false;canvas.hidden=false;
         if(movies)Object.values(movies).forEach(v=>v.hidden=true);
@@ -342,7 +360,7 @@
         canvas.hidden=false;
         for(const img of sheets)if(!img.src)img.src=img.dataset.file;
         const sprite=sheets[kind==='deny'?1:0],ctx=canvas.getContext('2d');
-        if(!intro&&!sprite.naturalWidth){dialog.close();return;}
+        if(!intro&&!sprite.naturalWidth){foldClose();return;}
         let start;
         function paint(now){
           if(!dialog.open)return;
@@ -355,7 +373,7 @@
           if(t<1)frameJob=requestAnimationFrame(paint);
         }
         frameJob=requestAnimationFrame(paint);
-        if(!intro)closeJob=setTimeout(()=>dialog.close(),2470);
+        if(!intro)closeJob=setTimeout(()=>foldClose(),2470);
       };
       if(!movies||reduce||!desktopMotion.matches||movies[kind].error){fallback();return;}
       const v=playing=movies[kind];
@@ -363,9 +381,9 @@
       v.onerror=fail;
       v.onended=()=>{
         clearTimeout(closeJob);
-        if(!intro)closeJob=setTimeout(()=>dialog.close(),280);
+        if(!intro)closeJob=setTimeout(()=>foldClose(),280);
       };
-      closeJob=setTimeout(()=>intro?fail():dialog.close(),4000);
+      closeJob=setTimeout(()=>intro?fail():foldClose(),4000);
       v.currentTime=0;
       v.hidden=false;
       v.play().then(()=>{
@@ -381,7 +399,7 @@
       try{localStorage.setItem(key,JSON.stringify(choice));}catch(_){}
       reconcile();
       if(choice.preferences)memory.forEach((value,k)=>set(k,value));
-      if(all===undefined)dialog.close();
+      if(all===undefined)foldClose();
       else{
         responding=true;
         dialog.style.height=dialog.getBoundingClientRect().height+'px';
@@ -390,7 +408,7 @@
         root.getElementById('finish').focus();
         motion(all?'accept':'deny');
       }
-      if(responding&&desktopMotion.matches)refreshAfterClose=true;
+      if(responding)refreshAfterClose=true;
       else refreshStore();
     }
     function refreshStore(){
@@ -404,7 +422,8 @@
       dialog.scrollTop=0;
       if(dialog.open)root.getElementById(details?'detailsTitle':'title').focus();
     }
-    function open(){
+    function open(fromShortcut=false){
+      const source=fromShortcut?document.getElementById('afCookieShortcut')?.getBoundingClientRect():null;
       if(!root){
         host=document.createElement('div');
         host.id='afCookieSettings';
@@ -412,7 +431,7 @@
         document.body.append(host);
         root.innerHTML=`<style>*{box-sizing:border-box}[hidden]{display:none!important}dialog{font:15px Montserrat,system-ui,sans-serif;color-scheme:light;overscroll-behavior:contain;max-width:96vw;overflow:auto}dialog{padding:0;border:1px solid #ffffffeb;border-radius:32px;color:inherit;width:min(92vw,510px);background:linear-gradient(125deg,#fffffff7,#e9fff5ed 62%,#fff5ddf5);box-shadow:0 25px 85px #001c2180;text-align:center;max-height:94dvh}
 dialog:before{content:'';position:absolute;inset:0;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48cGF0aCBkPSJNNTAgMEwxMDAgNTAgNTAgMTAwIDAgNTBaIiBmaWxsPSIjZGY4NzMzIi8+PHBhdGggZD0iTTUwIDEwTDc4IDUwIDUwIDkwIDIyIDUwWiIgZmlsbD0iIzAyNjQ0ZSIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjE0IiBmaWxsPSIjZmZkYzgxIi8+PC9zdmc+Cg==) center/72px;opacity:.13;mask-image:linear-gradient(#000,transparent 46%);pointer-events:none}
-dialog::backdrop{background:#011911a6;backdrop-filter:blur(4px)}
+dialog::backdrop{background:#011911a6;backdrop-filter:blur(4px);transition:background .57s,backdrop-filter .57s}dialog.af-cookie-folding::backdrop{background:transparent!important;backdrop-filter:none!important}
 section{position:relative;padding:15px 40px 30px}
 svg{height:min(32dvh,248px);max-width:100%;display:block;margin:auto}
 h1{font-size:25px;letter-spacing:-.8px;margin:12px 0}
@@ -453,15 +472,15 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
 <button id="save">Valider mes choix</button><button id="back">Retour</button></div></section></dialog>`;
         dialog=root.querySelector('dialog');
         const on=(id,fn)=>root.getElementById(id).addEventListener('click',fn);
-        on('finish',()=>dialog.close());
+        on('finish',()=>foldClose());
         root.getElementById('adsInfo').hidden=root.getElementById('adsOptions').hidden=!configured;
         on('deny',()=>save(false));on('accept',()=>save(true));
         on('more',()=>panel(true));on('back',()=>panel(false));on('save',()=>save());
         dialog.addEventListener('cancel',e=>{e.preventDefault();if(!root.getElementById('options').hidden)panel(false);else dialog.close();});
-        dialog.addEventListener('close',()=>{stopMotion();document.documentElement.classList.remove('af-choosing-cookies');if(refreshAfterClose){refreshAfterClose=false;refreshStore();}});
+        dialog.addEventListener('close',()=>{stopMotion();folding=false;dialog.classList.remove('af-cookie-folding');document.documentElement.classList.remove('af-choosing-cookies','af-cookie-folding');if(refreshAfterClose){refreshAfterClose=false;refreshStore();}});
       }
       if(dialog.open)return;
-      responding=false;
+      responding=false;folding=false;
       dialog.style.height='';
       root.getElementById('done').hidden=true;
       const x=allowed('audience')?counts():null;
@@ -472,12 +491,24 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
       document.documentElement.classList.add('af-choosing-cookies');
       dialog.showModal();
       motion('intro');
+      if(source?.width&&source.height&&dialog.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const r=dialog.getBoundingClientRect();
+        if(r.width&&r.height){
+          const dx=source.left+source.width/2-(r.left+r.width/2),dy=source.top+source.height/2-(r.top+r.height/2);
+          const a=entryAnimation=dialog.animate([
+            {transform:`translate(${dx}px,${dy}px) scale(${source.width/r.width},${source.height/r.height})`,opacity:0,borderRadius:'50%'},
+            {transform:`translate(${dx*.33}px,${dy*.33}px) scale(.65)`,opacity:.95,offset:.54,borderRadius:'35px'},
+            {transform:'translate(0,0) scale(1)',opacity:1,borderRadius:getComputedStyle(dialog).borderRadius}
+          ],{duration:570,easing:'cubic-bezier(.42,0,.2,1)'});
+          a.finished.catch(()=>{}).then(()=>{if(entryAnimation===a)entryAnimation=null;});
+        }
+      }
     }
     if(document.getElementById('af-inline-policy')){
       reconcile();
       const style=document.createElement('style');
       style.textContent='html.af-choosing-cookies,html.af-choosing-cookies body{overflow:hidden!important} [data-af-cookies]{cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}';
-      style.textContent+='@media(min-width:769px) and (pointer:fine){html.af-choosing-cookies body > :not(#afCookieSettings){visibility:hidden!important}html.af-choosing-cookies body *{animation-play-state:paused!important}}#afCookieShortcut{display:none}html:not(.af-choosing-cookies) body.af-market-mode:has(.afm-foot) #afCookieShortcut{display:grid;place-items:center;position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483647!important;width:52px;height:52px;appearance:none;padding:0;border:0;border-radius:50%;background:transparent!important;box-shadow:none!important;touch-action:manipulation;filter:drop-shadow(0 2px 3px #24140066)}#afCookieShortcut::before,#afCookieShortcut::after{content:none!important}#afCookieShortcut{perspective:240px}#afCookieShortcut .af-cookie-volume{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transform-origin:center;animation:afCookieWiggle 30s ease-in-out infinite;pointer-events:none}#afCookieShortcut img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:url(#afCookieEdge) brightness(var(--af-cookie-light,1.08));transform:translateZ(calc(var(--af-cookie-layer,0)*var(--af-cookie-step,.8px)))}#afCookieShortcut img.af-cookie-slice{filter:url(#afCookieEdge) brightness(.70) saturate(.87)}html[data-theme="dark"] #afCookieShortcut,body:has(.afm-public-shell.afm-night) #afCookieShortcut{--af-cookie-light:.91}#afCookieShortcut:hover .af-cookie-volume,#afCookieShortcut:focus-visible .af-cookie-volume{animation-play-state:paused}@keyframes afCookieWiggle{0%,86.6667%{transform:rotateY(0deg)}93.3333%{transform:rotateY(360deg)}100%{transform:rotateY(720deg)}}@media(prefers-reduced-motion:reduce){#afCookieShortcut .af-cookie-volume{animation:none}}#afCookieShortcut:focus-visible{outline:3px solid #db8121;outline-offset:3px}@media(max-width:900px){html:not(.af-choosing-cookies) body.af-market-mode:has(.afm-foot) #afCookieShortcut{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}';
+      style.textContent+='@media(min-width:769px) and (pointer:fine){html.af-choosing-cookies:not(.af-cookie-folding) body > :not(#afCookieSettings){visibility:hidden!important}html.af-choosing-cookies body *{animation-play-state:paused!important}}#afCookieShortcut{display:none}html:is(:not(.af-choosing-cookies),.af-cookie-folding) body.af-market-mode:has(.afm-foot) #afCookieShortcut{display:grid;place-items:center;position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483647!important;width:52px;height:52px;appearance:none;padding:0;border:0!important;border-radius:50%;background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;touch-action:manipulation;filter:none!important}#afCookieShortcut::before,#afCookieShortcut::after{content:none!important}#afCookieShortcut{perspective:240px}#afCookieShortcut .af-cookie-volume{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transform-origin:center;animation:afCookieWiggle 30s ease-in-out infinite;pointer-events:none}#afCookieShortcut img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:url(#afCookieEdge) brightness(var(--af-cookie-light,1.08));transform:translateZ(calc(var(--af-cookie-layer,0)*var(--af-cookie-step,.8px)))}#afCookieShortcut img.af-cookie-slice{filter:url(#afCookieEdge) brightness(.70) saturate(.87)}html[data-theme="dark"] #afCookieShortcut,body:has(.afm-public-shell.afm-night) #afCookieShortcut{--af-cookie-light:.91}#afCookieShortcut:hover .af-cookie-volume,#afCookieShortcut:focus-visible .af-cookie-volume{animation-play-state:paused}@keyframes afCookieWiggle{0%,86.6667%{transform:rotateY(0deg)}93.3333%{transform:rotateY(360deg)}100%{transform:rotateY(720deg)}}@media(prefers-reduced-motion:reduce){#afCookieShortcut .af-cookie-volume{animation:none}}#afCookieShortcut:focus-visible{outline:3px solid #db8121;outline-offset:3px}@media(max-width:900px){html:is(:not(.af-choosing-cookies),.af-cookie-folding) body.af-market-mode:has(.afm-foot) #afCookieShortcut{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}';
       const shortcut=document.createElement('button');
       shortcut.type='button';shortcut.id='afCookieShortcut';shortcut.dataset.afCookies='';
       shortcut.title='Gérer mes cookies';shortcut.setAttribute('aria-label',shortcut.title);
@@ -487,7 +518,7 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
       document.body.append(shortcut);
       document.head.append(style);
       document.addEventListener('click',e=>{
-        if(e.target.closest?.('[data-af-cookies]')){e.preventDefault();open();}
+        const opener=e.target.closest?.('[data-af-cookies]');if(opener){e.preventDefault();open(opener.id==='afCookieShortcut');}
       },true);
       window.addEventListener('storage',e=>{
         if(e.key!==key && e.key!==null)return;
