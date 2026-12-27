@@ -16,10 +16,14 @@ function sdk(){
 }
 async function open({meeting,visio,serverNow},account){
   if(!visio?.token)throw new Error("Visio indisponible. Le pointage a été conservé.");
-  const {Room,RoomEvent:E,Track}=await sdk();
+  const {Room,RoomEvent:E,Track,VideoPresets}=await sdk();
   if(String(window.loggedUserEmail||"").toLowerCase()!==account)throw new Error("Session modifiée.");
   if(document.getElementById("afVisio"))throw new Error("Une réunion est déjà ouverte.");
-  const room=new Room({adaptiveStream:true,dynacast:true});
+  // Full HD camera capture when supported; the subscriber automatically selects a suitable layer.
+  const hd=VideoPresets?.h1080;
+  const room=new Room({adaptiveStream:true,dynacast:true,
+    ...(hd?{videoCaptureDefaults:{resolution:hd.resolution},
+      publishDefaults:{simulcast:true,videoEncoding:hd.encoding,videoSimulcastLayers:[VideoPresets.h180,VideoPresets.h360]}}:{})});
   const local=room.localParticipant;
   const dialog=document.createElement("dialog");
   dialog.id="afVisio";dialog.style.cssText="margin:0;padding:0;inset:0;border:none;width:100%;height:100dvh;max-width:none;max-height:none";
@@ -69,6 +73,8 @@ async function open({meeting,visio,serverNow},account){
   article div{bottom:14px;left:14px}
   .initials{position:absolute;background:linear-gradient(150deg,#fff3ca,#e3b764);color:#322805;font-size:clamp(22px,3vw,34px);border-radius:50%;width:clamp(66px,8vw,104px);aspect-ratio:1;display:grid;place-items:center;box-shadow:0 0 0 8px #ffffff12;z-index:-1}
   video{z-index:0}article div{z-index:1}
+  .initials .am-profile-photo{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+  article.am-absent .am-profile-photo{filter:grayscale(100%);opacity:.80}
   footer{align-self:center;gap:6px;max-width:100%;box-shadow:0 6px 22px #14372910}
   footer button{font-weight:500;font-size:14px;border:0;background:transparent;display:flex;align-items:center;gap:6px;min-height:44px}
   button:hover{filter:brightness(.93);box-shadow:inset 0 0 0 1px #8cae9c}
@@ -128,6 +134,11 @@ async function open({meeting,visio,serverNow},account){
     header,footer,aside{border-radius:22px}
   }
   @media(prefers-reduced-transparency:reduce){header,footer,aside,#poll{background:var(--am-glass);backdrop-filter:none;-webkit-backdrop-filter:none}}
+  aside input, #poll input{background:#f6fff8;color:#16392f;caret-color:#165c38;border:1px solid #8eaf9d;box-shadow:inset 0 1px 5px #204a2c14}
+  aside input::placeholder,#poll input::placeholder{color:#557063;opacity:1}
+  :host-context(html[data-theme="dark"]) aside input,:host-context(html[data-theme="dark"]) #poll input{background:#19392f;color:#f1fff5;caret-color:#afe7be;border-color:#789f89}
+  :host-context(html[data-theme="dark"]) aside input::placeholder,:host-context(html[data-theme="dark"]) #poll input::placeholder{color:#b4cebf;opacity:1}
+  aside input:focus-visible,#poll input:focus-visible{outline:2px solid #63b67c;outline-offset:1px}
   @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
@@ -140,9 +151,17 @@ async function open({meeting,visio,serverNow},account){
   const canShare=meeting.mode!=="audio"&&typeof navigator.mediaDevices?.getDisplayMedia==="function";
   q("#share").hidden=meeting.mode==="audio";
   q("#share").setAttribute("aria-disabled",String(!canShare));
-  if(!canShare&&meeting.mode!=="audio")q("#share").title="Le partage d’écran n’est pas disponible dans ce navigateur."
+  if(!canShare&&meeting.mode!=="audio")q("#share").title="Le partage d’écran n’est pas encore disponible sur cet appareil."
   const roster=Array.isArray(visio.roster)?visio.roster.filter(x=>x&&typeof x.identity==="string"&&typeof x.name==="string").slice(0,300):null;
   const realJoinTimes=new Map(),seen=new Set();
+  const rosterById=new Map((roster||[]).map(x=>[x.identity,x]));
+  function setParticipantFace(element,identity,name,localUser=false){
+    const value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar;
+    const letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+    element.textContent=letters;
+    if(typeof value!=="string"||value.length>100000||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value))return;
+    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.src=value;img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
+  }
   const localServerOffset=performance.now();
   const serverTime=()=>Number(serverNow)+performance.now()-localServerOffset;
   function displayLate(identity,joinedAt){
@@ -217,7 +236,7 @@ async function open({meeting,visio,serverNow},account){
         if(!tile){
           tile=document.createElement("article");tile.dataset.key=key;if(placeholder)placeholder.replaceWith(tile);else grid.append(tile);
           const initials=document.createElement("b");initials.className="initials";
-          initials.textContent=(p.name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+          setParticipantFace(initials,p.identity,p.name,p===local);
           const hand=document.createElement("span");hand.className="am-hand-badge";hand.textContent="✋";hand.setAttribute("aria-label","Main levée");hand.hidden=true;
           const delay=document.createElement("span");delay.className="am-lateness";delay.hidden=true;
           tile.append(initials,document.createElement("div"),hand,delay);
@@ -252,7 +271,7 @@ async function open({meeting,visio,serverNow},account){
         if(!tile){tile=document.createElement("article");tile.dataset.key=key;grid.append(tile);}
         previous.delete(tile);tile.className="am-absent";
         for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);
-        const initials=document.createElement("b");initials.className="initials";initials.textContent=person.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+        const initials=document.createElement("b");initials.className="initials";setParticipantFace(initials,person.identity,person.name);
         const bar=document.createElement("div"),name=document.createElement("span");name.textContent=person.name;
         const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.seen=String(seen.has(person.identity));bar.append(name,flag);
         tile.replaceChildren(initials,bar);
@@ -341,14 +360,14 @@ async function open({meeting,visio,serverNow},account){
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
   button(q("#camera"),()=>local.setCameraEnabled(!local.isCameraEnabled));
   button(q("#share"),async()=>{
-    if(!canShare){status.textContent="Le partage d’écran n’est pas pris en charge par ce navigateur. Utilisez AfriFlow dans Chrome ou Edge sur ordinateur.";return;}
+    if(!canShare){status.textContent="Le partage d’écran n’est pas disponible sur cet appareil dans cette version d’AfriMeet.";return;}
     try{
       if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
       else await local.setScreenShareEnabled(true,{audio:false});
       draw();
     }catch(error){
       if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent="Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
-      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError")status.textContent="Aucun sélecteur d’écran disponible. Essayez AfriFlow dans Chrome ou Edge sur ordinateur.";
+      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError")status.textContent="Le sélecteur de partage d’écran n’est pas disponible. Vérifiez que votre application AfriFlow est à jour.";
       else status.textContent="Impossible de démarrer le partage d’écran. Vérifiez les autorisations système et navigateur.";
       draw();
     }
