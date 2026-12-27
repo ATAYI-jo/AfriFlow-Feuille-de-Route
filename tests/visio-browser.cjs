@@ -56,6 +56,19 @@ const assert=require("node:assert/strict");
  assert.equal(await past.count(),0);
  await page.evaluate(()=>{const p=testRoom.remoteParticipants.get("d");testRoom.remoteParticipants.delete("d");events.ParticipantDisconnected(p)});
  assert.equal(await past.textContent(),"Déconnecté");
+ // The server can still report seen:false immediately after a quick visit.
+ const visitor=page.locator('.am-absence-status[data-identity="e"]');
+ assert.equal(await visitor.textContent(),"Absent");
+ await page.evaluate(()=>{
+   const p={identity:"e",sid:"e1",name:"Membre e",trackPublications:new Map()};
+   testRoom.remoteParticipants.set("e",p);events.ParticipantConnected(p);
+ });
+ assert.equal(await visitor.count(),0);
+ await page.evaluate(()=>{
+   const p=testRoom.remoteParticipants.get("e");
+   testRoom.remoteParticipants.delete("e");events.ParticipantDisconnected(p);
+ });
+ assert.equal(await visitor.textContent(),"Déconnecté");
  assert.equal(await page.locator("#vote").isVisible(),moderator);
  await page.click("#hand");assert.match(await page.locator("article").first().innerText(),/Main levée/);
  await page.click("#chat");await page.fill("aside input","Bonjour");await page.click("aside form button");assert.match(await page.locator("aside").innerText(),/Bonjour/);const visibleChat=await page.locator("aside form").evaluate(form=>{

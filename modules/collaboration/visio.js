@@ -901,10 +901,10 @@ async function open({meeting,visio,serverNow,record},account){
   }
   function resumePresence(){if(!document.hidden)schedulePresence(100);}
   function awayLabel(id){
-    if(seen.has(id))return "Déconnecté";
+    if(seen.has(id)||departures.has(id))return "Déconnecté";
     if(serverTime()<Number(meeting.start))return "En attente";
     if(presenceState==="pending")return "Vérification…";
-    return presence.has(id)?"Absent":"Non confirmé";
+    return presence.get(id)?.seen===false?"Absent":"Non confirmé";
   }
   function refreshAbsentStatus(){
     for(const flag of grid.querySelectorAll(".am-absence-status")){
@@ -1005,9 +1005,15 @@ async function open({meeting,visio,serverNow,record},account){
   shareNativeTimer=setInterval(syncShareIndicator,2000);
   room.on(E.ActiveSpeakersChanged,voiceFrame);
   voiceTimer=setInterval(voiceFrame,125);
-  room.on(E.ParticipantConnected,p=>{schedulePresence();if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}draw()});
+  room.on(E.ParticipantConnected,p=>{
+    // A brief connection may end before the next grid render or webhook.
+    seen.add(p.identity);
+    if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}
+    schedulePresence();draw();
+  });
   room.on(E.ParticipantDisconnected,p=>{
-    schedulePresence();departures.set(p.identity,serverTime());hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
+    seen.add(p.identity);departures.set(p.identity,serverTime());
+    hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);schedulePresence();
     if(current&&!current.done&&p.identity===current.owner){current.done=true;paintPoll()}draw();
   });
   room.on(E.Reconnecting,()=>{shareReconnecting=true;syncShareIndicator();departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
