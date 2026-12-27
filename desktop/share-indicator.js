@@ -8,6 +8,20 @@ module.exports=function createShareIndicator(target,{BrowserWindow,ipcMain,scree
  function clear(){lease=null;destroy();}
  function matchingDisplay(id){return id&&screen.getAllDisplays().find(d=>String(d.id)===id);}
  function fresh(){return lease&&now()-lease.started<=43200000&&now()-lease.last<=(lease.confirmed?6000:15000);}
+ // On Windows a transparent hidden HWND may reject display affinity until it is mapped.
+ // Map an empty, fully invisible, click-through HWND first; never load the HUD before protection succeeds.
+ function prepareProtected(w){
+  w.setContentProtection(true);if(w.isContentProtected())return false;
+  if(typeof w.setOpacity!=='function'||typeof w.getOpacity!=='function')return null;
+  w.setOpacity(0);w.setIgnoreMouseEvents(true);if(w.getOpacity()!==0)return null;
+  w.showInactive();w.setContentProtection(true);return w.isContentProtected()?true:null;
+ }
+ function revealProtected(w,staged,clickable){
+  if(!w.isContentProtected())return false;
+  if(staged){w.setOpacity(1);if(!w.isContentProtected())return false;if(clickable)w.setIgnoreMouseEvents(false);}
+  else w.showInactive();
+  return true;
+ }
  function present(){
   if(overlay||!lease||!active||!supported||lease.unavailable)return;
   const d=matchingDisplay(lease.displayId);if(!d){clear();return;}
@@ -15,17 +29,19 @@ module.exports=function createShareIndicator(target,{BrowserWindow,ipcMain,scree
   function failed(){if(lease===capturedLease){lease.unavailable=true;destroy();}}
   try{
    w=new BrowserWindow({...d.bounds,show:false,frame:false,transparent:true,resizable:false,movable:false,focusable:false,skipTaskbar:true,hasShadow:false,alwaysOnTop:true,fullscreenable:false,minimizable:false,maximizable:false,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,partition:'afriflow-share-indicator'}});
-   overlay=w;w.setIgnoreMouseEvents(true);w.setContentProtection(true);if(!w.isContentProtected()){failed();return;}
+   overlay=w;w.setIgnoreMouseEvents(true);const staged=prepareProtected(w);if(staged===null){failed();return;}
    w.setAlwaysOnTop(true,'screen-saver');w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());w.webContents.on('render-process-gone',failed);
    w.once('closed',()=>{if(overlay===w){overlay=null;active=false;}});
-   w.once('ready-to-show',()=>{if(overlay===w&&active&&fresh()&&!w.isDestroyed())w.showInactive();});
-   w.loadFile(path.join(__dirname,'share-indicator.html')).catch(failed);
+   const showRim=()=>{if(overlay===w&&active&&fresh()&&!w.isDestroyed()&&!revealProtected(w,staged,false))failed();};
+   if(!staged)w.once('ready-to-show',showRim);
+   w.loadFile(path.join(__dirname,'share-indicator.html')).then(()=>{if(staged)showRim();}).catch(failed);
    // Separate small clickable surface. The full-screen rim never receives input.
    const width=244,height=65;const b=new BrowserWindow({x:Math.round(d.bounds.x+(d.bounds.width-width)/2),y:d.bounds.y+d.bounds.height-height-18,width,height,show:false,frame:false,transparent:true,resizable:false,movable:false,focusable:true,skipTaskbar:true,hasShadow:false,alwaysOnTop:true,fullscreenable:false,minimizable:false,maximizable:false,webPreferences:{preload:path.join(__dirname,'share-indicator-badge-preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,partition:'afriflow-share-indicator'}});
-   badge=b;b.setContentProtection(true);if(!b.isContentProtected()){failed();return;}
+   badge=b;const badgeStaged=prepareProtected(b);if(badgeStaged===null){failed();return;}
    b.setAlwaysOnTop(true,'screen-saver');b.webContents.setWindowOpenHandler(()=>({action:'deny'}));b.webContents.on('will-navigate',e=>e.preventDefault());b.webContents.on('render-process-gone',failed);
-   b.once('closed',()=>{if(badge===b)failed();});b.once('ready-to-show',()=>{if(badge===b&&active&&fresh()&&!b.isDestroyed())b.showInactive();});
-   b.loadFile(path.join(__dirname,'share-indicator-badge.html')).catch(failed);
+   b.once('closed',()=>{if(badge===b)failed();});const showBadge=()=>{if(badge===b&&active&&fresh()&&!b.isDestroyed()&&!revealProtected(b,badgeStaged,true))failed();};
+   if(!badgeStaged)b.once('ready-to-show',showBadge);
+   b.loadFile(path.join(__dirname,'share-indicator-badge.html')).then(()=>{if(badgeStaged)showBadge();}).catch(failed);
   }catch{if(w&&!w.isDestroyed())w.destroy();failed();}
  }
  function grant(source,frame){

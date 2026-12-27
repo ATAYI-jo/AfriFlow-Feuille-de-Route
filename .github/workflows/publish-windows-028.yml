@@ -1,0 +1,70 @@
+﻿name: Publish AfriFloW Windows 0.2.8
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Verified build-apps workflow run ID
+        required: true
+        type: string
+      build_sha:
+        description: Exact commit SHA of verified Windows build
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: afriflow-release-windows-028
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      BUILD_SHA: ${{ inputs.build_sha }}
+    steps:
+      - name: Verify the exact successful Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "ATAYI-jo/AfriFlow-Feuille-de-Route"
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$BUILD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh run view "$BUILD_RUN" --repo "$GH_REPO" --json headSha,headBranch,workflowName,jobs > run.json
+          jq -e --arg sha "$BUILD_SHA" '.headSha == $sha and .headBranch == "main" and .workflowName == "Build AfriFloW Android and Windows" and any(.jobs[]; .name == "windows" and .conclusion == "success")' run.json >/dev/null
+          gh api "repos/$GH_REPO/commits/$BUILD_SHA" --jq .sha | grep -Fx "$BUILD_SHA"
+          mkdir published
+          gh run download "$BUILD_RUN" --repo "$GH_REPO" --name AfriFloW-Windows-EXE-test --dir published
+          test -f published/AfriFloW-Windows-Setup.exe
+          test -f published/AfriFloW-Windows-Setup.exe.blockmap
+          test -f published/latest.yml
+          grep -Eq '^version: 0\.2\.8[[:space:]]*$' published/latest.yml
+          expected=$(awk '/^sha512:/ {print $2}' published/latest.yml)
+          actual=$(openssl dgst -sha512 -binary published/AfriFloW-Windows-Setup.exe | base64 -w0)
+          test -n "$expected" && test "$expected" = "$actual"
+      - name: Preserve previous Android test APK unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v0.2.7 --repo "$GH_REPO" --pattern 'AfriFloW-Android-test.apk' --dir published
+          printf '%s  %s\n' 'abad0a8e6a4be4b73713146f1500a1bce551b2db0c0fcdf48a53ba6207b43955' 'published/AfriFloW-Android-test.apk' | sha256sum --check
+      - name: Publish only the verified Windows update
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.2.8 --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "v0.2.8 already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create v0.2.8 \
+            published/AfriFloW-Windows-Setup.exe \
+            published/AfriFloW-Windows-Setup.exe.blockmap \
+            published/latest.yml \
+            published/AfriFloW-Android-test.apk \
+            --repo "$GH_REPO" \
+            --target "$BUILD_SHA" \
+            --latest --title "AfriFloW v0.2.8 — Windows" \
+            --notes "Windows : correction du halo sur les fenêtres transparentes, protection de la capture maintenue et menu local inchangé. Android : APK de test précédent conservé à l'identique, sans nouvelle version signée."
