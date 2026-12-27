@@ -119,7 +119,9 @@ ${senderBadge ? '<td valign="middle" width="58">'+senderBadge+'</td>' : ""}
 ${attachmentNote ? '<p style="margin:14px 0 0;font-size:13px;color:#516657">'+escapeHtml(attachmentNote)+'</p>' : ""}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr><td bgcolor="#205e3d" style="border-radius:8px;mso-padding-alt:13px 22px"><a href="${escapeHtml(url.href)}" style="display:inline-block;padding:13px 22px;color:#ffffff;font:700 15px/20px Arial,sans-serif;text-decoration:none">Ouvrir la messagerie</a></td></tr></table>
 <p style="margin:10px 0 0;color:#516657;font-size:13px;line-height:1.5">${identity.address ? "Vous pouvez répondre à ce courriel ou utiliser votre messagerie AfriFlow. Une réponse par courriel ne sera pas ajoutée automatiquement à la conversation AfriFlow." : "Pour répondre à ce message, accédez à votre messagerie AfriFlow."}</p>
-</td></tr></table></td></tr></table></body></html>`;
+</td></tr>
+<tr><td align="center" style="padding:0 22px 18px"><img src="https://afriflow.pages.dev/assets/email/afriflow-logo-9c833ba7.png" width="72" height="60" alt="Logo AfriFlow" style="display:block;border:0;width:72px;height:60px;background:transparent"></td></tr>
+</table></td></tr></table></body></html>`;
   return {
     subject: "AfriFlow · " + subject,
     text: [urgent ? "Urgent" : "", heading, "De " + sender + (identity.address ? " (" + identity.address + ")" : ""), fullBody, attachmentNote, "Ouvrir la messagerie AfriFlow : " + url.href].filter(Boolean).join("\n\n"),

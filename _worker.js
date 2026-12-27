@@ -1,6 +1,7 @@
 // Pages serves only the exact public paths listed as exclusions in _routes.json.
 // Every other request ends here, without looking up repository assets.
 const publicRoutes = new Set([
+  "/assets/email/afriflow-logo-9c833ba7.png",
   "/assets/afrimeet/emoji/NOTICE.txt",
   "/assets/afrimeet/emoji/clap-29a4195264af.webp",
   "/assets/afrimeet/emoji/clap-2f6812de6dee.webp",
