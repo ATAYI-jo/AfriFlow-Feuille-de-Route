@@ -1,0 +1,40 @@
+name: AfriMeet iOS 27 personal pilot checks
+on:
+  push:
+    branches: [afrimeet-ios-screenkit-pilot]
+    paths: ['ios/AfriMeetPilot27/**', '.github/workflows/afrimeet-ios-pilot27.yml']
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios/AfriMeetPilot27
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Confirm Xcode and SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | grep '^27\.'
+      - name: Generate project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Choose an iOS 27 simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for rt,ds in json.load(sys.stdin)["devices"].items() if "iOS-27-" in rt for d in ds if "iPhone" in d["name"] and d.get("isAvailable")))')
+          test -n "$UDID"
+          echo "SIMULATOR=$UDID" >> "$GITHUB_ENV"
+      - name: Compile app and run isolated tests
+        run: |
+          set -o pipefail
+          xcodebuild -project AfriMeetPilot27.xcodeproj -scheme AfriMeetPilot27 -destination "platform=iOS Simulator,id=$SIMULATOR" CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/afri-ios27" test
+      - name: Verify native app has no broadcast extension or App Group
+        run: |
+          app=$(find "$RUNNER_TEMP/afri-ios27/Build/Products" -type d -name AfriMeetPilot27.app -print -quit)
+          test -n "$app"
+          test -z "$(find "$app" -name '*.appex' -print -quit)"
+          test -z "$(find "$app" -name '*.entitlements' -print -quit)"
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes:0' "$app/Info.plist" | grep '^screen-capture$'
