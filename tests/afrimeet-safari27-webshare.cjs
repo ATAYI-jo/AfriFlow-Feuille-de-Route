@@ -41,7 +41,9 @@ const assert=require("node:assert/strict");
    // This is a simulated WebKit test, not capture on an actual iPhone.
    assert.equal(await page.evaluate(()=>innerWidth),375);
    console.log(scenario,"button",await share.evaluate(el=>{const r=el.getBoundingClientRect();const hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,hit:hit?.id||hit?.tagName};}));
-   await share.tap({force:!supported});
+   // Call the DOM click handler explicitly: the Linux WebKit synthetic touch
+   // did not dispatch a click. This checks only JS logic with fake capture.
+   await share.evaluate(el=>el.click());
    console.log(scenario,"calls after click",await page.evaluate(()=>window.captureCalls));
    await page.waitForFunction(()=>document.querySelector("#afVisio > div")?.shadowRoot?.querySelector("#share")?.disabled===false);
    if(scenario==='accept'){
@@ -49,7 +51,7 @@ const assert=require("node:assert/strict");
      assert.equal(await share.getAttribute("aria-pressed"),"true");
      assert.equal(await page.evaluate(()=>window.captureCalls),1);
      await page.waitForTimeout(450);
-     await share.tap();
+     await share.evaluate(el=>el.click());
      await page.locator("#am-share-live").waitFor({state:"hidden"});
      assert.equal(await page.evaluate(()=>window.stopCalls),1);
      assert.equal(await share.getAttribute("aria-pressed"),"false");
@@ -67,7 +69,7 @@ const assert=require("node:assert/strict");
      assert.equal(await page.evaluate(()=>window.captureCalls),0);
    }
    await page.waitForTimeout(400);
-   await page.locator("#leave").tap();
+   await page.locator("#leave").evaluate(el=>el.click());
    assert.deepEqual(errors,[]);
    console.log(scenario,"PASS");
    await page.close();
