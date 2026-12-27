@@ -1,7 +1,17 @@
 // Interface des réunions internes. Aucun secret LiveKit dans le navigateur.
 (function(){
 "use strict";
-let loading;
+let loading, fontsLoaded=false;
+function meetingFonts(){
+  if(fontsLoaded||!window.FontFace||!document.fonts)return;
+  fontsLoaded=true;
+  for(const weight of ["400","700"]){
+    try{
+      const font=new FontFace("AfriMeetMontserrat","url(./modules/collaboration/fonts/montserrat-"+weight+".woff) format('woff')",{weight,display:"swap"});
+      document.fonts.add(font);font.load().catch(()=>{});
+    }catch{}
+  }
+}
 function sdk(){
   if(window.LivekitClient)return Promise.resolve(window.LivekitClient);
   if(!loading)loading=new Promise((resolve,reject)=>{
@@ -24,6 +34,7 @@ async function open({meeting,visio,serverNow},account){
   const room=new Room({adaptiveStream:true,dynacast:true,
     ...(hd?{videoCaptureDefaults:{resolution:hd.resolution},
       publishDefaults:{simulcast:true,videoEncoding:hd.encoding,videoSimulcastLayers:[VideoPresets.h180,VideoPresets.h360]}}:{})});
+  meetingFonts();
   const local=room.localParticipant;
   const dialog=document.createElement("dialog");
   dialog.id="afVisio";dialog.style.cssText="margin:0;padding:0;inset:0;border:none;width:100%;height:100dvh;max-width:none;max-height:none";
@@ -139,6 +150,19 @@ async function open({meeting,visio,serverNow},account){
   :host-context(html[data-theme="dark"]) aside input,:host-context(html[data-theme="dark"]) #poll input{background:#19392f;color:#f1fff5;caret-color:#afe7be;border-color:#789f89}
   :host-context(html[data-theme="dark"]) aside input::placeholder,:host-context(html[data-theme="dark"]) #poll input::placeholder{color:#b4cebf;opacity:1}
   aside input:focus-visible,#poll input:focus-visible{outline:2px solid #63b67c;outline-offset:1px}
+  /* AfriMeet typography, independently from the rest of AfriFlow. */
+  main{font-family:AfriMeetMontserrat,Montserrat,"Segoe UI",system-ui,sans-serif;font-size:16px}
+  header .am-name{font-size:23px;font-weight:700;letter-spacing:-.65px}
+  header strong{font-size:16px}
+  footer button{font-size:15px;font-weight:700;min-height:46px}
+  #count,#time{font-size:14px}
+  aside input{font-size:16px}
+  @media(max-width:680px){
+    main{font-size:15px}header .am-name{font-size:18px}header strong{font-size:14px}
+    #count{font-size:12px}#leave{font-size:13px}
+    article div{font-size:13px;overflow-wrap:anywhere;max-width:calc(100% - 12px)}
+    footer button{font-size:13px;padding:5px;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  }
   @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><button id="leave">Quitter</button></header>
