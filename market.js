@@ -205,6 +205,167 @@
 (function () {
   "use strict";
   var DEF_TITLE = "AfriFlow – De l’Afrique vers le monde", HERO_KEY = "pub:markethero", HERO_LS = "afriflow_markethero_v1", EXT = ["jpg", "jpeg", "webp", "png"];
+  // Optional storefront storage. Cart, explicit favourites, login and notification permissions stay separate.
+  const privacy = (() => {
+    const key='af_cookie_choices_v1', visits='af_store_visits_v1', ttl=180*86400000;
+    const prefs=['af_market_lang','afriflow_market_currency'];
+    const flags=['preferences','statistics','recommendations'];
+    const memory=new Map();
+    function read(){
+      try{
+        const v=JSON.parse(localStorage.getItem(key));
+        if(v && Number.isFinite(v.until) && v.until>Date.now() && v.until<=Date.now()+ttl &&
+           flags.every(k=>typeof v[k]==='boolean')) return v;
+      }catch(_){}
+      return null;
+    }
+    let choice=read(), counted=false, host, root, dialog;
+    const allowed=k=>!!choice && choice.until>Date.now() && choice[k]===true;
+    function reconcile(){
+      try{
+        if(!allowed('preferences'))prefs.forEach(k=>localStorage.removeItem(k));
+        if(!allowed('statistics')){localStorage.removeItem(visits);counted=false;}
+        else if(!counted){
+          localStorage.setItem(visits,String((parseInt(localStorage.getItem(visits),10)||0)+1));
+          counted=true;
+        }
+      }catch(_){}
+    }
+    function get(k,fallback){
+      if(memory.has(k))return memory.get(k);
+      try{if(!prefs.includes(k)||allowed('preferences'))return localStorage.getItem(k)||fallback;}catch(_){}
+      return fallback;
+    }
+    function set(k,value){
+      if(prefs.includes(k))memory.set(k,value);
+      try{if(!prefs.includes(k)||allowed('preferences'))localStorage.setItem(k,value);}catch(_){}
+    }
+    function save(all){
+      choice={until:Date.now()+ttl};
+      for(const k of flags)choice[k]=all??root.getElementById(k).checked;
+      try{localStorage.setItem(key,JSON.stringify(choice));}catch(_){}
+      reconcile();
+      if(choice.preferences)memory.forEach((value,k)=>set(k,value));
+      dialog.close();
+      if(document.body.classList.contains('af-market-mode') && publicMode() && mobileStoreView==='home' && !catalogNarrowed())render();
+    }
+    function panel(details){
+      root.getElementById('intro').hidden=details;
+      root.getElementById('options').hidden=!details;
+      root.querySelector('svg').hidden=details;
+      dialog.setAttribute('aria-labelledby',details?'detailsTitle':'title');
+      dialog.scrollTop=0;
+      if(dialog.open)root.getElementById(details?'detailsTitle':'title').focus();
+    }
+    function open(){
+      if(!root){
+        host=document.createElement('div');
+        host.id='afCookieSettings';
+        root=host.attachShadow({mode:'open'});
+        document.body.append(host);
+        root.innerHTML=`<style>*{box-sizing:border-box}[hidden]{display:none!important}dialog{font:15px Montserrat,system-ui,sans-serif;color-scheme:light;overscroll-behavior:contain;max-width:96vw;overflow:auto}dialog{padding:0;border:1px solid #ffffffeb;border-radius:32px;color:inherit;width:min(92vw,510px);background:linear-gradient(125deg,#fffffff7,#e9fff5ed 62%,#fff5ddf5);box-shadow:0 25px 85px #001c2180;text-align:center;max-height:94dvh}
+dialog:before{content:'';position:absolute;inset:0;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48cGF0aCBkPSJNNTAgMEwxMDAgNTAgNTAgMTAwIDAgNTBaIiBmaWxsPSIjZGY4NzMzIi8+PHBhdGggZD0iTTUwIDEwTDc4IDUwIDUwIDkwIDIyIDUwWiIgZmlsbD0iIzAyNjQ0ZSIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjE0IiBmaWxsPSIjZmZkYzgxIi8+PC9zdmc+Cg==) center/72px;opacity:.13;mask-image:linear-gradient(#000,transparent 46%);pointer-events:none}
+dialog::backdrop{background:#011911a6;backdrop-filter:blur(4px)}
+section{position:relative;padding:15px 40px 30px}
+svg{height:min(32dvh,248px);max-width:100%;display:block;margin:auto}
+h1{font-size:25px;letter-spacing:-.8px;margin:12px 0}
+p{line-height:1.55;margin:0 auto 21px;color:#324d43;text-wrap:pretty}
+button{color:#075b42;font:700 14px Montserrat;cursor:pointer;background:none;border:none;padding:13px;border-radius:30px}
+.row{display:flex;gap:10px} .row button{flex:1;background:#ffffffa8;border:1.5px solid #147455;padding:14px 0}
+.row button:last-child,#save,#open{background:#076344;color:white}#more{text-decoration:underline;text-underline-offset:4px;margin-top:5px}
+small{display:block;font-size:11px;color:#486459;margin-top:8px}
+label{display:flex;justify-content:space-between;padding:15px;border-bottom:1px solid #bed8ce}input{accent-color:#076344;width:20px;height:20px}#save{margin:20px 0}#open{position:fixed;bottom:15px;left:15px}
+@media(max-width:550px){section{padding:14px 18px 22px}h1{font-size:21px}p{font-size:14px}button{font-size:13px}header b,aside div:last-child{display:none}header{gap:15px}article{font-size:28px}aside div{font-size:45px}svg{height:min(30dvh,218px)}}
+#face{transform-origin:150px 127px;animation:nod 4s infinite}#eyes{transform-origin:150px 86px;animation:blink 4s infinite}#plate{transform-origin:160px 180px;animation:offer 4s infinite}.heart{animation:float 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes nod{0%,100%{transform:rotate(-4deg)}45%,60%{transform:rotate(5deg) translateY(3px)}}
+@keyframes blink{0%,25%,31%,77%,83%,100%{transform:scaleY(1)}28%,80%{transform:scaleY(.04)}}
+@keyframes offer{0%,100%{transform:translateY(4px) scale(.96)}42%,61%{transform:translateY(-6px) scale(1.09)}}
+@keyframes float{0%,22%{opacity:0;transform:translateY(24px) scale(.4)}42%,64%{opacity:1}85%,100%{transform:translateY(-18px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@keyframes smile{0%,100%{transform:scale(.8,.55)}45%,60%{transform:scale(1.05,1)}} button:focus-visible{outline:2px solid #19755b;outline-offset:3px}label{align-items:center;text-align:left;gap:12px;padding:11px 0}label small{margin:3px 0 0;font-size:12px}input{flex:none}h1:focus{outline:none}#save{margin:14px 0 0}#back{display:block;margin:auto}#options{padding-top:5px}dialog:not([open]) *{animation-play-state:paused!important}@media(max-height:650px){svg{height:22dvh}section{padding-block:10px}}</style><dialog><section><svg aria-hidden="true" viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="wax" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#087666"/><path d="M16 0L32 16 16 32 0 16Z" fill="#ffb331"/><path d="M16 4L26 16 16 28 6 16Z" fill="#b53f21"/><circle cx="16" cy="16" r="5" fill="#ffe2a3"/></pattern>
+<g id="biscuit"><circle r="19" fill="#ac5022"/><circle cy="-3" r="18" fill="#ffbd58"/><path d="M-14 -10Q-6 -23 8 -16" fill="none" stroke="#ffe0a2" stroke-width="3"/><g fill="#703319"><circle cx="-8" cy="-6" r="3"/><circle cx="6" cy="-11" r="3.3"/><circle cx="10" cy="3" r="3"/><circle cx="-4" cy="7" r="3.5"/><circle r="2"/></g></g>
+<path id="mango" d="M0 0Q15 -30 46 -20Q51 -15 34 -9Q8 9 0 0" fill="#ffbc19" stroke="#e7830c" stroke-width="3"/>
+<path id="love" d="M0 0C-34 -21 -7 -35 0 -21C10 -35 33 -21 0 0" fill="#e85739"/>
+</defs>
+<circle cx="150" cy="133" r="112" fill="#ffdd94" opacity=".55"/>
+<g class="heart"><use href="#love" transform="translate(241 69) rotate(15)"/><use href="#love" transform="translate(55 107) rotate(-18) scale(.64)"/></g>
+<ellipse cx="150" cy="247" rx="96" ry="9" fill="#164333" opacity=".15"/>
+<path d="M67 225Q55 118 150 117Q245 118 233 225Q150 271 67 225" fill="url(#wax)"/>
+<path d="M106 131L116 128L123 151H177L184 128L194 131L206 237Q150 256 94 237Z" fill="#fff5d8"/>
+<image href="./logo.svg" x="125" y="201" width="50" height="42"/>
+<g id="face">
+<circle cx="150" cy="73" r="61" fill="url(#wax)"/>
+<path d="M96 72Q103 35 196 10Q213 4 201 29Q157 28 96 72" fill="#f3a927"/>
+<path d="M98 73Q182 7 211 22Q220 35 196 47Z" fill="url(#wax)"/>
+<g fill="#90432a"><circle cx="100" cy="92" r="13"/><circle cx="200" cy="92" r="13"/></g>
+<path d="M99 81Q100 43 150 43Q200 43 201 81V97C201 155 99 155 99 97Z" fill="#a95131"/>
+<path fill="#fff0d6" d="M98 91Q82 51 142 44Q111 55 98 91M202 91Q218 51 158 44Q189 55 202 91"/>
+<g fill="#ffbc32" stroke="#ffdf79" stroke-width="2"><circle cx="94" cy="105" r="7"/><circle cx="206" cy="105" r="7"/></g>
+<path d="M116 69Q124 62 134 67M166 67Q176 62 184 69" fill="none" stroke="#ffebce" stroke-width="4" stroke-linecap="round"/>
+<g id="eyes" fill="#321b1c"><ellipse cx="126" cy="86" rx="5" ry="7"/><ellipse cx="174" cy="86" rx="5" ry="7"/><g fill="white"><circle cx="128" cy="83" r="2"/><circle cx="176" cy="83" r="2"/></g></g>
+<g stroke="#29252b" stroke-width="4" fill="none"><circle cx="126" cy="87" r="19"/><circle cx="174" cy="87" r="19"/><path d="M145 86Q150 81 155 86"/></g>
+<g style="transform-origin:150px 111px;animation:smile 4s infinite"><path d="M130 111Q150 117 170 111Q151 143 130 111" fill="#521b22"/><path d="M133 112Q150 116 167 112Q150 126 133 112" fill="white"/></g>
+</g>
+<g id="plate"><ellipse cx="150" cy="185" rx="101" ry="14" fill="#66371c"/>
+<use href="#biscuit" x="185" y="166"/><use href="#biscuit" x="210" y="172"/><use href="#biscuit" x="162" y="174"/><use href="#biscuit" x="186" y="181"/>
+<use href="#mango" x="75" y="181"/><use href="#mango" x="93" y="168"/><use href="#mango" x="100" y="183"/><use href="#mango" x="114" y="186"/>
+<path d="M48 182Q150 195 252 182L231 200Q150 210 69 200Z" fill="#9d4923"/><path d="M48 182Q150 195 252 182" fill="none" stroke="#f49b4d" stroke-width="6" stroke-linecap="round"/>
+<g fill="#a95131" stroke="#79321f" stroke-width="2"><rect x="51" y="173" width="30" height="37" rx="15" transform="rotate(-25 66 191)"/><rect x="219" y="173" width="30" height="37" rx="15" transform="rotate(25 234 191)"/></g></g></svg>
+<div id="intro"><h1 id="title" tabindex="-1" autofocus>Préparés avec amour !</h1>
+<p>Avec ton accord, AfriFlow utilise le stockage de cet appareil pour retenir tes préférences, compter les visites et te proposer des produits selon tes favoris.</p>
+<div class="row"><button id="deny">Tout refuser</button><button id="accept">Tout accepter</button></div>
+<button id="more">Personnaliser mes choix</button>
+<small>Tu peux changer d’avis dans « Gérer mes cookies ».</small></div>
+<div hidden id="options"><h1 id="detailsTitle" tabindex="-1">Mes préférences</h1>
+<label><span>Essentiels<small>Connexion, panier, favoris et choix de cookies.</small></span><input type="checkbox" checked disabled></label>
+<label><span>Préférences<small>Mémoriser la langue et la devise de la boutique.</small></span><input type="checkbox" id="preferences"></label>
+<label><span>Visites sur cet appareil<span id="total"></span><small>Compteur local, sans envoi à un serveur.</small></span><input type="checkbox" id="statistics"></label>
+<label><span>Recommandations<small>Afficher en premier les catégories de tes favoris.</small></span><input type="checkbox" id="recommendations"></label>
+<small>Choix conservés 180 jours sur ce navigateur si le stockage est disponible.</small>
+<button id="save">Valider mes choix</button><button id="back">Retour</button></div></section></dialog>`;
+        dialog=root.querySelector('dialog');
+        const on=(id,fn)=>root.getElementById(id).addEventListener('click',fn);
+        on('deny',()=>save(false));on('accept',()=>save(true));
+        on('more',()=>panel(true));on('back',()=>panel(false));on('save',()=>save());
+        dialog.addEventListener('cancel',e=>{e.preventDefault();if(!root.getElementById('options').hidden)panel(false);else dialog.close();});
+        dialog.addEventListener('close',()=>{document.documentElement.classList.remove('af-choosing-cookies');});
+      }
+      if(dialog.open)return;
+      for(const k of flags)root.getElementById(k).checked=allowed(k);
+      try{root.getElementById('total').textContent=allowed('statistics')?' · '+(localStorage.getItem(visits)||0):'';}catch(_){}
+      panel(false);
+      document.documentElement.classList.add('af-choosing-cookies');
+      dialog.showModal();
+    }
+    if(document.getElementById('af-inline-policy')){
+      reconcile();
+      const style=document.createElement('style');
+      style.textContent='html.af-choosing-cookies,html.af-choosing-cookies body{overflow:hidden!important} [data-af-cookies]{cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}';
+      document.head.append(style);
+      document.addEventListener('click',e=>{
+        if(e.target.closest?.('[data-af-cookies]')){e.preventDefault();open();}
+      },true);
+      window.addEventListener('storage',e=>{
+        if(e.key!==key && e.key!==null)return;
+        choice=read();memory.clear();reconcile();
+        if(dialog?.open)dialog.close();
+      });
+      const intro=document.getElementById('intro');
+      const observer=new MutationObserver(start);
+      function start(){
+        if(!choice && intro && intro.getClientRects().length && !intro.classList.contains('out') &&
+          !document.documentElement.matches('.no-intro,.af-intro-finished'))return;
+        observer.disconnect();
+        if(!choice)open();
+      }
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+      if(intro)observer.observe(intro,{attributes:true,attributeFilter:['class','style']});
+      start();
+    }
+    return {get,set,allowed};
+  })();
   function readHeroLocal() { try { return JSON.parse(localStorage.getItem(HERO_LS) || "{}") || {}; } catch (error) { return {}; } }
   /* Le bandeau est toujours repris depuis le serveur : aucune ancienne image locale ne réapparaît au rechargement. */
   var state = { products: [], adminProducts: [], category: "", term: "", catalogOrigin:"", catalogStock:false, catalogSort:"default", maxUnitPrice:"", wantedUnits:"", buyingMode:"", context: { kind: "public" }, timers: [], heroTimer: null, rotationTimer: null, rotationStep: 0, heroIdx: 0, imgs: {}, imgErr: {}, hero: {}, aiPolling: {}, partner: null, partnerAdmin: null, disputes: [], disputeFiles: [], disputesAdmin: [], adminDisputeFiles: [], cart: [], favorites: [], currency: { code: "", rates: {}, loading: false } };
@@ -272,7 +433,7 @@
   }
   function preferredCurrency() {
     var saved = "";
-    try { saved = String(localStorage.getItem("afriflow_market_currency") || "").toUpperCase(); } catch (error) {}
+    try { saved = String(privacy.get("afriflow_market_currency","") || "").toUpperCase(); } catch (error) {}
     return ["XOF", "XAF", "EUR", "USD", "GBP", "CHF", "CAD", "CNY", "JPY", "ZAR"].indexOf(saved) > -1 ? saved : detectedCurrency();
   }
   function currentCurrency() { return state.currency.code || preferredCurrency(); }
@@ -2078,7 +2239,7 @@
   function publicMode(){
     return inCustomerPreview()||(!isAdmin()&&!rolePanel);
   }
-  function marketPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(_){return fallback;}}
+  function marketPref(key,fallback){try{return privacy.get(key,fallback);}catch(_){return fallback;}}
   function publicLang(){return marketPref("af_market_lang","fr")==="en"?"en":"fr";}
   function publicTheme(){return marketPref("af_market_theme","light")==="dark"?"dark":"light";}
   function mt(fr,en){return publicLang()==="en"?en:fr;}
@@ -2181,7 +2342,7 @@
       [["benin","Bénin · Patrimoine","Voodoo_Temple_(Ouidah,_Benin).jpg"],["cacao-pays","Côte d’Ivoire · Cacao","Cacao_fruit_in_C%C3%B4te_d%27Ivoire_(6).JPG"],["senegal","Sénégal · Île de Gorée","Island_of_Gor%C3%A9e,_Senegal.jpg"],["kenya","Kenya · Thé","Tea_Plantations_Kenya.jpg"]].map(function(a){return '<figure>'+publicPhoto(a[0],a[1])+'<figcaption><a href="https://commons.wikimedia.org/wiki/File:'+a[2]+'" target="_blank" rel="noopener noreferrer">'+a[1]+'</a></figcaption></figure>';}).join("")+
       '</div></section><section class="afm-steps"><h3>'+mt("Commander, c’est simple","How to order")+'</h3><ol><li>'+mt("Choisissez vos produits","Choose products")+'</li><li>'+mt("Demandez confirmation du total et de la livraison","Confirm your total and shipping")+'</li><li>'+mt("Recevez et vérifiez","Receive and check")+'</li></ol></section>'+
       '<section class="afm-trust"><h3>'+mt("Acheter en confiance","Buy with confidence")+'</h3><p>'+mt("AfriFlow confirme les frais, le délai et les conditions de retour avant votre commande. Aucun paiement par carte ou Mobile Money n’est activé dans cette vitrine.","AfriFlow confirms shipping costs, dates and return terms before your order. Online card and mobile payments are not enabled in this storefront.")+'</p></section>'+
-      '<footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>'+mt("Du territoire africain vers le monde.","From Africa to the world.")+'</p><a href="mailto:afriflow.info@gmail.com">Contact AfriFlow</a></footer>';
+      '<footer class="afm-foot"><strong>AfriFlow Marketplace</strong><p>'+mt("Du territoire africain vers le monde.","From Africa to the world.")+'</p><a href="mailto:afriflow.info@gmail.com">Contact AfriFlow</a> · <a href="#cookies" data-af-cookies>'+mt("Gérer mes cookies","Cookie settings")+'</a></footer>';
   }
   var mobileStoreView="home";
   var mobileStoreMedia=window.matchMedia("(max-width: 700px)");
@@ -2235,7 +2396,7 @@
       intro=mt("Ton espace client AfriFlow","Your AfriFlow account");
       body=roleActions()+mobileStoreGroup(mt("Mon profil","My profile"),'<div class="afm-mobile-account-card">'+icon("user")+'<p>'+(guest?mt("Connecte-toi pour accéder à ton profil.","Sign in to access your profile."):mt("Tu es connecté à ton compte AfriFlow.","You are signed in to your AfriFlow account."))+'</p>'+(guest?'<button type="button" id="afMarketSignIn" class="afm-add">'+mt("Se connecter","Sign in")+'</button>':'<button type="button" id="afMarketAccount" class="afm-add">'+mt("Mon profil","My profile")+'</button><button type="button" id="afMarketSignOut" class="afm-quote-trigger">'+mt("Déconnexion","Sign out")+'</button>')+'</div>')+
       mobileStoreGroup(mt("Retrouver mes achats","Shopping shortcuts"),'<div class="afm-mobile-jumps">'+mobileStoreLink("cart","Mon panier","My cart","bag")+mobileStoreLink("favorites","Mes favoris","My favourites","heart")+mobileStoreLink("categories","Catégories","Categories","grid")+'</div>')+
-      mobileStoreGroup(mt("Aide et contact","Help and contact"),'<div class="afm-mobile-account-links"><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a></div>');
+      mobileStoreGroup(mt("Aide et contact","Help and contact"),'<div class="afm-mobile-account-links"><a href="mailto:afriflow.info@gmail.com">'+mt("Contacter AfriFlow","Contact AfriFlow")+'</a><a href="#cookies" data-af-cookies>'+mt("Gérer mes cookies","Cookie settings")+'</a></div>');
     }
     return '<main class="afm-customer-panel afm-customer-panel-'+tab[0]+'" aria-labelledby="afMobileStoreTitle"><header><div><h2 id="afMobileStoreTitle" tabindex="-1">'+mt(tab[1],tab[2])+'</h2><p>'+intro+'</p></div><button type="button" class="afm-customer-close" data-mobile-store="home" aria-label="'+mt("Fermer","Close")+'">×</button></header>'+body+'</main>';
   }
@@ -2284,7 +2445,11 @@
     var loading=publicCatalogStatus==="loading";
     if(!state.catalogSort||state.catalogSort==="default"){
       var rank=new Map(["mango"].concat(publicImageLabels.map(function(x){return x.key;})).map(function(key,index){return [key,index];}));
-      products.sort(function(a,b){return (rank.get(publicAssetKey(a))??100)-(rank.get(publicAssetKey(b))??100);});
+      const preferred=new Set();
+      if(!filtered && privacy.allowed('recommendations')){
+        for(const p of state.products)if(p.category && state.favorites.includes(p.id))preferred.add(p.category);
+      }
+      products.sort(function(a,b){return Number(preferred.has(b.category))-Number(preferred.has(a.category)) || (rank.get(publicAssetKey(a))??100)-(rank.get(publicAssetKey(b))??100);});
     }
     var shell='<section class="afm-public-shell afm-public-wax afm-public-sourcing'+(publicTheme()==="dark"?" afm-night":"")+'" lang="'+publicLang()+'">';
     if(mobileStoreMedia.matches&&mobileStoreView!=="home")return shell+mobileStorePanel()+'</section>'+mobileStoreDock();
@@ -2334,7 +2499,7 @@
     };});
     root.querySelectorAll("[data-afm-theme],[data-pub-lang]").forEach(function(b){b.onclick=function(){
       var theme=b.dataset.afmTheme,lang=b.dataset.pubLang;
-      try{localStorage.setItem(theme?"af_market_theme":"af_market_lang",theme||lang);}catch(_){}
+      try{privacy.set(theme?"af_market_theme":"af_market_lang",theme||lang);}catch(_){}
       var pos=window.scrollY||0;render();window.scrollTo(0,pos);
       root.querySelector(theme?'[data-afm-theme="'+theme+'"]':'[data-pub-lang="'+lang+'"]')?.focus({preventScroll:true});
     };});
@@ -2463,7 +2628,7 @@
     [el("afMarketProfile"), el("afMarketAccount")].forEach(function (button) { if (button) button.onclick = function () { if(!marketAccountSignedIn()){notice("Votre session n’est plus disponible. Rechargez AfriFlow.");return;} if (window.AfriProfileOpen) window.AfriProfileOpen(); else notice("Votre profil est indisponible pour le moment."); }; });
     var signOut = el("afMarketSignOut"); if (signOut) signOut.onclick = function () { if (window.logout) window.logout(); };
     var cart = el("afMarketCart"); if (cart) cart.onclick = function(){if(publicMode()&&mobileStoreMedia.matches&&mobileStoreView!=="cart")openMobileStore("cart");else openCart();};
-    var currency = el("afCurrency"); if (currency) currency.onchange = function () { try { localStorage.setItem("afriflow_market_currency", currency.value); } catch (error) {} state.currency.code = currency.value; state.currency.rates = {}; render(); loadCurrencyRates(); };
+    var currency = el("afCurrency"); if (currency) currency.onchange = function () { try { privacy.set("afriflow_market_currency", currency.value); } catch (error) {} state.currency.code = currency.value; state.currency.rates = {}; render(); loadCurrencyRates(); };
     var partner = el("afPartnerCatalog"); if (partner) partner.onclick = returnToStore;
     var shareholder = el("afShareholderCatalog"); if (shareholder) shareholder.onclick = returnToStore;
     var refreshPartner = el("afPartnerRefresh"); if (refreshPartner) refreshPartner.onclick = loadPartnerPortal;
@@ -2848,7 +3013,7 @@
     }
     root.querySelectorAll("[data-afm-lang],[data-afm-theme]").forEach(function(button){
       button.addEventListener("click",function(){
-        try{localStorage.setItem(button.dataset.afmLang?"af_market_lang":"af_market_theme",button.dataset.afmLang||button.dataset.afmTheme);}catch(_){}
+        try{privacy.set(button.dataset.afmLang?"af_market_lang":"af_market_theme",button.dataset.afmLang||button.dataset.afmTheme);}catch(_){}
         draw();
       });
     });

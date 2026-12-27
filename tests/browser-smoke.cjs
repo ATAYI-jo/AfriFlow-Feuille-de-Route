@@ -28,6 +28,12 @@ function serve(req, res) {
     fs.createReadStream(safe).pipe(res);
   });
 }
+async function declineOptionalStorage(page) {
+  await page.evaluate(() => document.getElementById('introSkip')?.click());
+  await page.locator('#afCookieSettings #deny').click();
+  const choice=await page.evaluate(()=>JSON.parse(localStorage.getItem('af_cookie_choices_v1')));
+  assert.deepEqual([choice.preferences,choice.statistics,choice.recommendations],[false,false,false]);
+}
 test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 90000 }, async () => {
   const server = http.createServer(serve);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -44,6 +50,7 @@ test('Anonymous page boots and locally hosted JavaScript loads', { timeout: 9000
       }
     });
     await page.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await declineOptionalStorage(page);
     await page.waitForTimeout(2000);
     assert.equal(await page.title(), 'AfriFlow – Produits africains et demandes de devis');
     assert.equal(await page.locator('#introVideo').count(), 1);
@@ -286,6 +293,7 @@ test('Account recovery accepts an AF login and returns to the email field', asyn
       null,{id:'fixture',quantity:'2'},{id:'invalid',quantity:-1}
     ])));
     await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
+    await declineOptionalStorage(page);
     await page.evaluate(()=>window.AfriMarket.openPublic());
     await page.waitForFunction(() => document.querySelector('#afMarketCart b')?.innerText === '2', null, {timeout: 10000});
     assert.equal(await page.locator('#afMarketCart b').innerText(),'2');
@@ -312,6 +320,7 @@ test('Document formatting and second-factor challenge work with the production p
     browser=await chromium.launch();
     const page=await browser.newPage({viewport:{width:360,height:720}});
     await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
+    await declineOptionalStorage(page);
     assert.equal(await page.evaluate(()=>window.afCleanRichText('<p><strong>AfriFlow</strong></p><form></form>')), '<p><strong>AfriFlow</strong></p>');
     await page.evaluate(()=>{
       let currentLevel='aal1';
