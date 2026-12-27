@@ -1000,6 +1000,8 @@ async function open({meeting,visio,serverNow,record},account){
       else if(typeof data.text==="string")message(p.name||"Membre",data.text.slice(0,500));
     }catch{}
   });
+  room.on(E.TrackUnsubscribed,()=>queueMicrotask(draw));
+  room.on(E.TrackUnpublished,()=>queueMicrotask(draw));
   for(const event of [E.TrackSubscribed,E.TrackUnsubscribed,E.TrackMuted,E.TrackUnmuted,E.LocalTrackPublished,E.LocalTrackUnpublished,E.Reconnected])room.on(event,draw);
   for(const event of [E.LocalTrackPublished,E.LocalTrackUnpublished,E.TrackMuted,E.TrackUnmuted])room.on(event,syncShareIndicator);
   shareNativeTimer=setInterval(syncShareIndicator,2000);
@@ -1314,7 +1316,7 @@ async function open({meeting,visio,serverNow,record},account){
       renderItems();
     });
     bind("minutes",()=>{
-      const lines=["COMPTE RENDU À VALIDER",meeting.title,new Date().toLocaleString("fr-FR"),"Décisions et tâches",...items,"Contributions reçues en séance",...[...get("feed").children].map(el=>el.dataset.summary)];
+      const lines=["COMPTE RENDU À VALIDER",meeting.title,new Date().toLocaleString("fr-FR"),...(get("include").checked&&summary.value.trim()?["Synthèse à relire",summary.value.trim()]:[]),"Décisions et tâches",...items,"Contributions reçues en séance",...[...get("feed").children].map(el=>el.dataset.summary)];
       save(URL.createObjectURL(new Blob([lines.join("\n\n")],{type:"text/plain;charset=utf-8"})),"compte-rendu.txt");
     });
     const questions=new Map();
@@ -1524,10 +1526,10 @@ async function open({meeting,visio,serverNow,record},account){
       const line=document.createElement("p");
       const time=new Date().toLocaleTimeString("fr-FR");
       line.textContent=time+" · "+name+" — "+body;
-      transcript.append(line);if(transcript.children.length>500)transcript.firstChild.remove();
+      transcript.append(line);translateLine(line,name,body);if(transcript.children.length>500)transcript.firstChild.remove();
       transcript.scrollTop=transcript.scrollHeight;
       if(!get("overlay").checked)return;
-      caption.textContent=name+" — "+body;caption.hidden=false;
+      caption.removeAttribute("lang");caption.textContent=name+" — "+body;caption.hidden=false;
       clearTimeout(hideCaption);hideCaption=setTimeout(()=>caption.hidden=true,6500);
     }
     function sendCaption(body){
@@ -1597,6 +1599,271 @@ async function open({meeting,visio,serverNow,record},account){
     });
     const releaseMedia=disposeTools;
     disposeTools=()=>{stopSpeech("");clearTimeout(hideCaption);releaseMedia()};
+    const fx=document.createElement("details");
+    fx.hidden=meeting.mode==="audio";
+    fx.innerHTML=`<summary>Arrière-plan et caméra</summary>
+      <p>Choisis un effet avant d’activer la caméra. Le premier chargement récupère le modèle de Google. La vidéo est traitée sur cet appareil.</p>
+      <select id="am-background" aria-label="Arrière-plan">
+        <option value="none">Aucun effet</option><option value="blur">Flou</option>
+        <option value="green">Studio vert</option><option value="sky">Horizon bleu</option>
+        <option value="custom">Mon image</option></select>
+      <input id="am-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Image locale">
+      <button id="am-apply">Appliquer</button>
+      <button id="am-reverse">Retourner la caméra</button>
+      <p id="am-fxstatus" role="status"></p>`;
+    recPanel.before(fx);
+    const bg=get("background"),photo=get("photo"),fxStatus=get("fxstatus"),camera=q("#camera");
+    const cameraTrack=()=>local.getTrackPublication?.(Track.Source.Camera)?.track;
+    let chosen="none",custom=null,model=null,currentFx=null,loadingFx=false;
+    const fxBase="/vendor/af-vision-0.10.18/";
+    const fxAvailable=!!(HTMLCanvasElement.prototype.captureStream&&window.WebAssembly&&window.crypto?.subtle);
+    bg.disabled=get("apply").disabled=!fxAvailable;
+    if(!fxAvailable)fxStatus.textContent="Effets vidéo indisponibles sur cet appareil.";
+    bg.onchange=()=>{photo.hidden=bg.value!=="custom"};
+    get("reverse").hidden=!navigator.mediaDevices?.enumerateDevices;
+    bind("reverse",async()=>{
+      const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId);
+      if(!local.isCameraEnabled||list.length<2)return feedback("Active la caméra sur un appareil avec plusieurs objectifs.");
+      const index=list.findIndex(d=>d.deviceId===room.getActiveDevice("videoinput"));
+      if(!await room.switchActiveDevice("videoinput",list[(index+1)%list.length].deviceId))throw Error();
+    });
+    async function segmenter(){
+      if(model)return model;
+      const {ImageSegmenter}=await import("/vendor/af-vision-0.10.18/vision_bundle.mjs");
+      const res=await fetch("https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/1/selfie_segmenter_landscape.tflite",{credentials:"omit",referrerPolicy:"no-referrer"});
+      if(!res.ok)throw Error("model");
+      const bytes=new Uint8Array(await res.arrayBuffer());
+      const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
+      if(digest!=="490e9ea734313e0de10fa0cd9e3c6133e36ea4db2b7a49bde9ef019f72796b8e")throw Error("model integrity");
+      const instance=await ImageSegmenter.createFromOptions({wasmLoaderPath:fxBase+"vision_wasm_internal.js",wasmBinaryPath:fxBase+"vision_wasm_internal.wasm"},
+        {baseOptions:{modelAssetBuffer:bytes},runningMode:"VIDEO",outputConfidenceMasks:true,outputCategoryMask:false});
+      if(closed){instance.close();throw Error("closed")}
+      return model=instance;
+    }
+    function processor(){
+      let timer,video,out;
+      const canvas=document.createElement("canvas"),mask=document.createElement("canvas"),input=document.createElement("canvas");
+      const pen=canvas.getContext("2d"),mp=mask.getContext("2d"),ip=input.getContext("2d");
+      input.width=256;input.height=144;
+      function paint(){
+        if(closed||!video||video.readyState<2||!video.videoWidth)return;
+        try{
+          const w=canvas.width,h=canvas.height;
+          ip.drawImage(video,0,0,256,144);
+          model.segmentForVideo(input,performance.now(),result=>{
+            const m=result.confidenceMasks[0],arr=m.getAsFloat32Array();
+            if(mask.width!==m.width||mask.height!==m.height){mask.width=m.width;mask.height=m.height}
+            const image=mp.createImageData(m.width,m.height);
+            for(let i=0;i<arr.length;i++)image.data[4*i+3]=Math.min(1,Math.max(0,(arr[i]-.24)*2))*255;
+            mp.putImageData(image,0,0);
+          });
+          pen.clearRect(0,0,w,h);pen.drawImage(mask,0,0,w,h);
+          pen.globalCompositeOperation="source-in";pen.drawImage(video,0,0,w,h);
+          pen.globalCompositeOperation="destination-over";
+          if(chosen==="blur"&&"filter" in pen){
+            pen.filter="blur(16px)";pen.drawImage(video,-32,-32,w+64,h+64);pen.filter="none";
+          }else if(chosen==="custom"&&custom){
+            const ratio=Math.max(w/custom.width,h/custom.height);
+            pen.drawImage(custom,(w-custom.width*ratio)/2,(h-custom.height*ratio)/2,custom.width*ratio,custom.height*ratio);
+          }else{
+            const grad=pen.createLinearGradient(0,0,w,h);
+            grad.addColorStop(0,chosen==="sky"?"#c5e0ff":"#cceade");grad.addColorStop(1,chosen==="sky"?"#335881":"#104e40");
+            pen.fillStyle=grad;pen.fillRect(0,0,w,h);
+          }
+          pen.globalCompositeOperation="source-over";
+        }catch{
+          pen.globalCompositeOperation="source-over";pen.fillStyle="#174538";pen.fillRect(0,0,canvas.width,canvas.height);
+          clearInterval(timer);fxStatus.textContent="Effet interrompu. Coupe puis réactive ta caméra.";
+        }
+      }
+      return {name:"AfriMeet portrait",
+        async init({track,element}){
+          video=element;video.playsInline=true;
+          const s=track.getSettings(),ratio=(s.width||640)/(s.height||360);
+          canvas.width=ratio>=1?640:360;canvas.height=2*Math.round(canvas.width/ratio/2);
+          pen.fillStyle="#174538";pen.fillRect(0,0,canvas.width,canvas.height);
+          this.processedTrack=out=canvas.captureStream(15).getVideoTracks()[0];
+          timer=setInterval(paint,80);currentFx=this;
+        },
+        async restart(opts){await this.destroy();await this.init(opts)},
+        async destroy(){clearInterval(timer);out?.stop();video=null;if(currentFx===this)currentFx=null}
+      };
+    }
+    bind("apply",async()=>{
+      if(loadingFx)return;
+      loadingFx=true;camera.disabled=true;bg.disabled=true;
+      const next=bg.value;
+      try{
+        let image=null;
+        if(next==="custom"){
+          const f=photo.files[0];
+          if(!f||f.size>8000000||!["image/png","image/jpeg","image/webp"].includes(f.type))throw Error();
+          image=await createImageBitmap(f,{resizeWidth:1280});
+        }
+        if(next!=="none"){fxStatus.textContent="Chargement du modèle local…";await segmenter()}
+        if(closed){image?.close();return}
+        const track=cameraTrack();
+        if(next==="none"&&track?.getProcessor?.())await track.stopProcessor();
+        if(next!=="none"&&local.isCameraEnabled&&track&&!track.getProcessor?.())await track.setProcessor(processor());
+        custom?.close();custom=image;chosen=next;
+        fxStatus.textContent=next==="none"?"Effets désactivés.":local.isCameraEnabled?"Effet appliqué.":"Effet prêt. Active la caméra.";
+      }catch{bg.value=chosen;bg.onchange();fxStatus.textContent="Effet non appliqué. Vérifie le navigateur, la connexion ou le fichier image."}
+      finally{loadingFx=false;camera.disabled=false;bg.disabled=false}
+    });
+    if(!("filter" in document.createElement("canvas").getContext("2d")))bg.querySelector('[value="blur"]').disabled=true;
+    button(camera,async()=>{
+      if(loadingFx)return;
+      if(local.isCameraEnabled){
+        const track=cameraTrack();
+        if(track?.getProcessor?.()){
+          try{await local.setCameraEnabled(false);await local.unpublishTrack(track)}
+          finally{track.stop();await currentFx?.destroy();draw()}
+        }
+        else await local.setCameraEnabled(false);
+        return;
+      }
+      if(chosen==="none")return local.setCameraEnabled(true);
+      const old=cameraTrack();
+      if(old){await local.unpublishTrack(old);old.stop()}
+      const track=await window.LivekitClient.createLocalVideoTrack({resolution:{width:640,height:360,frameRate:20}});
+      try{
+        await track.setProcessor(processor());if(closed)throw Error();
+        await local.publishTrack(track,{source:Track.Source.Camera,simulcast:false});fxStatus.textContent="Effet appliqué.";draw();
+      }catch(error){track.stop();await currentFx?.destroy();throw error}
+    });
+    const disposeVideo=disposeTools;
+    disposeTools=()=>{disposeVideo();currentFx?.destroy();custom?.close();try{model?.close()}catch{}};
+    const openPoll=document.createElement("button");
+    openPoll.id="am-show-poll";openPoll.hidden=true;openPoll.textContent="Voir le vote";
+    openPoll.onclick=()=>{show(false);paintPoll();poll.querySelector("button")?.focus()};
+    get("close").before(openPoll);
+    const pollChanges=new MutationObserver(()=>{openPoll.hidden=poll.hidden||!current||current.done});
+    pollChanges.observe(poll,{attributes:true,attributeFilter:["hidden"],childList:true});
+    const oldDispose=disposeTools;
+    disposeTools=()=>{pollChanges.disconnect();oldDispose()};
+    const toolsAI=document.createElement("details");
+    toolsAI.innerHTML=`<summary>Traduction et synthèse</summary>
+      <p>Traitement local. Le navigateur peut télécharger un modèle lors de la première utilisation.</p>
+      <label>Langue des sous-titres reçus<select id="am-original"></select></label>
+      <label>Traduire vers<select id="am-target"></select></label>
+      <button id="am-translate">Traduire les prochains sous-titres</button>
+      <p id="am-translation" role="status"></p>
+      <p>La synthèse reprend les contributions publiques et les sous-titres reçus. Vérifie le texte avant de le partager.</p>
+      <button id="am-outline">Préparer le bilan</button><button id="am-ai">Résumer avec l’IA locale</button>
+      <p id="am-ai-status" role="status"></p>
+      <textarea id="am-summary" rows="6" aria-label="Synthèse à relire" placeholder="Synthèse modifiable"></textarea>
+      <label><input id="am-include" type="checkbox"> Inclure la synthèse dans le compte rendu</label>`;
+    subtitles.after(toolsAI);
+    const original=get("original"),target=get("target"),translation=get("translation"),summary=get("summary"),aiStatus=get("ai-status");
+    for(const [code,label] of [["fr","Français"],["en","Anglais"],["es","Espagnol"],["pt","Portugais"],["de","Allemand"],["ar","Arabe"]]){
+      for(const select of [original,target])select.add(new Option(label,code));
+    }
+    target.value="en";
+    let translator=null,assistant=null,latestLine=null;
+    const canTranslate=!!window.Translator?.create;
+    get("translate").hidden=original.parentElement.hidden=target.parentElement.hidden=!canTranslate;
+    if(!canTranslate)translation.textContent="Traduction locale indisponible sur ce navigateur.";
+    function stopTranslator(){
+      translator?.destroy();translator=null;original.disabled=target.disabled=false;
+      get("translate").textContent="Traduire les prochains sous-titres";translation.textContent="";
+    }
+    bind("translate",async()=>{
+      if(translator)return stopTranslator();
+      if(original.value===target.value){translation.textContent="Choisis deux langues différentes.";return}
+      original.disabled=target.disabled=true;
+      const options={sourceLanguage:original.value,targetLanguage:target.value};
+      try{
+        translation.textContent="Préparation de la traduction locale…";
+        translator=await window.Translator.create(options);
+        if(closed)return stopTranslator();
+        get("translate").textContent="Arrêter la traduction";translation.textContent="Traduction active sur cet appareil.";
+      }catch{stopTranslator();translation.textContent="Traduction indisponible pour ces langues sur cet appareil."}
+    });
+    async function translateLine(line,name,body){
+      latestLine=line;
+      const active=translator;
+      if(!active||name==="Vous")return;
+      try{
+        const result=await active.translate(body);
+        if(closed||translator!==active||!line.isConnected)return;
+        const translated=document.createElement("span");
+        translated.lang=target.value;translated.dir="auto";translated.textContent=" → "+result;
+        line.append(document.createElement("br"),translated);
+        if(latestLine===line&&get("overlay").checked){
+          caption.textContent=name+" — "+result;caption.lang=target.value;caption.hidden=false;
+          clearTimeout(hideCaption);hideCaption=setTimeout(()=>caption.hidden=true,6500);
+        }
+      }catch{if(active===translator)translation.textContent="Un sous-titre n’a pas pu être traduit."}
+    }
+    const contributions=()=>[...get("feed").children].map(el=>el.dataset.summary);
+    const summaryInput=()=>[...contributions(),...[...transcript.children].map(p=>p.textContent)].join("\n");
+    bind("outline",()=>{
+      const rows=contributions(),parts=["Bilan provisoire · "+meeting.title];
+      for(const kind of ["Ordre du jour","Question","Action proposée","Note"]){
+        const section=rows.filter(s=>s.startsWith(kind+" · "));
+        if(section.length)parts.push(kind+"\n"+section.join("\n"));
+      }
+      const last=[...transcript.children].slice(-5).map(p=>p.textContent);
+      if(last.length)parts.push("Dernières interventions sous-titrées\n"+last.join("\n"));
+      summary.value=parts.join("\n\n");aiStatus.textContent=parts.length===1?"Aucune contribution reçue.":"Bilan structuré à relire.";
+    });
+    if(!window.Summarizer?.create){
+      get("ai").hidden=true;aiStatus.textContent="Le bilan structuré reste disponible sans modèle d’IA.";
+    }
+    bind("ai",async()=>{
+      const input=summaryInput().trim();if(!input){aiStatus.textContent="Aucune contribution à résumer.";return}
+      try{
+        aiStatus.textContent="Préparation du résumé…";
+        if(!assistant)assistant=await window.Summarizer.create({type:"key-points",format:"plain-text",length:"medium",outputLanguage:"fr"});
+        if(closed){assistant.destroy();return}
+        summary.value=await assistant.summarize(input.slice(-10000));summary.lang="fr";
+        aiStatus.textContent=(input.length>10000?"Derniers 10 000 caractères. ":"")+"Résumé automatique à vérifier.";
+      }catch{aiStatus.textContent="Résumé indisponible. Utilise le bilan structuré."}
+    });
+    const disposeAI=disposeTools;
+    disposeTools=()=>{disposeAI();stopTranslator();assistant?.destroy()};
+    const tally=document.createElement("details");
+    tally.innerHTML=`<summary>Quorum et vote pondéré</summary>
+      <p>Simulation locale réservée au modérateur. Les poids sont saisis manuellement et ne certifient aucun droit de vote. Les invités déconnectés restent dans le total.</p>
+      <label>Quorum minimum (%) <input id="am-limit" type="number" min="1" max="100" step="0.01" value="50"></label>
+      <p id="am-quorum" role="status"></p><p id="am-weights"></p>
+      <button id="am-tally-save">Exporter la simulation</button>
+      <details><summary>Poids des invités</summary><div id="am-electors"></div></details>`;
+    tally.hidden=!visio.moderator||!rosterById.size;
+    get("presence").after(tally);
+    const weights=new Map();
+    function refreshQuorum(){
+      if(tally.hidden)return;
+      const threshold=get("limit"),values=[0,0,0];
+      let total=0,present=0;
+      const online=new Set([local.identity,...[...room.remoteParticipants.values()].map(p=>p.identity)]);
+      let valid=!!threshold.value&&threshold.validity.valid;
+      for(const [id,field] of weights){
+        if(!field.value||!field.validity.valid)valid=false;
+        const weight=field.valueAsNumber;
+        total+=weight;if(online.has(id))present+=weight;
+        const answer=current?.votes.get(id);if(Number.isInteger(answer))values[answer]+=weight;
+      }
+      valid=valid&&total>0;
+      get("tally-save").disabled=!valid;
+      get("quorum").textContent=valid?"Présence pondérée : "+present+" / "+total+" ("+(present*100/total).toFixed(2)+" %) · Seuil "+threshold.value+" % "+(present*100>=total*threshold.valueAsNumber?"atteint":"non atteint"):"Vérifie le seuil et les poids entiers. Le total doit être positif.";
+      get("weights").textContent=valid&&current?current.question+" · "+(current.done?"Clôturé":"En cours")+"\n"+choices.map((label,i)=>label+" : "+values[i]).join(" · ")+"\nRésultats reçus sur cet appareil, votes antérieurs à une déconnexion inclus.":"";
+    }
+    if(!tally.hidden){
+      for(const [id,person] of rosterById){
+        const label=document.createElement("label"),field=document.createElement("input");
+        label.textContent=person.name+" ";field.type="number";field.min="0";field.max="1000000";field.step="1";field.value="1";
+        label.append(field);weights.set(id,field);get("electors").append(label);
+      }
+      tally.oninput=tally.ontoggle=refreshQuorum;
+      const timer=setInterval(()=>{if(!box.hidden&&tally.open)refreshQuorum()},1000),previous=disposeTools;
+      disposeTools=()=>{clearInterval(timer);previous()};
+      get("tally-save").onclick=()=>{
+        refreshQuorum();if(get("tally-save").disabled)return;
+        const lines=["Simulation locale non certifiée",meeting.title,new Date().toLocaleString("fr-FR"),get("quorum").textContent,get("weights").textContent];
+        save(URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"})),"simulation.txt");
+      };
+    }
     toggle.addEventListener("click",()=>toggle.textContent="•••");
   }
   try{installTools()}catch(error){console.warn("AfriMeet outils",error.name)}

@@ -102,6 +102,19 @@ const assert=require("node:assert/strict");
  await page.fill("#am-manual","Bonjour au groupe");await page.click("#am-caption-send");
  assert.match(await page.locator("#am-transcript").innerText(),/Bonjour au groupe/);
  await page.getByText("Sous-titres et transcription",{exact:true}).click();
+ await page.getByText("Traduction et synthèse",{exact:true}).click();
+ await page.click("#am-outline");assert.match(await page.inputValue("#am-summary"),/Bonjour au groupe/);
+ await page.getByText("Traduction et synthèse",{exact:true}).click();
+ assert.equal(await page.locator("#am-electors").evaluate(e=>e.closest("details").parentElement.hidden),!moderator);
+ if(moderator){
+   await page.getByText("Quorum et vote pondéré",{exact:true}).click();
+   await page.getByText("Poids des invités",{exact:true}).click();
+   await page.locator("#am-electors input").first().fill("3");
+   assert.match(await page.innerText("#am-quorum"),/5 \/ 7/);
+   assert.match(await page.innerText("#am-weights"),/Oui : 3/);
+   await page.fill("#am-limit","80");assert.match(await page.innerText("#am-quorum"),/non atteint/);
+   await page.getByText("Quorum et vote pondéré",{exact:true}).click();
+ }
  await page.getByText("Questions et notes partagées",{exact:true}).click();
  await page.fill("#am-post","Ordre de passage");await page.click("#am-send");
  assert.match(await page.locator("#am-feed").innerText(),/Ordre de passage/);
