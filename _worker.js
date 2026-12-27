@@ -1,6 +1,14 @@
 // Pages serves only the exact public paths listed as exclusions in _routes.json.
 // Every other request ends here, without looking up repository assets.
 const publicRoutes = new Set([
+  "/assets/afrimeet/emoji/NOTICE.txt",
+  "/assets/afrimeet/emoji/clap-29a4195264af.webp",
+  "/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",
+  "/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",
+  "/assets/afrimeet/emoji/like-c4ddea0129b2.webp",
+  "/assets/afrimeet/emoji/love-9a2c3f277d15.webp",
+  "/assets/afrimeet/emoji/party-998ce271c578.webp",
+  "/assets/afrimeet/emoji/wow-5904f44149db.webp",
   "/market-store.css",
   "/assets/storefront/mamie-bf0da77f96923e5b.webm",
   "/assets/storefront/mamie-e1d9937d78cc6bbd.webm",

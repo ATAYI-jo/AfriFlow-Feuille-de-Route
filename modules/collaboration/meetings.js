@@ -161,7 +161,7 @@ function drawCard(){
     if(p.live){
       cardDeadline=start+p.m.dur*60000;
       sub='<span class="mt-dot"></span>En cours : '+esc(p.m.title)+' · '+fh(start)+' – '+fh(cardDeadline)+(atts[ATT+p.m.id+":"+me()]?' · pointage enregistré':'');
-      action='<a class="mt-btn" id="meetGo" data-meeting="'+esc(p.m.id)+'" href="?meeting='+encodeURIComponent(p.m.id)+'">'+(p.m.mode==="onsite"?"Pointer":"Rejoindre")+'</a>';
+      action='<a class="mt-btn'+(["visio","audio"].includes(p.m.mode)?" am-meet-join":"")+'" id="meetGo" data-meeting="'+esc(p.m.id)+'" href="?meeting='+encodeURIComponent(p.m.id)+'">'+(p.m.mode==="onsite"?"Pointer":"Rejoindre")+'</a>';
     }else{
       cardDeadline=countdownStart=start;
       sub='Prochaine réunion : '+esc(p.m.title)+' · '+fdt(start);
@@ -682,3 +682,4 @@ setInterval(tickCard,1000);
 document.addEventListener("visibilitychange",tickCard);
 if(me())setTimeout(refresh,1500);
 })();
+

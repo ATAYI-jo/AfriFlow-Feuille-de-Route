@@ -1,0 +1,17 @@
+AfriMeet animated reactions — Google Noto Emoji
+
+Original work: Animated Noto Emoji, Google LLC.
+Project and official licensing: https://googlefonts.github.io/noto-emoji-files/?view=docs
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Modifications by AfriFlow: original WebP animations resized to 192 × 192 pixels, re-encoded and configured to play once rather than loop indefinitely. Emoji artwork and animation sequences retained.
+No endorsement by Google is implied.
+
+Source for each file (downloaded from the official Google Noto Emoji project):
+clap: https://fonts.gstatic.com/s/e/notoemoji/latest/1f44f/512.webp
+like: https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp
+love: https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp
+laugh: https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp
+wow: https://fonts.gstatic.com/s/e/notoemoji/latest/1f62e/512.webp
+party: https://fonts.gstatic.com/s/e/notoemoji/latest/1f389/512.webp
+hand: https://fonts.gstatic.com/s/e/notoemoji/latest/270b/512.webp

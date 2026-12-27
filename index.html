@@ -107,7 +107,7 @@ html #intro::before,html #intro::after{display:none!important;content:none!impor
 html #intro #introVideo{position:relative!important;z-index:2!important;box-sizing:border-box!important;width:min(100%,1200px)!important;height:100%!important;max-width:100%!important;max-height:100%!important;padding:clamp(12px,4vw,42px)!important;object-fit:contain!important;object-position:center!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;mix-blend-mode:normal!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media(max-width:640px){html #intro #introVideo{width:100%!important;height:100%!important;padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))!important}}
 </style>
-<link rel="stylesheet" href="./market.css?v=8cdf48b3348fa9b1">
+<link rel="stylesheet" href="./market.css?v=b184c0f9ae6283ee">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AfriFlow">
 <meta property="og:title" content="AfriFlow – Accueil">
@@ -117,7 +117,7 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 <meta name="twitter:card" content="summary">
 <meta name="description" content="Feuille de route interactive d’AfriFlow en mode journal avec registre START des connexions.">
 <script>try{if(sessionStorage.getItem("afriflow_intro_seen"))document.documentElement.classList.add("no-intro")}catch(e){}</script>
-<link rel="stylesheet" href="./afriflow-core.css?v=1b9de276ffc72ea7">
+<link rel="stylesheet" href="./afriflow-core.css?v=145bec5b18ac9d94">
 <style>
 /* 2026-11-09 : logo toujours visible au premier plan */
 #view-home .brand { isolation:isolate; }
@@ -214,7 +214,7 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 #afDownloadPanel .af-platform[hidden]{display:none!important}
 </style>\n
 <!-- AfriFlow enhanced brand colors and active-session alerts -->
-<link rel="stylesheet" href="./afriflow-alerts.css?v=ab8a886a867e89ec">
+<link rel="stylesheet" href="./afriflow-alerts.css?v=a77f13d299ce96f0">
 <style id="afri-download-brand-2026">
 /* Floating installation glyph: keep a 48px accessible hit target, without a visible tile. */
 #afPwaInstallArea #afPwaInstallBtn{
@@ -1094,6 +1094,9 @@ collect();sched();
 .mt-btn{flex:none;padding:11px 22px;border-radius:14px;background:#5b5fc7;color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(91,95,199,.35)}
 .mt-card.live{border-color:var(--green)}
 .mt-card.live .mt-btn{background:var(--green);box-shadow:0 8px 20px color-mix(in srgb,var(--green) 40%,transparent)}
+#meetCard .mt-btn.am-meet-join{background:#205e26!important;color:#fff!important;border:0!important;box-shadow:0 6px 16px rgba(32,94,38,.22)!important;text-decoration:none!important}
+#meetCard .mt-btn.am-meet-join:hover{background:#23732a!important;color:#fff!important}
+#meetCard .mt-btn.am-meet-join:focus-visible{outline:2px solid #67b82a;outline-offset:3px}
 .mt-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c0392b;margin-right:7px;animation:mtp 1.4s ease-in-out infinite}
 @keyframes mtp{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.mt-dot{animation:none}}
@@ -1123,12 +1126,12 @@ collect();sched();
 .mt-m th,.mt-m td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem}
 </style>
 
-<link rel="stylesheet" href="./modules/collaboration/attendance.css?v=4ba17d6ef4081264">
+<link rel="stylesheet" href="./modules/collaboration/attendance.css?v=829cb32974b4e286">
 <script src="./modules/collaboration/attendance.js?v=20261126-attendance-display"></script>
 <link rel="stylesheet" href="./modules/collaboration/notification-settings.css?v=20261126-notifications">
 <script src="./modules/collaboration/notification-settings.js?v=20261126-notifications"></script>
-<script src="./modules/collaboration/visio.js?v=a9c5f0c251f75bd2"></script>
-<script src="./modules/collaboration/meetings.js?v=220c1ddc76209eba"></script>
+<script src="./modules/collaboration/visio.js?v=56af0a4fcda09638"></script>
+<script src="./modules/collaboration/meetings.js?v=d80275a1bfd9bbba"></script>
 
 
 
@@ -2978,19 +2981,19 @@ if ('serviceWorker' in navigator) {
 
 <link rel="stylesheet" href="./afriflow-theme-favorites.css?v=20261223-shell-a41ee0489b">
 <link rel="stylesheet" href="./afriflow-catalog-experience.css?v=20261126-news-cards">
-<link rel="stylesheet" href="./afriflow-glass-restore.css?v=95be26404d0c6bff">
+<link rel="stylesheet" href="./afriflow-glass-restore.css?v=e3bfe5ce55e7c939">
 <link rel="stylesheet" href="./afriflow-admin-dashboard.css?v=20261124-admin-v1">
-<link rel="stylesheet" href="./afriflow-overlay-isolation.css?v=cf4851248ab98b77">
+<link rel="stylesheet" href="./afriflow-overlay-isolation.css?v=10545a337acd2c8d">
 <link rel="stylesheet" href="./afriflow-order-cards.css?v=20261223-shell-096223c5a9">
 
 
 
 <link rel="stylesheet" href="./afriflow-market-hero.css?v=20261127-africa-gallery">
 <!-- Design du profil : conserver la position CSS, mais charger après vérification du rôle. -->
-<link rel="stylesheet" id="afAdminProfileAssets" data-profile-href="./afriflow-admin-profile.css?v=0dbfe12b42503a6f" data-profile-src="./afriflow-admin-profile.js?v=131dc64f86dd0b4e">
+<link rel="stylesheet" id="afAdminProfileAssets" data-profile-href="./afriflow-admin-profile.css?v=e8068d26227c64ad" data-profile-src="./afriflow-admin-profile.js?v=131dc64f86dd0b4e">
 <link rel="stylesheet" href="./afriflow-doc-viewer.css?v=20261219-doc-viewer-v26">
 <script src="./afriflow-doc-viewer.js?v=20261219-doc-viewer-v26" defer></script>
-<link rel="stylesheet" href="./afriflow-admin-market.css?v=a25492bce84437c3">
+<link rel="stylesheet" href="./afriflow-admin-market.css?v=b9f9983bfd78a7dd">
 
 <style>#afCustomerPreviewExit{position:fixed;z-index:60;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:4px;border-radius:12px;background:#fffaf0;color:#173b2c;box-shadow:0 2px 8px #0003}#afCustomerPreviewExit button{min-height:44px}</style>
 <div id="afAdminMarketAssets" data-market-src="./afriflow-admin-market.js?v=e9658d8b6ee4a17d" hidden></div>

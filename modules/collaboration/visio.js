@@ -276,6 +276,11 @@ async function open({meeting,visio,serverNow,record},account){
   .am-screen-reaction{isolation:isolate}
   .am-screen-reaction strong{position:relative;z-index:2;display:block;transform-origin:center 65%;will-change:transform}
   .am-screen-reaction small{position:relative;z-index:3}
+  .am-screen-reaction[data-animated="true"] strong{animation:none!important;line-height:0;will-change:auto}
+  .am-screen-reaction .am-animated-symbol{width:clamp(88px,24vmin,170px);height:clamp(88px,24vmin,170px);object-fit:contain;display:block;max-width:none;filter:none}
+  .am-screen-reaction[data-animated="true"] .am-reaction-particle{display:none!important}
+  .am-reaction-credit{flex:1 0 100%;text-align:center;font-size:10px;line-height:1.2;padding:1px;color:inherit;opacity:.8}
+  .am-reaction-credit a{color:inherit;text-decoration:underline}
   .am-screen-reaction[data-kind="laugh"] strong{animation:amLaugh .24s ease-in-out 0s 7 alternate both}
   .am-screen-reaction[data-kind="love"] strong{animation:amHeart .68s ease-in-out 0s 3 both}
   .am-screen-reaction[data-kind="clap"] strong{animation:amClap .29s ease-in-out 0s 6 both}
@@ -497,71 +502,115 @@ async function open({meeting,visio,serverNow,record},account){
     };
   }
   const reactions=Object.freeze({clap:["👏","Bravo"],like:["👍","J’aime"],love:["❤️","Cœur"],laugh:["😂","Rire"],wow:["😮","Surpris"],party:["🎉","Félicitations"]});
-  const reactionTimes=new Map(),flights=new Map(),effects=new Set();
+  // Noto Emoji by Google LLC, CC BY 4.0. Animated WebP (resized, one cycle),
+  // self-hosted to avoid external requests and a heavy animation runtime.
+  const reactionArt=Object.freeze({"clap":["/assets/afrimeet/emoji/clap-29a4195264af.webp",660],"like":["/assets/afrimeet/emoji/like-c4ddea0129b2.webp",720],"love":["/assets/afrimeet/emoji/love-9a2c3f277d15.webp",1800],"laugh":["/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",1770],"wow":["/assets/afrimeet/emoji/wow-5904f44149db.webp",2280],"party":["/assets/afrimeet/emoji/party-998ce271c578.webp",1380],"hand":["/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",1020]});
+  const reactionTimes=new Map(),flights=new Map(),effects=new Set(),effectURLs=new Map(),effectTimers=new Map(),artCache=new Map();
   const tray=q("#am-reactions"),reactionButton=q("#reaction");
   const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   function clearEffects(){
-    for(const node of effects){node.getAnimations?.().forEach(a=>a.cancel());node.remove();}
-    effects.clear();flights.clear();
+    for(const node of [...effects]){node.getAnimations?.().forEach(a=>a.cancel());finishEffect(node);}
+    flights.clear();artCache.clear();
   }
-  function finishEffect(node){effects.delete(node);node.remove();}
+  function finishEffect(node){
+    effects.delete(node);clearTimeout(effectTimers.get(node));effectTimers.delete(node);
+    node.remove();const url=effectURLs.get(node);if(url){URL.revokeObjectURL(url);effectURLs.delete(node);}
+  }
+  function expireEffect(node,delay){clearTimeout(effectTimers.get(node));effectTimers.set(node,setTimeout(()=>finishEffect(node),delay));}
   function startEffect(emoji,who){
     if(closed||effects.size>=3)return null;
     const node=document.createElement("div");node.className="am-screen-reaction";node.setAttribute("aria-hidden","true");
     const symbol=document.createElement("strong");symbol.textContent=emoji;
     const name=document.createElement("small");name.textContent=who;node.append(symbol,name);q("#am-reaction-layer").append(node);effects.add(node);return node;
   }
-  function animateHand(p){
+  function fetchReactionArt(key){
+    const item=reactionArt[key];if(!item||reduced()||closed)return Promise.resolve(null);
+    if(!artCache.has(key)){
+      artCache.set(key,fetch(item[0],{credentials:"omit",cache:"force-cache",priority:"low"})
+        .then(res=>res.ok?res.blob():null)
+        .then(blob=>blob&&blob.type==="image/webp"&&blob.size>0&&blob.size<=520000?blob:null)
+        .catch(()=>null));
+    }
+    return artCache.get(key);
+  }
+  async function mountReactionArt(node,key){
+    if(closed||reduced()||!effects.has(node)||document.hidden)return false;
+    let timer;const blob=await Promise.race([fetchReactionArt(key),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1000)})]);clearTimeout(timer);
+    if(!blob||closed||reduced()||!effects.has(node)||document.hidden)return false;
+    let url;try{url=URL.createObjectURL(blob);}catch{return false;}
+    effectURLs.set(node,url);
+    // Unique object URL per effect means every reaction starts from frame one,
+    // even if the same emoji was just played or another participant uses it.
+    const img=document.createElement("img");img.className="am-animated-symbol";img.alt="";img.setAttribute("aria-hidden","true");
+    let decodeTimer;
+    const ok=await new Promise(resolve=>{let settled=false;const done=value=>{if(settled)return;settled=true;clearTimeout(decodeTimer);img.onload=null;img.onerror=null;resolve(value);};img.onload=()=>done(true);img.onerror=()=>done(false);decodeTimer=setTimeout(()=>done(false),350);img.src=url;});
+    if(!ok||closed||reduced()||!effects.has(node)||document.hidden){if(effectURLs.get(node)===url){URL.revokeObjectURL(url);effectURLs.delete(node);}return false;}
+    node.querySelector("strong").replaceChildren(img);node.dataset.animated="true";return true;
+  }
+  async function animateHand(p){
     const who=p===local?"Vous":String(p.name||"Membre").slice(0,65);
     const tile=[...grid.children].find(el=>el.dataset.key===p.identity+":false");
     const badge=tile?.querySelector(".am-hand-badge");
     if(!badge||reduced()||flights.has(p.identity)||effects.size>=3)return;
     const node=startEffect("✋",who);if(!node)return;
+    // Start the hand at center while keeping the existing tile badge as the
+    // final persistent raised-hand indicator. Cancel remains safe during load.
+    node.style.visibility="hidden";flights.set(p.identity,node);
+    const animated=await mountReactionArt(node,"hand");
+    if(closed||!effects.has(node)||flights.get(p.identity)!==node||!hands.has(p.identity)||!badge.isConnected){if(flights.get(p.identity)===node)flights.delete(p.identity);finishEffect(node);return;}
+    if(reduced()){flights.delete(p.identity);finishEffect(node);return;}
     const layer=q("#am-reaction-layer").getBoundingClientRect(),to=badge.getBoundingClientRect();
     const cx=layer.width/2,cy=layer.height/2,dx=to.left+to.width/2-layer.left-cx,dy=to.top+to.height/2-layer.top-cy;
-    badge.classList.add("am-in-flight");flights.set(p.identity,node);
+    badge.classList.add("am-in-flight");node.style.visibility="visible";
+    const done=()=>{badge.classList.remove("am-in-flight");if(flights.get(p.identity)===node)flights.delete(p.identity);finishEffect(node);};
     let motion;try{motion=node.animate([
       {transform:"translate(-50%,-50%) scale(.3)",opacity:0,offset:0},
-      {transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.20},
-      {transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.45},
+      {transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.12},
+      {transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:animated?.66:.45},
       {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px)) scale(.24)",opacity:.95,offset:1}
-    ],{duration:1250,easing:"ease-in-out",fill:"forwards"});}catch{badge.classList.remove("am-in-flight");flights.delete(p.identity);finishEffect(node);return;}
-    const done=()=>{badge.classList.remove("am-in-flight");flights.delete(p.identity);finishEffect(node);};
+    ],{duration:animated?1660:1250,easing:"ease-in-out",fill:"forwards"});}catch{done();return;}
     motion.onfinish=done;motion.oncancel=done;
   }
   function cancelHand(p){
     const node=flights.get(p.identity);if(!node)return;
-    node.getAnimations?.().forEach(a=>a.cancel());flights.delete(p.identity);finishEffect(node);
+    node.getAnimations?.().forEach(a=>a.cancel());flights.delete(p.identity);
+    const tile=[...grid.children].find(el=>el.dataset.key===p.identity+":false");tile?.querySelector(".am-hand-badge")?.classList.remove("am-in-flight");finishEffect(node);
   }
-  function showReaction(p,key){
+  async function showReaction(p,key){
     if(!Object.prototype.hasOwnProperty.call(reactions,key)||!p||document.hidden)return;
     const now=performance.now(),last=reactionTimes.get(p.identity)??-Infinity;
     if(now-last<1500||effects.size>=3)return;
     reactionTimes.set(p.identity,now);
     const [emoji]=reactions[key],who=p===local?"Vous":String(p.name||"Membre").slice(0,65);
     const node=startEffect(emoji,who);if(!node)return;
-    node.dataset.kind=key;
-    if(reduced()){setTimeout(()=>finishEffect(node),1200);return;}
-    const bits={clap:["✨","✦","✨","✦","✨"],like:["✦","👍","✨","✦"],love:["❤️","♥","❤️","♥","❤️"],laugh:["💧","💧","💧","💧","💧","💧"],wow:["✦","✨","✧","✨"],party:["🎊","✦","🎉","🎊","✧","✨","🎊","✦"]}[key]||[];
-    bits.forEach((value,i)=>{
-      const particle=document.createElement("span");particle.className="am-reaction-particle";particle.textContent=value;
-      const a=i/Math.max(1,bits.length)*Math.PI*2-Math.PI/2;
-      const x=key==="laugh"?(i%2===0?-1:1)*(9+i%3*3):Math.cos(a)*(14+i%3*3);
-      const y=key==="laugh"?10+i%3*5:Math.sin(a)*(14+i%3*3);
-      particle.style.setProperty("--px",x+"vmin");particle.style.setProperty("--py",y+"vmin");particle.style.setProperty("--pr",(i%2===0?-46:46)+"deg");particle.style.setProperty("--delay",(i%3)*130+"ms");node.append(particle);
-    });
+    if(reduced()){expireEffect(node,1200);return;}
+    node.style.visibility="hidden";
+    const animated=await mountReactionArt(node,key);
+    if(closed||!effects.has(node)||document.hidden){finishEffect(node);return;}
+    node.style.visibility="visible";node.dataset.kind=key;
+    if(reduced()){expireEffect(node,1200);return;}
+    // Native animated artwork gets one cycle, plus an understated entrance
+    // and exit. On failure retain the existing, readable emoji fallback.
+    const ms=animated?Math.max(1650,reactionArt[key][1]+420):2100;
     try{
-      node.style.animation="amReactionFallback 2.1s ease-in-out both";
-      node.addEventListener("animationend",e=>{if(e.target===node)finishEffect(node);},{once:true});
-      setTimeout(()=>finishEffect(node),2300);
-    }catch{setTimeout(()=>finishEffect(node),1600);}
+      node.style.animation="amReactionFallback "+ms+"ms ease-in-out both";
+      node.addEventListener("animationend",e=>{if(e.target===node)finishEffect(node);});
+      expireEffect(node,ms+200);
+    }catch{expireEffect(node,ms);}
   }
   for(const [key,[emoji,label]] of Object.entries(reactions)){
     const el=document.createElement("button");el.type="button";el.textContent=emoji;el.title=label;el.setAttribute("aria-label",label);el.dataset.reaction=key;
     button(el,async()=>{tray.hidden=true;reactionButton.setAttribute("aria-expanded","false");if(performance.now()-(reactionTimes.get(local.identity)??-Infinity)<1500)return;await send({reaction:key});showReaction(local,key);});
     tray.append(el);
   }
-  button(reactionButton,()=>{tray.hidden=!tray.hidden;reactionButton.setAttribute("aria-expanded",String(!tray.hidden));if(!tray.hidden)tray.querySelector("button")?.focus();});
+  const credit=document.createElement("small");credit.className="am-reaction-credit";credit.textContent="Animations : Google Noto Emoji · CC BY 4.0";
+  credit.title="Animations adaptées ; licence Creative Commons BY 4.0 et sources dans assets/afrimeet/emoji/NOTICE.txt";
+  tray.append(credit);
+  button(reactionButton,()=>{tray.hidden=!tray.hidden;reactionButton.setAttribute("aria-expanded",String(!tray.hidden));if(!tray.hidden){tray.querySelector("button")?.focus();
+    // Do not download the full palette during a meeting. Only warm the
+    // lightweight applause on an unconstrained connection; others on demand.
+    if(!navigator.connection?.saveData&&navigator.connection?.effectiveType==="4g"&&navigator.connection?.downlink>=3)void fetchReactionArt("clap");
+  }});
 
   const commandPaths=Object.freeze({
     mic:'<rect x="10" y="3" width="4" height="11" rx="2"/><path d="M7 11v2a5 5 0 0 0 10 0v-2M12 18v3m-4 0h8"/>',

@@ -9,6 +9,14 @@ fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.mkdirSync(output);
 // These exact storefront and QR assets are served by the guarded Pages Worker.
 const workerAssets = [
+  "/assets/afrimeet/emoji/NOTICE.txt",
+  "/assets/afrimeet/emoji/clap-29a4195264af.webp",
+  "/assets/afrimeet/emoji/hand-22fa6e9a01d5.webp",
+  "/assets/afrimeet/emoji/laugh-d9d401ad6a79.webp",
+  "/assets/afrimeet/emoji/like-c4ddea0129b2.webp",
+  "/assets/afrimeet/emoji/love-9a2c3f277d15.webp",
+  "/assets/afrimeet/emoji/party-998ce271c578.webp",
+  "/assets/afrimeet/emoji/wow-5904f44149db.webp",
   "/afriflow-simple-glass.js",
   "/afriflow-simple-glass.css",
   "/vendor/simple-liquid-glass/web-component.esm.js",
