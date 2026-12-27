@@ -27,6 +27,75 @@ function sdk(){
   });
   return loading;
 }
+function afriMeetingGlass(root,dialog){
+  let closed=false,source,observer,resizeTimer,qualityTimer;
+  const lenses=[];
+  const preference=['(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)','(forced-colors: active)','(prefers-contrast: more)'].map(q=>matchMedia(q));
+  const allowed=()=>!closed&&dialog.open&&!document.hidden&&!preference.some(m=>m.matches)&&!navigator.connection?.saveData&&navigator.deviceMemory!==1;
+  function clear(){
+    for(const {node,lens,watch} of lenses.splice(0)){watch.disconnect();node.removeAttribute('data-am-optical');lens.remove();}
+    source?.remove();source=undefined;
+  }
+  function stop(){
+    closed=true;clear();clearTimeout(resizeTimer);clearTimeout(qualityTimer);observer?.disconnect();
+    window.removeEventListener('resize',schedule);document.removeEventListener('visibilitychange',schedule);
+    for(const m of preference)m.removeEventListener('change',schedule);
+  }
+  function paint(){
+    if(!source)return;
+    const w=Math.min(1200,innerWidth),h=Math.min(1200,innerHeight);
+    source.width=w;source.height=h;
+    const ctx=source.getContext('2d');if(!ctx)return;
+    const dark=document.documentElement.dataset.theme==='dark';
+    const g=ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,dark?'#285b4c':'#dff1dd');g.addColorStop(.58,dark?'#183c33':'#acd7bd');g.addColorStop(1,dark?'#5c4c32':'#eddaae');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    for(const [x,y,r,c] of [[.13,.14,.56,dark?'#73b99b80':'#ffffe4cf'],[.93,.75,.51,dark?'#9b794e70':'#f1cc86a3']]){
+      const light=ctx.createRadialGradient(w*x,h*y,0,w*x,h*y,Math.max(w,h)*r);
+      light.addColorStop(0,c);light.addColorStop(1,'#ffffff00');ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+    }
+    // Draw only a decorative public color wave. Never read a participant's stream,
+    // a screenshot, or meeting DOM; the source is independent of every private surface.
+    ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w+10;x+=10)ctx.lineTo(x,h*(.70+.08*Math.sin(x/w*Math.PI*2)));
+    ctx.lineTo(w,h);ctx.fillStyle=dark?'#3a7a5a66':'#7bba9670';ctx.fill();
+    for(const {lens} of lenses)lens.refreshBackdrop?.().catch(()=>{});
+  }
+  function refresh(){
+    if(!allowed()){clear();return;}
+    if(!customElements.get('liquid-glass'))return;
+    if(!source){
+      source=document.createElement('canvas');source.id='afri-meeting-glass-source';
+      source.setAttribute('aria-hidden','true');source.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:-10';
+      document.body.prepend(source);paint();
+    }else paint();
+    if(lenses.length)return;
+    for(const node of [root.querySelector('header'),root.querySelector('footer')]){
+      if(!node)continue;
+      const lens=document.createElement('liquid-glass');
+      lens.className='am-optical-lens';lens.setAttribute('aria-hidden','true');lens.setAttribute('role','presentation');
+      for(const [k,v] of Object.entries({renderer:'webgl','backdrop-selector':'#afri-meeting-glass-source','lens-profile':'player',radius:'24',strength:'.24',scale:'92',dispersion:'1',blur:'1',frost:'.02',saturation:'130','max-scale':'1',reveal:'immediate'}))lens.setAttribute(k,v);
+      const sync=()=>{if(lens.dataset.glassStrategy==='webgl'||lens.dataset.glassStrategy==='svg')node.dataset.amOptical='';else node.removeAttribute('data-am-optical');};
+      const watch=new MutationObserver(sync);watch.observe(lens,{attributes:true,attributeFilter:['data-glass-strategy']});
+      lenses.push({node,lens,watch});node.prepend(lens);sync();
+    }
+    clearTimeout(qualityTimer);
+    qualityTimer=setTimeout(()=>{
+      if(!allowed())return;
+      if(!lenses.some(x=>x.node.hasAttribute('data-am-optical'))){clear();return;}
+      let first=0,frames=0;
+      function frame(now){if(!allowed()||!lenses.length)return;if(!first)first=now;else frames++;if(now-first<1400){requestAnimationFrame(frame);return;}if(frames*1000/(now-first)<20)clear();}
+      requestAnimationFrame(frame);
+    },4500);
+  }
+  function schedule(){clearTimeout(resizeTimer);resizeTimer=setTimeout(refresh,160);}
+  if(!allowed()||(!window.WebGLRenderingContext&&!window.WebGL2RenderingContext))return stop;
+  observer=new MutationObserver(schedule);observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  window.addEventListener('resize',schedule,{passive:true});document.addEventListener('visibilitychange',schedule);
+  for(const m of preference)m.addEventListener('change',schedule);
+  import('/vendor/simple-liquid-glass/web-component.esm.js').then(()=>{if(!closed)refresh();}).catch(stop);
+  return stop;
+}
+
 async function open({meeting,visio,serverNow},account){
   if(!visio?.token)throw new Error("Visio indisponible. Le pointage a été conservé.");
   const {Room,RoomEvent:E,Track,VideoPresets}=await sdk();
@@ -60,7 +129,12 @@ async function open({meeting,visio,serverNow},account){
   video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .share{grid-column:1/-1;min-height:44dvh;grid-row:1}
   article.am-absent:nth-child(n){background:linear-gradient(140deg,#777d7b,#565d5b);color:#fff;box-shadow:none}
-  article.am-absent .initials{background:#c9cdcc;color:#525b59;box-shadow:none}
+  article.am-absent{container-type:inline-size}
+  article.am-absent .initials{background:#c9cdcc;color:#525b59;box-shadow:none;opacity:.24}
+  article.am-absent .am-absence-status{position:absolute;inset:0;display:grid;place-items:center;z-index:2;max-width:none;background:transparent;color:#fff;text-align:center;padding:8px;line-height:1;font-size:clamp(24px,17cqi,92px);font-weight:700;letter-spacing:.015em;text-transform:uppercase;pointer-events:none;text-shadow:0 2px 6px #0005}
+  article.am-absent .am-absence-status[data-state="other"]{font-size:clamp(15px,7cqi,36px);letter-spacing:0}
+  article.am-absent>div{z-index:3}
+  
   article .am-lateness{position:absolute;z-index:3;right:14px;top:14px;border-radius:12px;padding:5px 8px;background:#8b351a;color:#fff;font-size:12px;font-weight:700}
   article:has(.am-hand-badge:not([hidden])) .am-lateness{right:70px}
   @media(max-width:600px){article .am-lateness{right:7px;top:7px;font-size:10px}article:has(.am-hand-badge:not([hidden])) .am-lateness{right:52px}}
@@ -153,6 +227,34 @@ async function open({meeting,visio,serverNow},account){
   :host-context(html[data-theme="dark"]) aside input,:host-context(html[data-theme="dark"]) #poll input{background:#19392f;color:#f1fff5;caret-color:#afe7be;border-color:#789f89}
   :host-context(html[data-theme="dark"]) aside input::placeholder,:host-context(html[data-theme="dark"]) #poll input::placeholder{color:#b4cebf;opacity:1}
   aside input:focus-visible,#poll input:focus-visible{outline:2px solid #63b67c;outline-offset:1px}
+  /* Frosted liquid-glass treatment limited to the controls; video stays unfiltered. */
+  :host{--am-glass-fill:#f0fff32b;--am-glass-rim:#ffffffb5;--am-glass-shadow:#2a6b542b;--am-glass-highlight:#ffffffb0;--am-button-fill:#ffffff23;--am-button-shadow:#28634b24}
+  :host-context(html[data-theme="dark"]){--am-glass-fill:#a1e5c41a;--am-glass-rim:#d3ffe277;--am-glass-shadow:#030f0d7a;--am-glass-highlight:#d5ffe26b;--am-button-fill:#d9ffea12;--am-button-shadow:#030e0c65}
+  main{background:radial-gradient(ellipse at 2% 5%,#f2ffe1b3,transparent 37%),radial-gradient(ellipse at 85% 4%,#7dbb9c9c,transparent 63%),radial-gradient(ellipse at 100% 100%,#eac56c9c,transparent 48%),linear-gradient(145deg,#dcf0e2,#9cc8b0 60%,#c7ddd0)}
+  :host-context(html[data-theme="dark"]) main{background:radial-gradient(ellipse at 5% 0%,#4b8d72a8,transparent 40%),radial-gradient(ellipse at 98% 90%,#8d693b66,transparent 45%),linear-gradient(145deg,#1d5143,#102d28 65%,#142e28)}
+  header,footer,aside,#poll{
+    background:linear-gradient(145deg,#ffffff42 0%,#ffffff04 28%,transparent 68%,#ffffff1d 100%),var(--am-glass-fill);
+    border:1px solid var(--am-glass-rim);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);
+    box-shadow:inset 0 1px 3px var(--am-glass-highlight),inset 0 -2px 6px #ffffff15,0 8px 24px var(--am-glass-shadow);
+  }
+  header::before,footer::before,aside::before{
+    content:"";position:absolute;inset:2px;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(120deg,#ffffff24,transparent 22%,transparent 82%,#ffffff0d);
+    box-shadow:inset 0 1px 0 #ffffff66;z-index:-1;
+  }
+  footer button:not([aria-pressed="true"]),aside form button{
+    background:linear-gradient(145deg,#ffffff42 0%,transparent 38%,#ffffff16 100%),var(--am-button-fill);
+    border:1px solid var(--am-glass-rim);box-shadow:inset 0 1px 2px var(--am-glass-highlight),0 3px 8px var(--am-button-shadow);
+  }
+  footer button[aria-pressed="true"]{
+    background:linear-gradient(145deg,#6cba86b0,#2c7753d9 50%,#174b3be8);
+    border:1px solid #baf2c497;box-shadow:inset 0 1px 2px #e7ffe2b5,0 4px 10px var(--am-button-shadow);
+  }
+  article .am-hand-badge{background:linear-gradient(145deg,#3b786be8,#17362ee8);box-shadow:inset 0 1px 1px #fff6,0 4px 15px #0004}
+  @media(prefers-reduced-transparency:reduce){header,footer,aside,#poll{background:var(--am-glass);backdrop-filter:none;-webkit-backdrop-filter:none}}
+  .am-optical-lens{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;z-index:-1!important;pointer-events:none!important;margin:0!important;padding:0!important;opacity:0}
+  [data-am-optical]>.am-optical-lens{opacity:.83}
+  header[data-am-optical],footer[data-am-optical]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   /* AfriMeet typography, independently from the rest of AfriFlow. */
   main{font-family:AfriMeetMontserrat,Montserrat,"Segoe UI",system-ui,sans-serif;font-size:16px}
   header .am-name{font-size:23px;font-weight:700;letter-spacing:-.65px}
@@ -199,7 +301,7 @@ async function open({meeting,visio,serverNow},account){
     const delay=Math.floor((at-Number(meeting.start))/60000);return delay?"Retard +"+delay+" min":"Retard < 1 min";
   }
   const hands=new Set(),deadline=performance.now()+meeting.start*1+meeting.dur*60000-serverNow;
-  let closed=false;
+  let closed=false, disposeGlass=()=>{};
   const entered=performance.now();
   function clock(){
     const elapsed=Math.floor((performance.now()-entered)/1000);
@@ -208,7 +310,7 @@ async function open({meeting,visio,serverNow},account){
   clock();
   function leave(){
     if(closed)return;
-    closed=true;clearInterval(timer);window.removeEventListener("pagehide",leave);
+    closed=true;disposeGlass();clearInterval(timer);window.removeEventListener("pagehide",leave);
     room.disconnect();dialog.close();dialog.remove();
   }
   const timer=setInterval(()=>{
@@ -216,7 +318,7 @@ async function open({meeting,visio,serverNow},account){
   },1000);
   window.addEventListener("pagehide",leave);
   dialog.oncancel=leave;q("#leave").onclick=leave;
-  document.body.append(dialog);dialog.showModal();
+  document.body.append(dialog);dialog.showModal();disposeGlass=afriMeetingGlass(root,dialog);
   function button(el,run){
     el.onclick=async()=>{
       el.disabled=true;status.textContent="";
@@ -300,8 +402,8 @@ async function open({meeting,visio,serverNow},account){
         for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);
         const initials=document.createElement("b");initials.className="initials";setParticipantFace(initials,person.identity,person.name);
         const bar=document.createElement("div"),name=document.createElement("span");name.textContent=person.name;
-        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.seen=String(seen.has(person.identity));bar.append(name,flag);
-        tile.replaceChildren(initials,bar);
+        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.seen=String(seen.has(person.identity));bar.append(name);
+        tile.replaceChildren(initials,flag,bar);
       }
       refreshAbsentStatus();
     }
@@ -310,7 +412,7 @@ async function open({meeting,visio,serverNow},account){
     grid.dataset.columns=String(tileCount<=1?1:tileCount<=4?2:tileCount<=9?3:4);
   }
   function refreshAbsentStatus(){
-    for(const flag of grid.querySelectorAll(".am-absence-status"))flag.textContent=flag.dataset.seen==="true"?"Déconnecté":serverTime()<Number(meeting.start)?"En attente":"Absent";
+    for(const flag of grid.querySelectorAll(".am-absence-status")){flag.textContent=flag.dataset.seen==="true"?"Déconnecté":serverTime()<Number(meeting.start)?"En attente":"Absent";flag.dataset.state=flag.textContent==="Absent"?"absent":"other";}
   }
   function message(name,value){
     const p=document.createElement("p");p.textContent=name+" · "+value;log.append(p);
