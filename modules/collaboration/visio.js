@@ -270,6 +270,9 @@ async function open({meeting,visio,serverNow},account){
   #am-reactions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;align-self:center;max-width:100%;padding:7px;border:1px solid var(--am-glass-rim);background:var(--am-glass);border-radius:24px;box-shadow:0 6px 20px var(--am-glass-shadow)}
   #am-reactions button{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;min-height:44px;min-width:44px;padding:5px;font-size:24px;background:var(--am-button-fill);border-radius:17px}
   @media(max-width:680px){#am-reactions{gap:3px;padding:4px}#am-reactions button{min-width:39px;min-height:40px;font-size:22px}}
+  .am-command-icon{width:24px;height:24px;flex-shrink:0;pointer-events:none;vertical-align:middle}
+  footer button{justify-content:center}
+  @media(max-width:680px){footer button{flex-direction:column;gap:3px;min-height:54px}.am-command-icon{width:21px;height:21px}}
   /* AfriMeet typography, independently from the rest of AfriFlow. */
   main{font-family:AfriMeetMontserrat,Montserrat,"Segoe UI",system-ui,sans-serif;font-size:16px}
   header .am-name{font-size:23px;font-weight:700;letter-spacing:-.65px}
@@ -281,7 +284,7 @@ async function open({meeting,visio,serverNow},account){
     main{font-size:15px}header .am-name{font-size:18px}header strong{font-size:14px}
     #count{font-size:12px}#leave{font-size:13px}
     article div{font-size:13px;overflow-wrap:anywhere;max-width:calc(100% - 12px)}
-    footer button{font-size:13px;padding:5px;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+    footer button{font-size:13px;padding:5px;min-height:54px;min-width:0;white-space:normal;overflow-wrap:anywhere}
   }
   @media(prefers-reduced-motion:reduce){footer button:active{transform:none}}
   </style>
@@ -402,14 +405,39 @@ async function open({meeting,visio,serverNow},account){
   }
   button(reactionButton,()=>{tray.hidden=!tray.hidden;reactionButton.setAttribute("aria-expanded",String(!tray.hidden));if(!tray.hidden)tray.querySelector("button")?.focus();});
 
+  const commandPaths=Object.freeze({
+    mic:'<rect x="10" y="3" width="4" height="11" rx="2"/><path d="M7 11v2a5 5 0 0 0 10 0v-2M12 18v3m-4 0h8"/>',
+    micOff:'<rect x="10" y="3" width="4" height="11" rx="2"/><path d="M7 11v2a5 5 0 0 0 10 0v-2M12 18v3m-4 0h8M3 3l18 18"/>',
+    camera:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>',
+    cameraOff:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3M3 3l18 18"/>',
+    share:'<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4m0-14v6m-3-3 3-3 3 3"/>',
+    shareOff:'<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/><rect x="9" y="7" width="6" height="6" rx="1"/>',
+    hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v5c0 4-2 7-6 7h-2c-2 0-3-1-4-3l-4-6a1.6 1.6 0 0 1 2.5-2z"/>',
+    handDown:'<path d="M3 3h7a3 3 0 0 1 3 3v3l3-1a2 2 0 0 1 2 2v3c0 2-2 3-4 3H8c-3 0-5-2-5-5zM19 14v7m-3-3 3 3 3-3"/>',
+    chat:'<path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a8 8 0 1 1 18 0Z"/><path d="M7 10h10m-10 4h7"/>',
+    reaction:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/>',
+    vote:'<path d="M4 20h16M6 17v-6m6 6V7m6 10V4"/>',
+    sound:'<path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>'
+  });
+  function command(id,key,label){
+    const el=q("#"+id);if(!el||!commandPaths[key])return;
+    if(el.dataset.command===key+"|"+label)return;
+    const glyph=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("class","am-command-icon");glyph.setAttribute("aria-hidden","true");glyph.setAttribute("fill","none");glyph.setAttribute("stroke","currentColor");glyph.setAttribute("stroke-width","1.7");glyph.setAttribute("stroke-linecap","round");glyph.setAttribute("stroke-linejoin","round");glyph.innerHTML=commandPaths[key];
+    el.dataset.command=key+"|"+label;el.replaceChildren(glyph,document.createTextNode(label));el.setAttribute("aria-label",label);el.title=label;
+  }
+
   function controls(){
     for(const [id,active] of [["mic",local.isMicrophoneEnabled],["camera",local.isCameraEnabled],["share",local.isScreenShareEnabled],["hand",hands.has(local.identity)],["chat",!panel.hidden]])
       q("#"+id).setAttribute("aria-pressed",String(!!active));
-    q("#mic").textContent=local.isMicrophoneEnabled?"Couper le micro":"Activer le micro";
-    q("#camera").textContent=local.isCameraEnabled?"Couper la caméra":"Activer la caméra";
+    command("mic",local.isMicrophoneEnabled?"mic":"micOff",local.isMicrophoneEnabled?"Couper le micro":"Activer le micro");
+    command("camera",local.isCameraEnabled?"camera":"cameraOff",local.isCameraEnabled?"Couper la caméra":"Activer la caméra");
     const handRaised=hands.has(local.identity);
-    if(q("#hand").dataset.raised!==String(handRaised)){q("#hand").dataset.raised=String(handRaised);const icon=document.createElement("span");icon.className="am-hand-icon";icon.setAttribute("aria-hidden","true");icon.textContent="✋";q("#hand").replaceChildren(icon,document.createTextNode(handRaised?"Baisser la main":"Lever la main"))}
-    q("#share").textContent=local.isScreenShareEnabled?"Arrêter le partage":"Partager l’écran";
+    command("hand",handRaised?"handDown":"hand",handRaised?"Baisser la main":"Lever la main");
+    command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":"Partager l’écran");
+    command("chat","chat",q("#chat").dataset.unread==="true"&&panel.hidden?"Discussion •":"Discussion");
+    command("reaction","reaction","Réactions");
+    command("vote","vote","Sondage");command("sound","sound","Activer le son");
     q("#sound").hidden=room.canPlaybackAudio;
   }
   function moderate(bar,p,label,action,sid){
@@ -523,7 +551,7 @@ async function open({meeting,visio,serverNow},account){
     const p=document.createElement("p");p.textContent=name+" · "+value;log.append(p);
     if(log.children.length>100)log.firstChild.remove();
     panel.scrollTop=panel.scrollHeight;
-    if(panel.hidden)q("#chat").textContent="Discussion •";
+    if(panel.hidden){q("#chat").dataset.unread="true";command("chat","chat","Discussion •");}
   }
   const send=data=>local.publishData(new TextEncoder().encode(JSON.stringify(data)),{reliable:true,topic:"af-visio"});
   // Sondage consultatif en direct. Le rôle vient des métadonnées signées du serveur.
@@ -610,7 +638,7 @@ async function open({meeting,visio,serverNow},account){
     }
   });
   button(q("#hand"),async()=>{const hand=!hands.has(local.identity);await send({hand});hand?hands.add(local.identity):hands.delete(local.identity);draw();if(hand)animateHand(local);else cancelHand(local)});
-  button(q("#chat"),()=>{panel.hidden=!panel.hidden;q("#chat").textContent="Discussion";controls();if(!panel.hidden)q("input").focus()});
+  button(q("#chat"),()=>{panel.hidden=!panel.hidden;q("#chat").dataset.unread="false";controls();if(!panel.hidden)q("input").focus()});
   q("form").onsubmit=async e=>{
     e.preventDefault();const input=q("input"),text=input.value.trim();if(!text)return;
     try{await send({text});message("Vous",text);input.value=""}catch{status.textContent="Message non envoyé."}
