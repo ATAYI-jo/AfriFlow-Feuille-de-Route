@@ -1,0 +1,81 @@
+name: AfriMeetPilot
+options:
+  deploymentTarget:
+    iOS: '16.0'
+  createIntermediateGroups: true
+packages:
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift.git
+    exactVersion: 2.10.2
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    CURRENT_PROJECT_VERSION: '1'
+    MARKETING_VERSION: '0.1.0'
+targets:
+  AfriMeetPilot:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: LiveKit
+        product: LiveKit
+      - target: AfriMeetBroadcast
+        embed: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: AfriMeet · Pilote
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+    entitlements:
+      path: App/AfriMeet.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.afriflow.afrimeet.pilot]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.afriflow.afrimeet.pilot
+  AfriMeetBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Broadcast
+    dependencies:
+      - package: LiveKit
+        product: LiveKit
+    info:
+      path: Broadcast/Info.plist
+      properties:
+        CFBundleDisplayName: AfriMeet · Partage
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    entitlements:
+      path: Broadcast/AfriMeetBroadcast.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.afriflow.afrimeet.pilot]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.afriflow.afrimeet.pilot.broadcast
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+  AfriMeetPilotTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: AfriMeetPilot
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.afriflow.afrimeet.pilot.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  AfriMeetPilot:
+    build:
+      targets:
+        AfriMeetPilot: all
+    test:
+      targets: [AfriMeetPilotTests]
