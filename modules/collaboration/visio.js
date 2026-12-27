@@ -97,7 +97,7 @@ function afriMeetingGlass(root,dialog){
   return stop;
 }
 
-async function open({meeting,visio,serverNow},account){
+async function open({meeting,visio,serverNow,record},account){
   if(!visio?.token)throw new Error("Visio indisponible. Le pointage a été conservé.");
   const {Room,RoomEvent:E,Track,VideoPresets}=await sdk();
   if(String(window.loggedUserEmail||"").toLowerCase()!==account)throw new Error("Session modifiée.");
@@ -126,6 +126,10 @@ async function open({meeting,visio,serverNow},account){
   article.talk{box-shadow:inset 0 0 0 4px #f4bc4e}
   .am-voice{position:absolute;z-index:3;top:10px;left:10px;width:clamp(54px,10vw,80px);height:auto;padding:0;background:transparent;border-radius:0;box-shadow:none;pointer-events:none}
   .am-voice svg{display:block;width:100%;height:auto;transform:scale(var(--am-voice-scale,.8));transform-origin:center;transition:transform 150ms ease-out}
+  article.am-voice-replaces-photo .initials{visibility:hidden!important}
+  article .am-voice.am-voice-center{top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(86px,11vw,156px);z-index:1}
+  @media(max-width:680px){article .am-voice.am-voice-center{top:50%;left:50%;width:clamp(80px,26vw,115px)}}
+
   article.am-primary-voice .am-voice{box-shadow:none}
   @media(max-width:680px){.am-voice{top:6px;left:6px;width:54px;border-radius:0}}
   @media(prefers-reduced-motion:reduce){.am-voice svg{transform:none;transition:none}}
@@ -143,7 +147,7 @@ async function open({meeting,visio,serverNow},account){
   article.am-absent>div{z-index:3}
   
   article .am-lateness{position:absolute;z-index:3;right:14px;top:14px;border-radius:12px;padding:5px 8px;background:#8b351a;color:#fff;font-size:12px;font-weight:700}
-  article:has(.am-hand-badge:not([hidden])) .am-lateness{right:70px}
+  article .am-lateness.am-reconnected{background:#23694f;color:#fff}article:has(.am-hand-badge:not([hidden])) .am-lateness{right:70px}
   @media(max-width:600px){article .am-lateness{right:7px;top:7px;font-size:10px}article:has(.am-hand-badge:not([hidden])) .am-lateness{right:52px}}
   .am-hand-badge{position:absolute;z-index:4;right:14px;top:14px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#19332cee;color:#ffc640;border:2px solid #f6c45b;font-size:32px;padding:0;box-shadow:0 4px 20px #0004;pointer-events:none}
   .am-hand-badge:not([hidden]){animation:amHandRaise .45s cubic-bezier(.2,.8,.25,1.2) both}
@@ -324,14 +328,47 @@ async function open({meeting,visio,serverNow},account){
   q("#share").setAttribute("aria-disabled",String(!canShare));
   if(!canShare&&meeting.mode!=="audio")q("#share").title="Le partage d’écran n’est pas encore disponible sur cet appareil."
   const roster=Array.isArray(visio.roster)?visio.roster.filter(x=>x&&typeof x.identity==="string"&&typeof x.name==="string").slice(0,300):null;
-  const realJoinTimes=new Map(),seen=new Set();
+  const realJoinTimes=new Map(),seen=new Set(),departures=new Map(),reconnectedUntil=new Map();
+  // First authenticated pointage is retained server-side; do not overwrite with a later SDK join.
+  const officialAt=Number(record?.at);
+  if(record?.meet===meeting.id&&Number.isFinite(officialAt)&&officialAt>0)realJoinTimes.set(local.identity,officialAt);
+  const ownSessionKey="af-meet-view:"+String(local.identity)+":"+String(meeting.id);
+  let ownSession=null,ownConnected=false;
+  try{const x=JSON.parse(sessionStorage.getItem(ownSessionKey)||"null");if(x&&Number.isFinite(x.first)&&x.first>0&&x.first<Number(meeting.start)+Number(meeting.dur)*60000)ownSession=x;}catch{}
+  function rememberOwn(lastLeave){
+    if(!ownConnected)return;
+    const first=ownSession?.first||serverTime();ownSession={first,lastLeave:typeof lastLeave==="number"?lastLeave:null};
+    try{sessionStorage.setItem(ownSessionKey,JSON.stringify(ownSession));}catch{}
+  }
+  function reconnectLabel(identity){
+    const info=reconnectedUntil.get(identity);
+    if(!info||performance.now()>=info.until){reconnectedUntil.delete(identity);return "";}
+    const minutes=Math.floor((info.gap||0)/60000);
+    return minutes?"Reconnecté après "+minutes+" min":"Reconnecté";
+  }
+  function markReconnected(identity,departed){
+    const gap=Math.max(0,serverTime()-Number(departed||serverTime()));
+    reconnectedUntil.set(identity,{until:performance.now()+12000,gap});
+  }
+  
   const rosterById=new Map((roster||[]).map(x=>[x.identity,x]));
   function setParticipantFace(element,identity,name,localUser=false){
-    const value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar;
+    let value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar,ownPortrait=null;
+    // The card portrait is private. Match this signed-in user's existing greeting locally;
+    // never attach this photo to a room message, roster or another member's view.
+    if(localUser&&String(window.loggedUserEmail||"").toLowerCase()===account){
+      const host=document.getElementById("sideAvatar"),photo=host?.classList.contains("afv-greeting-card-ready")&&host.querySelector("img[data-afv-greeting-photo]");
+      const src=photo?.getAttribute("src");
+      if(host?.dataset.profileOwner===account&&photo?.complete&&photo.naturalWidth&&typeof src==="string"&&src.length<=1500000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(src)){
+        ownPortrait=photo;value=src;
+      }
+    }
     const letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
     element.textContent=letters;
-    if(typeof value!=="string"||value.length>100000||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value))return;
-    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.src=value;img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
+    if(typeof value!=="string"||value.length>(ownPortrait?1500000:100000)||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value))return;
+    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.src=value;
+    if(ownPortrait){const style=getComputedStyle(ownPortrait);img.style.objectFit=style.objectFit||"cover";img.style.objectPosition=style.objectPosition||"50% 30%";img.style.borderRadius=style.borderRadius||"inherit";}
+    img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
   }
   const localServerOffset=performance.now();
   const serverTime=()=>Number(serverNow)+performance.now()-localServerOffset;
@@ -352,11 +389,11 @@ async function open({meeting,visio,serverNow},account){
   clock();
   function leave(){
     if(closed)return;
-    closed=true;disposeGlass();clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
+    rememberOwn(serverTime());closed=true;disposeGlass();clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     room.disconnect();dialog.close();dialog.remove();
   }
   const timer=setInterval(()=>{
-    clock();if(roster)refreshAbsentStatus();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
+    clock();if(roster)refreshAbsentStatus();if(reconnectedUntil.size)refreshReconnectLabels();if(performance.now()>deadline||String(window.loggedUserEmail||"").toLowerCase()!==account)leave();
   },1000);
   window.addEventListener("pagehide",leave);
   dialog.oncancel=leave;q("#leave").onclick=leave;
@@ -490,12 +527,14 @@ async function open({meeting,visio,serverNow},account){
       const main=identity===primary&&level>0;
       tile.classList.toggle("talk",main);tile.classList.toggle("am-primary-voice",main);
       let badge=tile.querySelector(".am-voice");
+      const replacePhoto=level>0&&!tile.querySelector("video")&&!!tile.querySelector(".initials");
+      tile.classList.toggle("am-voice-replaces-photo",replacePhoto);
       if(!level){if(badge)badge.hidden=true;continue;}
       if(!badge){
         badge=document.createElement("span");badge.className="am-voice";badge.setAttribute("aria-label","Participant en train de parler");
         badge.innerHTML=AFRI_VOICE_LOGO;tile.append(badge);
       }
-      badge.hidden=false;
+      badge.hidden=false;badge.classList.toggle("am-voice-center",replacePhoto);
       badge.style.setProperty("--am-voice-scale",String(reduce?1:.76+level*.24));
       const height=reduce?1:.16+level*.84;
       for(const path of badge.querySelectorAll(".am-pulse"))path.setAttribute("stroke-dasharray",height.toFixed(3)+" 1");
@@ -534,7 +573,8 @@ async function open({meeting,visio,serverNow},account){
         name.textContent=(p===local?"Vous":p.name||"Membre")+(screen?" · Écran":(mic?"":" · Micro coupé")+(hands.has(p.identity)?" · Main levée":""));
         bar.replaceChildren(name);
         const handBadge=tile.querySelector(".am-hand-badge");handBadge.hidden=screen||!hands.has(p.identity);
-        const delay=tile.querySelector(".am-lateness"),late=displayLate(p.identity,p.joinedAt);delay.textContent=late;delay.hidden=screen||!late;
+        const delay=tile.querySelector(".am-lateness"),joined=displayLate(p.identity,p.joinedAt),resumed=reconnectLabel(p.identity);
+        delay.textContent=resumed||joined;delay.classList.toggle("am-reconnected",!!resumed);delay.hidden=screen||!delay.textContent;
         if(!screen&&visio.moderator&&p!==local){
           if(mic)moderate(bar,p,"Couper le micro","mute",mic.trackSid);
           moderate(bar,p,"Retirer","remove");
@@ -567,6 +607,14 @@ async function open({meeting,visio,serverNow},account){
     for(const tile of previous){for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);tile.remove()}
     const tileCount=grid.querySelectorAll("article:not(.share)").length;grid.dataset.count=String(tileCount);
     grid.dataset.columns=String(tileCount<=1?1:tileCount<=4?2:tileCount<=9?3:4);voiceFrame();
+  }
+  function refreshReconnectLabels(){
+    for(const p of [local,...room.remoteParticipants.values()]){
+      const tile=[...grid.children].find(el=>el.dataset.key===p.identity+":false"&&!el.classList.contains("am-absent")),badge=tile?.querySelector(".am-lateness");
+      if(!badge)continue;
+      const resumed=reconnectLabel(p.identity);badge.classList.toggle("am-reconnected",!!resumed);
+      badge.textContent=resumed||displayLate(p.identity,p.joinedAt);badge.hidden=!badge.textContent;
+    }
   }
   function refreshAbsentStatus(){
     for(const flag of grid.querySelectorAll(".am-absence-status")){flag.textContent=flag.dataset.seen==="true"?"Déconnecté":serverTime()<Number(meeting.start)?"En attente":"Absent";flag.dataset.state=flag.textContent==="Absent"?"absent":"other";}
@@ -634,15 +682,16 @@ async function open({meeting,visio,serverNow},account){
       else if(typeof data.text==="string")message(p.name||"Membre",data.text.slice(0,500));
     }catch{}
   });
-  for(const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackSubscribed,E.TrackUnsubscribed,E.TrackMuted,E.TrackUnmuted,E.LocalTrackPublished,E.LocalTrackUnpublished,E.Reconnected])room.on(event,draw);
+  for(const event of [E.TrackSubscribed,E.TrackUnsubscribed,E.TrackMuted,E.TrackUnmuted,E.LocalTrackPublished,E.LocalTrackUnpublished,E.Reconnected])room.on(event,draw);
   room.on(E.ActiveSpeakersChanged,voiceFrame);
   voiceTimer=setInterval(voiceFrame,125);
+  room.on(E.ParticipantConnected,p=>{if(departures.has(p.identity)){markReconnected(p.identity,departures.get(p.identity));departures.delete(p.identity);}draw()});
   room.on(E.ParticipantDisconnected,p=>{
-    hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
-    if(current&&!current.done&&p.identity===current.owner){current.done=true;paintPoll()}
+    departures.set(p.identity,serverTime());hands.delete(p.identity);cancelHand(p);reactionTimes.delete(p.identity);
+    if(current&&!current.done&&p.identity===current.owner){current.done=true;paintPoll()}draw();
   });
-  room.on(E.Reconnecting,()=>status.textContent="Connexion interrompue. Reconnexion en cours…");
-  room.on(E.Reconnected,()=>status.textContent="");
+  room.on(E.Reconnecting,()=>{departures.set(local.identity,serverTime());status.textContent="Connexion interrompue. Reconnexion en cours…";});
+  room.on(E.Reconnected,()=>{status.textContent="";if(departures.has(local.identity)){markReconnected(local.identity,departures.get(local.identity));departures.delete(local.identity);draw();}});
   room.on(E.AudioPlaybackStatusChanged,controls);
   room.on(E.Disconnected,leave);
   button(q("#sound"),()=>room.startAudio());
@@ -667,7 +716,10 @@ async function open({meeting,visio,serverNow},account){
     e.preventDefault();const input=q("input"),text=input.value.trim();if(!text)return;
     try{await send({text});message("Vous",text);input.value=""}catch{status.textContent="Message non envoyé."}
   };
-  try{await room.connect(visio.url,visio.token);if(closed){await room.disconnect();return}status.textContent="";draw()}
+  try{await room.connect(visio.url,visio.token);if(closed){await room.disconnect();return}
+    ownConnected=true;
+    if(ownSession?.first){if(!realJoinTimes.has(local.identity))realJoinTimes.set(local.identity,ownSession.first);markReconnected(local.identity,ownSession.lastLeave);}
+    rememberOwn();status.textContent="";draw()}
   catch{leave();throw new Error("Connexion à la salle impossible. Votre pointage reste enregistré.")}
 }
 window.AfriVisio={open};
