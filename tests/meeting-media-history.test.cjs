@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const code=fs.readFileSync(require("node:path").join(__dirname,"../modules/collaboration/meetings.js"),"utf8");
+const summary=vm.runInNewContext(code.slice(code.indexOf("function mediaSummary(rows)"), code.indexOf("async function loadMediaHistory(button)"))+"\nmediaSummary;");
+const base=Date.parse("2026-12-27T03:00:00Z");
+const row=(event_id,user_id,participant_sid,kind,minutes)=>({event_id,user_id,participant_sid,room_sid:"RM_TEST",kind,occurred_at:new Date(base+minutes*60000).toISOString(),display_name:user_id});
+const input=[row("e1","Test","p1","joined",0),row("e2","Test","p1","left",5),row("e3","Test","p2","joined",9),row("e4","Test","p2","left",14),row("e3","Test","p2","joined",9),row("e5","Test","p3","joined",10),row("e6","Test","p3","left",12),row("e7","Other","p4","left",5),row("e8","Other","p5","aborted",7),row("e9","Other","p6","joined",11)];
+const x=summary(input.reverse()); const first=x.find(p=>p.name==="Test"),second=x.find(p=>p.name==="Other");
+assert.equal(first.duration,600000);assert.equal(first.incomplete,false);assert.equal(first.events.filter(e=>e.label==="Arrivée").length,1);assert.equal(first.events.filter(e=>e.label==="Reconnexion").length,1);
+assert.equal(second.duration,0);assert.equal(second.incomplete,true);assert.equal(second.events.filter(e=>e.label==="Connexion non aboutie").length,1);
+assert.match(code,/if\(!maySchedule\(\)\)return/);assert.match(code,/email!==me\(\)/);assert.match(code,/delete section.dataset.owner;target.replaceChildren\(\)/);
+console.log("Pass: deduplication, true duration, overlap, reconnection, aborted connection, incomplete history, owner guard");

@@ -13,3 +13,7 @@ verify_jwt = false
 # The handler validates every user JWT, second factor and current announcement role itself.
 [functions.afriflow-news-media]
 verify_jwt = false
+
+# LiveKit signed webhook; the handler verifies its JWT and the exact body before database access.
+[functions.afriflow-meeting-webhook]
+verify_jwt = false

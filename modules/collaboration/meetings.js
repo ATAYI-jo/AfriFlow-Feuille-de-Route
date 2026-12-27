@@ -465,7 +465,9 @@ async function render(supportEmail){
      +(!Array.isArray(m.invitees)?'<p class="af-att-note">Liste des invités non conservée pour cette ancienne réunion. Seuls les pointages et dossiers connus sont affichés.</p>':'')
      +'<div class="mt-tw mt-attendance"><table role="table"><thead><tr><th>Nom</th><th>Email</th><th>Statut</th><th>Pointage serveur</th></tr></thead><tbody>'
      +(rows.length?rows.map(function(r){return '<tr><td data-label="Nom">'+esc(r.nm||"—")+'</td><td data-label="Email">'+esc(r.em)+'</td><td data-label="Statut">'+window.AfriAttendance.statusHTML(r.s,true)+'</td><td data-label="Pointage serveur">'+(r.rec?esc(new Date(r.rec.at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"})):"Non reçu")+'</td></tr>'}).join(""):'<tr><td colspan="4" style="color:var(--muted)">Aucun pointage ou dossier à afficher.</td></tr>')
-     +'</tbody></table></div><p style="margin:14px 0 0"><button type="button" class="danger" data-csdel="'+esc(m.id)+'">Supprimer cette réunion</button></p></div></details>';
+     +'</tbody></table></div>'
+     +(["audio","visio"].includes(m.mode)&&maySchedule()?'<div class="mt-media-history" style="margin-top:12px"><button type="button" data-cs-media="'+esc(m.id)+'" data-cs-media-action="toggle">Historique AfriMeet</button><div data-cs-media-results hidden role="region" aria-label="Historique des connexions AfriMeet" style="margin-top:8px"></div></div>':'')
+     +'<p style="margin:14px 0 0"><button type="button" class="danger" data-csdel="'+esc(m.id)+'">Supprimer cette réunion</button></p></div></details>';
   }).join(""):'<p style="color:var(--muted)">Aucune réunion programmée.</p>');
   if(memberLoadError||loadError)h='<p role="alert" class="mt-err">'+esc(memberLoadError||loadError)+'</p>'+h;
   // Recheck after the directory awaits: a member may have begun editing while
@@ -530,9 +532,81 @@ async function render(supportEmail){
      createButton.before(note);
    }
 }
+/* Media presence is separate from official attendance. Only paired, server-confirmed
+   joins/leaves contribute to duration; a missing event is never fabricated. */
+function mediaSummary(rows){
+  const people=new Map(),eventIds=new Set();
+  for(const row of rows.slice().sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)||String(a.event_id).localeCompare(String(b.event_id)))){
+    const at=Date.parse(row.occurred_at);
+    if(!row.user_id||!row.event_id||eventIds.has(row.event_id)||!Number.isFinite(at)||!["joined","left","aborted"].includes(row.kind))continue;
+    eventIds.add(row.event_id);
+    if(!people.has(row.user_id))people.set(row.user_id,{name:row.display_name||"Membre",events:[],sessions:new Map(),intervals:[],incomplete:false,arrived:false});
+    const p=people.get(row.user_id),key=row.room_sid+":"+row.participant_sid;
+    const prior=p.sessions.get(key);
+    if(row.kind==="joined"){
+      if(prior!==undefined)continue;
+      p.events.push({label:p.arrived?(p.sessions.size?"Connexion supplémentaire":"Reconnexion"):"Arrivée",at});
+      p.arrived=true;p.sessions.set(key,at);
+    }else if(row.kind==="left"){
+      p.events.push({label:"Déconnexion",at});
+      if(prior!==undefined&&at>=prior){p.intervals.push([prior,at]);p.sessions.delete(key);}
+      else p.incomplete=true;
+    }else{
+      p.events.push({label:"Connexion non aboutie",at});
+    }
+  }
+  for(const p of people.values()){
+    const ordered=p.intervals.sort((a,b)=>a[0]-b[0]);let merged=[];
+    for(const range of ordered){
+      const last=merged[merged.length-1];
+      if(last&&range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push(range.slice());
+    }
+    p.duration=merged.reduce((n,r)=>n+r[1]-r[0],0);
+    p.incomplete=p.incomplete||p.sessions.size>0;
+  }
+  return [...people.values()];
+}
+async function loadMediaHistory(button){
+  if(!maySchedule())return;
+  const section=button.closest(".mt-media-history"),target=section?.querySelector("[data-cs-media-results]"),email=me(),id=button.dataset.csMedia;
+  if(!target||!meets.some(m=>m.id===id&&["visio","audio"].includes(m.mode)))return;
+  if(section.dataset.open==="yes"&&button.dataset.csMediaAction!=="refresh"){
+    section.dataset.open="no";delete section.dataset.owner;target.replaceChildren();target.hidden=true;button.textContent="Historique AfriMeet";return;
+  }
+  section.dataset.open="yes";section.dataset.owner=email;target.hidden=false;section.querySelector("[data-cs-media-action='toggle']").textContent="Masquer l’historique AfriMeet";
+  button.disabled=true;target.textContent="Chargement de l’historique…";
+  try{
+    let rows=[],hasMore=false;
+    for(let offset=0;offset<3000;offset+=250){
+      const response=await SB().rpc("af_meeting_media_history",{p_meeting_id:id,p_offset:offset,p_limit:250});
+      if(!target.isConnected||email!==me()||!maySchedule()||section.dataset.open!=="yes")return;
+      if(response.error)throw new Error("Accès refusé ou historique indisponible");
+      const data=response.data;if(!data||!Array.isArray(data.rows))throw new Error("Réponse indisponible");
+      rows.push(...data.rows);hasMore=data.hasMore===true;if(!hasMore)break;
+    }
+    if(!target.isConnected||email!==me()||!maySchedule())return;
+    const people=mediaSummary(rows),fmt=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit",day:"2-digit",month:"2-digit"});
+    target.replaceChildren();
+    function add(tag,content,parent=target){const el=document.createElement(tag);el.textContent=content;parent.append(el);return el;}
+    add("p","Historique réseau disponible uniquement depuis son activation le 27 décembre 2026. Les événements manquants et les coupures réseau non signalées ne sont pas inventés; le pointage officiel reste indépendant.").className="af-att-note";
+    if(hasMore)add("p","Historique partiel : limite de 3 000 événements atteinte.").className="af-att-note";
+    if(!people.length)add("p","Aucun événement de connexion reçu pour cette réunion.");
+    for(const p of people){
+      const card=add("div","");card.style.cssText="margin:10px 0;padding:10px;border:1px solid var(--border,#89999160);border-radius:8px;overflow-wrap:anywhere";
+      add("strong",p.name,card);
+      const n=Math.floor(p.duration/1000);let label=p.intervals.length?"Durée confirmée : "+Math.floor(n/60)+" min "+n%60+" s":"Durée non confirmée";
+      if(p.incomplete||hasMore)label+=" · Historique incomplet / fin non attestée";
+      add("p",label,card).className="af-att-note";
+      const list=add("ul","",card);for(const event of p.events)add("li",event.label+" · "+fmt.format(new Date(event.at)),list);
+    }
+    const refresh=add("button","Actualiser l’historique");refresh.type="button";refresh.dataset.csMedia=id;refresh.dataset.csMediaAction="refresh";
+  }catch{if(target.isConnected&&email===me()&&maySchedule())target.textContent="Historique indisponible. Masquez puis rouvrez pour réessayer.";}
+  finally{if(button.isConnected)button.disabled=false;}
+}
 async function onClick(e){
   var b=e.target.closest("button");if(!b)return;
   try{
+    if(b.dataset.csMedia){await loadMediaHistory(b);return;}
     if(b.id==="csRef"){delete $("viewHost").dataset.meetingDraft;await load();render();return}
     if(b.id==="csGo"){
       var t=$("csT").value.trim(),d=$("csD").value,hh=$("csH").value,du=+$("csU").value,g=+$("csG").value,l=$("csL").value.trim(),er=$("csErr");
@@ -589,12 +663,21 @@ if(nl0){
 var vh=$("viewHost");if(vh)new MutationObserver(injectAdmin).observe(vh,{childList:true});
 
 /* ---------- Démarrage ---------- */
-function hasDraft(){var host=$("viewHost");return !!(window.AfriAttendance.isReviewing()||host&&host.dataset.meetingDraft==="yes")}
-function refresh(){if(!me()){drawCard();return}load().then(function(){inject();drawCard();injectAdmin();if(active&&!hasDraft())render();flushPending();window.dispatchEvent(new Event("afriflow:navigation-ready"))}).catch(function(){if(active&&!hasDraft())render();flushPending();})}
+function clearStaleMediaHistory(){
+  var host=$("viewHost");if(!host)return;
+  host.querySelectorAll('.mt-media-history[data-open="yes"]').forEach(function(section){
+    if(maySchedule()&&me()===section.dataset.owner)return;
+    const target=section.querySelector("[data-cs-media-results]"),button=section.querySelector("[data-cs-media-action='toggle']");
+    if(target){target.replaceChildren();target.hidden=true;}if(button)button.textContent="Historique AfriMeet";
+    delete section.dataset.owner;section.dataset.open="no";
+  });
+}
+function hasDraft(){clearStaleMediaHistory();var host=$("viewHost");return !!(window.AfriAttendance.isReviewing()||host&&(host.dataset.meetingDraft==="yes"||maySchedule()&&host.querySelector('.mt-media-history[data-open="yes"]')))}
+function refresh(){clearStaleMediaHistory();if(!me()){drawCard();return}load().then(function(){inject();drawCard();injectAdmin();if(active&&!hasDraft())render();flushPending();window.dispatchEvent(new Event("afriflow:navigation-ready"))}).catch(function(){if(active&&!hasDraft())render();flushPending();})}
 window.addEventListener("afriflow:attendance-changed",refresh);
 var prev=window.onRole;
-window.onRole=function(){if(prev)prev();setTimeout(refresh,1300)};
-setInterval(function(){if(me())refresh();else drawCard()},60000);
+window.onRole=function(){if(prev)prev();clearStaleMediaHistory();setTimeout(refresh,1300)};
+setInterval(function(){clearStaleMediaHistory();if(me())refresh();else drawCard()},60000);
 setInterval(tickCard,1000);
 document.addEventListener("visibilitychange",tickCard);
 if(me())setTimeout(refresh,1500);
