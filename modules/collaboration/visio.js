@@ -111,7 +111,7 @@ async function open({meeting,visio,serverNow,record},account){
   if(document.getElementById("afVisio"))throw new Error("Une réunion est déjà ouverte.");
   // Full HD camera capture when supported; the subscriber automatically selects a suitable layer.
   const hd=VideoPresets?.h1080;
-  const room=new Room({adaptiveStream:true,dynacast:true,
+  const room=new Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
     ...(hd?{videoCaptureDefaults:{resolution:hd.resolution},
       publishDefaults:{simulcast:true,videoEncoding:hd.encoding,videoSimulcastLayers:[VideoPresets.h180,VideoPresets.h360]}}:{})});
   meetingFonts();
@@ -545,10 +545,11 @@ async function open({meeting,visio,serverNow,record},account){
     q("#time").textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
   }
   clock();
+  const pins=new Set();let disposeTools=()=>{},shareAudio=false,lowData=false;
   function leave(reason){
     if(closed)return;
     closeReason=typeof reason==="string"?reason:"fermeture";
-    rememberOwn(serverTime());closed=true;clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
+    rememberOwn(serverTime());closed=true;disposeTools();clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
@@ -797,6 +798,7 @@ async function open({meeting,visio,serverNow,record},account){
           tile.append(initials,document.createElement("div"),hand,delay);if(placeholder)placeholder.replaceWith(tile);else grid.append(tile);
         }
         previous.delete(tile);
+        tile.toggleAttribute("data-pinned",!screen&&pins.has(p.identity));
         tile.className=screen?"share":"";
         const bar=tile.querySelector("div"),name=document.createElement("span");
         const mic=tracks.find(t=>t.source===Track.Source.Microphone);
@@ -809,7 +811,7 @@ async function open({meeting,visio,serverNow,record},account){
           if(mic)moderate(bar,p,"Couper le micro","mute",mic.trackSid);
           moderate(bar,p,"Retirer","remove");
         }
-        const wanted=tracks.filter(t=>t===video||(!screen&&p!==local&&t.kind===Track.Kind.Audio));
+        const wanted=tracks.filter(t=>(t===video&&(screen||p===local||!lowData))||(!screen&&p!==local&&t.kind===Track.Kind.Audio));
         for(const node of tile.querySelectorAll("video,audio")){
           if(!wanted.some(t=>t.track===node.mediaTrack)){node.mediaTrack.detach(node);node.remove()}
         }
@@ -949,7 +951,7 @@ async function open({meeting,visio,serverNow,record},account){
     if(!canShare){status.textContent="Le partage d’écran n’est pas disponible sur cet appareil dans cette version d’AfriMeet.";return;}
     try{
       if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
-      else await local.setScreenShareEnabled(true,{audio:false});
+      else await local.setScreenShareEnabled(true,{audio:shareAudio});
       syncShareIndicator();if(!local.isScreenShareEnabled)endShareIndicator();draw();
     }catch(error){
       if(!local.isScreenShareEnabled)endShareIndicator();
@@ -1011,6 +1013,173 @@ async function open({meeting,visio,serverNow,record},account){
   // The media connection has succeeded. Optional DOM elements (portrait,
   // controls, glass, status) must never be able to disconnect it.
   connected=true;ownConnected=true;
+  function installTools(){
+    const toggle=document.createElement("button"),box=document.createElement("div");
+    toggle.id="am-tools";toggle.textContent="•••";toggle.title="Outils de réunion";
+    toggle.setAttribute("aria-label",toggle.title);toggle.setAttribute("aria-expanded","false");
+    q("#leave").before(toggle);
+    box.id="am-desk";box.hidden=true;box.setAttribute("role","region");box.setAttribute("aria-label",toggle.title);
+    root.append(box);
+    box.innerHTML=`
+    <style>
+    #am-tools{min-width:36px;min-height:36px;padding:4px;background:transparent;color:inherit;box-shadow:none}
+    @media(max-width:540px){header #count,header strong{display:none!important}}
+    @media(max-width:360px){header #time{display:none!important}}
+    #am-desk{position:absolute;inset:calc(65px + env(safe-area-inset-top)) 10px auto auto;z-index:5000;width:min(385px,calc(100% - 20px));max-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:#f8fcfa;color:#133f33;border:1px solid #749b8b55;box-shadow:0 12px 45px #001c2033;border-radius:20px;padding:0 16px 16px;font:14px/1.5 system-ui;overflow-wrap:anywhere}
+    :host([data-am-theme="dark"]) #am-desk{background:#122d29;color:#effff9}
+    #am-desk .top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:inherit;padding:10px 0;z-index:1}
+    #am-desk button,#am-desk select,#am-desk textarea,#am-desk input:not([type=checkbox]){background:#e2f1e9;color:#103e34;border:1px solid #719a8b55;min-height:42px;border-radius:11px;padding:8px 11px;font:500 16px system-ui;max-width:100%;margin:4px 2px;box-shadow:none}
+    #am-desk :is(textarea,select){width:98%}#am-desk summary{font-weight:650;cursor:pointer;padding:13px 0}
+    #am-desk details{border-top:1px solid #78968555;padding-bottom:5px}
+    #am-desk label{display:block;margin:7px 0}#am-desk input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+    #am-desk button:hover,#am-desk button:focus-visible{background:#115844;color:white}
+    #am-desk [hidden]{display:none!important}#am-board{background:white;width:100%;touch-action:none;border-radius:10px}
+    #am-desk p{white-space:pre-wrap;margin:6px 0}#am-feedback{position:sticky;bottom:0;background:inherit;font-weight:bold}
+    article[data-pinned]{order:-1;grid-column:1/-1;outline:2px solid #20ab82}
+    </style>
+    <div class="top"><b>Outils de réunion</b><button id="am-close" aria-label="Fermer les outils">×</button></div>
+    <p id="am-health"></p>
+    <details open><summary>Son et vidéo</summary>
+    <button id="am-detect">Lister les appareils</button><div id="am-devices"></div>
+    <label><input id="am-low" type="checkbox"> Économiser les données en réception</label>
+    <label><input id="am-audio" type="checkbox"> Inclure le son au prochain partage</label>
+    <button id="am-full">Plein écran</button><button id="am-pip">Vidéo flottante</button>
+    </details>
+    <details><summary>Participants et mains levées</summary><div id="am-people"></div></details>
+    <details><summary>Questions et notes partagées</summary>
+    <p>Visibles par les membres connectés au moment de l’envoi.</p>
+    <div id="am-feed" role="log"></div>
+    <select id="am-kind" aria-label="Catégorie"><option>Question</option><option>Ordre du jour</option><option>Note</option><option>Action proposée</option></select>
+    <textarea id="am-post" maxlength="500" aria-label="Contribution au groupe" placeholder="Écrire au groupe"></textarea><button id="am-send">Publier au groupe</button></details>
+    <details><summary>Tableau blanc partagé</summary>
+    <p>Les traits sont diffusés en direct aux membres présents.</p>
+    <canvas id="am-board" width="800" height="500" aria-label="Tableau de dessin"></canvas>
+    <select id="am-ink" aria-label="Couleur du trait"><option value="#115844">Vert</option><option value="#1554b5">Bleu</option><option value="#b83243">Rouge</option></select>
+    <button id="am-erase">Effacer chez moi</button><button id="am-png">Exporter en PNG</button></details>
+    <details><summary>Minuteur personnel</summary><input type="number" id="am-mins" min="1" max="180" value="5" aria-label="Minutes"><button id="am-go">Démarrer</button><button id="am-stop">Arrêter</button><p id="am-left" role="timer"></p></details>
+    <details><summary>Compte rendu personnel</summary>
+    <p>Les notes privées disparaissent à la fermeture de la réunion. Exporte-les avant de quitter.</p>
+    <textarea id="am-notes" rows="5" maxlength="16000" aria-label="Notes privées" placeholder="Décisions, responsables, échéances…"></textarea>
+    <button id="am-export">Exporter mes notes et les contributions</button></details>
+    <p id="am-feedback" role="status"></p>`;
+    const get=id=>box.querySelector("#am-"+id),feedback=t=>get("feedback").textContent=t;
+    const bind=(id,fn)=>get(id).onclick=async()=>{
+      const b=get(id);b.disabled=true;feedback("");
+      try{await fn()}catch{feedback("Opération impossible. Vérifie les autorisations et la connexion.")}
+      finally{b.disabled=false}
+    };
+    function show(on){
+      box.hidden=!on;toggle.setAttribute("aria-expanded",String(on));
+      if(on){refresh();get("close").focus()}else toggle.focus();
+    }
+    toggle.onclick=()=>show(box.hidden);bind("close",()=>show(false));
+    box.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();show(false)}};
+    get("audio").parentElement.hidden=!canShare;
+    get("audio").onchange=e=>{shareAudio=e.target.checked};
+    get("full").hidden=!root.host.requestFullscreen||!document.fullscreenEnabled;
+    bind("full",()=>document.fullscreenElement?document.exitFullscreen():root.host.requestFullscreen());
+    get("pip").hidden=!document.pictureInPictureEnabled||meeting.mode==="audio";
+    bind("pip",()=>{
+      if(document.pictureInPictureElement)return document.exitPictureInPicture();
+      const v=q("article.share video")||q("article[data-pinned] video")||q("article video");
+      return v?v.requestPictureInPicture():feedback("Aucune vidéo active.");
+    });
+    bind("detect",async()=>{
+      const devices=await navigator.mediaDevices.enumerateDevices(),list=get("devices");list.replaceChildren();
+      for(const [kind,title] of [["audioinput","Micro"],["videoinput","Caméra"],["audiooutput","Sortie audio"]]){
+        if(kind==="videoinput"&&meeting.mode==="audio"||kind==="audiooutput"&&!HTMLMediaElement.prototype.setSinkId)continue;
+        const choices=devices.filter(d=>d.kind===kind&&d.deviceId);if(!choices.length)continue;
+        const select=document.createElement("select");select.setAttribute("aria-label",title);
+        select.add(new Option(title+" · Choisir",""));
+        choices.forEach((d,i)=>select.add(new Option(d.label||title+" "+(i+1),d.deviceId)));
+        select.value=room.getActiveDevice?.(kind)||"";
+        select.onchange=async()=>{
+          if(!select.value)return;
+          try{if(!await room.switchActiveDevice(kind,select.value))throw Error();feedback(title+" sélectionné")}
+          catch{select.value="";feedback("Changement impossible. Vérifie les autorisations.")}
+        };list.append(select);
+      }
+      if(!list.children.length)feedback("Autorise d’abord le micro ou la caméra.");
+    });
+    get("low").onchange=()=>{lowData=get("low").checked;draw();feedback(lowData?"Caméras distantes masquées pour réduire le débit. Son et présentations maintenus.":"Réception vidéo rétablie.")};
+    let until=0,last="";
+    bind("go",()=>{const n=get("mins");if(!n.value||!n.reportValidity())return;until=Date.now()+Number(n.value)*60000;refresh()});
+    bind("stop",()=>{until=0;get("left").textContent=""});
+    function refresh(){
+      if(until){
+        const s=Math.max(0,Math.ceil((until-Date.now())/1000));
+        get("left").textContent=Math.floor(s/60)+" min "+s%60+" s";
+        if(!s){until=0;status.textContent="Temps écoulé";get("left").textContent="Temps écoulé"}
+      }
+      if(box.hidden)return;
+      const people=[local,...room.remoteParticipants.values()],order=[...hands];
+      get("health").textContent=people.length+" en ligne · Réseau "+({excellent:"excellent",good:"bon",poor:"faible",lost:"perdu"}[local.connectionQuality]||"en évaluation");
+      const key=JSON.stringify([people.map(p=>[p.identity,p.name]),order,[...pins]]);
+      if(last===key)return;last=key;
+      get("people").replaceChildren();
+      for(const p of people.sort((a,b)=>(order.indexOf(a.identity)+1||999)-(order.indexOf(b.identity)+1||999))){
+        const row=document.createElement("p"),b=document.createElement("button"),id=p.identity;
+        row.textContent=(hands.has(id)?"✋ "+(order.indexOf(id)+1)+" · ":"")+(p===local?"Vous":p.name||"Membre")+" ";
+        b.textContent=pins.has(id)?"Détacher":"Épingler";
+        b.onclick=()=>{if(pins.has(id))pins.delete(id);else pins.add(id);draw();refresh()};
+        row.append(b);get("people").append(row);
+      }
+    }
+    const tick=setInterval(refresh,1000);disposeTools=()=>clearInterval(tick);
+    const board=get("board"),ctx=board.getContext("2d");
+    function clearBoard(){ctx.fillStyle="white";ctx.fillRect(0,0,800,500)}
+    clearBoard();bind("erase",clearBoard);
+    function save(url,name){const a=document.createElement("a");a.href=url;a.download="AfriMeet-"+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+    bind("png",()=>board.toBlob(blob=>save(URL.createObjectURL(blob),"tableau.png")));
+    bind("export",()=>{
+      const lines=[meeting.title,new Date().toLocaleString("fr-FR"),"Notes privées",get("notes").value,"Contributions reçues",...[...get("feed").children].map(el=>el.textContent)];
+      save(URL.createObjectURL(new Blob([lines.join("\n\n")],{type:"text/plain;charset=utf-8"})),"notes.txt");
+    });
+    function stroke(points,color){
+      ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";
+      for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+      ctx.stroke();
+    }
+    const topic="af-tools-v1",publish=data=>local.publishData(new TextEncoder().encode(JSON.stringify(data)),{reliable:true,topic});
+    let path=[],pointer=null;
+    function flush(){
+      if(path.length>=4)publish({points:path,color:get("ink").value}).catch(()=>feedback("Trait non transmis."));
+      path=path.slice(-2);
+    }
+    function point(e){
+      if(pointer!==e.pointerId)return;
+      const r=board.getBoundingClientRect();
+      path.push(Math.round(800*(e.clientX-r.left)/r.width),Math.round(500*(e.clientY-r.top)/r.height));
+      if(path.length>=4)stroke(path.slice(-4),get("ink").value);
+      if(path.length>=100)flush();
+    }
+    board.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;board.setPointerCapture(pointer);path=[];point(e)};
+    board.onpointermove=point;
+    board.onlostpointercapture=e=>{if(e.pointerId===pointer){flush();pointer=null}};
+    function note(name,data){
+      const line=document.createElement("p"),feed=get("feed");
+      line.textContent=data.kind+" · "+name+" — "+data.body;
+      feed.append(line);if(feed.children.length>100)feed.firstChild.remove();
+    }
+    bind("send",async()=>{
+      const el=get("post"),data={kind:get("kind").value,body:el.value.trim()};
+      if(!data.body)return;
+      await publish(data);note("Vous",data);if(el.value.trim()===data.body)el.value="";
+    });
+    room.on(E.DataReceived,(bytes,p,_,channel)=>{
+      if(channel!==topic||!p||bytes.length>4096||closed)return;
+      try{
+        const data=JSON.parse(new TextDecoder().decode(bytes)),a=data.points;
+        if(Array.isArray(a)&&a.length>=4&&a.length<=100&&a.length%2===0&&a.every(v=>Number.isInteger(v)&&Math.abs(v)<4000)&&[...get("ink").options].some(o=>o.value===data.color))stroke(a,data.color);
+        else if(typeof data.body==="string"&&data.body.length<=500&&[...get("kind").options].some(o=>o.value===data.kind))note(p.name||"Membre",data);
+        else return;
+        if(box.hidden)toggle.textContent="••• ●";
+      }catch{}
+    });
+    toggle.addEventListener("click",()=>toggle.textContent="•••");
+  }
+  try{installTools()}catch(error){console.warn("AfriMeet outils",error.name)}
+
   try{
     if(record?.meet===meeting.id&&Number.isFinite(officialAt)&&officialAt>0)realJoinTimes.set(local.identity,officialAt);
     if(ownSession?.first){if(!realJoinTimes.has(local.identity))realJoinTimes.set(local.identity,ownSession.first);markReconnected(local.identity,ownSession.lastLeave);}

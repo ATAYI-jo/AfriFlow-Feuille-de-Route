@@ -19,7 +19,7 @@ const assert=require("node:assert/strict");
      remoteParticipants=new Map([["b",participant("Marie K.","b")],["c",participant("Pierre D.","c")]]);
      canPlaybackAudio=true;
      constructor(){this.localParticipant.publishData=async()=>{}}
-     on(e,cb){window.events[e]=cb}
+     on(e,cb){const prev=window.events[e];window.events[e]=(...args)=>{prev?.(...args);cb(...args)}}
      connect(){} disconnect(){}
    }
    window.events={};
@@ -52,6 +52,15 @@ const assert=require("node:assert/strict");
  await page.getByText("Oui · 0").click();await page.getByText("Oui · 1").waitFor();
  await page.getByText("Clôturer").click();await page.getByText("Masquer").click();
  }
+ await page.click("#am-tools");
+ await page.getByText("Questions et notes partagées",{exact:true}).click();
+ await page.fill("#am-post","Ordre de passage");await page.click("#am-send");
+ assert.match(await page.locator("#am-feed").innerText(),/Ordre de passage/);
+ await page.evaluate(()=>window.events.DataReceived(new TextEncoder().encode(JSON.stringify({kind:"Note",body:"<b>texte</b>"})),{name:"Marie",identity:"b"},0,"af-tools-v1"));
+ assert.equal(await page.locator("#am-feed b").count(),0);
+ assert.match(await page.locator("#am-feed").innerText(),/Marie/);
+ assert.ok(await page.locator("#am-desk").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await page.keyboard.press("Escape");assert.equal(await page.locator("#am-desk").isVisible(),false);
  const overflow=await page.locator("main,header,footer,section").evaluateAll(els=>els.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.tagName));
  console.log(width,overflow,errors);
  await page.screenshot({path:"screen"+width+".png"});
