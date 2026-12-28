@@ -9,7 +9,7 @@
     const backFieldsHTML=()=>{
       const since=info.since?new Date(info.since):null;
       return (since&&!isNaN(since)?'<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span><div class="afv2-mc-value">'+esc(since.toLocaleDateString("fr-FR"))+'</div></div>':"")+
-        '<p class="afv2-mc-backnote">Scanne le QR pour vérifier la carte AfriFlow.</p>';
+        '<p class="afv2-mc-backnote">Vérification réservée aux actionnaires approuvés et connectés. Active ton QR pour partager ta carte.</p>';
     };
     const memberPhotoHTML=()=>{
       const image=(window.AfriAvatar?.isTrustedSource(info.photo)||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(info.photo||""))
@@ -113,6 +113,8 @@
     const card=host.querySelector("[data-holder-card-face]");
     if(info.preview===true){
       host.querySelector("[data-af-card-sharing]")?.remove();
+      host.querySelector("[data-af-card-qr-label]").textContent="QR privé · aperçu";
+      host.querySelector(".afv2-mc-backnote").textContent="Seul le titulaire peut activer et partager son QR de vérification.";
       host.querySelector(".afv2-cardactions")?.remove();
       const photo=host.querySelector("[data-holder-photo]");
       photo.disabled=true;photo.setAttribute("aria-label","Portrait masqué");

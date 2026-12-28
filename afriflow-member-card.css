@@ -36,3 +36,13 @@ body.af-admin-v2 #profileMain .afv2-mc-qr [data-af-card-qr-label],
 #profileMain [data-holder-card] .afv2-mc-qr [data-af-card-qr-label]{
   font-size:clamp(9px,2.4cqw,14px);line-height:1.25;
 }
+
+/* Explicit action in the inactive QR slot instead of an empty white square. */
+[data-af-card-qr] [data-qr-open]{
+  box-sizing:border-box;display:grid;place-items:center;min-height:44px;width:100%;
+  padding:10px 6px;border:1px solid #245c41;border-radius:8px;
+  color:#fff!important;background:#245c41!important;font:700 clamp(11px,3cqw,15px)/1.3 system-ui,sans-serif;
+  text-align:center;white-space:normal;overflow-wrap:normal;box-shadow:none!important;cursor:pointer;
+}
+[data-af-card-qr] [data-qr-open]:focus-visible{outline:2px solid #c17a0a;outline-offset:2px}
+[data-af-card-qr] [data-qr-open]:disabled{opacity:.6;cursor:wait}

@@ -674,3 +674,18 @@ html body.af-afrimail-open #viewHost .af-native-mail .af-native-mail-row{padding
 .af-mail-list-avatar,.af-mail-avatar{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--mail-selected);color:var(--mail-accent);font-weight:700}
 .af-mail-list-avatar{position:absolute;left:15px;top:15px;width:32px;height:32px;font-size:.72rem}
 .af-mail-list-avatar img,.af-mail-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0!important;box-shadow:none!important}
+
+/* One recipient-first composer; labels never include directory e-mail. */
+.af-mail-recipient-content{padding:14px 18px;display:grid;gap:12px;min-width:0}
+.af-native-mail-compose .af-mail-recipient-field{display:flex!important;flex-direction:column;align-items:stretch!important;gap:4px!important;margin:0!important;padding:0!important;border:0!important;font-size:.84rem;font-weight:650}
+.af-native-mail-compose .af-mail-recipient-field input{padding:9px 10px!important;border:1px solid var(--mail-divider)!important;border-radius:8px!important;min-height:42px;background:var(--mail-glass-card,var(--mail-surface))!important}
+.af-mail-recipient-list{display:grid;gap:3px;max-height:min(30dvh,230px);overflow:auto;overscroll-behavior:contain}
+.af-native-mail-compose .af-mail-recipient-member{display:grid!important;grid-template-columns:37px minmax(0,1fr) 16px;align-items:center;gap:10px;min-height:44px;text-align:left;background:transparent!important;color:var(--mail-text,var(--ink))!important;border:0!important;box-shadow:none!important;padding:7px 10px!important}
+.af-native-mail-compose .af-mail-recipient-member[aria-pressed="true"]{background:var(--mail-selected)!important}
+.af-mail-recipient-member strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
+.af-mail-recipient-member>span:last-child{color:var(--mail-accent);font-weight:750}
+.af-mail-recipient-content p{margin:0;font-size:.78rem;color:var(--mail-muted,var(--muted))}
+.af-mail-recipient-content [data-r-error]{color:#a1272e;font-weight:650}
+.af-mail-recipient-content [data-r-error]:empty{display:none}
+body.af-afrimail-dark .af-mail-recipient-content [data-r-error]{color:#ffb1b1}
+@media(max-width:680px){.af-mail-recipient-content{padding:12px 14px;gap:9px}.af-mail-recipient-dialog{max-height:88dvh}.af-mail-recipient-list{max-height:26dvh}.af-mail-recipient-member strong{font-size:.82rem}}

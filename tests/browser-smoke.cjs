@@ -601,18 +601,18 @@ test('AfriMail production keeps internal messages working without Lark permissio
         const visual=await link.evaluate((el,{skin,theme})=>{const body=document.body,root=document.documentElement;const oldClass=body.className,oldTheme=root.dataset.theme;body.classList.remove('af-shareholder-ui','af-admin-v2','afv-night');body.classList.add(skin);if(theme==='dark')body.classList.add('afv-night');root.dataset.theme=theme;const c=getComputedStyle(el);const out={bg:c.backgroundColor,image:c.backgroundImage,shadow:c.boxShadow};body.className=oldClass;if(oldTheme===undefined)delete root.dataset.theme;else root.dataset.theme=oldTheme;return out;},{skin,theme});
         assert.match(visual.bg,/(?:0\.18|18%)/,skin+' '+theme+' selected fill');assert.equal(visual.image,'none');assert.equal(visual.shadow,'none');
       }
-      assert.equal(await pane.locator('[data-mail-account]').textContent(),'Messagerie interne AfriFlow');
-      assert.equal(await pane.locator('[data-mail-connect]').isVisible(),false);assert.equal(await pane.locator('[data-folder=INBOX]').count(),1);assert.equal(await pane.locator('[data-folder=DRAFT]').count(),0);assert.equal(await pane.locator('[data-mail-compose]').isVisible(),false);
+      assert.equal(await pane.locator('[data-mail-account]').textContent(),'AfriMail');
+      assert.equal(await pane.locator('[data-mail-connect]').isVisible(),false);assert.equal(await pane.locator('[data-folder=INBOX]').count(),1);assert.equal(await pane.locator('[data-folder=DRAFT]').count(),0);assert.equal(await pane.locator('[data-mail-compose]').isVisible(),true);
       assert.equal(await pane.locator('.af-mail-brand img').getAttribute('src'),'/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png');
       await pane.locator('.af-native-mail-row').first().click();await pane.locator('.af-native-mail-text').waitFor();
       assert.match(await pane.locator('.af-native-mail-text').textContent(),/<img src=x onerror=alert\(1\)> Message historique fictif/);
-      assert.equal(await pane.locator('.af-native-mail-text img').count(),0);assert.match(await pane.locator('.af-mail-origin').textContent(),/Message interne/);
+      assert.equal(await pane.locator('.af-native-mail-text img').count(),0);assert.equal(await pane.locator('.af-mail-origin').count(),0);
       await pane.locator('[data-mail-theme=dark]').click();assert.equal(await pane.locator('[data-mail-theme=dark]').getAttribute('aria-pressed'),'true');assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),true);
       const borderless=await pane.locator('[data-mail-theme=dark]').evaluate(el=>({border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow}));assert.equal(borderless.border,'0px');assert.equal(borderless.shadow,'none');
       assert.equal(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
       await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');
       if(viewport.width<600){assert.equal(await pane.locator('.af-native-mail-list').isVisible(),false);await pane.locator('.af-mail-mobile-back').click();assert.equal(await pane.locator('.af-native-mail-list').isVisible(),true);}
-      await pane.locator('[data-mail-compose-internal]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
+      await pane.locator('[data-mail-compose]').click();await page.getByRole('button',{name:'Sélectionner Membre fictif',exact:true}).click();await page.locator('[data-r-continue]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
       await pane.locator('[data-mail-search]').click();const contact=pane.locator('.af-mail-directory-card');await contact.waitFor();assert.equal(await contact.count(),1);
       assert.doesNotMatch(await pane.locator('#afMailDirectory').innerHTML(),/@private\.invalid/);await contact.click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),2);assert.deepEqual(await page.evaluate(()=>window.__afDirectoryTargets),['member@private.invalid']);
       if(viewport.width<600)await pane.locator('[data-mail-folder-select]').selectOption('SENT');else await pane.locator('[data-folder=SENT]').click();

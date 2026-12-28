@@ -137,15 +137,23 @@ async function certificateCall(action,body){
 
 async function loadIdentifiers(){
  var host=$("pfIdentity");if(!host||!current)return;
+ var owner=current.user.id,session=profileSession(),run=profileViewRun,sb=window.__sb;
+ function live(){return host.isConnected&&$("pfIdentity")===host&&current?.user?.id===owner&&sameProfileSession(session)&&profileViewRun===run&&window.__sb===sb;}
+ if(!live()||!sb)return;
+ // Independent owner-scoped read: existing login/admin references remain unchanged.
+ var professional=Promise.resolve().then(function(){return sb.from("afriflow_professional_member_codes").select("code").eq("user_id",owner).maybeSingle();}).catch(function(){return null;});
  try{
   var q=await window.__sb.from("afriflow_member_ids").select("login_id,admin_number").eq("user_id",current.user.id).single();
-  if(q.error)throw q.error;
+  if(q.error)throw q.error;if(!live())return;
   var id=q.data||{};
   host.innerHTML='<h3>Mes références AfriFlow</h3><p class="profile-note">Références permanentes et personnelles : elles ne changent pas si vous modifiez votre pays ou votre rôle.</p>'
     +'<p><strong>Identifiant de connexion :</strong> <code>'+esc(id.login_id||"")+'</code></p>'
     +'<p><strong>Numéro administratif :</strong> <code>'+esc(id.admin_number||"")+'</code></p>'
     +'<p class="profile-note">Vous pouvez utiliser l’identifiant avec votre mot de passe sur l’écran de connexion. Le numéro administratif sert uniquement aux dossiers.</p>';
- }catch(e){if(host.isConnected)host.innerHTML='<h3>Mes références AfriFlow</h3><p class="profile-note">Identifiants indisponibles : '+esc(e.message||e)+'</p>'}
+ }catch(e){if(live())host.innerHTML='<h3>Mes références AfriFlow</h3><p class="profile-note">Identifiants momentanément indisponibles.</p>'}
+ var pro=await professional;if(!live()||!pro||pro.error||typeof pro.data?.code!=="string"||!/^AFW-[0-9]{2}-[2-9A-HJ-NP-Z]{4,}-[2-9A-HJ-NP-Z]{2}$/.test(pro.data.code))return;
+ var row=document.createElement("p");row.className="pf-member-code";row.innerHTML='<strong>Matricule professionnel :</strong> <code>'+esc(pro.data.code)+'</code><br><small class="profile-note">Référence individuelle permanente, distincte de votre identifiant de connexion.</small>';
+ host.append(row);
 }
 async function loadCertificatesProfile(){
  var host=$("pfCertificates");if(!host)return;
