@@ -15,14 +15,12 @@ function diceConfig(value){
   return defaults;
 }
 function diceValue(c){return c&&c.custom?JSON.stringify({v:1,seed:c.seed,hairVariant:c.hairVariant||"",hairColor:c.hairColor,skinColor:c.skinColor,backgroundColor:c.backgroundColor,glasses:!!c.glasses,earrings:!!c.earrings,flowers:!!c.flowers,flip:!!c.flip}):String((c&&c.seed)||"afriflow")}
-function diceUrl(value){
-  var c=diceConfig(value),q=new URLSearchParams();q.set("seed",c.seed||"afriflow");
-  if(c.custom){if(c.hairVariant)q.set("hairVariant",c.hairVariant);q.set("hairColor",c.hairColor);q.set("skinColor",c.skinColor);q.set("backgroundColor",c.backgroundColor);if(c.glasses){q.set("glassesProbability","100");q.set("glassesVariant","variant01")}if(c.earrings){q.set("earringsProbability","100");q.set("earringsVariant","variant01")}if(c.flowers){q.set("hairAccessoriesProbability","100");q.set("hairAccessoriesVariant","flowers")}if(c.flip)q.set("flip","horizontal")}
-  return "https://api.dicebear.com/10.x/lorelei/svg?"+q.toString();
-}
+function avatarSource(kind,value){return window.AfriAvatar?window.AfriAvatar.source(kind,value):(kind==="photo"&&typeof value==="string"&&value.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)?value:"");}
 function avatar(kind,value,label){
-  if(kind==="photo"&&photo(value))return '<span class="pf-avatar"><img src="'+value+'" alt="'+esc(label||"Photo de profil")+'"></span>';
-  return '<span class="pf-avatar pf-dicebear"><img src="'+diceUrl(value)+'" alt="'+esc(label||"Portrait généré")+'" referrerpolicy="no-referrer"></span>';
+  var src=avatarSource(kind,value),name=label||"Membre AfriFlow";
+  if(src)return '<span class="pf-avatar'+(kind==="dicebear"?' pf-dicebear':'')+'"><img src="'+esc(src)+'" alt="'+esc(name)+'" referrerpolicy="no-referrer"></span>';
+  var initials=String(name).trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||""}).join("").toUpperCase()||"A";
+  return '<span class="pf-avatar pf-avatar-initials" aria-label="'+esc(name)+'"><span>'+esc(initials)+'</span></span>';
 }
 var profileViewRun=0;
 function close(){profileViewRun++;$("profileMain").removeAttribute("aria-busy");var p=$("profilePanel");p.classList.remove("member-hub-mode");p.classList.remove("open");p.setAttribute("aria-hidden","true");document.body.classList.remove("af-profile-open");var b=$("profileOpen");if(b)b.focus()}
@@ -33,11 +31,11 @@ function updateHeader(p,d,user){
   var first=(p&&p.first_name)||localName(),g=$("sideGreeting"),a=$("sideAvatar"),b=$("profileOpen");
   if(user?.id && memberWorkspace() && String(user.email||"").trim().toLowerCase()===profileEmail()){
     menuIdentity={id:user.id,name:first,job:p?.job_title||d?.job_title||menuIdentity?.job,
-      photo:d?.avatar_kind==="photo"&&photo(d.avatar_value)?d.avatar_value:""};
+      photo:avatarSource(d?.avatar_kind,d?.avatar_value)};
     renderCardEntry();
   }
   if(g)g.textContent=first?"Hey "+first:"Hey";
-  if(a){a.dataset.profileOwner=String(user&&user.email||"").trim().toLowerCase();a.innerHTML=avatar((d&&d.avatar_kind)||"dicebear",(d&&d.avatar_value)||"afriflow",first);}
+  if(a){a.dataset.profileOwner=String(user&&user.email||"").trim().toLowerCase();a.innerHTML=avatar(d?.avatar_kind,d?.avatar_value,first);}
   const portrait=a?.querySelector("img");
   if(portrait)portrait.addEventListener("error",function(){
     if(!a.contains(portrait))return;
@@ -342,7 +340,7 @@ function profilePage(){
         name:[p.first_name,p.last_name].filter(Boolean).join(" "),
         job:p.job_title||d.job_title,
         since:current.user.created_at,
-        photo:d.avatar_kind==="photo"&&photo(d.avatar_value)?d.avatar_value:"",
+        photo:avatarSource(d.avatar_kind,d.avatar_value),
         photoInput:$("pf_photo"),attestation:$("pfCertificates"),firstField:$("pf_first")
       });
     }catch(_){if(liveCard())message("Carte momentanément indisponible.",true);}
@@ -376,7 +374,7 @@ function directoryPage(){
   window.AFRI.listMembers().then(function(list){var box=$("memberDirectory");if(!box)return;box.innerHTML=list.length?list.map(function(m){return '<article class="member-card">'+avatar(m.avatar_kind,m.avatar_value,m.name)+'<div><b>'+esc(m.name)+'</b><small>'+esc([m.job_title,m.department].filter(Boolean).join(" · ")||"Membre AfriFlow")+'</small><small>'+esc([m.city,m.country].filter(Boolean).join(", "))+'</small>'+(m.bio?'<small>'+esc(m.bio)+'</small>':'')+'</div></article>'}).join(""):'<p class="profile-note">Aucun membre à afficher.</p>'}).catch(function(e){var box=$("memberDirectory");if(box)box.innerHTML='<p class="profile-note">Annuaire indisponible : '+esc(e.message||e)+'</p>'});
 }
 /* Accès rapide à l'annuaire : seules les informations professionnelles publiques sont affichées. */
-function hubAvatar(){return '<span class="pf-avatar pf-dicebear"><img src="https://api.dicebear.com/10.x/lorelei/svg?seed=afriflow-assistance&backgroundColor=e8f2ec" alt="Annuaire AfriFlow" referrerpolicy="no-referrer"></span>'}
+function hubAvatar(){return avatar("dicebear","afriflow-assistance","Annuaire AfriFlow")}
 function mountMemberHub(){
   var h=$("memberHub");
   if(!h){h=document.createElement("button");h.type="button";h.id="memberHub";h.title="Membres et messages";h.setAttribute("aria-label","Ouvrir les membres et messages");h.innerHTML=hubAvatar()+'<span class="member-hub-count" hidden aria-label="Messages non lus"></span>';document.body.appendChild(h);h.onclick=openMemberHub}

@@ -253,6 +253,14 @@ AFRI.listMembers=async function(purpose){
     u.name=u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;return u;
   });
 };
+// Exact sender matches only; existing member-directory RLS remains authoritative.
+AFRI.listMemberAvatars=async function(addresses){
+  var requested=Array.from(new Set((Array.isArray(addresses)?addresses:[]).filter(function(a){return typeof a==="string"&&a.length<=254&&/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(a);}).map(function(a){return a.toLowerCase();}))).slice(0,100);
+  if(!requested.length)return [];
+  var r=await SB().from("afriflow_member_directory").select("email,avatar_kind,avatar_value").in("email",requested).limit(100);
+  if(r.error)throw r.error;
+  return (r.data||[]).filter(function(m){return requested.includes(String(m.email||"").toLowerCase());});
+};
 AFRI.listRequests=async function(){return (await listRows("req:",300)).map(function(r){return r.value})};
 AFRI.setGrants=async function(email,g){var u=await getRow(ukey(email));if(!u)throw new Error("Compte introuvable");u.grants=g;await putRow(ukey(email),u)};
 AFRI.deleteUser=async function(email){

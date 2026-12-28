@@ -585,6 +585,7 @@ test('AfriMail production keeps internal messages working without Lark permissio
       const intro=pane.locator('.af-mail-intro');await intro.waitFor({timeout:1000});
       await pane.locator('.af-mail-intro-fallback').waitFor({state:'attached'});
       assert.equal(await intro.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+      assert.match(await intro.evaluate(el=>getComputedStyle(el).backdropFilter),/blur\(8px\)/);
       const img=intro.locator('.af-mail-intro-mark');assert.equal(await img.locator('.af-mail-intro-fallback').count(),1);
       assert.equal(await pane.locator('[data-mail-work]').evaluate(el=>getComputedStyle(el).visibility),'hidden');
       const start=Date.now();await page.waitForTimeout(500);const first=await img.screenshot();await page.waitForTimeout(650);const second=await img.screenshot();assert.notDeepEqual(first,second);

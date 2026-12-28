@@ -235,6 +235,7 @@
 .af-native-mail .af-mail-intro{
   position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:hidden;
   pointer-events:none;background:transparent;border:0;border-radius:0;box-shadow:none;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
 }
 .af-mail-intro::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(251,249,239,.86) 0%,rgba(251,249,239,.64) 38%,rgba(251,249,239,.15) 86%)}
 .af-native-mail.mail-dark .af-mail-intro::before{background:radial-gradient(ellipse at center,rgba(20,46,35,.76) 0%,rgba(20,46,35,.54) 38%,rgba(20,46,35,.10) 86%)}
@@ -323,6 +324,7 @@
   .af-native-mail.intro-playing:not(.intro-motion-optin)>:not(.af-mail-intro){visibility:visible!important;pointer-events:auto!important}
   .af-native-mail.intro-playing:not(.intro-motion-optin){min-height:0}
   /* An explicit, session-only choice may animate this one entry, never the rest of AfriFlow. */
+  .af-native-mail.intro-motion-optin .af-mail-intro{-webkit-backdrop-filter:none;backdrop-filter:none}
   .af-native-mail.intro-motion-optin .af-mail-intro-fallback{animation-duration:1.4s!important}
   .af-native-mail.intro-motion-optin .af-mail-intro-title{animation-duration:.4s!important}
   .af-native-mail.intro-motion-optin.intro-exiting :is(.af-mail-intro,.af-mail-intro-mark){animation-duration:.52s!important}
@@ -666,3 +668,9 @@ body.af-afrimail-open [data-af-snow-motion]{display:none!important;pointer-event
 @media(max-width:680px){.af-native-mail [data-mail-folder-status]{grid-column:1/-1}}
 
 .af-native-mail .af-mail-folder-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* A member's chosen local portrait is used wherever a verified sender matches. */
+html body.af-afrimail-open #viewHost .af-native-mail .af-native-mail-row{padding-inline-start:54px!important}
+.af-mail-list-avatar,.af-mail-avatar{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--mail-selected);color:var(--mail-accent);font-weight:700}
+.af-mail-list-avatar{position:absolute;left:15px;top:15px;width:32px;height:32px;font-size:.72rem}
+.af-mail-list-avatar img,.af-mail-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0!important;box-shadow:none!important}

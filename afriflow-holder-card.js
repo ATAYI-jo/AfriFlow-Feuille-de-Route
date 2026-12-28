@@ -12,7 +12,7 @@
         '<p class="afv2-mc-backnote">Scanne le QR pour vérifier la carte AfriFlow.</p>';
     };
     const memberPhotoHTML=()=>{
-      const image=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(info.photo||"")
+      const image=(window.AfriAvatar?.isTrustedSource(info.photo)||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(info.photo||""))
         ? '<img class="afv2-mc-img" alt="" src="'+esc(info.photo)+'">'
         : '<span class="afv2-mc-img afv-initials" aria-hidden="true">'+esc(displayName().trim().split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase())+'</span>';
       return '<div class="afv2-mc-photo-stack"><button type="button" class="afv2-mc-photo afv-photo-btn" data-holder-photo aria-label="Modifier ma photo de profil">'+image+'<span class="afv-photo-label">Modifier ma photo</span></button></div>';

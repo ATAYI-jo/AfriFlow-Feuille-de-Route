@@ -1,6 +1,9 @@
 // Pages serves only the exact public paths listed as exclusions in _routes.json.
 // Every other request ends here, without looking up repository assets.
 const publicRoutes = new Set([
+  "/vendor/dicebear-10.7.2/afriflow-avatar.js",
+  "/vendor/dicebear-10.7.2/DICEBEAR-LICENSE.txt",
+  "/vendor/dicebear-10.7.2/DICEBEAR-NOTICE.txt",
   "/assets/email/afriflow-logo-9c833ba7.png",
   "/assets/afrimail/symbol-e3fb1189a9bbb83c.webp",
   "/assets/afrimail/animation-2fc6edf0743d1ef6.mp4",
