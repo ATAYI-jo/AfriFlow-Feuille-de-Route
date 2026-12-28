@@ -615,7 +615,7 @@ test('AfriMail production keeps internal messages working without Lark permissio
       await pane.locator('[data-mail-compose]').click();await page.getByRole('button',{name:'Sélectionner Membre fictif',exact:true}).click();await page.locator('[data-r-continue]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
       await pane.locator('[data-mail-search]').click();const contact=pane.locator('.af-mail-directory-card');await contact.waitFor();assert.equal(await contact.count(),1);
       assert.doesNotMatch(await pane.locator('#afMailDirectory').innerHTML(),/@private\.invalid/);await contact.click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),2);assert.deepEqual(await page.evaluate(()=>window.__afDirectoryTargets),['member@private.invalid']);
-      if(viewport.width<600)await pane.locator('[data-mail-folder-select]').selectOption('SENT');else await pane.locator('[data-folder=SENT]').click();
+      if(viewport.width<600)await pane.locator('[data-mail-folder-toggle]').click();await pane.locator('[data-folder=SENT]').click();
       await pane.locator('.af-native-mail-row').filter({hasText:'Message envoyé fictif'}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status']);
       assert(await page.evaluate(()=>window.__afInternalCalls.includes('INTERNAL_IN')&&window.__afInternalCalls.includes('INTERNAL_OUT')));
