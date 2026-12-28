@@ -291,3 +291,10 @@ body:has(#auth-screen:not(.off)) #afIdentityCapsule,body.af-auth-open #afIdentit
 
 
 #afIdentityCapsule[hidden],body.af-market-mode #afIdentityCapsule,body.afm-open #afIdentityCapsule{display:none!important}
+
+/* Slight breathing room below the fixed home identity on phones.
+   Margin shifts the initial toolbar but preserves its original sticky top
+   position during scrolling, unlike a transform on the theme control. */
+@media(max-width:600px){
+ body:has(#afIdentityCapsule:not([hidden])) #view-home .af-home-tools{margin-top:14px}
+}
