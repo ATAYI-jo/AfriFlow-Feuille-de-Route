@@ -21,6 +21,7 @@ function sortRows(rows){return rows.sort(function(a,b){return mailTime(b)-mailTi
 
 var icons={menu:"M3 6h18M3 12h18M3 18h18",star:"m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z",clock:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2",shield:"m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6l8-3Zm0 5v5m0 3h.01",folder:"M3 5h7l2 3h9v12H3V5Z",sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M5.5 5.5l1.5 1.5m10 10 1.5 1.5M18.5 5.5 17 7M7 17l-1.5 1.5",moon:"M20.2 15.15A8.8 8.8 0 0 1 8.85 3.8 8.9 8.9 0 1 0 20.2 15.15Z",inbox:"M4 4h16l2 10v6H2v-6L4 4ZM2 14h6l2 3h4l2-3h6",draft:"M6 3h9l5 5v13H6V3Zm9 0v5h5M9 12h8M9 16h8",send:"m3 3 19 9-19 9 4-9-4-9Zm4 9h15",archive:"M3 4h18v5H3zM5 9v12h14V9M9 13h6",trash:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5 5",refresh:"M20 6v5h-5M20 11a8 8 0 1 0-1 6",filter:"M3 4h18l-7 8v7l-4 2v-9L3 4Z",compose:"M12 5v14M5 12h14",back:"m14 5-7 7 7 7",reply:"m10 5-7 7 7 7M3 12h10a7 7 0 0 1 7 7",forward:"m14 5 7 7-7 7M21 12H11a7 7 0 0 0-7 7",close:"m6 6 12 12M18 6 6 18",history:"M3 12a9 9 0 1 0 3-7M3 4v8h8m1-5v5l3 2"};
 function owner(){return String(window.loggedUserEmail||"").trim().toLowerCase()+"|"+String(window.USER_ROLE||"");}
+function institutional(){return String(window.loggedUserEmail||"").trim().toLowerCase()==="afriflow.info@gmail.com";}
 function eligible(){return !!window.loggedUserEmail&&(window.USER_ROLE==="admin"||(["reader","editor"].includes(window.USER_ROLE)&&window.afriMarketSession?.access_mode==="shareholder_approved"));}
 function valid(s){return current===s&&s.generation===serial&&s.owner===owner()&&eligible()&&s.root.isConnected;}
 function q(s,selector){return s.root.querySelector(selector);}
@@ -36,7 +37,7 @@ function sender(m){var v=String(m?.from||"Expéditeur non indiqué");return v.in
 function safeError(code){return ({quota_exhausted:"Le quota mensuel de messagerie est atteint. Réessayez le mois prochain.",reconnect_required:"Votre session de messagerie a expiré. Reliez à nouveau votre boîte.",unauthorized:"Vous n’avez pas accès à cette boîte.",mapping_mismatch:"Le compte Lark choisi n’est pas celui enregistré pour AfriFlow.",not_connected:"Reliez d’abord votre boîte professionnelle.",disabled:"AfriMail n’est pas encore activé pour votre compte.",rate_limit:"Patientez un instant avant de réessayer.",attachment_unavailable:"Cette pièce jointe ne peut pas être téléchargée pour l’instant.",unsupported_action:"Cette action n’est pas encore disponible.",invalid_recipients:"Vérifiez les adresses des destinataires.",authentication_required:"Reconnectez-vous à AfriFlow.",mfa_required:"Confirmez votre authentification à deux facteurs.",draft_not_found:"Brouillon introuvable.",send_already_attempted:"Cet envoi a déjà été tenté. Consultez vos messages envoyés."})[code]||"Service momentanément indisponible. Réessayez.";
 }
 async function request(action,payload){
- if(!LARK_ALLOWED)throw Error("disabled");
+ if(!LARK_ALLOWED)throw Error("disabled");if(institutional())throw Error("unauthorized");
  var sb=window.__sb;if(!sb||!sb.functions)throw Error("disabled");
  var r=await sb.functions.invoke("afrimail",{body:Object.assign({action:action},payload||{})});
  if(r.error){
@@ -74,9 +75,11 @@ function showStatus(s,info){
  }
 }
 async function refreshStatus(s){
- if(!valid(s))return;if(!LARK_ALLOWED){showStatus(s,{status:"internal_only"});return;}notice(s,"Vérification de la boîte professionnelle…");
- try{var info=await request("status");if(valid(s)){showStatus(s,info);notice(s,"");}}
- catch(e){if(valid(s)){showStatus(s,{status:"unavailable"});notice(s,safeError(e.message));}}
+ if(!valid(s))return;
+ if(institutional()){showStatus(s,{status:"internal_only"});notice(s,"Compte institutionnel AfriFlow : vos messages internes restent accessibles. Pour les dossiers de la boîte professionnelle personnelle (Indésirables, Corbeille, Archives…), ouvrez AfriMail depuis votre compte nominatif.");return;}
+ if(!LARK_ALLOWED){showStatus(s,{status:"internal_only"});notice(s,"Boîte professionnelle indisponible sur cette adresse. Vos messages internes restent accessibles.");return;}notice(s,"Vérification de la boîte professionnelle…");
+ try{var info=await request("status");if(valid(s)){showStatus(s,info);notice(s,info?.status==="unavailable"?"Aucune boîte professionnelle n’est actuellement accessible depuis ce compte. Vos messages internes restent accessibles.":"");}}
+ catch(e){if(valid(s)){showStatus(s,{status:"unavailable"});notice(s,safeError(e.message)+" Vos messages internes restent accessibles.");}}
 }
 async function connect(s){
  if(!valid(s))return;
