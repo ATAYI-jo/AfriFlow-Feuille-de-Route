@@ -671,7 +671,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.profileSession=()=>({owner:loggedUserEmail,generation:1});
     window.sameProfileSession=s=>s.owner===loggedUserEmail;
     window.avatarSource=()=>'';window.avatar=()=>'<span class="pf-avatar">AT</span>';
-    window.cardAccess=async user=>{await new Promise(r=>setTimeout(r,160));return {user_id:user.id,access_mode:'shareholder_approved'}};
+    window.cardAccess=async user=>{await new Promise(r=>setTimeout(r,350));return {user_id:user.id,access_mode:'shareholder_approved'}};
     window.approvedForCard=(a,id)=>a.user_id===id&&a.access_mode==='shareholder_approved';
     window.ensureCardAssets=async()=>{};
     window.profileOpened=0;window.open=()=>{profileOpened++};
@@ -681,7 +681,6 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.calls=[];window.__sb={from:()=>({select(){return this},eq(k,id){calls.push(id);return this},maybeSingle:async()=>({data:{code:'AFW-26-GM7T-ZT'}})}),functions:{invoke:async(name,opts)=>{calls.push(name+':'+opts.body.action);return name==='afrimail'?{data:{status:'connected',email:'alex.test@afriflow.cc.cd'}}:{data:{active:false}}}}};
    },theme);
    await p.addScriptTag({content:capsuleSource});
-   const layoutY=await p.locator("#layout-probe").boundingBox();
    await p.evaluate(()=>updateIdentityCapsule({first_name:'Alex',last_name:'Test',job_title:'Actionnaire'},{},{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}));
    const host=p.locator('#afIdentityCapsule'),shell=host.locator('.af-id-shell'),arrow=host.locator('.af-id-arrow'),shortcut=host.locator('.af-id-shortcut');
    await host.getByText('alex.test@afriflow.cc.cd').waitFor();
@@ -689,7 +688,10 @@ test('Persistent identity capsule: expandable card, private owner, route control
    assert.equal(await host.locator('.af-id-row button').last().getAttribute('class'),'af-id-arrow');
    const closedBox=await shell.boundingBox(),closed=closedBox.height;
    assert.ok(Math.abs(closedBox.x+closedBox.width/2-width/2)<1,'capsule horizontally centered');
-   assert.equal((await p.locator("#layout-probe").boundingBox()).y,layoutY.y,'no extra space');
+   await p.evaluate(()=>document.fonts.ready);
+   const layout=await p.evaluate(()=>{const probe=document.querySelector('#layout-probe'),host=document.querySelector('#afIdentityCapsule');const shown=probe.getBoundingClientRect().y;host.style.display='none';const absent=probe.getBoundingClientRect().y;host.style.removeProperty('display');return {shown,absent}});
+   assert.equal(layout.shown,layout.absent,'fixed capsule takes no space in actual layout');
+   const layoutY=await p.locator("#layout-probe").boundingBox();
    assert.equal(await host.evaluate(el=>getComputedStyle(el).position),'fixed');
    const row=host.locator('.af-id-row');await row.focus();const start=await host.boundingBox();
    await row.press('ArrowDown');const moved=await host.boundingBox();assert.ok(moved.y>start.y+10);
