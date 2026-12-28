@@ -656,9 +656,10 @@ test('Persistent identity capsule: expandable card, private owner, route control
    const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.route('**/*',r=>r.abort());
-   await p.route('https://afriflow.pages.dev/**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;font:16px system-ui;min-height:110vh"><div id="auth-screen" class="off"></div><nav id="side"></nav><div id="navList"><button class="nv" data-id="market">Market</button></div><main id="market-view"></main></body>'}):new URL(r.request().url()).pathname==='/logo.svg'?r.fulfill({contentType:'image/svg+xml',path:path.join(root,'logo.svg')}):r.abort());
+   await p.route('https://afriflow.pages.dev/**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;font:16px system-ui;min-height:110vh"><div id="auth-screen" class="off"></div><nav id="side"></nav><div id="navList"><button class="nv" data-id="market">Market</button></div><main id="market-view"><header class="af-market-top" style="height:78px">Existing marketplace search</header></main><main id="layout-probe" style="height:200px;background:#d6e8df">Existing layout</main></body>'}):new URL(r.request().url()).pathname==='/logo.svg'?r.fulfill({contentType:'image/svg+xml',path:path.join(root,'logo.svg')}):r.abort());
    await p.goto('https://afriflow.pages.dev/');
    await p.addStyleTag({content:':root{--ink:#16392b;--green:#28794b;--card:#fff;--line:#cbd6c9}:root[data-theme=dark]{--ink:#e0eae4;--green:#61cf8b;--card:#1b332a;--line:#516b5f}'});
+   await p.addStyleTag({path:path.join(root,'afriflow-core.css')});await p.addStyleTag({path:path.join(root,'market.css')});
    await p.addStyleTag({path:path.join(root,'afriflow-member-card.css')});await p.addStyleTag({path:path.join(root,'afriflow-holder-card.css')});
    await p.addScriptTag({path:path.join(root,'afriflow-member-card.js')});await p.addScriptTag({path:path.join(root,'afriflow-holder-card.js')});
    await p.evaluate(theme=>{
@@ -680,20 +681,38 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.calls=[];window.__sb={from:()=>({select(){return this},eq(k,id){calls.push(id);return this},maybeSingle:async()=>({data:{code:'AFW-26-GM7T-ZT'}})}),functions:{invoke:async(name,opts)=>{calls.push(name+':'+opts.body.action);return name==='afrimail'?{data:{status:'connected',email:'alex.test@afriflow.cc.cd'}}:{data:{active:false}}}}};
    },theme);
    await p.addScriptTag({content:capsuleSource});
+   const layoutY=await p.locator("#layout-probe").boundingBox();
    await p.evaluate(()=>updateIdentityCapsule({first_name:'Alex',last_name:'Test',job_title:'Actionnaire'},{},{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}));
    const host=p.locator('#afIdentityCapsule'),shell=host.locator('.af-id-shell'),arrow=host.locator('.af-id-arrow'),shortcut=host.locator('.af-id-shortcut');
    await host.getByText('alex.test@afriflow.cc.cd').waitFor();
    assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
    assert.equal(await host.locator('.af-id-row button').last().getAttribute('class'),'af-id-arrow');
-   const closed=(await shell.boundingBox()).height;
+   const closedBox=await shell.boundingBox(),closed=closedBox.height;
+   assert.ok(Math.abs(closedBox.x+closedBox.width/2-width/2)<1,'capsule horizontally centered');
+   assert.equal((await p.locator("#layout-probe").boundingBox()).y,layoutY.y,'no extra space');
+   assert.equal(await host.evaluate(el=>getComputedStyle(el).position),'fixed');
+   for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
    await arrow.click();const card=host.locator('[data-holder-card-face]');await card.waitFor();
    assert.ok((await shell.boundingBox()).height>closed+70);
+   assert.equal((await p.locator("#layout-probe").boundingBox()).y,layoutY.y,"expansion never pushes existing content");
    await card.focus();await card.press('Enter');assert.equal(await card.getAttribute('aria-pressed'),'true');
    // No activation, subscription or access grant is initiated.
    assert.ok(!(await p.evaluate(()=>calls)).some(c=>c.includes(':issue')));
+   const profileBox=await host.locator('.af-id-profile').boundingBox();
+   assert.ok(profileBox.width<100);assert.ok(Math.abs(profileBox.x+profileBox.width/2-width/2)<2);
    await host.locator('.af-id-profile').click();assert.equal(await p.evaluate(()=>profileOpened),1);
    await shortcut.click();await p.waitForFunction(()=>document.body.classList.contains('af-market-mode'));await p.waitForFunction(()=>document.querySelector('.af-id-shortcut').getAttribute('aria-label')==='Accueil');
    await shortcut.click();await p.waitForFunction(()=>!document.body.classList.contains('af-market-mode'));
+   await p.evaluate(()=>{window.USER_ROLE='admin';window.AfriAdminMarketAuthorized=()=>true;const toolbar=document.createElement('div');toolbar.id='afCustomerPreviewExit';toolbar.innerHTML='<button>Gestion</button><button>Quitter</button>';toolbar.lastElementChild.onclick=()=>{toolbar.remove();document.body.classList.remove('af-customer-preview','af-market-mode')};document.body.append(toolbar);document.body.classList.add('af-market-mode','af-customer-preview')});
+   await host.waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#afIdentityCapsule').hasAttribute('data-owner-preview'));
+   assert.equal(await shortcut.getAttribute('aria-label'),'Accueil');
+   const nCalls=await p.evaluate(()=>calls.filter(c=>c.startsWith('afriflow-member-card:')).length);
+   await arrow.click();await host.getByText('Administrateur',{exact:true}).waitFor();await host.locator('[data-holder-card-face]').click();
+   await host.getByText('Carte interne · sans QR de certification',{exact:true}).waitFor();
+   assert.equal(await p.evaluate(()=>calls.filter(c=>c.startsWith('afriflow-member-card:')).length),nCalls);
+   await shortcut.click();await p.waitForFunction(()=>!document.body.classList.contains('af-customer-preview'));
+   // An actual customer or changed account cannot inherit this owner capsule.
+   await p.evaluate(()=>{window.USER_ROLE='reader';window.AfriAdminMarketAuthorized=()=>false});
    await p.evaluate(()=>document.getElementById('side').classList.add('on'));await host.waitFor({state:'hidden'});
    await p.evaluate(()=>document.getElementById('side').classList.remove('on'));await host.waitFor({state:'visible'});
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

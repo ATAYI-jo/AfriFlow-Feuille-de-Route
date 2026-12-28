@@ -4,12 +4,13 @@
     if(!host||!info||!window.AfriMemberCardSharing)return;
     const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const displayName=()=>info.name||"Membre AfriFlow";
-    const memberPoste=()=>({poste:info.job||"Actionnaire"});
+    const identityOnly=info.capsule===true&&["Administrateur","Collaborateur"].includes(info.identityRole);
+    const memberPoste=()=>({poste:info.job||(identityOnly?info.identityRole:"Actionnaire")});
     const icon=()=>"";
     const backFieldsHTML=()=>{
       const since=info.since?new Date(info.since):null;
       return (since&&!isNaN(since)?'<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span><div class="afv2-mc-value">'+esc(since.toLocaleDateString("fr-FR"))+'</div></div>':"")+
-        '<p class="afv2-mc-backnote">Vérification réservée aux actionnaires approuvés et connectés. Active ton QR pour partager ta carte.</p>';
+        '<p class="afv2-mc-backnote">'+(identityOnly?'Carte interne. Elle confirme uniquement votre identité dans votre espace AfriFlow.':'Vérification réservée aux actionnaires approuvés et connectés. Active ton QR pour partager ta carte.')+'</p>';
     };
     const memberPhotoHTML=()=>{
       const image=(window.AfriAvatar?.isTrustedSource(info.photo)||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(info.photo||""))
@@ -43,8 +44,8 @@
   function cardFrontHTML() {
     var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
-      '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
-      '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Actionnaire approuvé</span></div></div>' +
+      '<div class="afv2-mc-brand"><b>AfriFlow</b><span>'+(identityOnly?'Espace professionnel':'Espace actionnaire')+'</span></div>' +
+      '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>'+(identityOnly?esc(info.identityRole):'Actionnaire approuvé')+'</span></div></div>' +
       '<div class="afv2-mc-body">' + memberPhotoHTML() +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
@@ -120,6 +121,9 @@
       photo.disabled=true;photo.setAttribute("aria-label","Portrait masqué");
       photo.querySelector(".afv-photo-label")?.remove();
       host.querySelector(".afv2-mc-title b").textContent="APERÇU · CARTE DE MEMBRE";
+    }else if(identityOnly){
+      host.querySelector("[data-af-card-sharing]")?.remove();
+      host.querySelector("[data-af-card-qr-label]").textContent="Carte interne · sans QR de certification";
     }else window.AfriMemberCardSharing(host.querySelector("[data-af-card-sharing]"),card,async body=>{
       if(!window.__sb)throw Error("Connexion indisponible.");
       const result=await window.__sb.functions.invoke("afriflow-member-card",{body});

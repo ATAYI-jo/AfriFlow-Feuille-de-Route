@@ -301,9 +301,9 @@ if(sideMenu)new MutationObserver(function(){
 // No personal e-mail or placeholder matricule is used as a professional address.
 var identityCapsule=null,identityRun=0;
 function identityAllowed(){return !!profileEmail()&&(memberWorkspace()||window.USER_ROLE==="admin")}
-function identityRoute(){return document.body.classList.contains("af-market-mode")?"market":window.AfriNav?.current?.()||"home"}
+function identityRoute(){return document.body.matches(".af-market-mode,.afm-open")?"market":window.AfriNav?.current?.()||"home"}
 function identityLive(state){return state===identityCapsule&&state.host.isConnected&&identityAllowed()&&sameProfileSession(state.session)&&String(state.user.email||"").trim().toLowerCase()===state.session.owner&&(!window.afriMarketSession?.user_id||window.afriMarketSession.user_id===state.user.id)}
-function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.observer?.disconnect();identityCapsule.host.remove();identityCapsule=null}document.documentElement.style.removeProperty("--af-identity-height")}
+function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.host.remove();identityCapsule=null}}
 function identityIcon(name){
  const paths=name==="home"?'<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/>':'<path d="M3 9l2-5h14l2 5M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 14v6h14v-6M10 20v-6h4v6"/>';
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
@@ -319,16 +319,22 @@ function identityExpanded(state,expanded){
  const live=()=>identityLive(state)&&state.request===request&&state.shell.classList.contains("expanded");
  state.card.textContent="Vérification de la carte…";
  (async()=>{
-  if(!memberWorkspace()){if(live())state.card.textContent="La carte est réservée aux actionnaires approuvés.";return}
-  const a=await cardAccess(state.user,state.session);
-  if(!live())return;
-  if(!a){state.card.textContent="Carte momentanément indisponible.";return}
-  if(!approvedForCard(a,state.user.id)){state.card.textContent="La carte est réservée aux actionnaires approuvés.";return}
+  let identityRole=null;
+  if(window.USER_ROLE==="admin")identityRole="Administrateur";
+  else{
+   const a=await cardAccess(state.user,state.session);
+   if(!live())return;
+   if(!a){state.card.textContent="Carte momentanément indisponible.";return}
+   if(!approvedForCard(a,state.user.id)){
+    if(a.user_id===state.user.id&&a.access_mode==="collaborator")identityRole="Collaborateur";
+    else {state.card.textContent="Carte momentanément indisponible.";return}
+   }
+  }
   try{
    if(!window.AfriHolderCard||!window.AfriMemberCardSharing)await ensureCardAssets();
    if(!live())return;
    state.card.replaceChildren();
-   window.AfriHolderCard(state.card,{capsule:true,name:state.name,job:state.job,since:state.user.created_at,photo:state.photo,goProfile:()=>{if(identityLive(state)){identityExpanded(state,false);open()}}});
+   window.AfriHolderCard(state.card,{capsule:true,identityRole,name:state.name,job:state.job,since:state.user.created_at,photo:state.photo,goProfile:()=>{if(identityLive(state)){identityExpanded(state,false);open()}}});
   }catch(_){if(live())state.card.textContent="Carte momentanément indisponible."}
  })();
 }
@@ -337,10 +343,12 @@ function syncIdentityCapsule(){
  if(!identityLive(state)){removeIdentityCapsule();return}
  const route=identityRoute(),home=route==="home",market=route==="market";
  const eligible=window.USER_ROLE==="admin"||memberWorkspace();
+ const ownerPreview=window.USER_ROLE==="admin"&&window.AfriAdminMarketAuthorized?.()===true&&document.body.classList.contains("af-customer-preview")&&!!$("afCustomerPreviewExit");
+ state.host.toggleAttribute("data-owner-preview",ownerPreview);
  state.shortcut.hidden=!(eligible&&(home||market));
  const target=market?"Accueil":"Marketplace";
  if(!state.shortcut.firstElementChild||state.shortcut.getAttribute("aria-label")!==target){state.shortcut.innerHTML=identityIcon(market?"home":"market");state.shortcut.setAttribute("aria-label",target);state.shortcut.title=target}
- if($("side")?.classList.contains("on")||document.body.classList.contains("af-profile-open")||document.body.classList.contains("af-customer-preview"))identityExpanded(state,false);
+ if((!market&&$("side")?.classList.contains("on"))||document.body.classList.contains("af-profile-open")||(document.body.classList.contains("af-customer-preview")&&!ownerPreview))identityExpanded(state,false);
 }
 function updateIdentityCapsule(p,d,user){
  if(!identityAllowed()||!user?.id||String(user.email||"").trim().toLowerCase()!==profileEmail()||(window.afriMarketSession?.user_id&&window.afriMarketSession.user_id!==user.id)){removeIdentityCapsule();return}
@@ -357,11 +365,7 @@ function updateIdentityCapsule(p,d,user){
   state=identityCapsule={host,session,user,request:0,shell:q(".af-id-shell"),arrow:q(".af-id-arrow"),shortcut:q(".af-id-shortcut"),panel:q(".af-id-panel"),card:q(".af-id-card"),serial:++identityRun};
   state.arrow.onclick=()=>identityExpanded(state,!state.shell.classList.contains("expanded"));
   q(".af-id-profile").onclick=()=>{if(identityLive(state)){identityExpanded(state,false);open()}};
-  state.shortcut.onclick=()=>{if(!identityLive(state))return;identityExpanded(state,false);if(identityRoute()==="market"){window.AfriMarket?.closeToWorkspace()}else if(identityRoute()==="home")$("navList")?.querySelector('.nv[data-id="market"]')?.click()};
-  if(typeof ResizeObserver!=="undefined"){
-   state.observer=new ResizeObserver(()=>{if(identityLive(state))document.documentElement.style.setProperty("--af-identity-height",Math.ceil(host.getBoundingClientRect().height)+"px")});
-   state.observer.observe(host);
-  }
+  state.shortcut.onclick=()=>{if(!identityLive(state))return;identityExpanded(state,false);if(identityRoute()==="market"){if(document.body.classList.contains("af-customer-preview")){if(state.host.hasAttribute("data-owner-preview"))$("afCustomerPreviewExit")?.querySelector("button:last-child")?.click()}else if(document.body.classList.contains("afm-open"))document.querySelector("body > .afm.afm-sourcing .afm-close")?.click();else window.AfriMarket?.closeToWorkspace()}else if(identityRoute()==="home")$("navList")?.querySelector('.nv[data-id="market"]')?.click()};
   const sb=window.__sb;
   const live=()=>identityLive(state)&&sb===window.__sb;
   // Only for the new capsule, obtain the three visible identity fields; the
@@ -390,7 +394,7 @@ function updateIdentityCapsule(p,d,user){
  syncIdentityCapsule();
 }
 window.addEventListener("afriflow:navigate",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);syncIdentityCapsule()});
-window.addEventListener("afriflow:verified-role",()=>{if(!identityAllowed()||identityCapsule&&!identityLive(identityCapsule))removeIdentityCapsule();syncIdentityCapsule()});
+window.addEventListener("afriflow:verified-role",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);if(!identityAllowed()||identityCapsule&&!identityLive(identityCapsule))removeIdentityCapsule();syncIdentityCapsule()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&identityCapsule?.shell.classList.contains("expanded"))identityExpanded(identityCapsule,false)});
 document.addEventListener("click",event=>{const state=identityCapsule;if(state&&state.shell.classList.contains("expanded")&&!state.host.contains(event.target))identityExpanded(state,false)});
 if(typeof MutationObserver!=="undefined"){
