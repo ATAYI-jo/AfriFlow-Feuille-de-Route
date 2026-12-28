@@ -498,10 +498,15 @@
         : "") +
       "</button>";
   }
+  function ownProfileAvatar(){
+    var host=document.getElementById("sideAvatar"),img=host?.querySelector("img:not([data-afv-greeting-photo])"),src=img?.getAttribute("src")||"";
+    return host?.dataset.profileOwner===portraitOwner()&&window.AfriAvatar?.isTrustedSource(src)?src:"";
+  }
   function avatarHTML(cls) {
+    var selected=ownProfileAvatar();
+    if (window.AfriAvatar?.isGenerated(selected)) return '<img class="' + cls + '" src="' + esc(selected) + '" alt="">';
     if (activeCardPhoto()) return '<img class="' + cls + '" src="' + esc(activeCardPhoto()) + '" alt="">';
-    var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
-    if (img && img.src) return '<img class="' + cls + '" src="' + esc(img.src) + '" alt="">';
+    if (selected) return '<img class="' + cls + '" src="' + esc(selected) + '" alt="">';
     var initials = memberName().split(/\s+/).map(function (w) { return w[0]; })
       .join("").slice(0, 2).toUpperCase();
     return '<span class="' + cls + ' afv-initials" aria-hidden="true">' + esc(initials) + "</span>";
@@ -856,7 +861,7 @@
     if (!host) return;
     var image = activeCardPhoto(), remote = hasSharedCrop() && !localCropPending;
     var owner = String(window.loggedUserEmail || "").trim().toLowerCase();
-    if (!isAdmin() || !owner || !cardImageData(image) || (host.dataset.profileOwner && host.dataset.profileOwner !== owner)) {
+    if (window.AfriAvatar?.isGenerated(ownProfileAvatar()) || !isAdmin() || !owner || !cardImageData(image) || (host.dataset.profileOwner && host.dataset.profileOwner !== owner)) {
       restoreGreetingPhoto(host); return;
     }
     if (!remote && !greetingPhotoOwner) greetingPhotoOwner = owner;
@@ -908,7 +913,8 @@
   function refreshIdentity() {
     syncGreetingPhoto();
     var img = document.querySelector("#sideAvatar img:not([data-afv-greeting-photo])");
-    var sig = displayName() + "|" + activeCardCut() + "|" + (activeCardPhoto() || (img ? img.src : ""));
+    var selected=ownProfileAvatar();
+    var sig = displayName() + "|" + activeCardCut() + "|" + (window.AfriAvatar?.isGenerated(selected)?selected:(activeCardPhoto()||selected));
     if (sig === identitySig) return;
     identitySig = sig;
     /* Avatar/nom arrivés après coup : carte recto, verso et mini-carte à

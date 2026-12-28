@@ -490,31 +490,28 @@ async function open({meeting,visio,serverNow,record},account){
   }
   
   const rosterById=new Map((roster||[]).map(x=>[x.identity,x]));
-  function isMeetingAvatar(value){
-    const base='https://api.dicebear.com/10.x/lorelei/svg?';
-    if(typeof value!=='string'||value.length>1024||!value.startsWith(base))return false;
-    const q=new URLSearchParams(value.slice(base.length)),seen=new Set();
-    const allowed={seed:/^[A-Za-z0-9_-]{1,120}$/,hairVariant:/^variant(?:0[1-9]|[1-3][0-9]|4[0-8])$/,hairColor:/^[0-9a-f]{6}$/i,skinColor:/^[0-9a-f]{6}$/i,backgroundColor:/^[0-9a-f]{6}$/i,glassesProbability:/^100$/,glassesVariant:/^variant01$/,earringsProbability:/^100$/,earringsVariant:/^variant01$/,hairAccessoriesProbability:/^100$/,hairAccessoriesVariant:/^flowers$/,flip:/^horizontal$/};
-    for(const [key,val] of q){if(seen.has(key)||!Object.hasOwn(allowed,key)||!allowed[key].test(val))return false;seen.add(key);}
-    return seen.has('seed');
-  }
   function drawParticipantFace(element,identity,name,localUser=false){
-    let value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar,ownPortrait=null;
+    const value=(localUser&&visio.selfAvatar)||rosterById.get(identity)?.avatar;
+    // Shared helper validates the exact historical meeting avatar URL and renders
+    // it locally; never place an external image URL in a participant's tile.
+    let source="",ownPortrait=null;
+    try{source=window.AfriAvatar?.fromMeeting(value)||"";}catch{}
+    const generated=typeof source==="string"&&/^data:image\/svg\+xml[;,]/i.test(source);
     // The card portrait is private. Match this signed-in user's existing greeting locally;
     // never attach this photo to a room message, roster or another member's view.
-    if(localUser&&!isMeetingAvatar(value)&&String(window.loggedUserEmail||"").toLowerCase()===account){
+    if(localUser&&!generated&&String(window.loggedUserEmail||"").toLowerCase()===account){
       const host=document.getElementById("sideAvatar"),photo=host?.classList.contains("afv-greeting-card-ready")&&host.querySelector("img[data-afv-greeting-photo]");
       const src=photo?.getAttribute("src");
       if(host?.dataset.profileOwner===account&&photo?.complete&&photo.naturalWidth&&typeof src==="string"&&src.length<=1500000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(src)){
-        ownPortrait=photo;value=src;
+        ownPortrait=photo;source=src;
       }
     }
     const letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
     element.textContent=letters;
-    if(!isMeetingAvatar(value)&&(typeof value!=="string"||value.length>(ownPortrait?1500000:100000)||!/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(value)))return;
-    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.referrerPolicy="no-referrer";img.src=value;
+    if(typeof source!=="string"||!/^data:image\/(?:svg\+xml|png|jpe?g|webp)[;,]/i.test(source))return;
+    const img=document.createElement("img");img.className="am-profile-photo";img.alt="";img.decoding="async";img.referrerPolicy="no-referrer";img.src=source;
     if(ownPortrait){img.style.objectFit="cover";img.style.objectPosition="50% 24%";img.style.borderRadius="50%";}
-    img.onerror=()=>{element.textContent=letters;};element.replaceChildren(img);
+    img.onerror=()=>{if(img.parentElement===element)element.textContent=letters;};element.replaceChildren(img);
   }
   function setParticipantFace(element,identity,name,localUser=false){
     try{drawParticipantFace(element,identity,name,localUser);}

@@ -104,24 +104,27 @@ function directoryText(value){
 }
 function directoryName(m){return directoryText(m.display_name)||directoryText([m.first_name,m.last_name].filter(Boolean).join(" "))||directoryText(m.name)||"Membre AfriFlow";}
 function directorySearch(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr").trim();}
-function directoryAvatar(m){
- var avatar=node("span",m.name.split(/\s+/).slice(0,2).map(function(v){return v.slice(0,1).toUpperCase();}).join("")||"AF");
- avatar.className="af-mail-directory-avatar";avatar.setAttribute("aria-hidden","true");
- // The public profile photo is already provided by the old permitted selector.
- // Generated portraits without a local image use initials rather than exporting
- // the member's seed/identifier to a third party on every search.
- if(m.photo){
-   var img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-   img.addEventListener("error",function(){img.remove();},{once:true});img.src=m.photo;avatar.append(img);
+function portraitElement(name,src,cls){
+ var avatar=node("span",String(name||"Membre").trim().split(/\s+/).slice(0,2).map(function(v){return v.slice(0,1).toUpperCase();}).join("")||"AF");avatar.className=cls;avatar.setAttribute("aria-hidden","true");
+ if(window.AfriAvatar?window.AfriAvatar.isTrustedSource(src):(typeof src==="string"&&src.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src))){
+   var img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.addEventListener("error",function(){img.remove();},{once:true});img.src=src;avatar.append(img);
  }
  return avatar;
+}
+function directoryAvatar(m){return portraitElement(m.name,m.photo,"af-mail-directory-avatar");}
+function senderAddress(m){var x=String(m?.origin==="internal"?m?.sender_address||"":m?.from||"").trim().toLowerCase();return x.length<=254&&/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(x)?x:"";}
+function senderPortrait(s,m,cls){return portraitElement(sender(m),s.portraits.get(senderAddress(m)),cls);}
+async function loadSenderPortraits(s){
+ if(!valid(s)||s.portraitsLoading||typeof window.AFRI?.listMemberAvatars!=="function")return;
+ var ids=Array.from(new Set(s.items.map(senderAddress).filter(a=>a&&!s.portraits.has(a)))).slice(0,100);if(!ids.length)return;
+ s.portraitsLoading=true;var loaded=false;try{var rows=await window.AFRI.listMemberAvatars(ids);if(!valid(s))return;ids.forEach(a=>s.portraits.set(a,""));for(var m of rows||[]){var a=String(m.email||"").toLowerCase();if(ids.includes(a))s.portraits.set(a,window.AfriAvatar?.source(m.avatar_kind,m.avatar_value)||"");}loaded=true;displayRows(s);if(s.selected){var old=q(s,".af-mail-reading-card .af-mail-avatar");if(old)old.replaceWith(senderPortrait(s,s.selected,"af-mail-avatar"));}}catch(e){}finally{if(valid(s)){s.portraitsLoading=false;if(loaded)loadSenderPortraits(s);}}
 }
 function directoryMembers(data,account){
  var seen=new Set(),result=[];
  (Array.isArray(data)?data:[]).slice(0,500).forEach(function(m){
    if(!m)return;var address=String(m.email||"").trim().toLowerCase();
    if(!address||address===account||seen.has(address)||!validRecipients([address]))return;
-   var photo=typeof m.avatar_value==="string"&&m.avatar_kind==="photo"&&m.avatar_value.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(m.avatar_value)?m.avatar_value:"";
+   var photo=window.AfriAvatar?window.AfriAvatar.source(m.avatar_kind,m.avatar_value):(m.avatar_kind==="photo"&&typeof m.avatar_value==="string"&&m.avatar_value.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(m.avatar_value)?m.avatar_value:"");
    seen.add(address);result.push({address:address,name:directoryName(m),photo:photo});
  });
  return result;
@@ -230,7 +233,7 @@ function displayRows(s){
    var left=node("span"),who=node("strong",sender(r)),sub=node("span",r.subject||"(Sans objet)"),preview=node("small",r.preview||"");left.append(who,sub,preview);
    var right=node("span",dateShort(r.date));right.className="af-native-mail-date";
    var badge=node("small",r.origin==="internal"?"Interne":"Professionnel");badge.className="af-mail-source-badge";right.append(badge);if(r.has_attachments)right.append(node("small","Pièce jointe"));
-   b.append(left,right);list.append(b);
+   b.append(left,right,senderPortrait(s,r,"af-mail-list-avatar"));list.append(b);
  });
  var more=q(s,"[data-mail-more]"),pending=s.sources?.some(x=>x.loading),retry=s.sources?.some(x=>x.error),next=s.sources?.some(x=>x.next);
  more.hidden=!retry&&!next;more.disabled=!!pending;more.textContent=retry?(next?"Courriers suivants / Réessayer":"Réessayer la source indisponible"):"Courriers suivants";
@@ -244,7 +247,7 @@ function folderSources(s,folder){
  if(s.status==="connected"&&!internalFolder(folder))add("lark",folder,"Boîte professionnelle");
  return sources;
 }
-function rebuildRows(s){var map=new Map();(s.sources||[]).forEach(function(source){source.items.forEach(function(r){map.set(sourceKey(r),r);});});s.items=sortRows(Array.from(map.values()));displayRows(s);}
+function rebuildRows(s){var map=new Map();(s.sources||[]).forEach(function(source){source.items.forEach(function(r){map.set(sourceKey(r),r);});});s.items=sortRows(Array.from(map.values()));displayRows(s);loadSenderPortraits(s);}
 async function loadFolder(s,folder,more){
  if(!valid(s)||!s.folders.some(function(f){return f[0]===folder;}))return;
  if(more&&(s.folder!==folder||s.sources?.some(x=>x.loading)))return;
@@ -285,7 +288,7 @@ async function openMessage(s,row){
    var h=node("h2",m.subject||"(Sans objet)");panel.append(h);if(m.origin==="internal"){var badge=node("span","Message interne AfriFlow");badge.className="af-mail-origin";panel.append(badge);}
    var card=node("article");card.className="af-mail-reading-card";panel.append(card);
    var meta=node("div");meta.className="af-native-mail-meta";
-   var avatar=node("span",sender(m).trim().slice(0,1).toUpperCase()||"?");avatar.className="af-mail-avatar";avatar.setAttribute("aria-hidden","true");
+   var avatar=senderPortrait(s,m,"af-mail-avatar");
    var info=node("div");info.className="af-mail-sender";info.append(node("strong",sender(m)),node("small",m.from||""),node("small","À : "+(Array.isArray(m.to)?m.to.join(", "):m.to||"")));
    var dt=node("time",date(m.date));dt.className="af-mail-time";meta.append(avatar,info,dt);card.append(meta);
    var body=node("div",m.body_text||"Ce courrier ne contient pas de texte affichable.");body.className="af-native-mail-text";card.append(body);
@@ -394,7 +397,7 @@ function renderFolders(s,loadFallback){
 }
 function open(root,options){
  if(!root||!eligible())return false;
- close();document.body.classList.add("af-afrimail-open");var s={root:root,owner:owner(),generation:serial,folder:"INBOX",hasLark:false,folders:[],providerFolderRows:[],folderSeq:0,folderDiscoveryError:false,items:[],sources:[],selected:null,listSeq:0,readSeq:0,status:"loading",mailbox:"",composer:null,unreadOnly:false};current=s;
+ close();document.body.classList.add("af-afrimail-open");var s={root:root,owner:owner(),generation:serial,folder:"INBOX",hasLark:false,folders:[],providerFolderRows:[],folderSeq:0,folderDiscoveryError:false,portraits:new Map(),portraitsLoading:false,items:[],sources:[],selected:null,listSeq:0,readSeq:0,status:"loading",mailbox:"",composer:null,unreadOnly:false};current=s;
  root.innerHTML='<section class="af-native-mail"><header class="af-native-mail-head"><div class="af-mail-title"><div class="af-mail-brand"><img src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="40" height="40" aria-hidden="true"><h1>AfriMail</h1></div><p data-mail-account>Messagerie professionnelle</p></div><div class="af-mail-top-actions"><div class="af-mail-theme-control" role="group" aria-label="Thème AfriMail"><button type="button" data-mail-theme="light" aria-label="Clair" title="Thème clair" aria-pressed="false"></button><button type="button" data-mail-theme="dark" aria-label="Sombre" title="Thème sombre" aria-pressed="false"></button></div><button type="button" data-mail-animation hidden>Animation</button><button type="button" data-mail-disconnect hidden>Délier</button></div></header><p data-mail-notice role="status" aria-live="polite"></p><section data-mail-start class="af-native-mail-start"><h2>Votre boîte professionnelle</h2><p data-mail-help>Vérification de la boîte…</p><button type="button" class="p" data-mail-connect hidden>Relier ma boîte</button><a data-mail-auth-link target="_blank" rel="noopener noreferrer" hidden>Continuer vers Lark</a><button type="button" data-mail-check>Vérifier la connexion</button></section><div data-mail-work class="af-mail-work" hidden><aside class="af-mail-sidebar"><div class="af-mail-side-search"><input data-mail-search type="search" placeholder="Rechercher…" aria-label="Rechercher sur cette page"></div><button type="button" data-mail-compose class="p af-mail-new" aria-label="Nouveau courrier professionnel" hidden>Nouveau courrier</button><button type="button" data-mail-compose-internal class="af-mail-new af-mail-new-internal" aria-label="Nouveau message interne" hidden>Message interne</button><nav data-mail-folders class="af-native-mail-folders" aria-label="Dossiers de messagerie"></nav><p data-mail-folder-status role="status" hidden></p><label class="af-mail-folder-mobile"><span>Dossier</span><select data-mail-folder-select aria-label="Dossier"></select></label><p class="af-mail-sidebar-note">Messagerie AfriFlow</p></aside><section class="af-native-mail-list"><div class="af-mail-list-head"><h2 data-mail-folder-title>Réception</h2><div class="af-mail-list-tools"><button type="button" data-mail-refresh title="Actualiser" aria-label="Actualiser" hidden></button><button type="button" data-mail-unread title="Filtrer les non lus sur cette page" aria-label="Filtrer les non lus sur cette page" aria-pressed="false"></button></div></div><p data-mail-list-status role="status" aria-live="polite" hidden></p><div data-mail-items></div><button type="button" data-mail-more hidden>Courriers suivants</button></section><section data-mail-reading class="af-native-mail-reading" aria-label="Courrier sélectionné"><p>Choisissez un courrier pour le lire.</p></section></div></section>';
  renderFolders(s);
  q(s,"[data-mail-theme=light]").append(icon("sun"));q(s,"[data-mail-theme=dark]").append(icon("moon"));q(s,".af-mail-theme-control").querySelectorAll("[data-mail-theme]").forEach(function(b){b.onclick=function(){window.AfriAppearance?.set?.(b.dataset.mailTheme);syncTheme(s);};});syncTheme(s);

@@ -19,25 +19,13 @@ function invited(m,email){
 function visibleMeeting(m){return isAdmin()||isCens()||invited(m,me())}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function inviteeAvatar(u){
-  var value=String(u.avatar_value||""),src="";
-  if(u.avatar_kind==="photo"&&/^data:image\/(png|jpe?g|webp);base64,[a-z0-9+/=]+$/i.test(value))src=value;
-  else{
-    var c={seed:value||u.user_id||u.email||"afriflow"};
-    try{var obj=JSON.parse(value);if(obj&&typeof obj.seed==="string")c=obj}catch(e){}
-    var q=new URLSearchParams();q.set("seed",String(c.seed||"afriflow"));
-    if(c.v===1){
-      if(/^variant\d{2}$/.test(c.hairVariant||""))q.set("hairVariant",c.hairVariant);
-      ["hairColor","skinColor","backgroundColor"].forEach(function(k){
-        if(/^[0-9a-f]{6}$/i.test(String(c[k]||"")))q.set(k,c[k]);
-      });
-      if(c.glasses){q.set("glassesProbability","100");q.set("glassesVariant","variant01")}
-      if(c.earrings){q.set("earringsProbability","100");q.set("earringsVariant","variant01")}
-      if(c.flowers){q.set("hairAccessoriesProbability","100");q.set("hairAccessoriesVariant","flowers")}
-      if(c.flip)q.set("flip","horizontal");
-    }
-    src="https://api.dicebear.com/10.x/lorelei/svg?"+q.toString();
-  }
-  return '<img src="'+esc(src)+'" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:#e8f2ec;border:1px solid rgba(20,75,51,.18)">';
+  var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" "),letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(function(x){return (x[0]||"").toUpperCase()}).join("");
+  // Use only the shared local avatar renderer. Never send directory IDs, names,
+  // seed, colours, accessories or photos to a third-party image service.
+  var src="";try{src=window.AfriAvatar?.source(u.avatar_kind,u.avatar_value)||"";}catch(e){}
+  var style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:#e8f2ec;border:1px solid rgba(20,75,51,.18)";
+  if(src&&/^data:image\/(?:svg\+xml|png|jpe?g|webp)[;,]/i.test(src))return '<img src="'+esc(src)+'" alt="" loading="lazy" referrerpolicy="no-referrer" style="'+style+'">';
+  return '<span aria-hidden="true" style="'+style+';display:grid;place-items:center;color:#193d2b;font-weight:650">'+esc(letters)+'</span>';
 }
 function inviteeCard(u){
   var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;
@@ -177,7 +165,8 @@ function paintPointageAvatar(screen,account){
   if(!header||header.dataset.profileOwner!==account||me()!==account)return;
   var image=header.querySelector("img");
   var portrait=screen.querySelector(".af-pointage-photo"),initials=screen.querySelector(".af-pointage-initials");
-  var src=image&&(image.currentSrc||image.src);
+  var saved=image&&(image.currentSrc||image.src);
+  var src=window.AfriAvatar?(window.AfriAvatar.isTrustedSource(saved)?saved:window.AfriAvatar.fromMeeting(saved)):(typeof saved==="string"&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i.test(saved)?saved:"");
   if(!src||portrait.getAttribute("src")===src)return;
   function reveal(){if(portrait.naturalWidth){portrait.hidden=false;initials.hidden=true;}}
   portrait.onload=reveal;

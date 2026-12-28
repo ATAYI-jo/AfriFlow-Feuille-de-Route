@@ -57,7 +57,7 @@ function historyRow(row,ctx,ident){
 }
 function historySummary(v,ident){
   var d=new Date(Number(v.ts));
-  return {id:ident.direction+":"+ident.suffix,subject:String(v.subject||""),from:String(v.fromName||v.from||""),
+  return {id:ident.direction+":"+ident.suffix,subject:String(v.subject||""),from:String(v.fromName||v.from||""),sender_address:historyIdentity(v.from),
     preview:String(v.body||"").slice(0,100),date:Number.isFinite(d.getTime())?d.toISOString():"",
     unread:ident.direction==="in"&&!v.read,has_attachments:!!v.att,origin:"internal"};
 }
