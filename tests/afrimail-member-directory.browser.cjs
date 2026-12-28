@@ -23,6 +23,7 @@ window.metrics={members:0,write:0,actions:[],purposes:[]};window.mockMembers=MEM
 window.AFRI={listMembers:async function(p){metrics.members++;metrics.purposes.push(p);return mockMembers}};
 window.__sb={functions:{invoke:async function(name,o){metrics.actions.push(o.body.action);
  if(o.body.action==="status")return {data:{status:"connected",email:"owner@afriflow.cc.cd"}};
+ if(o.body.action==="folders")return {data:{items:[]}};
  if(o.body.action==="list")return {data:{items:[{id:"mail-1",subject:"Amélie réunion projet",from:"collaborator@afriflow.cc.cd",preview:"Projet",unread:true},{id:"mail-2",subject:"Rapport logistique",from:"team@afriflow.cc.cd",preview:"Rapport"}]}};
  metrics.write++;throw Error("unexpected external action");
 }},from(){return {select(){return this},like(){return this},order(){return this},limit:async()=>({data:[]}),insert(){metrics.write++;throw Error("unexpected mutation")}}}};

@@ -8,14 +8,14 @@ test("AfriMail opens an in-app route only after verified role; approved mark, no
  assert.match(workspace,/mailVerifiedRole==="admin"\|\|\(\["reader","editor"\]\.includes\(mailVerifiedRole\)&&window.afriMarketSession\?\.access_mode==="shareholder_approved"\)/);
  assert.match(workspace,/window.addEventListener\("afriflow:verified-role"/);
  assert.match(workspace,/if\(id==="afrimail"&&!afriMailAllowed\(\)\)/);
- assert.match(workspace,/data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark"[^>]+>AfriMail<\/button>/);
+ assert.match(workspace,/data-id="afrimail" data-afrimail-fixed><svg class="af-mail-nav-mark"[^>]+><path[^>]+><\/svg>AfriMail<\/button>/);
  assert.doesNotMatch(workspace,/href=.*larksuite|AF_MAIL_SYMBOL|data-afrimail-play/);
  assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving\}\)/);
 });
-test("Original internal messages are integrated as a folder, with legacy route preserved for other roles",()=>{
+test("Original internal messages are integrated in the unified inbox, with legacy route preserved for other roles",()=>{
  assert.match(workspace,/if\(mail\)base.push\(\{id:"afrimail",n:"AfriMail"\}\)/);
  assert.match(native,/INTERNAL_IN","Messages internes"/);
- assert.match(native,/window.AfriInternalHistory.list\(folder\)/);
+ assert.match(native,/window.AfriInternalHistory.list\(source.folder\)/);
  assert.match(native,/window.AfriInternalHistory.read\(row.id\)/);
  assert.match(workspace,/else base.push\(\{id:"messages",n:"Messagerie"\}\)/);
  assert.match(workspace,/if\(id==="messages"\)\{[\s\S]*?if\(window.renMsg\)window.renMsg\(\);[\s\S]*?return;/);
@@ -30,14 +30,15 @@ test("Approved ribbon animation is opt-in at manual route click; exact versioned
   for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+a[1]));
   assert(bytes.length<900000);
  }
- assert.equal([...native.matchAll(/"\/assets\/afrimail\//g)].length,2);
+ assert.equal([...native.matchAll(/"\/assets\/afrimail\//g)].length,3);
  assert.match(native,/if\(options\?\.intro\)playIntro\(s\)/);
  assert.match(native,/prefers-reduced-motion: reduce/);
  assert.match(native,/image.addEventListener\("load",/);
  assert.match(native,/URL.createObjectURL\(b\)/);
  assert.match(native,/URL.revokeObjectURL/);
  assert.match(fs.readFileSync("modules/messaging/afrimail.css","utf8"),/\.af-native-mail \.af-mail-intro\{[^}]*background:transparent/);
- assert.match(native,/setTimeout\(finish,4200\)/);
+ assert.match(native,/setTimeout\(finish,3300\)/);
+ assert.match(native,/af-mail-intro-fallback/);assert.match(native,/systemReducedIntro/);
 });
 test("Client uses the authenticated Edge function, not a Lark tenant token or arbitrary mailbox; remote content is text",()=>{
  assert.match(native,/sb.functions.invoke\("afrimail",\{body:Object.assign\(\{action:action\}/);
@@ -61,7 +62,7 @@ test("Approved transparent AfriMail mark is in the header beside its name",()=>{
 test("AfriMail status exposes professional folders only to a server-mapped account",()=>{
  assert.match(native,/var LARK_ALLOWED=\["https:\/\/afriflow\.pages\.dev","https:\/\/afrimail-pilot\.afriflow\.pages\.dev"\]\.includes\(location.origin\)/);
  assert.match(native,/var hasLark=LARK_ALLOWED&&\["connected","needs_connection","reconnect_required"\]\.includes\(status\)/);
- assert.match(native,/if\(!hasLark&&!internalFolder\(s.folder\)\)s.folder="INTERNAL_IN"/);
- assert.match(native,/s.folders=folders.filter\(function\(f\)\{return s.hasLark\|\|internalFolder\(f\[0\]\)/);
+ assert.match(native,/if\(!hasLark&&!internalAvailable\(s.folder\)\)s.folder="INBOX"/);
+ assert.match(native,/s.folders=folders.filter\(function\(f\)\{return s.hasLark\|\|internalAvailable\(f\[0\]\)/);
  assert.match(native,/if\(!LARK_ALLOWED\)throw Error\("disabled"\)/);
 });

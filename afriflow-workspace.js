@@ -297,7 +297,7 @@ function buildNav(){
   var nb=base.length,h=""; base.concat(X.nav).forEach(function(it,i){
     var badge=(it.id==="admin"&&AF_PEND)?' ('+AF_PEND+')':''; if(it.id==="messages"&&window.MSG_UNREAD)badge=' ('+window.MSG_UNREAD+')';if(it.id==="partners"&&isAdmin()&&AF_PARTNER_UNREAD)badge=' ('+AF_PARTNER_UNREAD+')';
     if(i<nb&&it.id==="afrimail"){
-      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark" src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="32" height="32" aria-hidden="true">AfriMail</button></div>';
+      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed><svg class="af-mail-nav-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.2c0-1 .6-1.6 1.5-1.9l15.3-4.1c1-.3 1.8.3 1.8 1.4 0 1.3-.6 2.2-1.7 2.8l-7.4 5c-.6.4-1.4.4-2 0L4.1 8.7m17.5-2.9v12.7c0 1.2-.9 2.2-2.1 2.2H5.2c-1.2 0-2.2-1-2.2-2.2V9.2m1 9.5 9.9-5.7"/></svg>AfriMail</button></div>';
       return;
     }
     h+='<div class="nvr'+(it.id==="home"?' nvr-home':it.history?' af-mail-history-row':'')+'"><button type="button" class="nv'+(it.id===cur?' on':'')+'" data-id="'+esc(it.id)+'"'+(it.history?' data-afrimail-fixed data-afrimail-history':'')+'>'+esc(it.n)+badge+'</button>'+(i>=nb&&isAdmin()?'<button type="button" class="nx" data-del="'+esc(it.id)+'" aria-label="Supprimer '+esc(it.n)+'">✕</button>':'')+'</div>';
