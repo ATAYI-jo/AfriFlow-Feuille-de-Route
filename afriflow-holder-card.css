@@ -269,7 +269,7 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 #afIdentityCapsule .af-id-card .afv2-cardzone{margin:0!important;text-align:left}
 #afIdentityCapsule .af-id-card [data-af-card-sharing][hidden]{display:none!important}
 #afIdentityCapsule#afIdentityCapsule .af-id-profile{width:max-content;max-width:100%;display:flex;justify-content:center;align-items:center;gap:5px;min-height:44px;font-size:.76rem;font-weight:650;margin-inline:auto!important}
-#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile):focus-visible{outline:2px solid var(--green)!important;outline-offset:2px}
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile):focus-visible{outline:none!important;color:var(--green)!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;filter:none!important}
 body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule{visibility:hidden!important;pointer-events:none}
 body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule .af-id-shell{pointer-events:none}
 body:has(#auth-screen:not(.off)) #afIdentityCapsule,body.af-auth-open #afIdentityCapsule,body.af-customer-preview #afIdentityCapsule:not([data-owner-preview]),html.af-role-checking #afIdentityCapsule{display:none!important}
@@ -280,8 +280,15 @@ body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-a
 
 #afIdentityCapsule[data-dragging] .af-id-row{cursor:grabbing;user-select:none;-webkit-user-select:none}
 #afIdentityCapsule .af-id-row:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:20px}
-#afIdentityCapsule .af-id-row button{touch-action:manipulation}
+#afIdentityCapsule .af-id-row [role=button]{touch-action:manipulation}
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut):focus-visible svg{stroke-width:3;transform:scale(1.09)}
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile)[hidden]{display:none!important}
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile) .af-button-snow{display:none!important}
 
 @media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){#afIdentityCapsule .af-id-shell{background:var(--card);border-color:var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 :root[data-theme="dark"] #afIdentityCapsule,body.af-night #afIdentityCapsule,body.afv-night #afIdentityCapsule{--af-id-glass-light:rgba(222,255,247,.13);--af-id-glass-low:rgba(0,0,0,.17);--af-id-glass-rim:rgba(226,255,248,.26)}
+
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut) svg{background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;outline:none!important;-webkit-tap-highlight-color:transparent}
+#afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile){-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:none}
+#afIdentityCapsule#afIdentityCapsule .af-id-arrow{transition:transform .28s}

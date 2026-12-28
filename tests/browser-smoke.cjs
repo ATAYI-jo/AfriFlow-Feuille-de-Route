@@ -685,7 +685,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
    const host=p.locator('#afIdentityCapsule'),shell=host.locator('.af-id-shell'),arrow=host.locator('.af-id-arrow'),shortcut=host.locator('.af-id-shortcut');
    await host.getByText('alex.test@afriflow.cc.cd').waitFor();
    assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
-   assert.equal(await host.locator('.af-id-row button').last().getAttribute('class'),'af-id-arrow');
+   assert.equal(await host.locator('.af-id-row [role=button]').last().getAttribute('class'),'af-id-arrow');
    const closedBox=await shell.boundingBox(),closed=closedBox.height;
    assert.ok(Math.abs(closedBox.x+closedBox.width/2-width/2)<1,'capsule horizontally centered');
    await p.evaluate(()=>document.fonts.ready);
@@ -704,8 +704,9 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2+30,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
    assert.ok((await host.boundingBox()).y>start.y+20);
    await row.focus();await row.press('Home');await p.waitForTimeout(150);
+   for(const b of [arrow,shortcut])assert.equal(await b.evaluate(el=>el.tagName),'SPAN');
    for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
-   await arrow.click();await host.locator('.af-id-card.is-loading').waitFor();
+   await arrow.focus();await arrow.press('Enter');await host.locator('.af-id-card.is-loading').waitFor();
    const loadingHeight=(await shell.boundingBox()).height;
    const card=host.locator('[data-holder-card-face]');await card.waitFor();
    assert.ok(Math.abs((await shell.boundingBox()).height-loadingHeight)<8,'loading card keeps the reserved height');

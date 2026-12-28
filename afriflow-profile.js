@@ -320,7 +320,7 @@ function identityDrag(state){
  const move=(x,y)=>{const rect=state.shell.getBoundingClientRect(),w=innerWidth,h=innerHeight;state.position={x:Math.max(rect.width/2+8,Math.min(w-rect.width/2-8,x))/w,y:Math.max(8,Math.min(h-rect.height-8,y))/h};identityPlace(state)};
  let drag=null;
  row.addEventListener("pointerdown",e=>{
-  if(!identityLive(state)||e.button!==0||e.target.closest?.("button,a,input"))return;
+  if(!identityLive(state)||e.button!==0||e.target.closest?.("button,a,input,[role=button]"))return;
   const r=state.shell.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:r.x+r.width/2,top:r.y,moved:false};
   try{row.setPointerCapture(e.pointerId)}catch(_){}
  });
@@ -332,7 +332,7 @@ function identityDrag(state){
  const end=e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.moved)save();drag=null;state.host.removeAttribute("data-dragging")};
  row.addEventListener("pointerup",end);row.addEventListener("pointercancel",end);row.addEventListener("lostpointercapture",end);
  const reset=()=>{state.position=null;state.host.style.removeProperty("left");state.host.style.removeProperty("top");try{localStorage.removeItem(identityPositionKey(state))}catch(_){}};
- row.addEventListener("dblclick",e=>{if(!e.target.closest?.("button,a,input"))reset()});
+ row.addEventListener("dblclick",e=>{if(!e.target.closest?.("button,a,input,[role=button]"))reset()});
  row.addEventListener("keydown",e=>{if(e.target!==row)return;if(e.key==="Home"){e.preventDefault();reset();return}const offsets={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]};if(!offsets[e.key])return;e.preventDefault();const r=state.shell.getBoundingClientRect();move(r.x+r.width/2+offsets[e.key][0],r.y+offsets[e.key][1]);save()});
  if(typeof ResizeObserver!=="undefined"){state.observer=new ResizeObserver(()=>identityPlace(state));state.observer.observe(state.shell)}
  identityPlace(state);
@@ -393,7 +393,7 @@ function updateIdentityCapsule(p,d,user){
  if(!state||!identityLive(state)||state.user.id!==user.id){
   removeIdentityCapsule();
   const host=document.createElement("section");host.id="afIdentityCapsule";host.setAttribute("aria-label","Identité professionnelle AfriFlow");
-  host.innerHTML='<div class="af-id-shell"><div class="af-id-row" tabindex="0" aria-label="Déplacer la capsule avec la souris, le doigt ou les flèches du clavier. Origine pour recentrer."><span class="af-id-avatar"></span><span class="af-id-text"><span class="af-id-status"><i aria-hidden="true"></i> Vous êtes connecté</span><strong class="af-id-name"></strong><span class="af-id-email">Adresse professionnelle à définir</span><span class="af-id-code">Matricule non attribué</span></span><button type="button" class="af-id-shortcut" aria-label="Marketplace"></button><button type="button" class="af-id-arrow" aria-label="Afficher ma carte de membre" aria-controls="afIdentityMemberPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="af-id-panel" id="afIdentityMemberPanel" inert aria-hidden="true"><div class="af-id-panel-inner"><div class="af-id-card" data-holder-card></div><button type="button" class="af-id-profile">Profil <span aria-hidden="true">›</span></button></div></div></div>';
+  host.innerHTML='<div class="af-id-shell"><div class="af-id-row" tabindex="0" aria-label="Déplacer la capsule avec la souris, le doigt ou les flèches du clavier. Origine pour recentrer."><span class="af-id-avatar"></span><span class="af-id-text"><span class="af-id-status"><i aria-hidden="true"></i> Vous êtes connecté</span><strong class="af-id-name"></strong><span class="af-id-email">Adresse professionnelle à définir</span><span class="af-id-code">Matricule non attribué</span></span><span role="button" tabindex="0" class="af-id-shortcut" aria-label="Marketplace"></span><span role="button" tabindex="0" class="af-id-arrow" aria-label="Afficher ma carte de membre" aria-controls="afIdentityMemberPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div><div class="af-id-panel" id="afIdentityMemberPanel" inert aria-hidden="true"><div class="af-id-panel-inner"><div class="af-id-card" data-holder-card></div><span role="button" tabindex="0" class="af-id-profile">Profil <span aria-hidden="true">›</span></span></div></div></div>';
   const market=$("market-view");if(!market?.parentNode)return;
   market.before(host);
   const q=sel=>host.querySelector(sel);
@@ -401,6 +401,7 @@ function updateIdentityCapsule(p,d,user){
   state.arrow.onclick=()=>identityExpanded(state,!state.shell.classList.contains("expanded"));
   q(".af-id-profile").onclick=()=>{if(identityLive(state)){identityExpanded(state,false);open()}};
   state.shortcut.onclick=()=>{if(!identityLive(state))return;identityExpanded(state,false);if(identityRoute()==="market"){if(document.body.classList.contains("af-customer-preview")){if(state.host.hasAttribute("data-owner-preview"))$("afCustomerPreviewExit")?.querySelector("button:last-child")?.click()}else if(document.body.classList.contains("afm-open"))document.querySelector("body > .afm.afm-sourcing .afm-close")?.click();else window.AfriMarket?.closeToWorkspace()}else if(identityRoute()==="home")$("navList")?.querySelector('.nv[data-id="market"]')?.click()};
+  for(const control of [state.arrow,state.shortcut,q(".af-id-profile")])control.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();control.click()}});
   identityDrag(state);
   const sb=window.__sb;
   const live=()=>identityLive(state)&&sb===window.__sb;
