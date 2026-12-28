@@ -154,8 +154,35 @@
   // Account details and registry figures come only from authenticated services.
   var LIVE = { owner:"", name:"", cardRole:null, verifiedParts:null, postes:null, parts:null, totalParts:null, totalAmount:null, syncedAt:null, state:"idle" };
   var registryRun = 0, registryNext = 0, registryOwner = "";
+  var cardIdentity={owner:"",name:"",role:null},cardIdentityPending=null,cardIdentityRun=0;
+  function clearCardIdentity(){cardIdentityRun++;cardIdentityPending=null;cardIdentity={owner:"",name:"",role:null};}
+  function syncCardIdentity(){
+    var owner=portraitOwner();
+    if(!owner)return Promise.resolve(false);
+    if(cardIdentity.owner===owner&&cardIdentity.name)return Promise.resolve(true);
+    if(cardIdentityPending?.owner===owner)return cardIdentityPending.promise;
+    if(cardIdentity.owner&&cardIdentity.owner!==owner)clearCardIdentity();
+    var run=++cardIdentityRun,pending={owner:owner};
+    pending.promise=(async function(){
+      try{
+        var session=await verifiedPortraitSession();
+        if(!session||session.email!==owner||run!==cardIdentityRun)return false;
+        var rows=await Promise.all([
+          session.client.from("afriflow_profiles").select("first_name,last_name").eq("user_id",session.id).maybeSingle(),
+          Promise.resolve(session.client.from("afriflow_private_card_roles").select("primary_title,title_detail").eq("owner_id",session.id).maybeSingle()).catch(function(){return {error:true}})
+        ]);
+        if(run!==cardIdentityRun||portraitOwner()!==owner)return false;
+        var profile=!rows[0].error&&rows[0].data,assignment=!rows[1].error&&rows[1].data;
+        var name=profile?[profile.last_name,profile.first_name].filter(Boolean).join(" ").trim():"";
+        cardIdentity={owner:owner,name:name,role:typeof assignment?.primary_title==="string"&&assignment.primary_title.trim()?{poste:assignment.primary_title,detail:typeof assignment.title_detail==="string"?assignment.title_detail:""}:null};
+        identitySig="";refreshIdentity();return !!name;
+      }catch(_){return false}
+      finally{if(cardIdentityPending===pending)cardIdentityPending=null}
+    })();
+    cardIdentityPending=pending;return pending.promise;
+  }
   function displayName() {
-    return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : memberName();
+    return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : cardIdentity.owner===portraitOwner()&&cardIdentity.name?cardIdentity.name:memberName();
   }
   function normName(x) {
     return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -179,6 +206,7 @@
   }
   function memberPoste() {
     if (LIVE.owner && LIVE.owner === portraitOwner() && LIVE.cardRole) return LIVE.cardRole;
+    if(cardIdentity.owner===portraitOwner()&&cardIdentity.role)return cardIdentity.role;
     var entry = matchLive(LIVE.postes);
     if (!entry || typeof entry.poste !== "string") return null;
     var bits = entry.poste.split(";").map(function (x) { return x.trim(); }).filter(Boolean);
@@ -627,7 +655,7 @@
   window.AfriAdminCardMount=async function(host,account,goProfile,stillLive){
     var session=await verifiedPortraitSession();
     if(!session||session.id!==account.id||session.email!==String(account.email||"").toLowerCase()||!host.isConnected||!stillLive())return false;
-    await readSharedCrop();
+    await Promise.all([readSharedCrop(),syncCardIdentity()]);
     if(!host.isConnected||!stillLive()||portraitOwner()!==session.email)return false;
     host._afCardOwner=session.email;host.setAttribute("data-af-admin-capsule","");
     host.innerHTML=memberCardHTML();
@@ -1447,7 +1475,7 @@
     if (active || !isAdmin()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncRegistry();
+    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncCardIdentity(); syncRegistry();
     observer = new MutationObserver(queueAdminRefresh);
     observer.observe(document.body, { childList: true, subtree: true });
     themeTimer=setInterval(applyTheme, 60000);
@@ -1458,7 +1486,7 @@
     cancelAdminRefresh();
     if(themeTimer!==null){clearInterval(themeTimer);themeTimer=null;}
     if(promoTimer!==null){clearInterval(promoTimer);promoTimer=null;}
-    clearRegistry();
+    clearRegistry();clearCardIdentity();
     shareRun++; sharedCrop = null; shareBusy = false; localCropPending = false;
     if (observer) observer.disconnect();
     restoreGreetingPhoto(document.getElementById("sideAvatar"));

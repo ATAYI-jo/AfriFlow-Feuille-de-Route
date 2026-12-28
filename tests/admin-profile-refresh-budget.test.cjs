@@ -14,7 +14,7 @@ function harness(code=source,{frameSupport=true}={}){
  const window={addEventListener(k,f){(events[k]||=[]).push(f)}};
  if(frameSupport){window.requestAnimationFrame=fn=>{let n=++id;frames.set(n,fn);return n};window.cancelAnimationFrame=n=>frames.delete(n)}
  const ctx={window,document,isAdmin:()=>admin,portraitOwner:()=>owner,registryOwner:"",
-  applyTheme:mark("theme"),decorateNav:mark("nav"),ensureSideAvatar:mark("avatar"),syncGreetingPhoto:mark("greet"),upgradeLogo:mark("logo"),injectProfile:mark("profile"),upgradeStoredPhoto:mark("stored"),readSharedCrop:mark("crop"),syncRegistry:mark("registry"),loadBackInfo:mark("back"),refreshIdentity:mark("identity"),restoreGreetingPhoto:mark("restore"),clearRegistry:mark("clear"),
+  applyTheme:mark("theme"),decorateNav:mark("nav"),ensureSideAvatar:mark("avatar"),syncGreetingPhoto:mark("greet"),upgradeLogo:mark("logo"),injectProfile:mark("profile"),upgradeStoredPhoto:mark("stored"),readSharedCrop:mark("crop"),syncCardIdentity:mark("cardIdentity"),clearCardIdentity:mark("clearCardIdentity"),syncRegistry:mark("registry"),loadBackInfo:mark("back"),refreshIdentity:mark("identity"),restoreGreetingPhoto:mark("restore"),clearRegistry:mark("clear"),
   shareRun:0,sharedCrop:null,shareBusy:false,localCropPending:false,miniCardHTML:()=>"",icon:()=>"",
   MutationObserver:class{constructor(fn){this.fn=fn;this.connected=false;observers.push(this)}observe(){this.connected=true}disconnect(){this.connected=false}},
   setInterval(fn,ms){let n=++id;intervals.set(n,{fn,ms});return n},clearInterval:n=>intervals.delete(n),
@@ -31,13 +31,13 @@ function harness(code=source,{frameSupport=true}={}){
   get promo(){return promo},get themeTimers(){return [...intervals.values()].filter(x=>x.ms===60000).length},get promoTimers(){return [...intervals.values()].filter(x=>x.ms===4000).length}};
 }
 test("twenty DOM mutation batches in one frame cause one profile refresh",()=>{
- const h=harness();h.activate();let n=h.checks.nav;h.mutate(20);assert.equal(h.checks.nav,n);assert.equal(h.frames.size,1);
+ const h=harness();h.activate();assert.equal(h.checks.cardIdentity,1);let n=h.checks.nav;h.mutate(20);assert.equal(h.checks.nav,n);assert.equal(h.frames.size,1);
  h.flush();assert.equal(h.checks.nav-n,1);assert.equal(h.checks.profile,2);assert.equal(h.checks.identity,1);assert.equal(h.checks.back,1);
  h.mutate(2);h.flush();assert.equal(h.checks.nav-n,2);
 });
 test("role loss cancels a pending callback before clearing the profile",()=>{
  const h=harness();h.activate();const n=h.checks.nav;h.mutate(20);h.changeRole(false);
- assert.equal(h.frames.size,0);assert.equal(h.intervals.size,0);assert.equal(h.promo,null);
+ assert.equal(h.frames.size,0);assert.equal(h.intervals.size,0);assert.equal(h.promo,null);assert.equal(h.checks.clearCardIdentity,1);
  h.flush();assert.equal(h.checks.nav,n);h.mutate(4);assert.equal(h.frames.size,0);
  h.changeRole(true);assert.equal(h.themeTimers,1);assert.equal(h.promoTimers,0);assert.ok(h.promo.isConnected);
 });
