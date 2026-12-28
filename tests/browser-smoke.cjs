@@ -532,93 +532,91 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
   }finally{await browser.close();server.close();}
 });
 
-test('AfriMail keeps a direct individual mailbox link and internal history on desktop and mobile', {timeout:60000}, async()=>{
+test('AfriMail opens a real in-app route with isolated mock mailbox, PC and mobile', {timeout:90000}, async()=>{
   const server=http.createServer(serve);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const port=server.address().port;
   const browser=await chromium.launch({headless:true,...(process.env.AF_TEST_CHROMIUM?{executablePath:process.env.AF_TEST_CHROMIUM,args:['--no-sandbox']}:{})});
   try {
     for(const viewport of [{width:1280,height:800},{width:375,height:812}]){
-      const ctx=await browser.newContext({viewport,reducedMotion:'reduce'});
-      let external=[];
-      await ctx.route('**/*',async route=>{
-        const url=new URL(route.request().url());
-        if(url.hostname==='127.0.0.1')return route.continue();
-        if(url.href==='https://www.larksuite.com/mail'){
-          external.push({url:url.href,referer:route.request().headers().referer});
-          return route.fulfill({status:200,contentType:'text/html',body:'<title>Mock Lark Mail login</title>'});
-        }
-        return route.abort();
+      const ctx=await browser.newContext({viewport,reducedMotion:viewport.width<600?'reduce':'no-preference'});
+      const external=[];
+      await ctx.route('**/*',route=>{
+        const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
+        external.push(url.origin);return route.abort();
       });
       const page=await ctx.newPage();
       await page.goto('http://127.0.0.1:'+port+'/',{waitUntil:'domcontentloaded'});
       await declineOptionalStorage(page);
-      await page.waitForFunction(()=>typeof window.onPending==='function');
-      const setRole=()=>page.evaluate(({role,mode,email})=>{
-        window.USER_ROLE=role;window.loggedUserEmail=email;window.afriMarketSession=mode?{access_mode:mode}:null;
-        window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role}}));
-      },{role:'reader',mode:'shareholder_approved',email:'fictional@example.test'});
+      await page.waitForFunction(()=>typeof window.onPending==='function'&&!!window.AfriMail);
       const nav=page.locator('#navList');
       assert.equal(await nav.locator('[data-id=afrimail]').count(),0);
-      // The untrusted role label by itself must not reveal AfriMail.
       await page.evaluate(()=>{window.USER_ROLE='reader';window.loggedUserEmail='fictional@example.test';window.afriMarketSession={access_mode:'shareholder_approved'};window.onPending(0);});
       assert.equal(await nav.locator('[data-id=afrimail]').count(),0);
-      await setRole();
-      const link=nav.locator('a[data-id=afrimail]');
-      assert.equal(await link.count(),1);
-      assert.equal(await link.getAttribute('href'),'https://www.larksuite.com/mail');
-      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
-      await page.evaluate(()=>{window.MSG_UNREAD=4;window.onPending(0);});
-      const history=nav.locator('button[data-id=messages]');
+      await page.evaluate(()=>{
+        window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'reader'}}));
+        window.__afMailCalls=[];window.__afMailConnected=false;
+        window.__sb=Object.assign({},window.__sb||{}, {functions:{invoke:async(name,{body})=>{
+          if(name!=='afrimail')throw Error('Unexpected mocked endpoint');
+          window.__afMailCalls.push(body);
+          const ok=data=>({data,error:null});
+          if(body.action==='status')return ok({status:window.__afMailConnected?'connected':'needs_connection',email:'alice.demo@afriflow.cc.cd'});
+          if(body.action==='connect')return ok({authorization_url:'https://accounts.larksuite.com/open-apis/authen/v1/authorize?state=fictional'});
+          if(body.action==='list')return ok({items:body.folder==='INBOX'?[{id:'m1',subject:'Réunion fictive',from:'exemple@example.test',preview:'Aperçu fictif',date:'2026-01-01T10:00:00Z',unread:true,has_attachments:true}]:[]});
+          if(body.action==='read')return ok({id:body.id,subject:'Réunion fictive',from:'exemple@example.test',to:['alice.demo@afriflow.cc.cd'],date:'2026-01-01T10:00:00Z',body_text:'<img src=x onerror=alert(1)> texte fictif',attachments:[]});
+          if(body.action==='draft')return ok({draft_id:'d1'});
+          if(body.action==='send')return ok({status:'sent'});
+          if(body.action==='disconnect'){window.__afMailConnected=false;return ok({status:'needs_connection'});}
+          return ok({error:'unsupported_action'});
+        }}});
+        window.MSG_UNREAD=4;window.onPending(0);window.confirm=()=>true;
+      });
+      const link=nav.locator('button[data-id=afrimail]'),history=nav.locator('button[data-id=messages]');
+      assert.equal(await link.count(),1);assert.equal(await link.locator('img').count(),0);
       assert.equal((await history.textContent()).trim(),'Historique messagerie interne (4)');
-      // Simulated authenticated shell, no live account or credentials.
-      await page.evaluate(()=>{document.getElementById('introSkip')?.click();document.getElementById('deny')?.click();window.AfriStartup?.routeReady();});
-      // This fixture intentionally blocks the auth/CDN endpoints; reveal only the workspace shell after those startup events settle.
-      await page.waitForTimeout(300);
-      await page.evaluate(()=>{document.body.classList.remove('af-market-mode','af-auth-open');document.documentElement.classList.remove('af-role-checking','af-startup-pending','af-choosing-cookies');document.getElementById('auth-screen')?.classList.add('off');document.getElementById('menuBtn')?.click();});
-      await link.waitFor({state:'visible',timeout:6000});
-      await page.waitForFunction(()=>{const i=document.querySelector('[data-id=afrimail] img');return i?.complete&&i.naturalWidth>0;});
-      const bounds=await link.boundingBox();assert(bounds.width<=viewport.width&&bounds.x>=0);
-      assert(bounds.y<(await history.boundingBox()).y,'AfriMail must be the main entry before its history');
-      assert.equal(await link.locator('.afv-ic').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).display==='none')),true);
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-nav-'+viewport.width+'.png'});
-      await nav.locator('[data-afrimail-play]').click();
-      const dialog=page.locator('#afMailPreview');
-      assert.equal(await dialog.count(),1);
-      assert.equal(await dialog.locator('video').evaluate(v=>v.paused&&!v.autoplay&&v.preload==='none'),true);
-      await dialog.locator('video').evaluate(async v=>{await v.play();v.pause();});
-      assert.equal(await dialog.locator('video').evaluate(v=>v.duration),4.5);
-      await dialog.getByRole('button',{name:'Fermer l’aperçu'}).click();
-      assert.equal(await dialog.count(),0);
-      const popPromise=ctx.waitForEvent('page');
+      await page.evaluate(()=>window.AfriStartup?.routeReady());await page.waitForTimeout(300);
+      await page.evaluate(()=>{document.body.classList.remove('af-market-mode','af-auth-open');document.documentElement.classList.remove('af-role-checking','af-startup-pending','af-choosing-cookies');document.getElementById('auth-screen')?.classList.add('off');});
+      if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());
+      await link.waitFor({state:'visible',timeout:6000});assert((await link.boundingBox()).y<(await history.boundingBox()).y);
+      assert.equal(await page.locator('.af-mail-intro').count(),0);
       await link.click();
-      const popup=await popPromise;
-      await popup.waitForLoadState('domcontentloaded');
-      assert.equal(await popup.title(),'Mock Lark Mail login');
-      assert.equal(await popup.evaluate(()=>window.opener),null);
-      assert.deepEqual(external,[{url:'https://www.larksuite.com/mail',referer:undefined}]);
-      assert.equal(new URL(page.url()).hostname,'127.0.0.1');
-      await popup.close();
-      // History uses precisely the pre-existing modal route; no external request.
-      await page.evaluate(()=>{window.__historyOpens=0;window.renMsg=()=>window.__historyOpens++;document.getElementById('menuBtn').click();});
-      await history.click();
-      assert.equal(await page.evaluate(()=>window.__historyOpens),1);
-      // Logout and the other marketplace roles must never inherit the entry.
-      for(const fixture of [
-        {role:'reader',mode:'shareholder_pending',email:'pending@example.test'},
-        {role:'reader',mode:'client',email:'client@example.test'},
-        {role:'reader',mode:'partner_approved',email:'partner@example.test'},
-        {role:'editor',mode:'collaborator',email:'colleague@example.test'},
-        {role:'reader',mode:null,email:''}
-      ]){
-        await page.evaluate(({role,mode,email})=>{window.USER_ROLE=role;window.loggedUserEmail=email;window.afriMarketSession=mode?{access_mode:mode}:null;window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role}}));},fixture);
-        assert.equal(await link.count(),0);assert.match((await history.textContent()).trim(),/^Messagerie/);
+      const pane=page.locator('.af-native-mail');await pane.waitFor();
+      await pane.locator('[data-mail-connect]').waitFor({state:'visible'});
+      assert.equal(await page.evaluate(()=>window.AfriNav.current()),'afrimail');
+      if(viewport.width<600)assert.equal(await page.locator('.af-mail-intro').count(),0);
+      await pane.locator('[data-mail-connect]').click();
+      const auth=pane.locator('[data-mail-auth-link]');await auth.waitFor({state:'visible'});
+      assert.equal(await auth.getAttribute('href'),'https://accounts.larksuite.com/open-apis/authen/v1/authorize?state=fictional');
+      assert.equal(await auth.getAttribute('rel'),'noopener noreferrer');
+      await page.evaluate(()=>{window.__afMailConnected=true;});
+      await pane.locator('[data-mail-check]').click();
+      await pane.locator('.af-native-mail-row').waitFor();
+      assert.equal(await pane.locator('[data-mail-account]').textContent(),'alice.demo@afriflow.cc.cd');
+      await pane.locator('.af-native-mail-row').click();
+      await pane.locator('.af-native-mail-text').waitFor();
+      assert.match(await pane.locator('.af-native-mail-text').textContent(),/<img src=x onerror=alert\(1\)>/);
+      assert.equal(await pane.locator('.af-native-mail-text img').count(),0);
+      if(viewport.width<600){assert.equal(await pane.locator('.af-native-mail-list').isVisible(),false);await pane.locator('.af-mail-mobile-back').click();assert.equal(await pane.locator('.af-native-mail-list').isVisible(),true);}
+      await pane.locator('[data-mail-compose]').click();
+      const compose=page.locator('.af-native-mail-compose');await compose.waitFor();
+      await compose.locator('[data-c-to]').fill('fiction@example.test');
+      await compose.locator('[data-c-subject]').fill('Objet fictif');
+      await compose.locator('[data-c-body]').fill('Texte fictif');
+      await compose.getByRole('button',{name:'Envoyer',exact:true}).click();
+      await compose.waitFor({state:'detached'});
+      const calls=await page.evaluate(()=>window.__afMailCalls);
+      assert(calls.some(c=>c.action==='send'&&c.confirm===true&&c.draft_id==='d1'));
+      assert(!calls.some(c=>c.mailbox||c.owner_id||c.access_token));
+      await page.evaluate(()=>{window.__historyOpens=0;window.renMsg=()=>window.__historyOpens++;});
+      await pane.locator('[data-mail-history]').click();assert.equal(await page.evaluate(()=>window.__historyOpens),1);
+      await page.waitForTimeout(4300);assert.equal(await page.locator('.af-mail-intro').count(),0);
+      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-native-'+viewport.width+'.png'});
+      for(const fixture of [{role:'reader',mode:'shareholder_pending'},{role:'reader',mode:'client'},{role:'reader',mode:'partner_approved'},{role:'editor',mode:'collaborator'}]){
+        await page.evaluate(({role,mode})=>{window.USER_ROLE=role;window.loggedUserEmail='other@example.test';window.afriMarketSession={access_mode:mode};window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role}}));},fixture);
+        assert.equal(await link.count(),0);assert.equal(await pane.count(),0);
       }
-      await page.evaluate(()=>{window.USER_ROLE='admin';window.loggedUserEmail='admin@example.test';window.afriMarketSession=null;window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'admin'}}));});
-      assert.equal(await link.count(),1);
-      assert.equal(await nav.locator('[data-id=admin]').count(),1);
-      assert.equal(await page.evaluate(()=>window.getPages().some(p=>p.id==='afrimail')),false,'External mailbox must not become an internal edit grant');
+      assert.equal(external.includes('https://accounts.larksuite.com'),false,'OAuth link was not clicked in this fixture; must not redirect automatically');
       await ctx.close();
     }
-  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
+  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 });

@@ -196,7 +196,7 @@ function approvedForCard(a,id){
 function memberMenuIcons(){
   const list=$("navList");
   if(!list||!memberWorkspace())return;
-  const symbols={documents:"folder",marketing:"globe",meetings:"calendar",attendance:"clock",treasury:"money",direction:"file",messages:"mail",messaging:"mail",home:"home",personal:"user"};
+  const symbols={documents:"folder",marketing:"globe",meetings:"calendar",attendance:"clock",treasury:"money",direction:"file",messages:"mail",afrimail:"mail",messaging:"mail",home:"home",personal:"user"};
   list.querySelectorAll('button.nv:not([data-id="market"])').forEach(button=>{
     if(button.querySelector(".af-local-icon,.afv-member-icon"))return;
     const id=button.dataset.id;

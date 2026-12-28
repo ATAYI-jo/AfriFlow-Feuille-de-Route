@@ -115,7 +115,7 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 <meta name="twitter:card" content="summary">
 <meta name="description" content="Feuille de route interactive d’AfriFlow en mode journal avec registre START des connexions.">
 <script>try{if(sessionStorage.getItem("afriflow_intro_seen"))document.documentElement.classList.add("no-intro")}catch(e){}</script>
-<link rel="stylesheet" href="./afriflow-core.css?v=860c2a44a7c082bf">
+<link rel="stylesheet" href="./afriflow-core.css?v=12e5041a06579342">
 <style>
 /* 2026-11-09 : logo toujours visible au premier plan */
 #view-home .brand { isolation:isolate; }
@@ -554,7 +554,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 </style>
 
 <script src="./afriflow-payment-simulation.js?v=1"></script>
-<script src="./afriflow-workspace.js?v=e2f99eb5bfc72d62"></script>
+<script src="./afriflow-workspace.js?v=0a35c04a1b7a89bb"></script>
 
 <!-- Synchronisation cloud (Supabase) : table afriflow_state -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js" crossorigin="anonymous" integrity="sha384-EEWG1PYA07wEJ6H4elS8joZ3gkqvl6aCK2/C7303O5v/px9//3rW+W9xtVMvqVpZ"></script>
@@ -653,10 +653,12 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 })();
 </script>
 <script src="./modules/auth/admin-mfa.js?v=1"></script>
-<script src="./modules/auth/account-management.js?v=20261221-appearance1"></script>
+<script src="./modules/auth/account-management.js?v=20261228-afrimail-pilot1"></script>
 
 <script src="./modules/messaging/app-link.js?v=20261124-app-first"></script>
 <script src="./modules/messaging/internal-messaging.js?v=9e90e8956f446108"></script>
+<link rel="stylesheet" href="./modules/messaging/afrimail.css?v=bf8fcf18e934f4b2">
+<script src="./modules/messaging/afrimail.js?v=ebe454959627ae3c"></script>
   
 <style id="ai-v2-css">
 #aiBox .aiic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
@@ -2911,7 +2913,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <link rel="stylesheet" href="./afriflow-holder-card.css?v=76ca524a10b0eb13">
 <script src="./afriflow-member-card.js?v=56ce23626e08ee0b"></script>
 <script src="./afriflow-holder-card.js?v=ec0eba6bc56d0162"></script>
-<script src="./afriflow-profile.js?v=363883c66b5617ca"></script>
+<script src="./afriflow-profile.js?v=f93109a209d7e343"></script>
 
 <div id="afPwaHelp" class="af-pwa-dialog" role="dialog" aria-modal="true" aria-labelledby="afPwaHelpTitle" hidden>
   <div class="af-pwa-box">
@@ -2982,7 +2984,7 @@ if ('serviceWorker' in navigator) {
 
 <link rel="stylesheet" href="./afriflow-market-hero.css?v=20261127-africa-gallery">
 <!-- Design du profil : conserver la position CSS, mais charger après vérification du rôle. -->
-<link rel="stylesheet" id="afAdminProfileAssets" data-profile-href="./afriflow-admin-profile.css?v=e8068d26227c64ad" data-profile-src="./afriflow-admin-profile.js?v=131dc64f86dd0b4e">
+<link rel="stylesheet" id="afAdminProfileAssets" data-profile-href="./afriflow-admin-profile.css?v=e8068d26227c64ad" data-profile-src="./afriflow-admin-profile.js?v=eed4801d2c8c3165">
 <link rel="stylesheet" href="./afriflow-doc-viewer.css?v=20261219-doc-viewer-v26">
 <script src="./afriflow-doc-viewer.js?v=20261219-doc-viewer-v26" defer></script>
 <link rel="stylesheet" href="./afriflow-admin-market.css?v=b9f9983bfd78a7dd">

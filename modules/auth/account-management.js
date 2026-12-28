@@ -376,7 +376,7 @@ function oauthFriendlyError(message) {
   if(raw.indexOf("access_blocked")>-1||raw.indexOf("not configured")>-1||raw.indexOf("client")>-1) return "Connexion Google non finalisée côté administrateur. Vérifiez l’identifiant et le secret Google dans Supabase.";
   return "Connexion Google refusée. Réessayez, ou contactez AfriFlow si le problème persiste.";
 }
-function oauthRedirect() { return 'https://afriflow.pages.dev/'; }
+function oauthRedirect() { return location.origin==='https://afrimail-pilot.afriflow.pages.dev'?'https://afrimail-pilot.afriflow.pages.dev/':'https://afriflow.pages.dev/'; }
 async function loginOAuth(provider) {
   if (!SB()) { oauthError('Service de connexion indisponible. Rechargez la page.'); return; }
   if (oauthBusy) return;

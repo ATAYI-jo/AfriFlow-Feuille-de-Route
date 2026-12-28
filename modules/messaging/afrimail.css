@@ -1,0 +1,36 @@
+/* AfriMail — calm, responsive reading layout. No mail content in the glass layer. */
+.af-native-mail{max-width:1280px;margin:12px auto 50px;color:var(--ink);font-family:var(--font-family);min-width:0}
+.af-native-mail [hidden]{display:none!important}
+.af-native-mail-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:10px}
+.af-native-mail-head h1{font-size:clamp(1.6rem,3vw,2.1rem);color:var(--green);margin:0;font-weight:700}
+.af-native-mail-head p{margin:4px 0 0;color:var(--muted);font-size:.77rem;overflow-wrap:anywhere}
+.af-mail-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.af-native-mail [data-mail-notice]{min-height:1.35rem;margin:6px;color:var(--muted);font-size:.85rem}
+.af-native-mail-start{border:1px solid var(--line);background:var(--card);padding:24px;border-radius:16px;max-width:720px}
+.af-native-mail-start h2{margin:0 0 12px}.af-native-mail-start p{color:var(--muted);line-height:1.6}.af-native-mail-start a{display:inline-block;margin:8px;padding:10px 12px;color:var(--green);font-weight:700}.af-native-mail-start button{margin:5px}
+.af-mail-work{display:grid;grid-template-columns:minmax(125px,175px) minmax(250px,340px) minmax(0,1fr);align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:480px;overflow:hidden}
+.af-native-mail-folders{display:flex;flex-direction:column;gap:5px;padding:18px;border-right:1px solid var(--line);min-height:480px}
+.af-native-mail-folders button{text-align:left;background:transparent!important;border:0!important;color:var(--ink)!important;box-shadow:none!important}
+.af-native-mail-folders button[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 15%,var(--card))!important;color:var(--green)!important;font-weight:700}
+.af-native-mail-list{min-width:0;padding:16px 10px;border-right:1px solid var(--line);min-height:480px}
+.af-native-mail-list h2{font-size:1.15rem;margin:0 8px 10px}
+.af-native-mail-list input{width:calc(100% - 12px);margin:0 6px 12px;font-size:.86rem}
+.af-native-mail-list [data-mail-items]{display:flex;flex-direction:column;gap:3px}
+.af-native-mail-list [data-mail-items] p{padding:10px;color:var(--muted)}
+.af-native-mail-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 63px;gap:8px;text-align:left;align-items:start;background:transparent!important;border:0!important;border-radius:9px!important;box-shadow:none!important;color:var(--ink)!important;padding:13px 10px!important}
+.af-native-mail-row[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 12%,var(--card))!important}
+.af-native-mail-row>span:first-child{min-width:0}.af-native-mail-row>span:first-child>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.af-native-mail-row strong{font-size:.88rem;font-weight:600}.af-native-mail-row.unread strong{font-weight:800}.af-native-mail-row>span:first-child>span{font-size:.82rem;margin-top:3px}.af-native-mail-row small{font-size:.72rem;color:var(--muted)}
+.af-native-mail-date{font-size:.7rem;text-align:right;color:var(--muted)}.af-native-mail-date small{display:block}
+.af-native-mail-reading{min-width:0;padding:25px;overflow-wrap:anywhere}
+.af-native-mail-reading h2{font-size:1.4rem;margin:0 0 20px;line-height:1.35}.af-native-mail-reading>p{color:var(--muted)}
+.af-native-mail-meta{display:grid;gap:3px;margin:0 0 17px}.af-native-mail-meta small{color:var(--muted);font-size:.8rem}
+.af-native-mail-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0 18px;font-size:.92rem}
+.af-native-mail-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.af-native-mail-attachments h3{flex-basis:100%;font-size:.95rem;margin:0}
+.af-mail-mobile-back{display:none!important}
+.af-native-mail-compose{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,94vw);max-height:92dvh;overflow:auto}
+.af-native-mail-compose::backdrop{background:rgba(5,20,16,.55)}.af-native-mail-compose h2{margin:0 0 15px}.af-native-mail-compose label{display:block;font-size:.83rem;margin:10px 0}.af-native-mail-compose input,.af-native-mail-compose textarea{width:100%;margin-top:5px}.af-mail-compose-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@media(max-width:860px){.af-mail-work{grid-template-columns:minmax(115px,140px) minmax(210px,270px) minmax(0,1fr)}.af-native-mail-folders{padding:12px}.af-native-mail-reading{padding:16px}}
+@media(max-width:680px){.af-native-mail{margin:5px auto 20px}.af-native-mail-head{align-items:flex-start;flex-direction:column;padding:15px}.af-mail-top-actions{width:100%}.af-mail-top-actions button{font-size:.76rem;flex:1;padding:8px 10px}.af-mail-work{display:flex;flex-direction:column;min-height:0}.af-native-mail-folders{flex-direction:row;overflow-x:auto;min-height:0;width:100%;padding:8px;border:0;border-bottom:1px solid var(--line)}.af-native-mail-folders button{white-space:nowrap;font-size:.78rem;padding:8px}.af-native-mail-list{min-height:0;width:100%;border:0}.af-native-mail-reading{display:none;width:100%;padding:16px}.af-mail-work.reading-open .af-native-mail-reading{display:block}.af-mail-work.reading-open .af-native-mail-folders,.af-mail-work.reading-open .af-native-mail-list{display:none}.af-mail-mobile-back{display:inline-block!important;margin:0 0 15px}.af-native-mail-reading h2{font-size:1.2rem}.af-native-mail-row{grid-template-columns:minmax(0,1fr) 66px}}
+
+.af-native-mail{position:relative}.af-mail-intro{position:absolute;top:24px;right:24px;width:min(240px,62vw);z-index:5;pointer-events:none;overflow:hidden;border:0;border-radius:12px;background:#102822}.af-mail-intro video{display:block;width:100%;height:auto;pointer-events:none}.af-mail-intro[hidden]{display:none!important}@media(max-width:680px){.af-mail-intro{right:12px;top:68px;width:min(180px,55vw)}}@media(prefers-reduced-motion:reduce){.af-mail-intro{display:none!important}}
