@@ -10,7 +10,7 @@ var INTRO_IMAGE="/assets/afrimail/ribbon-74970f5604b5d06c.webp",introBlob=null,i
 function systemReducedIntro(){return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;}
 function reducedIntro(){return systemReducedIntro()&&introOptInOwner!==owner();}
 function preloadIntro(){if(reducedIntro()||!eligible())return Promise.resolve(null);if(introBlob)return Promise.resolve(introBlob);if(!introFetch)introFetch=fetch(INTRO_IMAGE,{cache:"force-cache",credentials:"same-origin"}).then(function(r){if(!r.ok||!r.headers.get("content-type")?.includes("image/webp"))throw Error("intro");return r.blob();}).then(function(b){introBlob=b;return b;}).catch(function(){return null;}).finally(function(){introFetch=null;});return introFetch;}
-var folders=[["INBOX","Réception","inbox"],["DRAFT","Brouillons","draft"],["SENT","Envoyés","send"],["FLAGGED","Favoris","star"],["SCHEDULED","Programmés","clock"],["ARCHIVED","Archives","archive"],["SPAM","Indésirables","shield"],["TRASH","Corbeille","trash"],["INTERNAL_URGENT","Urgents internes","draft"]];
+var folders=[["INBOX","Réception","inbox"],["DRAFT","Brouillons","draft"],["SENT","Envoyés","send"],["FLAGGED","Favoris","star"],["SCHEDULED","Programmés","clock"],["ARCHIVED","Archives","archive"],["SPAM","Indésirables","shield"],["TRASH","Corbeille","trash"],["INTERNAL_URGENT","Urgents","draft"]];
 function internalFolder(folder){return folder==="INTERNAL_URGENT";}
 function unifiedFolder(folder){return folder==="INBOX"||folder==="SENT";}
 function internalAvailable(folder){return unifiedFolder(folder)||internalFolder(folder);}
@@ -58,10 +58,10 @@ function showStatus(s,info){
  var connected=status==="connected";
  q(s,"[data-mail-work]").hidden=false;
  q(s,"[data-mail-start]").hidden=connected||!hasLark;
- q(s,"[data-mail-compose]").hidden=!connected;
+ q(s,"[data-mail-compose]").hidden=false;
  q(s,"[data-mail-refresh]").hidden=!connected;
  q(s,"[data-mail-disconnect]").hidden=!connected;
- text(s,"[data-mail-account]",connected?s.mailbox:!s.hasLark?"Messagerie interne AfriFlow":"Messagerie professionnelle");
+ text(s,"[data-mail-account]",connected?s.mailbox:"AfriMail");
  if(!connected){
    var help=status==="needs_connection"?"Reliez votre propre adresse professionnelle Lark pour utiliser AfriMail ici, sans installer d’application.":status==="reconnect_required"?"Votre session Lark a expiré. Reliez à nouveau votre propre boîte.":"Votre boîte professionnelle n’est pas encore activée dans AfriMail. Votre messagerie interne reste disponible.";
    text(s,"[data-mail-help]",help);
@@ -158,7 +158,7 @@ function directoryDraw(s){
  d.selectAll.disabled=!rows.length;
  d.selectAll.textContent=rows.every(function(m){return d.selected.has(m.address);})?"Tout désélectionner":"Tout sélectionner";
  if(d.loading||d.error){d.message.textContent=d.loading?"Chargement des membres…":"Annuaire momentanément indisponible. Réessayez en rouvrant la recherche.";return;}
- d.message.textContent=rows.length?(rows.length+" membre"+(rows.length>1?"s":"")+" · Messages internes"):"Aucun membre correspondant.";
+ d.message.textContent=rows.length?(rows.length+" membre"+(rows.length>1?"s":"")):"Aucun membre correspondant.";
  rows.forEach(function(m,index){
    var card=button("",function(){
      if(!valid(s)||d.panel.hidden)return;
@@ -232,7 +232,7 @@ function displayRows(s){
    var b=button("",function(){openMessage(s,r);},"af-native-mail-row");b.setAttribute("aria-pressed",String(!!s.selected&&sourceKey(s.selected)===sourceKey(r)));if(r.unread)b.classList.add("unread");
    var left=node("span"),who=node("strong",sender(r)),sub=node("span",r.subject||"(Sans objet)"),preview=node("small",r.preview||"");left.append(who,sub,preview);
    var right=node("span",dateShort(r.date));right.className="af-native-mail-date";
-   var badge=node("small",r.origin==="internal"?"Interne":"Professionnel");badge.className="af-mail-source-badge";right.append(badge);if(r.has_attachments)right.append(node("small","Pièce jointe"));
+   if(r.has_attachments)right.append(node("small","Pièce jointe"));
    b.append(left,right,senderPortrait(s,r,"af-mail-list-avatar"));list.append(b);
  });
  var more=q(s,"[data-mail-more]"),pending=s.sources?.some(x=>x.loading),retry=s.sources?.some(x=>x.error),next=s.sources?.some(x=>x.next);
@@ -256,8 +256,7 @@ async function loadFolder(s,folder,more){
  var seq=++s.listSeq;s.folder=folder;
  if(!more){s.items=[];s.sources=folderSources(s,folder);s.readSeq++;clearDetails(s);q(s,"[data-mail-search]").value="";s.unreadOnly=false;q(s,"[data-mail-unread]").setAttribute("aria-pressed","false");}
  setActiveFolder(s);
- var newMail=q(s,"[data-mail-compose]"),internalCompose=q(s,"[data-mail-compose-internal]");
- newMail.hidden=s.status!=="connected"||internalFolder(folder);internalCompose.hidden=!internalAvailable(folder);q(s,"[data-mail-refresh]").hidden=false;
+ q(s,"[data-mail-compose]").hidden=false;q(s,"[data-mail-refresh]").hidden=false;
  if(!s.sources.length){rebuildRows(s);q(s,"[data-mail-items]").replaceChildren(node("p","Boîte professionnelle non reliée."));return;}
  var jobs=s.sources.filter(x=>!x.started||x.next||x.error);jobs.forEach(x=>{x.loading=true;x.error=null;});rebuildRows(s);
  await Promise.all(jobs.map(async function(source){
@@ -285,7 +284,7 @@ async function openMessage(s,row){
    m=Object.assign({},m,{origin:row.origin});
    panel.replaceChildren();
    panel.append(iconButton("Retour aux courriers","back",function(){q(s,".af-mail-work").classList.remove("reading-open");},"af-mail-mobile-back"));
-   var h=node("h2",m.subject||"(Sans objet)");panel.append(h);if(m.origin==="internal"){var badge=node("span","Message interne AfriFlow");badge.className="af-mail-origin";panel.append(badge);}
+   var h=node("h2",m.subject||"(Sans objet)");panel.append(h);
    var card=node("article");card.className="af-mail-reading-card";panel.append(card);
    var meta=node("div");meta.className="af-native-mail-meta";
    var avatar=senderPortrait(s,m,"af-mail-avatar");
@@ -295,7 +294,7 @@ async function openMessage(s,row){
    if(Array.isArray(m.attachments)&&m.attachments.length){var attachments=node("div");attachments.className="af-native-mail-attachments";attachments.append(node("h3","Pièces jointes"));m.attachments.forEach(function(a){var b=button(String(a.name||"Pièce jointe")+(m.origin==="internal"?" · Télécharger":" · Téléchargement indisponible"),function(){if(m.origin==="internal")window.AfriInternalHistory.download(m.id,a.id).catch(function(e){notice(s,"Pièce jointe indisponible.");});});b.disabled=m.origin!=="internal";attachments.append(b);});card.append(attachments);}
    if(m.attachment_unavailable){var unavailable=node("small","Certaines pièces jointes de ce message ne sont plus disponibles.");unavailable.className="af-mail-origin";card.append(unavailable);}
    var actions=node("div");actions.className="af-mail-reading-actions";card.append(actions);
-   if(m.origin==="internal"){actions.append(node("small","Historique interne conservé. Aucun transfert vers Lark."));}
+   if(m.origin==="internal"){actions.hidden=true;}
    else if(m.draft)actions.append(button("Envoyer ce brouillon",function(){sendDraft(s,m.id);},"p"));
    else{actions.append(iconButton("Répondre","reply",function(){compose(s,{to:[m.from],subject:/^re:/i.test(m.subject||"")?m.subject:"Re: "+String(m.subject||""),reply_to_id:m.id});}));actions.append(iconButton("Transférer","forward",function(){compose(s,{subject:/^tr:/i.test(m.subject||"")?m.subject:"Tr: "+String(m.subject||""),body:"\n\n---------- Message transféré ----------\nDe : "+String(m.from||"")+"\nDate : "+date(m.date)+"\nObjet : "+String(m.subject||"")+"\n\n"+String(m.body_text||"")});}));}
 
@@ -312,12 +311,50 @@ async function downloadAttachment(s,id,a){
 }
 function recipients(v){return String(v||"").split(/[;,]/).map(function(x){return x.trim();}).filter(Boolean);}
 function validRecipients(list){return list.length<=50&&list.every(function(e){return /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(e)&&e.length<=254;});}
+// One entry point: only the authorized directory can select members. An explicitly
+// typed external address cannot be combined with selected member recipients.
+function chooseRecipients(s){
+ if(!valid(s))return;
+ closeDirectory(s,false);closeComposer(s);
+ var d=node("dialog");d.className="af-native-mail-compose af-mail-recipient-dialog";d.setAttribute("aria-labelledby","afMailRecipientTitle");
+ d.innerHTML='<header class="af-mail-composer-head"><h2 id="afMailRecipientTitle">Nouveau message</h2><button type="button" data-r-close aria-label="Fermer">×</button></header><div class="af-mail-recipient-content"><label class="af-mail-recipient-field">Rechercher un destinataire<input data-r-search type="search" placeholder="Nom du membre" autocomplete="off"></label><p data-r-directory-status role="status">Chargement de l’annuaire…</p><div data-r-list class="af-mail-recipient-list" aria-label="Destinataires de l’annuaire"></div><p data-r-count class="af-mail-recipient-count" aria-live="polite">0 sélectionné</p><label class="af-mail-recipient-field">Ou adresse e-mail externe<input data-r-external type="text" inputmode="email" autocomplete="off" placeholder="nom@exemple.fr"></label><p data-r-account-help class="af-mail-recipient-help"></p><p data-r-error role="alert"></p></div><div class="af-mail-compose-actions"><button type="button" class="p" data-r-continue disabled>Continuer</button></div>';
+ s.composer=d;document.body.append(d);d.showModal();
+ var search=d.querySelector("[data-r-search]"),external=d.querySelector("[data-r-external]"),list=d.querySelector("[data-r-list]"),status=d.querySelector("[data-r-directory-status]"),count=d.querySelector("[data-r-count]"),error=d.querySelector("[data-r-error]"),next=d.querySelector("[data-r-continue]");
+ var selected=new Set(),members=[],loaded=false;
+ function live(){return valid(s)&&s.composer===d&&d.isConnected;}
+ function render(){
+   if(!live())return;list.replaceChildren();var query=directorySearch(search.value);
+   members.filter(m=>!query||directorySearch(m.name).includes(query)).forEach(function(m){
+     var card=button("",function(){if(!live())return;if(selected.has(m.address))selected.delete(m.address);else selected.add(m.address);error.textContent="";render();},"af-mail-recipient-member");
+     card.setAttribute("aria-pressed",String(selected.has(m.address)));card.setAttribute("aria-label","Sélectionner "+m.name);
+     card.append(directoryAvatar(m),node("strong",m.name),node("span",selected.has(m.address)?"✓":"○"));list.append(card);
+   });count.textContent=selected.size+" sélectionné"+(selected.size>1?"s":"");
+   next.disabled=!loaded||(!selected.size&&!external.value.trim());
+ }
+ function help(){var linked=s.status==="connected";external.disabled=!linked;d.querySelector("[data-r-account-help]").textContent=linked?"Pour plusieurs adresses, séparez-les par une virgule. Sélectionnez les membres dans l’annuaire.":"Les destinataires externes nécessitent une boîte professionnelle reliée. Vous pouvez écrire aux membres de l’annuaire.";}
+ function failure(message){if(live())error.textContent=message;}
+ d.querySelector("[data-r-close]").onclick=function(){closeComposer(s);};d.addEventListener("cancel",function(e){e.preventDefault();closeComposer(s);});
+ search.oninput=render;external.oninput=function(){error.textContent="";render();};help();
+ next.onclick=function(){
+   if(!live()||!loaded)return;var addresses=Array.from(selected),outside=recipients(external.value);
+   if(addresses.length&&outside.length){failure("Choisissez des membres ou des adresses externes, pas les deux dans le même message.");return;}
+   if(addresses.length){if(typeof window.AfriOpenInternalCompose!=="function"){failure("Rédaction momentanément indisponible.");return;}closeComposer(s);window.AfriOpenInternalCompose(addresses);return;}
+   if(s.status!=="connected"){failure("Reliez votre boîte professionnelle pour écrire à une adresse externe.");return;}
+   if(!outside.length||!validRecipients(outside)){failure("Vérifiez les adresses des destinataires.");return;}
+   var memberAddresses=new Set(members.map(m=>m.address));if(outside.some(a=>memberAddresses.has(a.toLowerCase()))){failure("Pour écrire à un membre, sélectionnez-le dans l’annuaire.");return;}
+   closeComposer(s);compose(s,{to:outside,recipientRoute:"external"});
+ };
+ // Always reload at selection time: no permission or identity cached across accounts.
+ Promise.resolve().then(()=>{if(!live())return [];return window.AFRI.listMembers("mail-annuaire");}).then(function(data){
+   if(!live())return;members=directoryMembers(data,String(window.loggedUserEmail||"").trim().toLowerCase());loaded=true;status.textContent=members.length?"Choisissez un ou plusieurs membres.":"Aucun membre trouvé.";render();
+ }).catch(function(){if(live()){status.textContent="Annuaire momentanément indisponible. Fermez puis réessayez.";next.disabled=true;}});
+}
 function compose(s,initial){
  if(!valid(s)||s.status!=="connected")return;initial=initial||{};
  closeComposer(s);
  var d=node("dialog");d.className="af-native-mail-compose";d.setAttribute("aria-labelledby","afNativeMailComposeTitle");
  // Only static strings are inserted as markup; all email fields are assigned as values/text.
- d.innerHTML='<header class="af-mail-composer-head"><h2 id="afNativeMailComposeTitle">Nouveau courrier</h2><button type="button" data-c-close aria-label="Fermer">×</button></header><form><label>De<input data-c-from readonly></label><label>À<input data-c-to placeholder="nom@exemple.fr" required></label><label>Cc<input data-c-cc placeholder="Facultatif"></label><label>Objet<input data-c-subject maxlength="200"></label><label class="af-mail-compose-body"><span class="af-mail-sr">Message</span><textarea data-c-body rows="10" placeholder="Écrivez votre message…"></textarea></label><p data-c-status role="status"></p><div class="af-mail-compose-actions"><button type="submit" class="p">Envoyer</button><button type="button" data-c-draft>Enregistrer le brouillon</button><span>Texte simple</span></div></form>';
+ d.innerHTML='<header class="af-mail-composer-head"><h2 id="afNativeMailComposeTitle">Nouveau message</h2><button type="button" data-c-close aria-label="Fermer">×</button></header><form><label>De<input data-c-from readonly></label><label>À<input data-c-to placeholder="nom@exemple.fr" required></label><label>Cc<input data-c-cc placeholder="Facultatif"></label><label>Objet<input data-c-subject maxlength="200"></label><label class="af-mail-compose-body"><span class="af-mail-sr">Message</span><textarea data-c-body rows="10" placeholder="Écrivez votre message…"></textarea></label><p data-c-status role="status"></p><div class="af-mail-compose-actions"><button type="submit" class="p">Envoyer</button><button type="button" data-c-draft>Enregistrer le brouillon</button><span>Texte simple</span></div></form>';
  s.composer=d;document.body.append(d);
  d.querySelector("[data-c-from]").value=s.mailbox;d.querySelector("[data-c-to]").value=(initial.to||[]).join(", ");d.querySelector("[data-c-subject]").value=initial.subject||"";d.querySelector("[data-c-body]").value=initial.body||"";
  d.querySelector("[data-c-close]").onclick=function(){closeComposer(s);};
@@ -330,6 +367,13 @@ function compose(s,initial){
    if(send&&!confirm("Envoyer ce courrier à "+to.join(", ")+" ?"))return;
    busy=true;d.querySelectorAll("button").forEach(function(b){b.disabled=true;});d.querySelector("[data-c-status]").textContent="Enregistrement dans votre boîte professionnelle…";
    try{
+     if(initial.recipientRoute==="external"){
+       if(s.status!=="connected")throw Error("not_connected");
+       var fresh=await window.AFRI.listMembers("mail-annuaire");
+       if(!valid(s)||s.composer!==d)return;
+       var members=new Set(directoryMembers(fresh,String(window.loggedUserEmail||"").trim().toLowerCase()).map(m=>m.address));
+       if(to.concat(cc).some(a=>members.has(a.toLowerCase()))){d.querySelector("[data-c-status]").textContent="Pour écrire à un membre, sélectionnez-le dans l’annuaire depuis Nouveau message.";return;}
+     }
      if(!draftId){var draft=await request("draft",{to:to,cc:cc,subject:subject,body_text:bodyText,reply_to_id:initial.reply_to_id});if(!draft?.draft_id)throw Error("unavailable");draftId=String(draft.draft_id);}
      if(!valid(s)||s.composer!==d)return;
      if(!send){closeComposer(s);notice(s,"Brouillon enregistré dans Lark.");return;}
@@ -398,12 +442,12 @@ function renderFolders(s,loadFallback){
 function open(root,options){
  if(!root||!eligible())return false;
  close();document.body.classList.add("af-afrimail-open");var s={root:root,owner:owner(),generation:serial,folder:"INBOX",hasLark:false,folders:[],providerFolderRows:[],folderSeq:0,folderDiscoveryError:false,portraits:new Map(),portraitsLoading:false,items:[],sources:[],selected:null,listSeq:0,readSeq:0,status:"loading",mailbox:"",composer:null,unreadOnly:false};current=s;
- root.innerHTML='<section class="af-native-mail"><header class="af-native-mail-head"><div class="af-mail-title"><div class="af-mail-brand"><img src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="40" height="40" aria-hidden="true"><h1>AfriMail</h1></div><p data-mail-account>Messagerie professionnelle</p></div><div class="af-mail-top-actions"><div class="af-mail-theme-control" role="group" aria-label="Thème AfriMail"><button type="button" data-mail-theme="light" aria-label="Clair" title="Thème clair" aria-pressed="false"></button><button type="button" data-mail-theme="dark" aria-label="Sombre" title="Thème sombre" aria-pressed="false"></button></div><button type="button" data-mail-animation hidden>Animation</button><button type="button" data-mail-disconnect hidden>Délier</button></div></header><p data-mail-notice role="status" aria-live="polite"></p><section data-mail-start class="af-native-mail-start"><h2>Votre boîte professionnelle</h2><p data-mail-help>Vérification de la boîte…</p><button type="button" class="p" data-mail-connect hidden>Relier ma boîte</button><a data-mail-auth-link target="_blank" rel="noopener noreferrer" hidden>Continuer vers Lark</a><button type="button" data-mail-check>Vérifier la connexion</button></section><div data-mail-work class="af-mail-work" hidden><aside class="af-mail-sidebar"><div class="af-mail-side-search"><input data-mail-search type="search" placeholder="Rechercher…" aria-label="Rechercher sur cette page"></div><button type="button" data-mail-compose class="p af-mail-new" aria-label="Nouveau courrier professionnel" hidden>Nouveau courrier</button><button type="button" data-mail-compose-internal class="af-mail-new af-mail-new-internal" aria-label="Nouveau message interne" hidden>Message interne</button><nav data-mail-folders class="af-native-mail-folders" aria-label="Dossiers de messagerie"></nav><p data-mail-folder-status role="status" hidden></p><label class="af-mail-folder-mobile"><span>Dossier</span><select data-mail-folder-select aria-label="Dossier"></select></label><p class="af-mail-sidebar-note">Messagerie AfriFlow</p></aside><section class="af-native-mail-list"><div class="af-mail-list-head"><h2 data-mail-folder-title>Réception</h2><div class="af-mail-list-tools"><button type="button" data-mail-refresh title="Actualiser" aria-label="Actualiser" hidden></button><button type="button" data-mail-unread title="Filtrer les non lus sur cette page" aria-label="Filtrer les non lus sur cette page" aria-pressed="false"></button></div></div><p data-mail-list-status role="status" aria-live="polite" hidden></p><div data-mail-items></div><button type="button" data-mail-more hidden>Courriers suivants</button></section><section data-mail-reading class="af-native-mail-reading" aria-label="Courrier sélectionné"><p>Choisissez un courrier pour le lire.</p></section></div></section>';
+ root.innerHTML='<section class="af-native-mail"><header class="af-native-mail-head"><div class="af-mail-title"><div class="af-mail-brand"><img src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="40" height="40" aria-hidden="true"><h1>AfriMail</h1></div><p data-mail-account>Messagerie professionnelle</p></div><div class="af-mail-top-actions"><div class="af-mail-theme-control" role="group" aria-label="Thème AfriMail"><button type="button" data-mail-theme="light" aria-label="Clair" title="Thème clair" aria-pressed="false"></button><button type="button" data-mail-theme="dark" aria-label="Sombre" title="Thème sombre" aria-pressed="false"></button></div><button type="button" data-mail-animation hidden>Animation</button><button type="button" data-mail-disconnect hidden>Délier</button></div></header><p data-mail-notice role="status" aria-live="polite"></p><section data-mail-start class="af-native-mail-start"><h2>Votre boîte professionnelle</h2><p data-mail-help>Vérification de la boîte…</p><button type="button" class="p" data-mail-connect hidden>Relier ma boîte</button><a data-mail-auth-link target="_blank" rel="noopener noreferrer" hidden>Continuer vers Lark</a><button type="button" data-mail-check>Vérifier la connexion</button></section><div data-mail-work class="af-mail-work" hidden><aside class="af-mail-sidebar"><div class="af-mail-side-search"><input data-mail-search type="search" placeholder="Rechercher…" aria-label="Rechercher sur cette page"></div><button type="button" data-mail-compose class="p af-mail-new" hidden>Nouveau message</button><nav data-mail-folders class="af-native-mail-folders" aria-label="Dossiers de messagerie"></nav><p data-mail-folder-status role="status" hidden></p><label class="af-mail-folder-mobile"><span>Dossier</span><select data-mail-folder-select aria-label="Dossier"></select></label><p class="af-mail-sidebar-note">Messagerie AfriFlow</p></aside><section class="af-native-mail-list"><div class="af-mail-list-head"><h2 data-mail-folder-title>Réception</h2><div class="af-mail-list-tools"><button type="button" data-mail-refresh title="Actualiser" aria-label="Actualiser" hidden></button><button type="button" data-mail-unread title="Filtrer les non lus sur cette page" aria-label="Filtrer les non lus sur cette page" aria-pressed="false"></button></div></div><p data-mail-list-status role="status" aria-live="polite" hidden></p><div data-mail-items></div><button type="button" data-mail-more hidden>Courriers suivants</button></section><section data-mail-reading class="af-native-mail-reading" aria-label="Courrier sélectionné"><p>Choisissez un courrier pour le lire.</p></section></div></section>';
  renderFolders(s);
  q(s,"[data-mail-theme=light]").append(icon("sun"));q(s,"[data-mail-theme=dark]").append(icon("moon"));q(s,".af-mail-theme-control").querySelectorAll("[data-mail-theme]").forEach(function(b){b.onclick=function(){window.AfriAppearance?.set?.(b.dataset.mailTheme);syncTheme(s);};});syncTheme(s);
- q(s,"[data-mail-folder-select]").onchange=function(e){loadFolder(s,e.target.value);};q(s,".af-mail-side-search").prepend(icon("search"));q(s,"[data-mail-compose]").prepend(icon("compose"));q(s,"[data-mail-compose-internal]").prepend(icon("compose"));q(s,"[data-mail-refresh]").append(icon("refresh"));q(s,"[data-mail-unread]").append(icon("filter"));
+ q(s,"[data-mail-folder-select]").onchange=function(e){loadFolder(s,e.target.value);};q(s,".af-mail-side-search").prepend(icon("search"));q(s,"[data-mail-compose]").prepend(icon("compose"));q(s,"[data-mail-refresh]").append(icon("refresh"));q(s,"[data-mail-unread]").append(icon("filter"));
  q(s,"[data-mail-unread]").onclick=function(){s.unreadOnly=!s.unreadOnly;this.setAttribute("aria-pressed",String(s.unreadOnly));displayRows(s);};
- q(s,"[data-mail-compose]").onclick=function(){compose(s);};q(s,"[data-mail-compose-internal]").onclick=function(){if(!valid(s))return;if(window.AfriOpenInternalCompose)window.AfriOpenInternalCompose();else notice(s,"Messagerie interne momentanément indisponible.");};q(s,"[data-mail-refresh]").onclick=function(){loadFolder(s,s.folder);if(s.status==="connected")loadProviderFolders(s);};q(s,"[data-mail-connect]").onclick=function(){connect(s);};q(s,"[data-mail-check]").onclick=function(){refreshStatus(s);};q(s,"[data-mail-disconnect]").onclick=function(){disconnect(s);};q(s,"[data-mail-more]").onclick=function(){loadFolder(s,s.folder,true);};q(s,"[data-mail-search]").oninput=function(){displayRows(s);};initializeDirectory(s);
+ q(s,"[data-mail-compose]").onclick=function(){chooseRecipients(s);};q(s,"[data-mail-refresh]").onclick=function(){loadFolder(s,s.folder);if(s.status==="connected")loadProviderFolders(s);};q(s,"[data-mail-connect]").onclick=function(){connect(s);};q(s,"[data-mail-check]").onclick=function(){refreshStatus(s);};q(s,"[data-mail-disconnect]").onclick=function(){disconnect(s);};q(s,"[data-mail-more]").onclick=function(){loadFolder(s,s.folder,true);};q(s,"[data-mail-search]").oninput=function(){displayRows(s);};initializeDirectory(s);
  var motionButton=q(s,"[data-mail-animation]");function motionPreference(){motionButton.hidden=!systemReducedIntro();motionButton.textContent=reducedIntro()?"Animer":"Sans animation";motionButton.setAttribute("aria-label",reducedIntro()?"Activer l’animation AfriMail pour cette session":"Désactiver l’animation AfriMail");}motionPreference();motionButton.onclick=function(){if(!valid(s))return;introOptInOwner=reducedIntro()?owner():"";motionPreference();if(!reducedIntro())playIntro(s);};
  refreshStatus(s);if(options?.intro)playIntro(s);return true;
 }

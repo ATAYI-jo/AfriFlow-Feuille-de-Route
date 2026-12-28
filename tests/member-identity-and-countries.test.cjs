@@ -57,3 +57,25 @@ test("ISO country selections are separate from market",()=>{
  assert.match(profile,/country_code:countryCode/);
  assert.match(admin,/market_name:market,\s*country_code:/);
 });
+
+ test("Professional AFW matricule is read for the verified owner only and is not a login credential",()=>{
+ const identifiers=profile.slice(profile.indexOf("async function loadIdentifiers()"),profile.indexOf("async function loadCertificatesProfile()"));
+ assert.match(identifiers,/from\("afriflow_professional_member_codes"\)\.select\("code"\)\.eq\("user_id",owner\)\.maybeSingle\(\)/);
+ assert.match(identifiers,/current\?\.user\?\.id===owner&&sameProfileSession\(session\)&&profileViewRun===run/);
+ assert.match(identifiers,/Matricule professionnel/);assert.match(identifiers,/esc\(pro\.data\.code\)/);
+ assert.doesNotMatch(auth,/afriflow_professional_member_codes/);
+ });
+
+test("AFW matricule displays only valid owned row, preserves old references and drops stale session",async()=>{
+ const vm=require("node:vm"),source=profile.slice(profile.indexOf("async function loadIdentifiers()"),profile.indexOf("async function loadCertificatesProfile()"));
+ async function scenario(result,switchOwner=false){
+  const host={isConnected:true,innerHTML:"",rows:[],append(row){this.rows.push(row.innerHTML)}},queries=[];let resolveCode;
+  const user={user:{id:"fixture-1"}},ctx={current:user,profileViewRun:1,profileSession:()=>({owner:"fixture"}),sameProfileSession:()=>true,$:()=>host,esc:s=>String(s),document:{createElement:()=>({})}};
+  ctx.window={__sb:{from:table=>({select:fields=>({eq:(key,id)=>{queries.push([table,fields,key,id]);return {single:async()=>({data:{login_id:"LOGIN",admin_number:"ADMIN"}}),maybeSingle:()=>new Promise(resolve=>{resolveCode=resolve;})};}})})}};
+  const run=vm.runInNewContext(source+"loadIdentifiers()",ctx);await new Promise(r=>setImmediate(r));
+  if(switchOwner)ctx.current={user:{id:"fixture-2"}};resolveCode(result);await run;
+  assert.deepEqual(queries.map(x=>x[3]),["fixture-1","fixture-1"]);assert.match(host.innerHTML,/LOGIN/);assert.match(host.innerHTML,/ADMIN/);return host.rows;
+ }
+ assert.match((await scenario({data:{code:"AFW-26-GM7T-ZT"}}))[0],/AFW-26-GM7T-ZT/);
+ assert.deepEqual(await scenario({data:null}),[]);assert.deepEqual(await scenario({data:{code:"<img>"}}),[]);assert.deepEqual(await scenario({data:{code:"AFW-26-GM7T-ZT"}},true),[]);
+});

@@ -1103,3 +1103,19 @@ body.af-admin-v2 #side #sideAvatar.afv-greeting-card-ready,
 body.af-admin-v2 #side .side-h #sideAvatar.afv-greeting-card-ready > img[data-afv-greeting-photo]{
   border-radius:50% 50% 50% 50% / 62% 62% 38% 38%!important;
 }
+
+/* Same backdrop as the home page, also for the administrator's profile. */
+body.af-admin-v2.af-profile-open #profilePanel.open:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout){
+  --afv-glass:var(--af-profile-surface);
+  --afv-glass-strong:var(--af-profile-surface);
+  background:color-mix(in srgb,var(--af-glass-base) 28%,transparent)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(115%)!important;
+  backdrop-filter:blur(8px) saturate(115%)!important;
+}
+body.af-admin-v2.af-profile-open #profilePanel.open:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout) :is(.profile-top,#profileMain){
+  background:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+@media (prefers-reduced-transparency:reduce){
+ body.af-admin-v2.af-profile-open #profilePanel.open:not(.member-hub-mode):has(#profileMain.afv-main .afv2-layout){background:var(--af-glass-base)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
