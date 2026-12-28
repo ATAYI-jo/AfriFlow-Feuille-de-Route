@@ -127,7 +127,7 @@
     document.querySelectorAll("#navList .nv").forEach(function (b, idx) {
       var row = b.closest(".nvr");
       if (row) row.style.order = ORDER[labelIcon(b, idx)] || 50;
-      if (b.dataset.id === "market") return; // Workspace owns the alternating label and icons.
+      if (b.dataset.id === "market" || b.querySelector(":scope > .af-mail-nav-mark")) return; // Workspace owns these branded icons.
       if (!b.querySelector(":scope > .afv-ic"))
         b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, idx)));
     });
@@ -1420,6 +1420,7 @@
   function decorateShareholderDesign() {
     if (!canUseShareholderDesign()) return;
     document.querySelectorAll('#navList .nv:not([data-id="market"])').forEach(function (b, i) {
+      if (b.querySelector(":scope > .af-mail-nav-mark")) return;
       if (!b.querySelector(":scope > .afv-member-icon")) {
         b.insertAdjacentHTML("afterbegin", icon(labelIcon(b, i), 18).replace('class="afv-ic"', 'class="afv-ic afv-member-icon"'));
       }

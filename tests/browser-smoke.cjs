@@ -565,15 +565,19 @@ test('AfriMail production keeps internal messages working without Lark permissio
           throw Error('Unexpected or unsafe action');
         }}});
         window.AfriInternalHistory={list:async(folder)=>{window.__afInternalCalls.push(folder);return {items:folder==='INTERNAL_OUT'?[{id:'out:fiction',origin:'internal',subject:'Message envoyé fictif',from:'Alice',preview:'Envoi fictif',date:'2026-12-26T14:00:00Z',unread:false}]:[{id:'in:fiction',origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',preview:'Documents préparés',date:'2026-12-26T14:00:00Z',unread:true,has_attachments:false}]}},read:async(id)=>({id,origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',to:['alice.demo@example.test'],date:'2026-12-26T14:00:00Z',body_text:'<img src=x onerror=alert(1)> Message historique fictif',attachments:[]})};
-        window.AfriOpenInternalCompose=()=>window.__afInternalCompose++;
+        window.AfriOpenInternalCompose=(recipients)=>{window.__afInternalCompose++;window.__afDirectoryTargets=recipients;};
+        window.AFRI.listMembers=async(purpose)=>{if(purpose!=='mail-annuaire')throw Error('Unexpected directory query');return [{email:'member@private.invalid',display_name:'Membre fictif'}];};
         window.MSG_UNREAD=4;window.onPending(0);window.confirm=()=>true;
       });
       const link=nav.locator('button[data-id=afrimail]'),legacy=nav.locator('button[data-id=messages]');
       assert.equal(await link.count(),1);assert.equal(await link.locator('img.af-mail-nav-mark').count(),1);assert.equal(await legacy.count(),0);
+      assert.equal(await link.locator('img.af-mail-nav-mark').evaluate(el=>getComputedStyle(el).width),'32px');
+      assert.equal(await link.locator(':scope > .afv-ic,:scope > .af-local-icon,:scope > svg').count(),0);
       await page.evaluate(()=>window.AfriStartup?.routeReady());await page.waitForTimeout(300);
       await page.evaluate(()=>{document.body.classList.remove('af-market-mode','af-auth-open');document.documentElement.classList.remove('af-role-checking','af-startup-pending','af-choosing-cookies');document.getElementById('auth-screen')?.classList.add('off');});
       if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());
       await link.waitFor({state:'visible',timeout:6000});
+      if(process.env.AF_INTRO_CAPTURE)await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/sidebar-'+viewport.width+'.png'});
       await link.click();
       const pane=page.locator('.af-native-mail');await pane.waitFor();
       const intro=pane.locator('.af-mail-intro.intro-ready');await intro.waitFor({timeout:4200});
@@ -585,6 +589,11 @@ test('AfriMail production keeps internal messages working without Lark permissio
       await intro.waitFor({state:'detached',timeout:4500});assert(Date.now()-start<4400);
       await pane.locator('.af-native-mail-row').first().waitFor({state:'visible',timeout:10000});
       assert.equal(await page.evaluate(()=>window.AfriNav.current()),'afrimail');
+      // Actual selected menu styles must be translucent in both themes and role skins.
+      for(const skin of ['af-shareholder-ui','af-admin-v2'])for(const theme of ['light','dark']){
+        const visual=await link.evaluate((el,{skin,theme})=>{const body=document.body,root=document.documentElement;const oldClass=body.className,oldTheme=root.dataset.theme;body.classList.remove('af-shareholder-ui','af-admin-v2','afv-night');body.classList.add(skin);if(theme==='dark')body.classList.add('afv-night');root.dataset.theme=theme;const c=getComputedStyle(el);const out={bg:c.backgroundColor,image:c.backgroundImage,shadow:c.boxShadow};body.className=oldClass;if(oldTheme===undefined)delete root.dataset.theme;else root.dataset.theme=oldTheme;return out;},{skin,theme});
+        assert.match(visual.bg,/(?:0\.18|18%)/,skin+' '+theme+' selected fill');assert.equal(visual.image,'none');assert.equal(visual.shadow,'none');
+      }
       assert.equal(await pane.locator('[data-mail-account]').textContent(),'Messagerie interne AfriFlow');
       assert.equal(await pane.locator('[data-mail-connect]').isVisible(),false);assert.equal(await pane.locator('[data-folder=INBOX]').count(),0);
       assert.equal(await pane.locator('.af-mail-brand img').getAttribute('src'),'/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png');
@@ -597,6 +606,8 @@ test('AfriMail production keeps internal messages working without Lark permissio
       await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');
       if(viewport.width<600){assert.equal(await pane.locator('.af-native-mail-list').isVisible(),false);await pane.locator('.af-mail-mobile-back').click();assert.equal(await pane.locator('.af-native-mail-list').isVisible(),true);}
       await pane.locator('[data-mail-compose]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
+      await pane.locator('[data-mail-search]').click();const contact=pane.locator('.af-mail-directory-card');await contact.waitFor();assert.equal(await contact.count(),1);
+      assert.doesNotMatch(await pane.locator('#afMailDirectory').innerHTML(),/@private\.invalid/);await contact.click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),2);assert.deepEqual(await page.evaluate(()=>window.__afDirectoryTargets),['member@private.invalid']);
       if(viewport.width<600)await pane.locator('[data-mail-folder-select]').selectOption('INTERNAL_OUT');else await pane.locator('[data-folder=INTERNAL_OUT]').click();
       await pane.locator('.af-native-mail-row').filter({hasText:'Message envoyé fictif'}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status']);

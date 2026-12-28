@@ -219,7 +219,9 @@ async function fill(){
   var empty=selectedTab==="urgent"?"Aucun message urgent.":selectedTab==="out"?"Aucun message envoyé.":"Aucun message reçu dans ce dossier.";
   box.innerHTML=cards.join("")||'<p>'+empty+'</p>';
 }
-window.AfriOpenInternalCompose=function(){if(me()&&S())return compose(null,null,true);};
+window.AfriOpenInternalCompose=function(initialRecipients){
+  if(me()&&S())return compose(null,null,true,Array.isArray(initialRecipients)?initialRecipients:[]);
+};
 window.renMsg=function(silent){if(!me()||!S())return;if(silent){if($("msgList"))fill();return;}var opened=!!$("msgBox");shell();if(!opened)$("msgBox").focus({preventScroll:true});fill()};
 
 async function showAtt(v,x){
@@ -277,15 +279,29 @@ function openMsg(i,linked){
   if(v.att)showAtt(v,x).catch(function(){if($("mAtt"))$("mAtt").textContent="Pièces jointes indisponibles."});
 }
 async function compose(to,subj){
-  var embedded=arguments[2]===true;
+  var embedded=arguments[2]===true,initialRecipients=embedded&&Array.isArray(arguments[3])?arguments[3]:[];
   var h=msgHost(),U=[],F=[],sel={},epoch=++mailEpoch,owner=me();
-  try{U=await AFRI.listMembers()}catch(e){if(window.toast)toast("Annuaire indisponible : "+(e.message||e))}
+  try{U=await AFRI.listMembers(embedded?"mail-annuaire":undefined)}catch(e){if(window.toast)toast("Annuaire indisponible.")}
   if(!h.isConnected||epoch!==mailEpoch||!owner||me()!==owner)return;
   U=U.filter(function(u){return u.email&&u.email!==me()});
+  if(embedded){
+    var seen=new Set();
+    U=U.filter(function(u){var address=String(u.email).trim().toLowerCase();if(!address||address===owner||seen.has(address))return false;seen.add(address);return true;});
+  }
   if(to)sel[to]=1;
+  // Directory targets never become new recipients: intersect with the freshly
+  // fetched existing selector set before preselecting (no new permission).
+  if(embedded){
+    var requested=new Set(initialRecipients.map(function(v){return String(v||"").toLowerCase();}));
+    U.forEach(function(u){if(requested.has(String(u.email).toLowerCase()))sel[u.email]=1;});
+  }
+  function recipientName(u){
+    var name=String(u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.name||"").trim();
+    return name&&!name.includes("@")?name:"Membre AfriFlow";
+  }
   h.innerHTML='<div class="toolbar"><b>Nouveau message</b><div class="toolbar-actions"><button type="button" id="mBack">← Annuler</button></div></div><div class="journal-article"><div class="fm">'
   +'<label for="mQ">Destinataires <span id="mCnt" style="font-weight:400"></span></label>'
-  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><input id="mQ" placeholder="Rechercher un nom ou un email…" style="flex:1;min-width:160px" autocomplete="off"><button type="button" id="mAll">Tout sélectionner</button><button type="button" id="mNone">Aucun</button></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><input id="mQ" placeholder="'+(embedded?"Rechercher un membre…":"Rechercher un nom ou un email…")+'" style="flex:1;min-width:160px" autocomplete="off"><button type="button" id="mAll">Tout sélectionner</button><button type="button" id="mNone">Aucun</button></div>'
   +'<div id="mList" style="max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></div>'
   +'<label for="mSubj">Objet</label><input id="mSubj" maxlength="120">'
   +'<label for="mBody">Message</label><textarea id="mBody" rows="8" maxlength="5000"></textarea>'
@@ -299,12 +315,21 @@ async function compose(to,subj){
     if(!currentSearch())return;
     if(canDefer)list.inert=false;list.removeAttribute("aria-busy");
     var q=search.value.trim().toLowerCase();
-    var L=U.filter(function(u){return !q||(String(u.name||"")+" "+u.email).toLowerCase().indexOf(q)>-1});
-    $("mList").innerHTML=L.length?L.map(function(u){return '<label class="rq"><input type="checkbox" value="'+esc(u.email)+'"'+(sel[u.email]?' checked':'')+'> '+esc(u.name||u.email)+(u.name&&u.name!==u.email?' · '+esc(u.email):'')+'</label>'}).join(""):'<small style="color:var(--muted)">'+(U.length?"Aucun résultat.":"Aucun autre compte inscrit pour le moment.")+'</small>';
+    var L=U.filter(function(u){return !q||recipientQuery(u).indexOf(q)>-1});
+    $("mList").innerHTML=L.length?L.map(function(u){
+      // Embedded composer labels and values contain no personal addresses.
+      var value=embedded?String(U.indexOf(u)):u.email;
+      return '<label class="rq"><input type="checkbox" value="'+esc(value)+'"'+(sel[u.email]?' checked':'')+'> '+(embedded?esc(recipientName(u)):esc(u.name||u.email)+(u.name&&u.name!==u.email?' · '+esc(u.email):''))+'</label>';
+    }).join(""):'<small style="color:var(--muted)">'+(U.length?"Aucun résultat.":"Aucun autre compte inscrit pour le moment.")+'</small>';
     cnt();
   }
   function cnt(){var n=Object.keys(sel).length;$("mCnt").textContent=n?"· "+n+" sélectionné"+(n>1?"s":""):""}
-  list.onchange=function(e){var c=e.target;if(!currentSearch()||searchTimer!==null||c.type!=="checkbox")return;if(c.checked)sel[c.value]=1;else delete sel[c.value];cnt()};
+  function recipientQuery(u){return (embedded?recipientName(u):String(u.name||"")+" "+u.email).toLowerCase();}
+  list.onchange=function(e){
+    var c=e.target;if(!currentSearch()||searchTimer!==null||c.type!=="checkbox")return;
+    var recipient=embedded&&/^\d+$/.test(c.value)?U[+c.value]?.email:embedded?null:c.value;
+    if(!recipient)return;if(c.checked)sel[recipient]=1;else delete sel[recipient];cnt();
+  };
   search.oninput=function(){
     if(!currentSearch())return;
     if(!canDefer||!search.value.trim()){drawList();return}
@@ -314,7 +339,7 @@ async function compose(to,subj){
   };
   search.onblur=function(){if(searchTimer!==null)drawList()};
   search.addEventListener("keydown",function(e){if(e.key==="Enter"&&searchTimer!==null){e.preventDefault();drawList()}});
-  $("mAll").onclick=function(){var q=$("mQ").value.trim().toLowerCase();U.forEach(function(u){if(!q||(String(u.name||"")+" "+u.email).toLowerCase().indexOf(q)>-1)sel[u.email]=1});drawList()};
+  $("mAll").onclick=function(){var q=$("mQ").value.trim().toLowerCase();U.forEach(function(u){if(!q||recipientQuery(u).indexOf(q)>-1)sel[u.email]=1});drawList()};
   $("mNone").onclick=function(){sel={};drawList()};
   drawList();
   function drawFiles(){
@@ -334,11 +359,13 @@ async function compose(to,subj){
   };
   $("mBack").onclick=function(){if(embedded)closeMessages();else window.renMsg()};
   $("mSend").onclick=async function(){
+    if(!currentSearch())return;
     var rec=Object.keys(sel),s=$("mSubj").value.trim().slice(0,120),b=$("mBody").value.trim().slice(0,5000),btn=this;
     if(!rec.length||!b){$("mErr").textContent="Choisissez au moins un destinataire et écrivez un message.";return}
     btn.disabled=true;$("mErr").textContent="";
     try{
       var files=await Promise.all(F.map(readFile));
+      if(!currentSearch())return;
       var ts=Date.now(),k=ts+":"+Math.random().toString(36).slice(2,6),now=new Date().toISOString();
       var base={from:me(),fromName:USER_NAME||me(),subject:s,body:b,ts:ts,read:false};
       if(files.length){base.att=k;base.nf=files.length}
