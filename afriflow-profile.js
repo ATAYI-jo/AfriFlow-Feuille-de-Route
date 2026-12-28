@@ -311,7 +311,7 @@ function identityPlace(state){
  if(!rect.width||!rect.height)return;
  const x=Math.max(rect.width/2+8,Math.min(width-rect.width/2-8,state.position.x*width));
  const y=Math.max(8,Math.min(height-rect.height-8,state.position.y*height));
- state.host.style.setProperty("--af-id-x",x+"px");state.host.style.setProperty("--af-id-y",y+"px");
+ state.host.style.left=x+"px";state.host.style.top=y+"px";
 }
 function identityDrag(state){
  const row=state.host.querySelector(".af-id-row");
@@ -331,7 +331,7 @@ function identityDrag(state){
  });
  const end=e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.moved)save();drag=null;state.host.removeAttribute("data-dragging")};
  row.addEventListener("pointerup",end);row.addEventListener("pointercancel",end);row.addEventListener("lostpointercapture",end);
- const reset=()=>{state.position=null;state.host.style.removeProperty("--af-id-x");state.host.style.removeProperty("--af-id-y");try{localStorage.removeItem(identityPositionKey(state))}catch(_){}};
+ const reset=()=>{state.position=null;state.host.style.removeProperty("left");state.host.style.removeProperty("top");try{localStorage.removeItem(identityPositionKey(state))}catch(_){}};
  row.addEventListener("dblclick",e=>{if(!e.target.closest?.("button,a,input"))reset()});
  row.addEventListener("keydown",e=>{if(e.target!==row)return;if(e.key==="Home"){e.preventDefault();reset();return}const offsets={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]};if(!offsets[e.key])return;e.preventDefault();const r=state.shell.getBoundingClientRect();move(r.x+r.width/2+offsets[e.key][0],r.y+offsets[e.key][1]);save()});
  if(typeof ResizeObserver!=="undefined"){state.observer=new ResizeObserver(()=>identityPlace(state));state.observer.observe(state.shell)}

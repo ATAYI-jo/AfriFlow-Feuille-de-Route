@@ -694,7 +694,8 @@ test('Persistent identity capsule: expandable card, private owner, route control
    const layoutY=await p.locator("#layout-probe").boundingBox();
    assert.equal(await host.evaluate(el=>getComputedStyle(el).position),'fixed');
    const row=host.locator('.af-id-row');await row.focus();const start=await host.boundingBox();
-   await row.press('ArrowDown');const moved=await host.boundingBox();assert.ok(moved.y>start.y+10);
+   await row.press('ArrowDown');await p.waitForTimeout(100);const moved=await host.boundingBox();
+   assert.ok(moved.y>start.y+10,JSON.stringify({start,moved,screen:[width,height],position:await host.evaluate(el=>({style:el.style.cssText,top:getComputedStyle(el).top,active:document.activeElement?.className,stored:localStorage.getItem('afriflow:identityPosition:v1:one')})),errors}));
    assert.ok(await p.evaluate(()=>!!localStorage.getItem('afriflow:identityPosition:v1:one')));
    await row.press('Home');assert.equal(await p.evaluate(()=>localStorage.getItem('afriflow:identityPosition:v1:one')),null);
    assert.ok(Math.abs((await host.boundingBox()).y-start.y)<1);

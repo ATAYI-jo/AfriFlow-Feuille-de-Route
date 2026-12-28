@@ -237,7 +237,7 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 /* Global professional identity: the capsule itself expands as a single glass
    surface; no duplicate overlay, fake QR, or extra profile forms. */
 #afIdentityCapsule{position:fixed;top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 8px));left:var(--af-id-x,50%);transform:translateX(-50%);z-index:890;display:flex;justify-content:center;box-sizing:border-box;margin:0;width:min(365px,calc(100vw - 120px));pointer-events:none;color:var(--ink);font:inherit}
-#afIdentityCapsule .af-id-shell{pointer-events:auto;box-sizing:border-box;width:100%;min-width:0;border-radius:9999px;background:color-mix(in srgb,var(--card) 43%,transparent);border:1px solid color-mix(in srgb,var(--line) 35%,transparent);box-shadow:0 6px 24px #102f2220,inset 0 1px 0 #ffffff35;-webkit-backdrop-filter:blur(19px) saturate(145%);backdrop-filter:blur(19px) saturate(145%);transition:border-radius .48s cubic-bezier(.22,.75,.25,1);overflow:clip}
+#afIdentityCapsule .af-id-shell{pointer-events:auto;box-sizing:border-box;width:100%;min-width:0;border-radius:9999px;background:linear-gradient(155deg,var(--af-id-glass-light,rgba(255,255,255,.24)) 0%,transparent 34%,transparent 72%,var(--af-id-glass-low,rgba(17,55,43,.07)) 100%),color-mix(in srgb,var(--card) 30%,transparent);border:1px solid var(--af-id-glass-rim,rgba(255,255,255,.58));box-shadow:0 6px 24px #102f221a,inset 0 1px 0 #ffffff40,inset 0 -1px 3px #26483519;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);transition:border-radius .48s cubic-bezier(.22,.75,.25,1);overflow:clip}
 #afIdentityCapsule .af-id-shell.expanded{border-radius:29px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 145px);overflow-y:auto;overscroll-behavior:contain}
 #afIdentityCapsule .af-id-row{display:flex;align-items:center;gap:9px;padding:8px 13px;min-width:0;cursor:grab;touch-action:none}
 #afIdentityCapsule .af-id-avatar{position:relative;isolation:isolate;display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:50%}
@@ -281,3 +281,7 @@ body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-a
 #afIdentityCapsule[data-dragging] .af-id-row{cursor:grabbing;user-select:none;-webkit-user-select:none}
 #afIdentityCapsule .af-id-row:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:20px}
 #afIdentityCapsule .af-id-row button{touch-action:manipulation}
+
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){#afIdentityCapsule .af-id-shell{background:var(--card);border-color:var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+:root[data-theme="dark"] #afIdentityCapsule,body.af-night #afIdentityCapsule,body.afv-night #afIdentityCapsule{--af-id-glass-light:rgba(222,255,247,.13);--af-id-glass-low:rgba(0,0,0,.17);--af-id-glass-rim:rgba(226,255,248,.26)}
