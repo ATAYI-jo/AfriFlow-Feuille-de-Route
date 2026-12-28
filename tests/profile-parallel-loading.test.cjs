@@ -13,7 +13,7 @@ function harness(){
  const pending=[],nodes=Object.fromEntries(["sideGreeting","sideAvatar","profileOpen","profileReminder"].map(k=>[k,{querySelector(){return null},dataset:{},classList:{toggle(){}},innerHTML:"",textContent:""}]));
  const client={auth:{getUser:async()=>({data:{user}})},from(table){return{select(fields){return{eq(key,id){assert.equal(key,"user_id");return{maybeSingle(){return new Promise(resolve=>pending.push({table,fields,id,resolve}));}}}}}}}};
  const window={__sb:client,loggedUserEmail:a.email,USER_NAME:"",afriMarketSession:{}};
- const api=vm.runInNewContext("(function(){"+source+"\nreturn {loadHeader,load,resetProfileSession,getCurrent:()=>current};})()",{window,document:{getElementById:id=>nodes[id]},URLSearchParams,Set,Date});
+ const api=vm.runInNewContext("(function(){"+source+"\nreturn {loadHeader,load,resetProfileSession,getCurrent:()=>current};})()",{window,document:{getElementById:id=>nodes[id]},URLSearchParams,Set,Date,removeIdentityCapsule(){},updateIdentityCapsule(){}});
  return {a,b,api,pending,nodes,window,change(next){user=next;window.loggedUserEmail=next.email;api.resetProfileSession(next.email);}};
 }
 async function settle(){for(let i=0;i<8;i++)await Promise.resolve();}

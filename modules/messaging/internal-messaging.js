@@ -110,6 +110,14 @@ window.AfriInternalHistory=Object.freeze({
       attachments:files.map(function(x){return {id:x.id,name:String(x.file.n||"Pièce jointe"),size:Number(x.file.s)||0,type:String(x.file.t||"application/octet-stream")};}),
       attachment_unavailable:attachmentUnavailable});
   },
+  markRead:async function(raw){
+    var ctx=historyOwner(),message=await historyGet(ctx,raw);
+    if(message.ident.direction!=="in"||message.value.read)return;
+    historyCurrent(ctx);
+    var result=await ctx.client.from(ctx.table).update({value:Object.assign({},message.value,{read:true})}).eq("key","msg:"+ctx.account+":"+message.ident.suffix);
+    historyCurrent(ctx);if(result.error)throw result.error;
+    poll();
+  },
   download:async function(raw,attachmentId){
     if(!/^file:[0-4]$/.test(String(attachmentId||"")))throw new Error("Pièce jointe indisponible.");
     var ctx=historyOwner(),message=await historyGet(ctx,raw),files=await historyAttachments(ctx,message);
@@ -120,10 +128,17 @@ window.AfriInternalHistory=Object.freeze({
     return true;
   }
 });
+function publishUnread(account,count){window.dispatchEvent(new CustomEvent("afriflow:internal-unread",{detail:{account:account,count:count}}))}
+async function exactUnread(account,client){
+  // Owner-only read of count; no new permissions and no message bodies.
+  var result=await client.from(T()).select("key",{count:"exact",head:true}).like("key","msg:"+account+":%").eq("value->>to",account).or("value->>read.is.null,value->>read.eq.false");
+  if(account!==me()||client!==S())return;
+  publishUnread(account,!result.error&&Number.isInteger(result.count)?result.count:0);
+}
 async function poll(){
-  if(!me()||!S()){first=true;unread=0;return}
+  if(!me()||!S()){first=true;unread=0;window.MSG_UNREAD=0;return}
   try{
-    var account=me(),inbox=await rows("msg:");if(account!==me())return;updateUrgentCount(inbox,account);
+    var account=me(),client=S();exactUnread(account,client).catch(function(){if(account===me()&&client===S())publishUnread(account,0)});var inbox=await rows("msg:");if(account!==me())return;updateUrgentCount(inbox,account);
     var n=inbox.filter(function(x){return !x.value.read}).length;
     if(n>unread&&!first&&window.toast)toast("Nouveau message reçu");
     first=false;unread=n;window.MSG_UNREAD=n;

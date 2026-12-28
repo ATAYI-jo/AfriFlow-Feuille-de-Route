@@ -18,7 +18,7 @@ function harness({delayAuth=false}={}){
  const sb={auth:{getUser:()=>delayAuth?new Promise(r=>resume=r):Promise.resolve({data:{user:account}})},
    from(table){return{select(fields){calls.push({table,fields});return{eq(key,value){assert.equal(key,"user_id");assert.equal(value,account.id);return{maybeSingle:async()=>({data:fields==="*"?records[table]:Object.fromEntries(fields.split(",").map(f=>[f,records[table][f]]))})}}}}}}};
  const window={__sb:sb,loggedUserEmail:account.email,USER_NAME:"Joel",afriMarketSession:{requested_role:"shareholder"}};
- const context={window,document:{getElementById:id=>nodes[id]},URLSearchParams,Set,Date};
+ const context={window,document:{getElementById:id=>nodes[id]},URLSearchParams,Set,Date,removeIdentityCapsule(){},updateIdentityCapsule(){}};
  const api=vm.runInNewContext("(function(){"+source+"\nreturn {load,loadHeader,resetProfileSession,getCurrent:()=>current,getChosen:()=>chosen,setChosen:v=>chosen=v};})()",context);
  return {api,window,nodes,calls,p,d,account,resume:()=>resume({data:{user:account}})};
 }

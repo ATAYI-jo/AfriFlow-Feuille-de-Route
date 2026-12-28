@@ -144,6 +144,19 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
       });
     if(info.preview===true)return;
+    if(info.capsule===true){
+      host.querySelector(".afv2-cardactions")?.remove();
+      host.querySelector(".afv2-cardnote")?.remove();
+      const sharing=host.querySelector("[data-af-card-sharing]");
+      if(sharing)sharing.hidden=true;
+      const photo=host.querySelector("[data-holder-photo]");
+      if(photo){const portrait=document.createElement("span");portrait.className="afv2-mc-photo";portrait.append(photo.firstElementChild);photo.replaceWith(portrait);}
+      host._afCapsuleProfile=info.goProfile;
+      if(!host._afCapsuleProfileBound){host._afCapsuleProfileBound=true;host.addEventListener("click",event=>{
+        if(event.target.closest?.("[data-qr-open]")){event.preventDefault();event.stopPropagation();host._afCapsuleProfile?.();}
+      },{capture:true});}
+      return;
+    }
     host.querySelector("[data-holder-photo]").addEventListener("click",()=>info.photoInput?.click());
     host.querySelector("[data-holder-goto=attestation]").addEventListener("click",()=>info.attestation?.scrollIntoView({block:"start"}));
     host.querySelector("[data-holder-goto=infos]").addEventListener("click",()=>info.firstField?.focus());

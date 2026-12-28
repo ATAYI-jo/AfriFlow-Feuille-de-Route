@@ -310,7 +310,10 @@ async function openMessage(s,row){
    if(Array.isArray(m.attachments)&&m.attachments.length){var attachments=node("div");attachments.className="af-native-mail-attachments";attachments.append(node("h3","Pièces jointes"));m.attachments.forEach(function(a){var b=button(String(a.name||"Pièce jointe")+(m.origin==="internal"?" · Télécharger":" · Téléchargement indisponible"),function(){if(m.origin==="internal")window.AfriInternalHistory.download(m.id,a.id).catch(function(e){notice(s,"Pièce jointe indisponible.");});});b.disabled=m.origin!=="internal";attachments.append(b);});card.append(attachments);}
    if(m.attachment_unavailable){var unavailable=node("small","Certaines pièces jointes de ce message ne sont plus disponibles.");unavailable.className="af-mail-origin";card.append(unavailable);}
    var actions=node("div");actions.className="af-mail-reading-actions";card.append(actions);
-   if(m.origin==="internal"){actions.hidden=true;}
+   if(m.origin==="internal"){actions.hidden=true;
+     // Only after the selected message body was mounted, never when listing/counting.
+     if(row.unread&&row.id.startsWith("in:")&&window.AfriInternalHistory.markRead)window.AfriInternalHistory.markRead(row.id).then(function(){if(valid(s)&&seq===s.readSeq){row.unread=false;displayRows(s)}}).catch(function(){});
+   }
    else if(m.draft)actions.append(button("Envoyer ce brouillon",function(){sendDraft(s,m.id);},"p"));
    else{actions.append(iconButton("Répondre","reply",function(){compose(s,{to:[m.from],subject:/^re:/i.test(m.subject||"")?m.subject:"Re: "+String(m.subject||""),reply_to_id:m.id});}));actions.append(iconButton("Transférer","forward",function(){compose(s,{subject:/^tr:/i.test(m.subject||"")?m.subject:"Tr: "+String(m.subject||""),body:"\n\n---------- Message transféré ----------\nDe : "+String(m.from||"")+"\nDate : "+date(m.date)+"\nObjet : "+String(m.subject||"")+"\n\n"+String(m.body_text||"")});}));}
 

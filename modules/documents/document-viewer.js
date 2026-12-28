@@ -346,13 +346,17 @@ async function prepareWordLaunch(box,path){
 }
 async function show(i){
   wordSource=null;
-  var my=++token,box=$("dvView");if(!box)return;
+  var account=String(window.loggedUserEmail||"").trim().toLowerCase(),started=Date.now(),my=++token,box=$("dvView");if(!box)return;
   freeUrls();
   box.innerHTML='<p style="color:var(--muted)">Chargement du document… (un gros fichier peut prendre quelques secondes)</p>';
   box.scrollIntoView({behavior:"smooth",block:"start"});
   var it=(await getItems())[i];if(my!==token||!box.isConnected)return;
   if(!it)throw new Error("Document introuvable : rechargez la page.");
   var view=cur={i:i,path:it.path};
+  function live(){return my===token&&box.isConnected&&account===String(window.loggedUserEmail||"").trim().toLowerCase()}
+  function read(){if(!live()||!account)return;document.dispatchEvent(new CustomEvent("af-document-read",{detail:{account:account,path:it.path,publishedAt:it.at||"",publishedId:it.id||"",started:started}}))}
+  function visiblePreview(element){if(!element||!live())return;var observer=new IntersectionObserver(function(entries){if(entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>0)&&!document.hidden&&live()){observer.disconnect();read()}},{threshold:[0,.01]});observer.observe(element);onDetach(element,function(){observer.disconnect()})}
+  function acknowledge(){if(!live())return;var actions=box.querySelector(".toolbar-actions");if(!actions)return;var button=document.createElement("button");button.type="button";button.textContent="Marquer comme lu";button.onclick=function(){if(live()){read();button.disabled=true;button.textContent="Lu"}};actions.append(button)}
   var e=ext(it.path),name=esc(it.title||it.path),fname=esc(String(it.path).split("/").pop());
   if(e==="pptx"||e==="ppt"){
     var l;
@@ -365,7 +369,7 @@ async function show(i){
     }
     if(my!==token||!box.isConnected)return;
     box.innerHTML='<div class="toolbar"><b>'+name+'</b><div class="toolbar-actions"><button type="button" data-dvp-edit="1">Modifier</button>'+officeLink(view.path,e)+'<a href="'+esc(l.link)+'" target="_blank" rel="noopener noreferrer"><button type="button">Télécharger</button></a></div></div><iframe src="https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(l.link)+'" title="'+name+'"></iframe>';
-    return;
+    acknowledge();return;
   }
   var blob=await getBlob(it.path,view);if(my!==token||!box.isConnected)return;
   var dlu=mkUrl(blob);
@@ -404,6 +408,15 @@ var bar='<div class="toolbar"><b>'+name+'</b><div class="toolbar-actions">'+edBt
     box.innerHTML=bar+'<div class="dv-txt" id="dvTx"></div>';$("dvTx").textContent=await blob.text();
   }else box.innerHTML=bar+'<p>Aperçu indisponible pour ce format : utilisez « Télécharger ».</p>';
   if(e==="doc")prepareWordLaunch(box,view.path);
+  if(!live())return;
+  acknowledge();
+  if(/^(png|jpe?g|gif|webp|svg)$/.test(e)){
+    var image=box.querySelector("img");if(image){if(image.complete&&image.naturalWidth)visiblePreview(image);else image.addEventListener("load",function(){visiblePreview(image)},{once:true})}
+  }else if(e==="pdf"||e==="docx"){
+    var rendered=box.querySelector("canvas,.dvp-word-columns");if(rendered)visiblePreview(rendered);
+  }else if(/^(xlsx|xls|csv|txt|md|json|html|xml)$/.test(e))visiblePreview(box.querySelector(".dv-sheet,.dv-txt"));
+  else if(/^(mp4|webm|mp3)$/.test(e)){var media=box.querySelector("video,audio");if(media)media.addEventListener("playing",read,{once:true})}
+
 }
 function open(i){
   var box=$("dvView"),opening=show(i),my=token;
