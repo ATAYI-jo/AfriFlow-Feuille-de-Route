@@ -227,7 +227,11 @@
 /* The logo takes the whole mail workspace during entry, never a floating badge.
    The rest of the interface is restored as soon as the intro element is removed. */
 .af-native-mail.intro-playing{min-height:clamp(360px,calc(100dvh - 180px),720px)}
-.af-native-mail.intro-playing>:not(.af-mail-intro){visibility:hidden!important;pointer-events:none!important}
+.af-native-mail.intro-playing:not(.intro-exiting)>:not(.af-mail-intro){visibility:hidden!important;pointer-events:none!important}
+.af-native-mail.intro-exiting .af-mail-intro{animation:afriMailIntroFade .52s ease-in both}
+.af-native-mail.intro-exiting .af-mail-intro-mark{animation:afriMailZoomExit .52s cubic-bezier(.36,.03,.62,.56) both;will-change:transform,opacity}
+@keyframes afriMailZoomExit{0%{transform:scale(1);opacity:1}55%{transform:scale(1.7);opacity:.88}100%{transform:scale(3.2);opacity:0}}
+@keyframes afriMailIntroFade{0%,20%{opacity:1}100%{opacity:0}}
 .af-native-mail .af-mail-intro{
   position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:hidden;
   pointer-events:none;background:transparent;border:0;border-radius:0;box-shadow:none;
@@ -235,10 +239,13 @@
 .af-mail-intro::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(251,249,239,.86) 0%,rgba(251,249,239,.64) 38%,rgba(251,249,239,.15) 86%)}
 .af-native-mail.mail-dark .af-mail-intro::before{background:radial-gradient(ellipse at center,rgba(20,46,35,.76) 0%,rgba(20,46,35,.54) 38%,rgba(20,46,35,.10) 86%)}
 .af-mail-intro-mark{position:relative;width:clamp(260px,43vw,360px);max-width:90%;aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
-.af-mail-intro img{display:block;width:100%;height:auto;object-fit:contain;opacity:0;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
-.af-mail-intro.intro-ready img{opacity:1}
-.af-mail-intro-title{position:absolute;top:76%;left:0;right:0;text-align:center;color:var(--mail-text);font-family:Montserrat,system-ui,sans-serif;font-weight:700;font-size:clamp(32px,5vw,43px);line-height:1.2;opacity:0;transform:translateY(5px);letter-spacing:-.02em}
-.af-mail-intro.intro-ready .af-mail-intro-title{animation:afriMailWordmark .4s 2.35s cubic-bezier(.2,.8,.2,1) both}
+.af-mail-intro img{display:block;position:absolute;inset:0;width:100%;height:auto;object-fit:contain;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
+.af-mail-intro .af-mail-intro-fallback{inset:6% 14% auto;width:72%;opacity:1;transform-origin:center;animation:afriMailRibbonFallback 1.4s cubic-bezier(.16,.88,.25,1) both;will-change:transform,opacity}
+.af-mail-intro .af-mail-intro-media{opacity:0;transition:opacity .15s ease}
+.af-mail-intro.intro-ready .af-mail-intro-media{opacity:1}
+.af-mail-intro.intro-ready .af-mail-intro-fallback{animation:none;opacity:0;transition:opacity .12s .16s ease;transform:none}
+.af-mail-intro-title{position:absolute;top:76%;left:0;right:0;text-align:center;color:var(--mail-text);font-family:Montserrat,system-ui,sans-serif;font-weight:700;font-size:clamp(32px,5vw,43px);line-height:1.2;opacity:0;transform:translateY(5px);letter-spacing:-.02em;animation:afriMailWordmark .4s 1.85s cubic-bezier(.2,.8,.2,1) both}
+@keyframes afriMailRibbonFallback{0%{opacity:.35;transform:perspective(450px) translate(-9%,9%) rotate(-12deg) rotateY(-46deg) scale(.66,.27)}35%{opacity:1;transform:perspective(450px) rotate(4deg) rotateY(12deg) scale(1.04,.85)}75%{transform:perspective(450px) rotate(-1deg) rotateY(-4deg) scale(1.03)}100%{opacity:1;transform:perspective(450px) rotate(0) scale(1)}}
 @keyframes afriMailWordmark{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .af-mail-intro[hidden]{display:none!important}
 @media(min-width:861px){
@@ -312,9 +319,13 @@
   .af-native-mail .af-mail-new{font-size:.65rem}
 }
 @media(prefers-reduced-motion:reduce){
-  .af-native-mail .af-mail-intro{display:none!important}
-  .af-native-mail.intro-playing>:not(.af-mail-intro){visibility:visible!important;pointer-events:auto!important}
-  .af-native-mail.intro-playing{min-height:0}
+  .af-native-mail:not(.intro-motion-optin) .af-mail-intro{display:none!important}
+  .af-native-mail.intro-playing:not(.intro-motion-optin)>:not(.af-mail-intro){visibility:visible!important;pointer-events:auto!important}
+  .af-native-mail.intro-playing:not(.intro-motion-optin){min-height:0}
+  /* An explicit, session-only choice may animate this one entry, never the rest of AfriFlow. */
+  .af-native-mail.intro-motion-optin .af-mail-intro-fallback{animation-duration:1.4s!important}
+  .af-native-mail.intro-motion-optin .af-mail-intro-title{animation-duration:.4s!important}
+  .af-native-mail.intro-motion-optin.intro-exiting :is(.af-mail-intro,.af-mail-intro-mark){animation-duration:.52s!important}
 }
 
 /* Mail is a calm work surface, not a decorative seasonal scene. Scope only this route. */
@@ -575,8 +586,8 @@ html body.af-afrimail-open .af-native-mail-compose:not(#af-mail-inert):not(#af-m
   .af-mail-title>p{margin-left:36px;font-size:.67rem}
 }
 
-html body #side#side #navList .nv[data-id="afrimail"]>:is(svg,.afv-ic,.afv-member-icon,.af-local-icon){display:none!important}
-#side #navList .nv[data-id="afrimail"]>.af-mail-nav-mark{display:block!important;width:32px;height:32px;flex:0 0 32px;object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none}
+html body #side#side #navList .nv[data-id="afrimail"]>:is(svg,.afv-ic,.afv-member-icon,.af-local-icon):not(.af-mail-nav-mark){display:none!important}
+#side #navList .nv[data-id="afrimail"]>.af-mail-nav-mark{display:block!important;width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none}
 /* Search opens the same authorized AfriFlow member set in the mail list.
    Both the mail results and the member filter remain available. */
 .af-mail-directory{
@@ -631,3 +642,27 @@ html body #side#side #navList .nv[data-id="afrimail"]>:is(svg,.afv-ic,.afv-membe
   .af-native-mail .af-mail-directory-card{min-height:54px}
   .af-native-mail .af-mail-directory-controls button,.af-native-mail .af-mail-directory-bulk button{min-height:36px;font-size:.75rem}
 }
+
+/* Unified inbox: source is a quiet textual label, and both composers are explicit. */
+.af-native-mail .af-mail-source-badge{font-size:.68rem!important;color:var(--mail-muted)!important;font-weight:500;}
+.af-native-mail [data-mail-list-status]{margin:0;padding:8px 12px;color:var(--mail-muted);font-size:.74rem;line-height:1.45;overflow-wrap:anywhere;}
+.af-native-mail .af-mail-new-internal{background:var(--mail-selected)!important;color:var(--mail-accent)!important;}
+.af-native-mail .af-mail-new-internal:hover{background:var(--mail-hover)!important;}
+
+@media(max-width:680px){
+ .af-mail-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .af-mail-sidebar .af-mail-side-search{grid-column:1/-1;}
+ .af-native-mail .af-mail-sidebar .af-mail-new{width:100%;min-width:0;white-space:normal;}
+ .af-native-mail:not(.mail-connected) .af-mail-new-internal{grid-column:1/-1;}
+}
+/* Seasonal motion permission prompt must not cover the mail directory on touch devices. */
+body.af-afrimail-open [data-af-snow-motion]{display:none!important;pointer-events:none!important;}
+
+/* Provider folders: compact hierarchy, names from the authorized mailbox. */
+.af-native-mail [data-mail-folders] button[data-folder-depth="1"]{padding-inline-start:20px!important}
+.af-native-mail [data-mail-folders] button[data-folder-depth="2"]{padding-inline-start:30px!important}
+.af-native-mail [data-mail-folders] button[data-folder-depth="3"]{padding-inline-start:40px!important}
+.af-native-mail [data-mail-folder-status]{padding:6px;margin:0;font-size:.71rem;color:var(--mail-muted);overflow-wrap:anywhere;}
+@media(max-width:680px){.af-native-mail [data-mail-folder-status]{grid-column:1/-1}}
+
+.af-native-mail .af-mail-folder-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
