@@ -584,6 +584,7 @@ test('AfriMail opens a real in-app route with isolated mock mailbox, PC and mobi
       await link.click();
       const pane=page.locator('.af-native-mail');await pane.waitFor();
       await pane.locator('[data-mail-connect]').waitFor({state:'visible'});
+      await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');
       assert.equal(await page.evaluate(()=>window.AfriNav.current()),'afrimail');
       if(viewport.width<600)assert.equal(await page.locator('.af-mail-intro').count(),0);else await page.locator('.af-mail-intro').waitFor({state:'detached',timeout:6500});
       await pane.locator('[data-mail-connect]').click();
@@ -601,8 +602,13 @@ test('AfriMail opens a real in-app route with isolated mock mailbox, PC and mobi
       if(process.env.AF_MAIL_SCREENSHOTS){
         if(viewport.width<600)await pane.locator('.af-mail-mobile-back').click();
         await pane.locator('.af-native-mail-row').nth(1).click();await pane.locator('.af-native-mail-text').filter({hasText:'Merci à toutes'}).waitFor();
-        await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-redesign-reading-'+viewport.width+'.png'});
+        await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-glass-light-'+viewport.width+'.png'});
       }
+      await pane.locator('[data-mail-theme=dark]').click();assert.equal(await pane.locator('[data-mail-theme=dark]').getAttribute('aria-pressed'),'true');assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),true);
+      const borderless=await pane.locator('[data-mail-theme=dark]').evaluate(el=>({border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow}));assert.equal(borderless.border,'0px');assert.equal(borderless.shadow,'none');
+      assert.equal(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-glass-dark-'+viewport.width+'.png'});
+      await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),false);if(viewport.width>=680){const f=await pane.locator('[data-folder=INBOX]').evaluate(el=>({border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow}));assert.equal(f.border,'0px');assert.equal(f.shadow,'none');}
       if(viewport.width<600){assert.equal(await pane.locator('.af-native-mail-list').isVisible(),false);await pane.locator('.af-mail-mobile-back').click();assert.equal(await pane.locator('.af-native-mail-list').isVisible(),true);}
       if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-redesign-inbox-'+viewport.width+'.png'});
       await pane.locator('[data-mail-compose]').click();

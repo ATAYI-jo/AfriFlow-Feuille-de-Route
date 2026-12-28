@@ -43,3 +43,9 @@ test("Client uses the authenticated Edge function, not a Lark tenant token or ar
  assert.match(native,/node\("div",m.body_text/);
  assert.doesNotMatch(native,/localStorage\.|sessionStorage\.|innerHTML\s*=\s*m\./);
 });
+
+test("AfriMail shares the account-scoped appearance engine; no separate theme preference",()=>{
+ assert.match(native,/window\.AfriAppearance\?\.set\?\.\(b\.dataset\.mailTheme\)/);
+ assert.match(native,/data-mail-theme="light"/);assert.match(native,/data-mail-theme="dark"/);
+ assert.match(native,/afriflow:appearance/);
+});
