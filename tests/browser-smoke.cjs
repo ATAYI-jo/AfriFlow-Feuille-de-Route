@@ -691,6 +691,16 @@ test('Persistent identity capsule: expandable card, private owner, route control
    assert.ok(Math.abs(closedBox.x+closedBox.width/2-width/2)<1,'capsule horizontally centered');
    assert.equal((await p.locator("#layout-probe").boundingBox()).y,layoutY.y,'no extra space');
    assert.equal(await host.evaluate(el=>getComputedStyle(el).position),'fixed');
+   const row=host.locator('.af-id-row');await row.focus();const start=await host.boundingBox();
+   await row.press('ArrowDown');const moved=await host.boundingBox();assert.ok(moved.y>start.y+10);
+   assert.ok(await p.evaluate(()=>!!localStorage.getItem('afriflow:identityPosition:v1:one')));
+   await row.press('Home');assert.equal(await p.evaluate(()=>localStorage.getItem('afriflow:identityPosition:v1:one')),null);
+   assert.ok(Math.abs((await host.boundingBox()).y-start.y)<1);
+   const portrait=await host.locator('.af-id-avatar').boundingBox();
+   await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2);await p.mouse.down();
+   await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2+30,{steps:5});await p.mouse.up();
+   assert.ok((await host.boundingBox()).y>start.y+20);
+   await row.focus();await row.press('Home');
    for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
    await arrow.click();const card=host.locator('[data-holder-card-face]');await card.waitFor();
    assert.ok((await shell.boundingBox()).height>closed+70);
