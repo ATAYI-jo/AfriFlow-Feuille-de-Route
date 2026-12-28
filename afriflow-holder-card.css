@@ -237,8 +237,8 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 /* Global professional identity: the capsule itself expands as a single glass
    surface; no duplicate overlay, fake QR, or extra profile forms. */
 #afIdentityCapsule{position:fixed;top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 8px));left:var(--af-id-x,50%);transform:translateX(-50%);z-index:890;display:flex;justify-content:center;box-sizing:border-box;margin:0;width:min(365px,calc(100vw - 120px));pointer-events:none;color:var(--ink);font:inherit}
-#afIdentityCapsule .af-id-shell{pointer-events:auto;box-sizing:border-box;width:100%;min-width:0;border-radius:9999px;background:linear-gradient(155deg,var(--af-id-glass-light,rgba(255,255,255,.24)) 0%,transparent 34%,transparent 72%,var(--af-id-glass-low,rgba(17,55,43,.07)) 100%),color-mix(in srgb,var(--card) 30%,transparent);border:1px solid var(--af-id-glass-rim,rgba(255,255,255,.58));box-shadow:0 6px 24px #102f221a,inset 0 1px 0 #ffffff40,inset 0 -1px 3px #26483519;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);transition:border-radius .48s cubic-bezier(.22,.75,.25,1);overflow:clip}
-#afIdentityCapsule .af-id-shell.expanded{border-radius:29px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 145px);overflow-y:auto;overscroll-behavior:contain}
+#afIdentityCapsule .af-id-shell{pointer-events:auto;box-sizing:border-box;width:100%;min-width:0;border-radius:42px;background:linear-gradient(155deg,var(--af-id-glass-light,rgba(255,255,255,.24)) 0%,transparent 34%,transparent 72%,var(--af-id-glass-low,rgba(17,55,43,.07)) 100%),color-mix(in srgb,var(--card) 30%,transparent);border:1px solid var(--af-id-glass-rim,rgba(255,255,255,.58));box-shadow:0 6px 24px #102f221a,inset 0 1px 0 #ffffff40,inset 0 -1px 3px #26483519;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);transition:border-radius .22s cubic-bezier(.22,.75,.25,1);overflow:clip}
+#afIdentityCapsule .af-id-shell.expanded{border-radius:26px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 145px);overflow-y:auto;overscroll-behavior:contain}
 #afIdentityCapsule .af-id-row{display:flex;align-items:center;gap:9px;padding:8px 13px;min-width:0;cursor:grab;touch-action:none}
 #afIdentityCapsule .af-id-avatar{position:relative;isolation:isolate;display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:50%}
 #afIdentityCapsule .af-id-avatar::before{content:"";position:absolute;inset:-3px;border:2px solid var(--green);border-radius:50%;animation:afIdentityPulse 2.4s ease-out infinite;z-index:-1}
@@ -263,7 +263,7 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 #afIdentityCapsule .expanded .af-id-panel{grid-template-rows:1fr;visibility:visible;opacity:1}
 #afIdentityCapsule .af-id-panel-inner{overflow:hidden;min-height:0;padding:0 12px}
 #afIdentityCapsule .af-id-card{margin:0!important;line-height:1.4;font-size:.82rem;text-align:center;aspect-ratio:1.586/1;display:grid;align-items:center;min-width:0}
-#afIdentityCapsule .af-id-card.is-loading{border-radius:20px;background:color-mix(in srgb,var(--card) 30%,transparent);color:var(--ink)}
+#afIdentityCapsule .af-id-card.is-loading{border-radius:16px;background:color-mix(in srgb,var(--card) 12%,transparent);color:var(--muted,var(--ink));font-size:.72rem}
 #afIdentityCapsule .af-id-card .afv2-cardzone{width:100%;animation:afIdentityCardReveal .2s ease-out both}
 @keyframes afIdentityCardReveal{from{opacity:0}to{opacity:1}}
 #afIdentityCapsule .af-id-card .afv2-cardzone{margin:0!important;text-align:left}
@@ -305,3 +305,5 @@ body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-a
 #afIdentityCapsule .af-id-dock svg{width:18px;height:18px;background:none;border:0;box-shadow:none}
 #afIdentityCapsule .af-id-dock:focus-visible{outline:none;color:var(--green);transform:scale(1.12)}
 body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule .af-id-dock{pointer-events:none}
+
+#afIdentityCapsule[hidden]{display:none!important}

@@ -675,9 +675,9 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.approvedForCard=(a,id)=>a.user_id===id&&a.access_mode==='shareholder_approved';
     window.ensureCardAssets=async()=>{};
     window.profileOpened=0;window.open=()=>{profileOpened++};
-    window.AfriNav={current:()=>document.body.classList.contains('af-market-mode')?'market':'home'};
+    window.workspaceRoute='home';window.marketTab='home';window.AfriNav={current:()=>document.body.classList.contains('af-market-mode')?'market':workspaceRoute};
     document.querySelector('#navList button').onclick=()=>document.body.classList.add('af-market-mode');
-    window.AfriMarket={closeToWorkspace:()=>document.body.classList.remove('af-market-mode')};
+    window.AfriMarket={viewportContext:()=>({tab:marketTab,filtered:false}),closeToWorkspace:()=>document.body.classList.remove('af-market-mode')};
     window.calls=[];window.__sb={from:()=>({select(){return this},eq(k,id){calls.push(id);return this},maybeSingle:async()=>({data:{code:'AFW-26-GM7T-ZT'}})}),functions:{invoke:async(name,opts)=>{calls.push(name+':'+opts.body.action);return name==='afrimail'?{data:{status:'connected',email:'alex.test@afriflow.cc.cd'}}:{data:{active:false}}}}};
    },theme);
    await p.addScriptTag({content:capsuleSource});
@@ -687,6 +687,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
    assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
    assert.equal(await host.locator('.af-id-row [role=button]').last().getAttribute('class'),'af-id-arrow');
    const closedBox=await shell.boundingBox(),closed=closedBox.height;
+   assert.ok(parseFloat(await shell.evaluate(el=>getComputedStyle(el).borderTopLeftRadius))<=48,'closed radius avoids giant oval');
    assert.ok(Math.abs(closedBox.x+closedBox.width/2-width/2)<1,'capsule horizontally centered');
    await p.evaluate(()=>document.fonts.ready);
    const layout=await p.evaluate(()=>{const probe=document.querySelector('#layout-probe'),host=document.querySelector('#afIdentityCapsule');const shown=probe.getBoundingClientRect().y;host.style.display='none';const absent=probe.getBoundingClientRect().y;host.style.removeProperty('display');return {shown,absent}});
@@ -725,7 +726,17 @@ test('Persistent identity capsule: expandable card, private owner, route control
    const profileBox=await host.locator('.af-id-profile').boundingBox();
    assert.ok(profileBox.width<100);assert.ok(Math.abs(profileBox.x+profileBox.width/2-width/2)<2);
    await host.locator('.af-id-profile').click();assert.equal(await p.evaluate(()=>profileOpened),1);
+   if(width===375&&theme==='light'){
+    await p.emulateMedia({reducedMotion:'no-preference'});await arrow.click();
+    const radii=await p.evaluate(async()=>{const el=document.querySelector('#afIdentityCapsule .af-id-shell'),samples=[];for(let i=0;i<8;i++){await new Promise(r=>requestAnimationFrame(r));samples.push(parseFloat(getComputedStyle(el).borderTopLeftRadius))}return samples});
+    assert.ok(radii.every(r=>r>=26&&r<=42),'opening animation never expands the radius excessively');
+    await p.emulateMedia({reducedMotion:'reduce'});await arrow.click();
+   }
+   await p.evaluate(()=>{workspaceRoute='documents';window.dispatchEvent(new CustomEvent('afriflow:navigate'))});await host.waitFor({state:'hidden'});
+   await p.evaluate(()=>{workspaceRoute='home';window.dispatchEvent(new CustomEvent('afriflow:navigate'))});await host.waitFor({state:'visible'});
    await shortcut.click();await p.waitForFunction(()=>document.body.classList.contains('af-market-mode'));await p.waitForFunction(()=>document.querySelector('.af-id-shortcut').getAttribute('aria-label')==='Accueil');
+   await p.evaluate(()=>{marketTab='cart';document.querySelector('#market-view').append(document.createElement('span'))});await host.waitFor({state:'hidden'});
+   await p.evaluate(()=>{marketTab='home';document.querySelector('#market-view').append(document.createElement('span'))});await host.waitFor({state:'visible'});
    await shortcut.click();await p.waitForFunction(()=>!document.body.classList.contains('af-market-mode'));
    await p.evaluate(()=>{window.__sb.auth={getUser:async()=>({data:{user:{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}}})};const before=window.__sb.from;window.__sb.from=table=>table==='afriflow_private_portrait_crops'?({select(){return this},eq(){return this},maybeSingle:async()=>({data:{portrait:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRKoAAAAASUVORK5CYII=',cut:true}})}):before(table)});
    await p.addScriptTag({path:path.join(root,'afriflow-admin-profile.js')});

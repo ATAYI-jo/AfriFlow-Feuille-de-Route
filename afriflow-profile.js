@@ -302,6 +302,15 @@ if(sideMenu)new MutationObserver(function(){
 var identityCapsule=null,identityRun=0;
 function identityAllowed(){return !!profileEmail()&&(memberWorkspace()||window.USER_ROLE==="admin")}
 function identityRoute(){return document.body.matches(".af-market-mode,.afm-open")?"market":window.AfriNav?.current?.()||"home"}
+function identityHomeVisible(route){
+ if(document.body.matches(".af-profile-open,.af-market-dialog-open,.afm-open"))return false;
+ if(route==="home")return true;
+ if(route!=="market"||!document.body.classList.contains("af-market-mode"))return false;
+ const context=window.AfriMarket?.viewportContext?.();
+ if(context)return context.tab==="home"&&!context.filtered;
+ const root=$("market-view");
+ return !root?.querySelector(".afm-customer-panel,[data-store-return]");
+}
 function identityLive(state){return state===identityCapsule&&state.host.isConnected&&identityAllowed()&&sameProfileSession(state.session)&&String(state.user.email||"").trim().toLowerCase()===state.session.owner&&(!window.afriMarketSession?.user_id||window.afriMarketSession.user_id===state.user.id)}
 function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.observer?.disconnect();identityCapsule.host.remove();identityCapsule=null}}
 function identityPositionKey(state){return "afriflow:identityPosition:v1:"+state.user.id}
@@ -404,6 +413,9 @@ function syncIdentityCapsule(){
  if(!identityLive(state)){removeIdentityCapsule();return}
  const route=identityRoute(),home=route==="home",market=route==="market";
  const eligible=window.USER_ROLE==="admin"||memberWorkspace();
+ const visible=identityHomeVisible(route);
+ if(!visible)identityExpanded(state,false);
+ if(state.host.hidden===visible)state.host.hidden=!visible;
  const ownerPreview=window.USER_ROLE==="admin"&&window.AfriAdminMarketAuthorized?.()===true&&document.body.classList.contains("af-customer-preview")&&!!$("afCustomerPreviewExit");
  state.host.toggleAttribute("data-owner-preview",ownerPreview);
  if(state.position)requestAnimationFrame(()=>identityPlace(state));
@@ -419,7 +431,7 @@ function updateIdentityCapsule(p,d,user){
  let state=identityCapsule;
  if(!state||!identityLive(state)||state.user.id!==user.id){
   removeIdentityCapsule();
-  const host=document.createElement("section");host.id="afIdentityCapsule";host.setAttribute("aria-label","Identité professionnelle AfriFlow");
+  const host=document.createElement("section");host.id="afIdentityCapsule";host.hidden=true;host.setAttribute("aria-label","Identité professionnelle AfriFlow");
   host.innerHTML='<div class="af-id-shell"><div class="af-id-row" tabindex="0" aria-label="Déplacer la capsule avec la souris, le doigt ou les flèches du clavier. Origine pour recentrer."><span class="af-id-avatar"></span><span class="af-id-text"><span class="af-id-status"><i aria-hidden="true"></i> Vous êtes connecté</span><strong class="af-id-name"></strong><span class="af-id-email">Adresse professionnelle à définir</span><span class="af-id-code">Matricule non attribué</span></span><span role="button" tabindex="0" class="af-id-shortcut" aria-label="Marketplace"></span><span role="button" tabindex="0" class="af-id-arrow" aria-label="Afficher ma carte de membre" aria-controls="afIdentityMemberPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div><div class="af-id-panel" id="afIdentityMemberPanel" inert aria-hidden="true"><div class="af-id-panel-inner"><div class="af-id-card" data-holder-card></div><span role="button" tabindex="0" class="af-id-profile">Profil <span aria-hidden="true">›</span></span></div></div></div><span class="af-id-dock" role="button" tabindex="0" aria-label="Afficher mon identité AfriFlow" hidden></span>';
   const market=$("market-view");if(!market?.parentNode)return;
   market.before(host);
@@ -457,7 +469,7 @@ function updateIdentityCapsule(p,d,user){
  if(portrait)portrait.addEventListener("error",()=>{if(identityLive(state)&&portrait.isConnected)state.host.querySelector(".af-id-avatar").innerHTML=avatar("","",name)},{once:true});
  syncIdentityCapsule();
 }
-window.addEventListener("resize",()=>{if(identityCapsule)identityPlace(identityCapsule)});
+window.addEventListener("resize",()=>{syncIdentityCapsule();if(identityCapsule)identityPlace(identityCapsule)});
 window.addEventListener("afriflow:navigate",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);syncIdentityCapsule()});
 window.addEventListener("afriflow:verified-role",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);if(!identityAllowed()||identityCapsule&&!identityLive(identityCapsule))removeIdentityCapsule();syncIdentityCapsule()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&identityCapsule?.shell.classList.contains("expanded"))identityExpanded(identityCapsule,false)});
@@ -466,6 +478,7 @@ if(typeof MutationObserver!=="undefined"){
  const viewObserver=new MutationObserver(syncIdentityCapsule);
  viewObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
  if($("side"))viewObserver.observe($("side"),{attributes:true,attributeFilter:["class"]});
+ if($("market-view"))viewObserver.observe($("market-view"),{childList:true,attributes:true,attributeFilter:["class"]});
 }
 
 function profilePage(){
