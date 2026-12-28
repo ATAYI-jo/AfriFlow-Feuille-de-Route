@@ -575,5 +575,59 @@ html body.af-afrimail-open .af-native-mail-compose:not(#af-mail-inert):not(#af-m
   .af-mail-title>p{margin-left:36px;font-size:.67rem}
 }
 
-#side #navList .nv[data-id="afrimail"]>svg{display:none!important}
-#side #navList .nv[data-id="afrimail"]>.af-mail-nav-mark{display:block!important;width:24px;height:24px;flex:0 0 24px;object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none}
+html body #side#side #navList .nv[data-id="afrimail"]>:is(svg,.afv-ic,.afv-member-icon,.af-local-icon){display:none!important}
+#side #navList .nv[data-id="afrimail"]>.af-mail-nav-mark{display:block!important;width:32px;height:32px;flex:0 0 32px;object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none}
+/* Search opens the same authorized AfriFlow member set in the mail list.
+   Both the mail results and the member filter remain available. */
+.af-mail-directory{
+  flex:0 1 auto;min-height:0;min-width:0;padding:12px 10px 8px;
+  color:var(--mail-text,var(--ink));background:var(--mail-glass-card,var(--mail-surface));
+  border-bottom:1px solid var(--mail-divider);
+}
+.af-mail-directory-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.af-mail-directory-head h3{margin:0;color:var(--mail-text,var(--ink));font-size:.92rem;font-weight:700}
+.af-native-mail .af-mail-directory-head button{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 5px!important;min-height:30px;font-size:.7rem;
+  background:transparent!important;color:var(--mail-muted,var(--muted))!important;border:0!important;box-shadow:none!important;
+}
+.af-mail-directory-head .af-mail-icon{width:14px;height:14px;flex-basis:14px}
+.af-mail-directory-controls,.af-mail-directory-bulk{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.af-native-mail .af-mail-directory-controls button,.af-native-mail .af-mail-directory-bulk button{
+  min-height:32px;padding:6px 8px!important;font-size:.72rem;line-height:1.2;
+  background:var(--mail-hover)!important;color:var(--mail-text,var(--ink))!important;
+  border:0!important;border-radius:6px!important;box-shadow:none!important;transform:none!important;
+}
+.af-native-mail .af-mail-directory-controls button[aria-pressed=true],
+.af-native-mail .af-mail-directory-card[aria-pressed=true]{background:var(--mail-selected)!important;color:var(--mail-accent)!important}
+.af-mail-directory-message{margin:8px 0 5px;color:var(--mail-muted,var(--muted));font-size:.69rem;line-height:1.4}
+.af-mail-directory-list{
+  display:grid;gap:3px;max-height:min(28dvh,250px);overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;padding:1px 3px 4px 1px;
+}
+.af-native-mail .af-mail-directory-card{
+  min-width:0;display:grid;grid-template-columns:37px minmax(0,1fr) 12px;gap:8px;
+  align-items:center;min-height:52px;padding:7px 6px!important;text-align:left;
+  color:var(--mail-text,var(--ink))!important;background:transparent!important;border:0!important;
+  border-radius:7px!important;box-shadow:none!important;transform:none!important;
+}
+.af-native-mail .af-mail-directory-card:hover{background:var(--mail-hover)!important}
+.af-mail-directory-avatar{
+  display:grid;position:relative;place-items:center;width:37px;height:37px;border-radius:50%;
+  overflow:hidden;background:var(--mail-selected);color:var(--mail-text,var(--ink));font-size:.74rem;font-weight:750;
+}
+.af-mail-directory-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0!important;box-shadow:none!important}
+.af-mail-directory-identity{min-width:0;display:grid;gap:3px}
+.af-mail-directory-identity strong,.af-mail-directory-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.af-mail-directory-identity strong{font-size:.81rem;font-weight:650}
+.af-mail-directory-identity small{font-size:.66rem;color:var(--mail-muted,var(--muted));font-weight:400}
+.af-mail-directory-action{font-size:1.05rem;text-align:right;color:var(--mail-accent)}
+.af-mail-directory-bulk{margin-top:5px;padding-top:7px;border-top:1px solid var(--mail-divider)}
+.af-mail-directory-bulk small{font-size:.68rem;color:var(--mail-muted,var(--muted))}
+.af-native-mail .af-mail-directory-bulk button.p{margin-left:auto;background:var(--mail-primary,var(--mail-accent))!important;color:white!important}
+.af-native-mail .af-mail-directory-bulk button:disabled,.af-native-mail .af-mail-directory-controls button:disabled{opacity:.55}
+@media(max-width:680px){
+  .af-mail-directory{padding:9px 12px 8px}
+  .af-mail-directory-list{max-height:min(32dvh,255px)}
+  .af-native-mail .af-mail-directory-card{min-height:54px}
+  .af-native-mail .af-mail-directory-controls button,.af-native-mail .af-mail-directory-bulk button{min-height:36px;font-size:.75rem}
+}

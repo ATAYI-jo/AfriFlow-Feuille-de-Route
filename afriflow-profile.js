@@ -198,7 +198,7 @@ function memberMenuIcons(){
   if(!list||!memberWorkspace())return;
   const symbols={documents:"folder",marketing:"globe",meetings:"calendar",attendance:"clock",treasury:"money",direction:"file",messages:"mail",afrimail:"mail",messaging:"mail",home:"home",personal:"user"};
   list.querySelectorAll('button.nv:not([data-id="market"])').forEach(button=>{
-    if(button.querySelector(".af-local-icon,.afv-member-icon"))return;
+    if(button.querySelector(".af-mail-nav-mark,.af-local-icon,.afv-member-icon"))return;
     const id=button.dataset.id;
     const icon=Object.prototype.hasOwnProperty.call(symbols,id)?symbols[id]:"list";
     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");

@@ -64,3 +64,12 @@
 .af-push-diagnostics-card {background:#fff !important;color:#193b28 !important;opacity:1 !important}
 .af-push-diagnostics-card .af-push-status {background:#f3f7f4 !important;color:#193b28 !important}
 .af-push-diagnostics-card button {opacity:1 !important;font-weight:700 !important}
+
+/* Selected workspace tab remains translucent over its existing glass menu.
+   Geometry, spacing and the dedicated Marketplace action stay unchanged. */
+html:root body #side#side#side #navList .nv.on:not([data-id="market"]){
+  background:color-mix(in srgb,var(--green) 18%,transparent)!important;
+  color:var(--af-member-ink,var(--afv-ink,var(--ink)))!important;
+  -webkit-text-fill-color:currentColor!important;
+  border-color:transparent!important;box-shadow:none!important;
+}

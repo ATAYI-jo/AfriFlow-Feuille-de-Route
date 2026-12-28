@@ -90,6 +90,129 @@ async function disconnect(s){
 }
 function setActiveFolder(s){q(s,"[data-mail-folder-select]").value=s.folder;q(s,"[data-mail-folders]").querySelectorAll("button").forEach(function(b){var selected=b.dataset.folder===s.folder;b.setAttribute("aria-pressed",String(selected));});text(s,"[data-mail-folder-title]",s.folders.find(function(f){return f[0]===s.folder;})?.[1]||"Réception");}
 function clearDetails(s){if(!valid(s))return;s.selected=null;var panel=q(s,"[data-mail-reading]");panel.replaceChildren(node("p","Choisissez un courrier pour le lire."));q(s,".af-mail-work").classList.remove("reading-open");}
+/* In-app recipient directory: same RLS-backed selector as internal mail.
+ * Addresses are held only in this view's closure, never rendered in cards.
+ * No contact scopes, Lark lookups, new grants or network avatar requests. */
+function directoryText(value){
+ var v=String(value||"").trim();return v&&!v.includes("@")?v.slice(0,160):"";
+}
+function directoryName(m){return directoryText(m.display_name)||directoryText([m.first_name,m.last_name].filter(Boolean).join(" "))||directoryText(m.name)||"Membre AfriFlow";}
+function directorySearch(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr").trim();}
+function directoryAvatar(m){
+ var avatar=node("span",m.name.split(/\s+/).slice(0,2).map(function(v){return v.slice(0,1).toUpperCase();}).join("")||"AF");
+ avatar.className="af-mail-directory-avatar";avatar.setAttribute("aria-hidden","true");
+ // The public profile photo is already provided by the old permitted selector.
+ // Generated portraits without a local image use initials rather than exporting
+ // the member's seed/identifier to a third party on every search.
+ if(m.photo){
+   var img=node("img");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+   img.addEventListener("error",function(){img.remove();},{once:true});img.src=m.photo;avatar.append(img);
+ }
+ return avatar;
+}
+function directoryMembers(data,account){
+ var seen=new Set(),result=[];
+ (Array.isArray(data)?data:[]).slice(0,500).forEach(function(m){
+   if(!m)return;var address=String(m.email||"").trim().toLowerCase();
+   if(!address||address===account||seen.has(address)||!validRecipients([address]))return;
+   var photo=typeof m.avatar_value==="string"&&m.avatar_kind==="photo"&&m.avatar_value.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(m.avatar_value)?m.avatar_value:"";
+   seen.add(address);result.push({address:address,name:directoryName(m),photo:photo});
+ });
+ return result;
+}
+function directoryVisible(s){
+ var d=s.directory,query=d.all?"":directorySearch(q(s,"[data-mail-search]").value);
+ return d.members.filter(function(m){return !query||directorySearch(m.name).includes(query);});
+}
+function closeDirectory(s,restoreFocus){
+ var d=s?.directory;if(!d)return;
+ d.panel.hidden=true;d.multi=false;d.selected.clear();d.all=false;
+ var search=q(s,"[data-mail-search]");search.setAttribute("aria-expanded","false");
+ if(restoreFocus){d.suppressFocus=true;search.focus({preventScroll:true});d.suppressFocus=false;}
+}
+function directoryCompose(s,addresses){
+ if(!valid(s)||!s.directory||!addresses.length)return;
+ if(typeof window.AfriOpenInternalCompose!=="function"){notice(s,"Messagerie interne momentanément indisponible.");return;}
+ // Route through the existing composer; it reloads and intersects recipients.
+ // Never invoke either a Lark API or a message insert from the directory.
+ closeDirectory(s,false);window.AfriOpenInternalCompose(addresses);
+}
+function directoryDraw(s){
+ if(!valid(s)||!s.directory||s.directory.panel.hidden)return;
+ var d=s.directory,list=d.list,activeIndex=list.contains(document.activeElement)?document.activeElement.dataset.directoryIndex:null;
+ var previousScroll=list.scrollTop;list.replaceChildren();
+ d.multiToggle.setAttribute("aria-pressed",String(d.multi));
+ d.allToggle.setAttribute("aria-pressed",String(d.all||!q(s,"[data-mail-search]").value.trim()));
+ d.bulk.hidden=!d.multi;d.selectedCount.textContent=d.selected.size+" sélectionné"+(d.selected.size>1?"s":"");d.write.disabled=!d.selected.size;
+ var rows=directoryVisible(s);
+ d.allToggle.disabled=d.loading||!!d.error;d.multiToggle.disabled=d.loading||!!d.error||!d.members.length;
+ d.selectAll.disabled=!rows.length;
+ d.selectAll.textContent=rows.every(function(m){return d.selected.has(m.address);})?"Tout désélectionner":"Tout sélectionner";
+ if(d.loading||d.error){d.message.textContent=d.loading?"Chargement des membres…":"Annuaire momentanément indisponible. Réessayez en rouvrant la recherche.";return;}
+ d.message.textContent=rows.length?(rows.length+" membre"+(rows.length>1?"s":"")+" · Messages internes"):"Aucun membre correspondant.";
+ rows.forEach(function(m,index){
+   var card=button("",function(){
+     if(!valid(s)||d.panel.hidden)return;
+     if(!d.multi){directoryCompose(s,[m.address]);return;}
+     if(d.selected.has(m.address))d.selected.delete(m.address);else d.selected.add(m.address);
+     directoryDraw(s);
+   },"af-mail-directory-card");
+   card.dataset.directoryIndex=String(index);
+   card.setAttribute("aria-label",(d.multi?"Sélectionner ":"Écrire à ")+m.name);
+   if(d.multi)card.setAttribute("aria-pressed",String(d.selected.has(m.address)));
+   var identity=node("span");identity.className="af-mail-directory-identity";identity.append(node("strong",m.name));
+   identity.append(node("small","Membre AfriFlow"));
+   var action=node("span",d.multi?(d.selected.has(m.address)?"✓":"○"):"›");action.className="af-mail-directory-action";action.setAttribute("aria-hidden","true");
+   card.append(directoryAvatar(m),identity,action);list.append(card);
+ });
+ list.scrollTop=previousScroll;
+ if(activeIndex!==null){var active=list.children[Number(activeIndex)];if(active)active.focus({preventScroll:true});}
+}
+async function openDirectory(s){
+ if(!valid(s)||!s.directory||s.directory.suppressFocus)return;
+ var d=s.directory;if(!d.panel.hidden){directoryDraw(s);return;}
+ d.panel.hidden=false;var search=q(s,"[data-mail-search]");search.setAttribute("aria-expanded","true");
+ if(d.loaded){directoryDraw(s);return;}
+ if(d.loading){directoryDraw(s);return;}
+ d.loading=true;d.error=false;directoryDraw(s);
+ try{
+   var data=await window.AFRI.listMembers("mail-annuaire");
+   if(!valid(s)||s.directory!==d)return;
+   d.members=directoryMembers(data,String(window.loggedUserEmail||"").trim().toLowerCase());d.loaded=true;
+ }catch(e){if(valid(s)&&s.directory===d)d.error=true;}
+ finally{if(valid(s)&&s.directory===d){d.loading=false;directoryDraw(s);}}
+}
+function initializeDirectory(s){
+ var search=q(s,"[data-mail-search]"),panel=node("section");
+ panel.id="afMailDirectory";panel.className="af-mail-directory";panel.hidden=true;panel.setAttribute("aria-label","Annuaire des membres");
+ search.setAttribute("aria-controls",panel.id);search.setAttribute("aria-expanded","false");
+ search.placeholder="Courriers ou membres…";search.setAttribute("aria-label","Rechercher un courrier ou un membre AfriFlow");
+ var title=node("h3","Annuaire AfriFlow"),head=node("div");head.className="af-mail-directory-head";head.append(title,iconButton("Fermer","close",function(){closeDirectory(s,true);}));
+ var controls=node("div");controls.className="af-mail-directory-controls";
+ var allToggle=button("Tous les membres",function(){if(valid(s)){s.directory.all=!s.directory.all;directoryDraw(s);}});
+ var multiToggle=button("Sélection multiple",function(){if(valid(s)){s.directory.multi=!s.directory.multi;s.directory.selected.clear();directoryDraw(s);}});
+ controls.append(allToggle,multiToggle);
+ var message=node("p");message.className="af-mail-directory-message";message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+ var list=node("div");list.className="af-mail-directory-list";
+ var bulk=node("div");bulk.className="af-mail-directory-bulk";bulk.hidden=true;
+ var selectAll=button("Tout sélectionner",function(){
+   if(!valid(s)||!s.directory.multi)return;
+   var rows=directoryVisible(s),d=s.directory,clear=rows.every(function(m){return d.selected.has(m.address);});
+   rows.forEach(function(m){if(clear)d.selected.delete(m.address);else d.selected.add(m.address);});directoryDraw(s);
+ });
+ var selectedCount=node("small");
+ var write=button("Écrire",function(){if(valid(s)&&s.directory.multi)directoryCompose(s,Array.from(s.directory.selected));},"p");
+ bulk.append(selectAll,selectedCount,write);panel.append(head,controls,message,list,bulk);
+ q(s,"[data-mail-items]").before(panel);
+ s.directory={panel:panel,list:list,message:message,allToggle:allToggle,multiToggle:multiToggle,bulk:bulk,selectAll:selectAll,selectedCount:selectedCount,write:write,members:[],selected:new Set(),multi:false,all:false,loading:false,loaded:false,error:false,suppressFocus:false};
+ search.addEventListener("focus",function(){openDirectory(s);});
+ search.addEventListener("click",function(){openDirectory(s);});
+ search.addEventListener("input",function(){s.directory.all=false;openDirectory(s);});
+ // Preserve focus and keyboard control without interfering with mail filtering.
+ q(s,".af-native-mail").addEventListener("keydown",function(e){
+   if(e.key==="Escape"&&!panel.hidden){e.preventDefault();e.stopPropagation();closeDirectory(s,true);}
+ });
+}
 function displayRows(s){
  if(!valid(s))return;
  var list=q(s,"[data-mail-items]");list.replaceChildren();
@@ -107,6 +230,7 @@ function displayRows(s){
 }
 async function loadFolder(s,folder,more){
  if(!valid(s)||!s.folders.some(function(f){return f[0]===folder;}))return;
+ if(!more)closeDirectory(s,false);
  q(s,"[data-mail-start]").hidden=s.status==="connected"||internalFolder(folder);
  var seq=++s.listSeq,token=more?s.next:null;s.folder=folder;
  if(!more){s.items=[];s.next=null;s.readSeq++;clearDetails(s);q(s,"[data-mail-search]").value="";s.unreadOnly=false;q(s,"[data-mail-unread]").setAttribute("aria-pressed","false");}
@@ -123,7 +247,7 @@ async function loadFolder(s,folder,more){
  finally{if(valid(s)&&seq===s.listSeq)q(s,"[data-mail-more]").disabled=false;}
 }
 async function openMessage(s,row){
- if(!valid(s)||(!internalFolder(s.folder)&&s.status!=="connected"))return;var seq=++s.readSeq;
+ if(!valid(s)||(!internalFolder(s.folder)&&s.status!=="connected"))return;closeDirectory(s,false);var seq=++s.readSeq;
  s.selected=row;displayRows(s);
  var panel=q(s,"[data-mail-reading]");panel.replaceChildren(node("p","Chargement du courrier…"));q(s,".af-mail-work").classList.add("reading-open");
  try{
@@ -219,7 +343,7 @@ function open(root,options){
  q(s,"[data-mail-theme=light]").append(icon("sun"));q(s,"[data-mail-theme=dark]").append(icon("moon"));q(s,".af-mail-theme-control").querySelectorAll("[data-mail-theme]").forEach(function(b){b.onclick=function(){window.AfriAppearance?.set?.(b.dataset.mailTheme);syncTheme(s);};});syncTheme(s);
  q(s,"[data-mail-folder-select]").onchange=function(e){loadFolder(s,e.target.value);};q(s,".af-mail-side-search").prepend(icon("search"));q(s,"[data-mail-compose]").prepend(icon("compose"));q(s,"[data-mail-refresh]").append(icon("refresh"));q(s,"[data-mail-unread]").append(icon("filter"));
  q(s,"[data-mail-unread]").onclick=function(){s.unreadOnly=!s.unreadOnly;this.setAttribute("aria-pressed",String(s.unreadOnly));displayRows(s);};
- q(s,"[data-mail-compose]").onclick=function(){if(internalFolder(s.folder)){if(window.AfriOpenInternalCompose)window.AfriOpenInternalCompose();else notice(s,"Messagerie interne momentanément indisponible.");}else compose(s);};q(s,"[data-mail-refresh]").onclick=function(){loadFolder(s,s.folder);};q(s,"[data-mail-connect]").onclick=function(){connect(s);};q(s,"[data-mail-check]").onclick=function(){refreshStatus(s);};q(s,"[data-mail-disconnect]").onclick=function(){disconnect(s);};q(s,"[data-mail-more]").onclick=function(){loadFolder(s,s.folder,true);};q(s,"[data-mail-search]").oninput=function(){displayRows(s);};
+ q(s,"[data-mail-compose]").onclick=function(){if(internalFolder(s.folder)){if(window.AfriOpenInternalCompose)window.AfriOpenInternalCompose();else notice(s,"Messagerie interne momentanément indisponible.");}else compose(s);};q(s,"[data-mail-refresh]").onclick=function(){loadFolder(s,s.folder);};q(s,"[data-mail-connect]").onclick=function(){connect(s);};q(s,"[data-mail-check]").onclick=function(){refreshStatus(s);};q(s,"[data-mail-disconnect]").onclick=function(){disconnect(s);};q(s,"[data-mail-more]").onclick=function(){loadFolder(s,s.folder,true);};q(s,"[data-mail-search]").oninput=function(){displayRows(s);};initializeDirectory(s);
  refreshStatus(s);if(options?.intro)playIntro(s);return true;
 }
 window.AfriMail={open:open,close:close};
