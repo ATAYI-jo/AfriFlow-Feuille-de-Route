@@ -704,6 +704,13 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2+30,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
    assert.ok((await host.boundingBox()).y>start.y+20);
    await row.focus();await row.press('Home');await p.waitForTimeout(150);
+   const dockPortrait=await host.locator('.af-id-avatar').boundingBox();
+   await p.mouse.move(dockPortrait.x+dockPortrait.width/2,dockPortrait.y+dockPortrait.height/2);await p.mouse.down();
+   await p.mouse.move(width-10,height-10,{steps:10});await p.mouse.up();
+   await p.waitForFunction(()=>document.querySelector('#afIdentityCapsule')?.dataset.dock==='bottom-right');
+   await host.locator('.af-id-dock').click();await shell.waitFor({state:'visible'});
+   assert.equal(await host.getAttribute('data-dock'),null);
+
    for(const b of [arrow,shortcut])assert.equal(await b.evaluate(el=>el.tagName),'SPAN');
    for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
    await arrow.focus();await arrow.press('Enter');await host.locator('.af-id-card.is-loading').waitFor();
@@ -720,13 +727,17 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await host.locator('.af-id-profile').click();assert.equal(await p.evaluate(()=>profileOpened),1);
    await shortcut.click();await p.waitForFunction(()=>document.body.classList.contains('af-market-mode'));await p.waitForFunction(()=>document.querySelector('.af-id-shortcut').getAttribute('aria-label')==='Accueil');
    await shortcut.click();await p.waitForFunction(()=>!document.body.classList.contains('af-market-mode'));
+   await p.evaluate(()=>{window.__sb.auth={getUser:async()=>({data:{user:{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}}})};const before=window.__sb.from;window.__sb.from=table=>table==='afriflow_private_portrait_crops'?({select(){return this},eq(){return this},maybeSingle:async()=>({data:{portrait:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRKoAAAAASUVORK5CYII=',cut:true}})}):before(table)});
+   await p.addScriptTag({path:path.join(root,'afriflow-admin-profile.js')});
    await p.evaluate(()=>{window.USER_ROLE='admin';window.AfriAdminMarketAuthorized=()=>true;const toolbar=document.createElement('div');toolbar.id='afCustomerPreviewExit';toolbar.innerHTML='<button>Gestion</button><button>Quitter</button>';toolbar.lastElementChild.onclick=()=>{toolbar.remove();document.body.classList.remove('af-customer-preview','af-market-mode')};document.body.append(toolbar);document.body.classList.add('af-market-mode','af-customer-preview')});
    await host.waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#afIdentityCapsule').hasAttribute('data-owner-preview'));
    assert.equal(await shortcut.getAttribute('aria-label'),'Accueil');
    const nCalls=await p.evaluate(()=>calls.filter(c=>c.startsWith('afriflow-member-card:')).length);
    await arrow.click();await host.getByText('Administrateur',{exact:true}).waitFor();await host.locator('[data-holder-card-face]').click();
-   await host.getByText('Carte interne · sans QR de certification',{exact:true}).waitFor();
-   assert.equal(await p.evaluate(()=>calls.filter(c=>c.startsWith('afriflow-member-card:')).length),nCalls);
+   await host.getByText('QR de vérification inactif',{exact:true}).waitFor();
+   assert.ok(await host.locator('[data-af-admin-capsule] .afv2-mc-photo img').getAttribute('src').then(x=>x.startsWith('data:image/png;base64,')));
+   assert.ok(await p.evaluate(()=>calls.filter(c=>c.startsWith('afriflow-member-card:')).length)>=nCalls);
+   assert.ok(!(await p.evaluate(()=>calls)).some(c=>c.includes(':issue')));
    await shortcut.click();await p.waitForFunction(()=>!document.body.classList.contains('af-customer-preview'));
    // An actual customer or changed account cannot inherit this owner capsule.
    await p.evaluate(()=>{window.USER_ROLE='reader';window.AfriAdminMarketAuthorized=()=>false});

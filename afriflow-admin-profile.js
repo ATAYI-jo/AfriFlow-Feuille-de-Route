@@ -606,6 +606,55 @@
       '<p data-qr-status role="status"></p></details></div>' +
       '</section>';
   }
+  // Use the identical profile-card template for the floating capsule.
+  // Never reuse an unrelated account's local crop. The QR operation is read-only.
+  function capsuleAdminFront(host) {
+    var front=host.querySelector(".afv2-front"),owner=host._afCardOwner;
+    if(!front||owner!==portraitOwner())return;
+    front.innerHTML=cardFrontHTML();
+    var photo=front.querySelector("[data-afv-photo]");
+    if(photo){
+      var img=photo.querySelector(".afv2-mc-img"),selected=ownProfileAvatar();
+      if(img?.tagName==="IMG"&&cardImageData(img.getAttribute("src"))&&!(hasSharedCrop()&&!localCropPending)&&greetingPhotoOwner!==owner){
+        if(selected&&window.AfriAvatar?.isTrustedSource(selected))img.src=selected;
+        else{var initials=document.createElement("span");initials.className="afv2-mc-img afv-initials";initials.textContent=displayName().split(/\s+/).slice(0,2).map(function(x){return x[0]}).join("").toUpperCase();img.replaceWith(initials);}
+      }
+      var portrait=document.createElement("span");portrait.className=photo.className;
+      if(photo.firstElementChild)portrait.append(photo.firstElementChild);
+      photo.replaceWith(portrait);
+    }
+  }
+  window.AfriAdminCardMount=async function(host,account,goProfile,stillLive){
+    var session=await verifiedPortraitSession();
+    if(!session||session.id!==account.id||session.email!==String(account.email||"").toLowerCase()||!host.isConnected||!stillLive())return false;
+    await readSharedCrop();
+    if(!host.isConnected||!stillLive()||portraitOwner()!==session.email)return false;
+    host._afCardOwner=session.email;host.setAttribute("data-af-admin-capsule","");
+    host.innerHTML=memberCardHTML();
+    var card=host.querySelector("#afvCard");
+    if(!card)return false;
+    card.removeAttribute("id");card.setAttribute("data-holder-card-face","");
+    capsuleAdminFront(host);
+    host.querySelector(".afv2-cardactions")?.remove();host.querySelector(".afv2-cardnote")?.remove();host.querySelector("[data-afv-portrait-sync]")?.remove();
+    var controls=host.querySelector("[data-af-card-sharing]");
+    if(controls&&window.AfriMemberCardSharing){
+      controls.hidden=true;
+      window.AfriMemberCardSharing(controls,card,async function(body){
+        if(body.action!=="status"||!stillLive()||portraitOwner()!==session.email)throw Error("Accès indisponible.");
+        var result=await session.client.functions.invoke("afriflow-member-card",{body:{action:"status"}});
+        if(result.error||!stillLive()||portraitOwner()!==session.email)throw Error("Vérification indisponible.");
+        return result.data;
+      });
+    }
+    var since=account.created_at?new Date(account.created_at):null;
+    var fields=host.querySelector("[data-afv-backfields]");
+    if(fields){fields.removeAttribute("data-afv-backfields");fields.innerHTML=(since&&!isNaN(since)?'<div class="afv2-mc-row"><span class="afv2-mc-label">Membre depuis</span><div class="afv2-mc-value">'+esc(since.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))+'</div></div>':"")+'<p class="afv2-mc-backnote">QR réservé aux actionnaires approuvés. Pour l’activer : « Partager ma carte membre ».</p>'}
+    var front=card.querySelector(".afv2-front"),back=card.querySelector(".afv2-back");
+    function toggle(){var flipped=card.classList.toggle("flipped");card.setAttribute("aria-pressed",String(flipped));card.setAttribute("aria-label",flipped?"Carte de membre AfriFlow. Toucher pour voir le recto":"Carte de membre AfriFlow. Toucher pour voir le verso");front.toggleAttribute("inert",flipped);front.setAttribute("aria-hidden",String(flipped));back.toggleAttribute("inert",!flipped);back.setAttribute("aria-hidden",String(!flipped));}
+    card.addEventListener("click",function(event){if(event.target.closest("[data-qr-open]")){event.preventDefault();event.stopPropagation();goProfile();return}if(!event.target.closest("button,a,input"))toggle()});
+    card.addEventListener("keydown",function(event){if(event.target===card&&(event.key==="Enter"||event.key===" ")){event.preventDefault();toggle()}});
+    return true;
+  };
   function tilesHTML() {
     var mine = myParts(), capital = capitalSummary(mine);
     return '<div class="afv2-tiles" aria-label="Ma participation en un coup d’œil">' +
@@ -928,6 +977,7 @@
       f.innerHTML = cardFrontHTML();
       if (hand) f.appendChild(hand);
     });
+    document.querySelectorAll("[data-af-admin-capsule]").forEach(capsuleAdminFront);
     document.querySelectorAll("[data-afv-backfields]").forEach(function (el) {
       el.innerHTML = backFieldsHTML();
     });

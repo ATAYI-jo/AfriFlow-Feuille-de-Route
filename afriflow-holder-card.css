@@ -292,3 +292,16 @@ body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-a
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut) svg{background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;outline:none!important;-webkit-tap-highlight-color:transparent}
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile){-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:none}
 #afIdentityCapsule#afIdentityCapsule .af-id-arrow{transition:transform .28s}
+
+/* Dock the identity to a screen corner without reserving layout space. */
+#afIdentityCapsule .af-id-dock[hidden]{display:none!important}
+#afIdentityCapsule[data-dock]{width:36px!important;transform:none!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;pointer-events:none}
+#afIdentityCapsule[data-dock] .af-id-shell{display:none!important}
+#afIdentityCapsule[data-dock^="top"]{top:calc(env(safe-area-inset-top,0px) + 60px)!important}
+#afIdentityCapsule[data-dock^="bottom"]{bottom:calc(env(safe-area-inset-bottom,0px) + 65px)!important}
+#afIdentityCapsule[data-dock$="left"]{left:4px!important}
+#afIdentityCapsule[data-dock$="right"]{right:4px!important}
+#afIdentityCapsule .af-id-dock{width:36px;height:40px;border-radius:20px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:color-mix(in srgb,var(--card) 26%,transparent);backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);color:var(--ink);box-shadow:none;border:0;-webkit-tap-highlight-color:transparent}
+#afIdentityCapsule .af-id-dock svg{width:18px;height:18px;background:none;border:0;box-shadow:none}
+#afIdentityCapsule .af-id-dock:focus-visible{outline:none;color:var(--green);transform:scale(1.12)}
+body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule .af-id-dock{pointer-events:none}
