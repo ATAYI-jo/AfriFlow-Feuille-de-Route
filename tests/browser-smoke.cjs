@@ -532,22 +532,22 @@ test('Shared shop across roles at mobile and desktop widths, including verified 
   }finally{await browser.close();server.close();}
 });
 
-test('AfriMail opens a real in-app route with isolated mock mailbox, PC and mobile', {timeout:90000}, async()=>{
+test('AfriMail production keeps internal messages working without Lark permission, PC and mobile', {timeout:90000}, async()=>{
   const server=http.createServer(serve);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const port=server.address().port;
   const browser=await chromium.launch({headless:true,...(process.env.AF_TEST_CHROMIUM?{executablePath:process.env.AF_TEST_CHROMIUM,args:['--no-sandbox']}:{})});
   try {
     for(const viewport of [{width:1280,height:800},{width:375,height:812}]){
-      const ctx=await browser.newContext({viewport,reducedMotion:viewport.width<600?'reduce':'no-preference'});
+      const ctx=await browser.newContext({viewport,serviceWorkers:'block',reducedMotion:'no-preference',isMobile:viewport.width<600,hasTouch:viewport.width<600,deviceScaleFactor:1});
       const external=[];
       await ctx.route('**/*',route=>{
-        const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
-        external.push(url.origin);return route.abort();
+        const url=new URL(route.request().url());if(url.origin==='https://afriflow.pages.dev'){return route.fetch({url:'http://127.0.0.1:'+port+url.pathname+url.search}).then(response=>route.fulfill({response}));}
+        if(url.hostname==='127.0.0.1')return route.continue();external.push(url.origin);return route.abort();
       });
       await ctx.addInitScript(()=>{localStorage.setItem('afriflow_terms_2026-11-v1_browser_fictional@example.test','accepted');});
       const page=await ctx.newPage();
-      await page.goto('http://127.0.0.1:'+port+'/',{waitUntil:'domcontentloaded'});
+      await page.goto('https://afriflow.pages.dev/',{waitUntil:'domcontentloaded'});
       await declineOptionalStorage(page);
       await page.waitForFunction(()=>typeof window.onPending==='function'&&!!window.AfriMail);
       const nav=page.locator('#navList');
@@ -556,83 +556,66 @@ test('AfriMail opens a real in-app route with isolated mock mailbox, PC and mobi
       assert.equal(await nav.locator('[data-id=afrimail]').count(),0);
       await page.evaluate(()=>{
         window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'reader'}}));
-        window.__afMailCalls=[];window.__afMailConnected=false;
-        window.__sb=Object.assign({},window.__sb||{}, {functions:{invoke:async(name,{body})=>{
-          if(name!=='afrimail')throw Error('Unexpected mocked endpoint');
-          window.__afMailCalls.push(body);
-          const ok=data=>({data,error:null});
-          if(body.action==='status')return ok({status:window.__afMailConnected?'connected':'needs_connection',email:'alice.demo@afriflow.cc.cd'});
-          if(body.action==='connect')return ok({authorization_url:'https://accounts.larksuite.com/open-apis/authen/v1/authorize?state=fictional'});
-          if(body.action==='list')return ok({items:body.folder==='INBOX'?[{id:'m1',subject:'Réunion de coordination',from:'secretaire@example.test',preview:'Bonjour, voici les points de la prochaine réunion…',date:'2026-12-27T10:00:00Z',unread:true,has_attachments:true},{id:'m2',subject:'Compte rendu de la semaine',from:'direction@example.test',preview:'Merci pour votre présence à la réunion.',date:'2026-12-26T14:30:00Z',unread:true},{id:'m3',subject:'Planning de janvier',from:'equipe@example.test',preview:'Les prochaines échéances sont disponibles.',date:'2026-12-24T11:00:00Z',unread:false},{id:'m4',subject:'Bienvenue dans AfriMail',from:'service@example.test',preview:'Votre messagerie professionnelle est prête.',date:'2026-12-23T09:00:00Z',unread:false}]:[]});
-          if(body.action==='read')return ok({id:body.id,subject:body.id==='m1'?'Réunion de coordination':'Compte rendu de la semaine',from:body.id==='m1'?'secretaire@example.test':'direction@example.test',to:['alice.demo@afriflow.cc.cd'],date:'2026-12-27T10:00:00Z',body_text:body.id==='m1'?'<img src=x onerror=alert(1)> texte fictif':'Bonjour,\n\nMerci à toutes et à tous pour votre présence à la réunion de coordination.\n\nVoici les priorités retenues pour la prochaine semaine :\n• Finaliser le calendrier des activités.\n• Préparer les documents de suivi.\n• Confirmer les dates de réunion.\n\nBonne journée,\nLa Direction',attachments:[]});
-          if(body.action==='draft')return ok({draft_id:'d1'});
-          if(body.action==='send')return ok({status:'sent'});
-          if(body.action==='disconnect'){window.__afMailConnected=false;return ok({status:'needs_connection'});}
-          return ok({error:'unsupported_action'});
+        window.__afMailCalls=[];window.__afInternalCalls=[];window.__afInternalCompose=0;window.__afMapped=false;
+        window.__sb=Object.assign({},window.__sb||{}, {functions:{invoke:async(name,{body})=>{window.__afMailCalls.push({name,body});if(name!=='afrimail')throw Error('Unexpected mocked endpoint');
+          if(body.action==='status')return {data:window.__afMapped?{status:'connected',email:'alice.demo@afriflow.cc.cd'}:{status:'unavailable'},error:null};
+          if(!window.__afMapped)throw Error('Unmapped account must not invoke provider');
+          if(body.action==='list')return {data:{items:[{id:'m1',subject:'Courrier professionnel fictif',from:'exemple@example.test',preview:'Aperçu fictif',date:'2026-12-27T10:00:00Z',unread:true}]},error:null};
+          if(body.action==='read')return {data:{id:body.id,subject:'Courrier professionnel fictif',from:'exemple@example.test',body_text:'Texte professionnel fictif',date:'2026-12-27T10:00:00Z',to:['alice.demo@afriflow.cc.cd'],attachments:[]},error:null};
+          throw Error('Unexpected or unsafe action');
         }}});
-        window.AfriInternalHistory={list:async(folder)=>({items:[{id:'in:fiction',origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',preview:'Documents préparés',date:'2026-12-26T14:00:00Z',unread:true,has_attachments:false}]}),read:async(id)=>({id,origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',to:['alice.demo@example.test'],date:'2026-12-26T14:00:00Z',body_text:'Message historique fictif',attachments:[]})};
+        window.AfriInternalHistory={list:async(folder)=>{window.__afInternalCalls.push(folder);return {items:folder==='INTERNAL_OUT'?[{id:'out:fiction',origin:'internal',subject:'Message envoyé fictif',from:'Alice',preview:'Envoi fictif',date:'2026-12-26T14:00:00Z',unread:false}]:[{id:'in:fiction',origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',preview:'Documents préparés',date:'2026-12-26T14:00:00Z',unread:true,has_attachments:false}]}},read:async(id)=>({id,origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',to:['alice.demo@example.test'],date:'2026-12-26T14:00:00Z',body_text:'<img src=x onerror=alert(1)> Message historique fictif',attachments:[]})};
+        window.AfriOpenInternalCompose=()=>window.__afInternalCompose++;
         window.MSG_UNREAD=4;window.onPending(0);window.confirm=()=>true;
       });
-      const link=nav.locator('button[data-id=afrimail]'),history=nav.locator('button[data-id=messages]');
-      assert.equal(await link.count(),1);assert.equal(await link.locator('img').count(),0);
-      assert.equal(await history.count(),0);
+      const link=nav.locator('button[data-id=afrimail]'),legacy=nav.locator('button[data-id=messages]');
+      assert.equal(await link.count(),1);assert.equal(await link.locator('img.af-mail-nav-mark').count(),1);assert.equal(await legacy.count(),0);
       await page.evaluate(()=>window.AfriStartup?.routeReady());await page.waitForTimeout(300);
       await page.evaluate(()=>{document.body.classList.remove('af-market-mode','af-auth-open');document.documentElement.classList.remove('af-role-checking','af-startup-pending','af-choosing-cookies');document.getElementById('auth-screen')?.classList.add('off');});
       if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());
-      await link.waitFor({state:'visible',timeout:6000});assert.ok(await link.boundingBox());
-      assert.equal(await page.locator('.af-mail-intro').count(),0);
+      await link.waitFor({state:'visible',timeout:6000});
       await link.click();
       const pane=page.locator('.af-native-mail');await pane.waitFor();
-      await pane.locator('[data-mail-connect]').waitFor({state:'visible'});
-      await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');
+      const intro=pane.locator('.af-mail-intro.intro-ready');await intro.waitFor({timeout:4200});
+      assert.equal(await intro.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+      const img=intro.locator('img');assert.equal(await img.evaluate(el=>el.naturalWidth),320);
+      assert.equal(await pane.locator('[data-mail-work]').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+      const start=Date.now();await page.waitForTimeout(500);const first=await img.screenshot();await page.waitForTimeout(650);const second=await img.screenshot();assert.notDeepEqual(first,second);
+      if(process.env.AF_INTRO_CAPTURE){fs.writeFileSync(process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-phase1.png',first);fs.writeFileSync(process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-phase2.png',second);await page.waitForTimeout(650);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-final.png'});}
+      await intro.waitFor({state:'detached',timeout:4500});assert(Date.now()-start<4400);
+      await pane.locator('.af-native-mail-row').first().waitFor({state:'visible',timeout:10000});
       assert.equal(await page.evaluate(()=>window.AfriNav.current()),'afrimail');
-      if(viewport.width<600)assert.equal(await page.locator('.af-mail-intro').count(),0);else await page.locator('.af-mail-intro').waitFor({state:'detached',timeout:6500});
-      await pane.locator('[data-mail-connect]').click();
-      const auth=pane.locator('[data-mail-auth-link]');await auth.waitFor({state:'visible'});
-      assert.equal(await auth.getAttribute('href'),'https://accounts.larksuite.com/open-apis/authen/v1/authorize?state=fictional');
-      assert.equal(await auth.getAttribute('rel'),'noopener noreferrer');
-      await page.evaluate(()=>{window.__afMailConnected=true;});
-      await pane.locator('[data-mail-check]').click();
-      await pane.locator('.af-native-mail-row').first().waitFor();
-      assert.equal(await pane.locator('[data-mail-account]').textContent(),'alice.demo@afriflow.cc.cd');
-      await pane.locator('.af-native-mail-row').first().click();
-      await pane.locator('.af-native-mail-text').waitFor();
-      assert.match(await pane.locator('.af-native-mail-text').textContent(),/<img src=x onerror=alert\(1\)>/);
-      assert.equal(await pane.locator('.af-native-mail-text img').count(),0);
-      if(process.env.AF_MAIL_SCREENSHOTS){
-        if(viewport.width<600)await pane.locator('.af-mail-mobile-back').click();
-        await pane.locator('.af-native-mail-row').nth(1).click();await pane.locator('.af-native-mail-text').filter({hasText:'Merci à toutes'}).waitFor();
-        await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-glass-light-'+viewport.width+'.png'});
-      }
+      assert.equal(await pane.locator('[data-mail-account]').textContent(),'Messagerie interne AfriFlow');
+      assert.equal(await pane.locator('[data-mail-connect]').isVisible(),false);assert.equal(await pane.locator('[data-folder=INBOX]').count(),0);
+      assert.equal(await pane.locator('.af-mail-brand img').getAttribute('src'),'/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png');
+      await pane.locator('.af-native-mail-row').first().click();await pane.locator('.af-native-mail-text').waitFor();
+      assert.match(await pane.locator('.af-native-mail-text').textContent(),/<img src=x onerror=alert\(1\)> Message historique fictif/);
+      assert.equal(await pane.locator('.af-native-mail-text img').count(),0);assert.match(await pane.locator('.af-mail-origin').textContent(),/Message interne/);
       await pane.locator('[data-mail-theme=dark]').click();assert.equal(await pane.locator('[data-mail-theme=dark]').getAttribute('aria-pressed'),'true');assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),true);
       const borderless=await pane.locator('[data-mail-theme=dark]').evaluate(el=>({border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow}));assert.equal(borderless.border,'0px');assert.equal(borderless.shadow,'none');
       assert.equal(await pane.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-glass-dark-'+viewport.width+'.png'});
-      await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),false);if(viewport.width>=680){const f=await pane.locator('[data-folder=INBOX]').evaluate(el=>({border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow}));assert.equal(f.border,'0px');assert.equal(f.shadow,'none');}
+      await pane.locator('[data-mail-theme=light]').click();assert.equal(await pane.locator('[data-mail-theme=light]').getAttribute('aria-pressed'),'true');
       if(viewport.width<600){assert.equal(await pane.locator('.af-native-mail-list').isVisible(),false);await pane.locator('.af-mail-mobile-back').click();assert.equal(await pane.locator('.af-native-mail-list').isVisible(),true);}
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-redesign-inbox-'+viewport.width+'.png'});
-      await pane.locator('[data-mail-compose]').click();
-      const compose=page.locator('.af-native-mail-compose');await compose.waitFor();
-      await compose.locator('[data-c-to]').fill('fiction@example.test');
-      await compose.locator('[data-c-subject]').fill('Objet fictif');
-      await compose.locator('[data-c-body]').fill('Texte fictif');
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-redesign-compose-'+viewport.width+'.png'});
-      await compose.getByRole('button',{name:'Envoyer',exact:true}).click();
-      await compose.waitFor({state:'detached'});
-      const calls=await page.evaluate(()=>window.__afMailCalls);
-      assert(calls.some(c=>c.action==='send'&&c.confirm===true&&c.draft_id==='d1'));
-      assert(!calls.some(c=>c.mailbox||c.owner_id||c.access_token));
-      if(viewport.width<600)await pane.locator('[data-mail-folder-select]').selectOption('INTERNAL_IN');else await pane.locator('[data-folder=INTERNAL_IN]').click();
-      await pane.locator('.af-native-mail-row').filter({hasText:'Ordre du jour interne'}).waitFor();assert.match(await pane.locator('.af-native-mail-row').first().textContent(),/Ordre du jour interne/);
-      await pane.locator('.af-native-mail-row').first().click();await pane.locator('.af-mail-origin').waitFor();assert.match(await pane.locator('.af-native-mail-text').textContent(),/Message historique fictif/);assert.equal(await pane.locator('[data-mail-history]').count(),0);
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-redesign-internal-'+viewport.width+'.png'});
-      await page.waitForTimeout(4300);assert.equal(await page.locator('.af-mail-intro').count(),0);
-      if(process.env.AF_MAIL_SCREENSHOTS)await page.screenshot({path:process.env.AF_MAIL_SCREENSHOTS+'/AfriMail-native-'+viewport.width+'.png'});
+      await pane.locator('[data-mail-compose]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
+      if(viewport.width<600)await pane.locator('[data-mail-folder-select]').selectOption('INTERNAL_OUT');else await pane.locator('[data-folder=INTERNAL_OUT]').click();
+      await pane.locator('.af-native-mail-row').filter({hasText:'Message envoyé fictif'}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status']);
+      assert(await page.evaluate(()=>window.__afInternalCalls.includes('INTERNAL_IN')&&window.__afInternalCalls.includes('INTERNAL_OUT')));
+      // Same production origin, synthetic server-authorized mapping now connected.
+      await pane.locator('[data-mail-theme=dark]').click();await page.evaluate(()=>{window.__afMapped=true;});if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());await link.click();
+      await intro.waitFor({timeout:4200});assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),true);if(process.env.AF_INTRO_CAPTURE){await page.waitForTimeout(600);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/dark-'+viewport.width+'-phase1.png'});await page.waitForTimeout(1350);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/dark-'+viewport.width+'-phase2.png'});}await intro.waitFor({state:'detached',timeout:4500});
+      await pane.locator('.af-native-mail-row').filter({hasText:'Courrier professionnel fictif'}).waitFor({state:'visible',timeout:10000});
+      assert.equal(await pane.locator('[data-mail-account]').textContent(),'alice.demo@afriflow.cc.cd');
+      assert.equal(await pane.locator('[data-folder=INBOX]').count(),1);
+      await pane.locator('.af-native-mail-row').first().click();await pane.locator('.af-native-mail-text').waitFor();
+      assert.match(await pane.locator('.af-native-mail-text').textContent(),/Texte professionnel fictif/);
+      assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status','status','list','read']);
+      assert.equal(await page.locator('.af-mail-intro').count(),0);
       for(const fixture of [{role:'reader',mode:'shareholder_pending'},{role:'reader',mode:'client'},{role:'reader',mode:'partner_approved'},{role:'editor',mode:'collaborator'}]){
         await page.evaluate(({role,mode})=>{window.USER_ROLE=role;window.loggedUserEmail='other@example.test';window.afriMarketSession={access_mode:mode};window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role}}));},fixture);
-        assert.equal(await link.count(),0);assert.equal(await pane.count(),0);
+        assert.equal(await link.count(),0);assert.equal(await pane.count(),0);assert.equal(await legacy.count(),1);
       }
-      assert.equal(external.includes('https://accounts.larksuite.com'),false,'OAuth link was not clicked in this fixture; must not redirect automatically');
+      assert.equal(external.includes('https://accounts.larksuite.com'),false);assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status','status','list','read']);
       await ctx.close();
     }
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

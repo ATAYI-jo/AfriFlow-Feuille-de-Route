@@ -230,16 +230,16 @@
 .af-native-mail.intro-playing>:not(.af-mail-intro){visibility:hidden!important;pointer-events:none!important}
 .af-native-mail .af-mail-intro{
   position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:hidden;
-  pointer-events:none;background:linear-gradient(180deg,#0d2420,#061414);border:0;border-radius:0;box-shadow:none;
+  pointer-events:none;background:transparent;border:0;border-radius:0;box-shadow:none;
 }
-.af-mail-intro video{
-  display:block;width:clamp(260px,43vw,360px);max-width:90%;height:auto;max-height:96%;
-  object-fit:contain;pointer-events:none;border:0;border-radius:0;box-shadow:none;
-  -webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent);
-  mask-composite:intersect;
-}
+.af-mail-intro::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(251,249,239,.86) 0%,rgba(251,249,239,.64) 38%,rgba(251,249,239,.15) 86%)}
+.af-native-mail.mail-dark .af-mail-intro::before{background:radial-gradient(ellipse at center,rgba(20,46,35,.76) 0%,rgba(20,46,35,.54) 38%,rgba(20,46,35,.10) 86%)}
+.af-mail-intro-mark{position:relative;width:clamp(260px,43vw,360px);max-width:90%;aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
+.af-mail-intro img{display:block;width:100%;height:auto;object-fit:contain;opacity:0;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
+.af-mail-intro.intro-ready img{opacity:1}
+.af-mail-intro-title{position:absolute;top:76%;left:0;right:0;text-align:center;color:var(--mail-text);font-family:Montserrat,system-ui,sans-serif;font-weight:700;font-size:clamp(32px,5vw,43px);line-height:1.2;opacity:0;transform:translateY(5px);letter-spacing:-.02em}
+.af-mail-intro.intro-ready .af-mail-intro-title{animation:afriMailWordmark .4s 2.35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes afriMailWordmark{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .af-mail-intro[hidden]{display:none!important}
 @media(min-width:861px){
   .af-native-mail-list,.af-native-mail-reading,.af-mail-sidebar{scrollbar-width:thin}
@@ -301,7 +301,7 @@
   .af-mail-compose-actions{padding:10px 13px}
   .af-mail-compose-actions span{display:none}
   .af-native-mail.intro-playing{min-height:clamp(360px,calc(100dvh - 150px),600px)}
-  .af-mail-intro video{width:clamp(240px,78vw,320px)}
+  .af-mail-intro-mark{width:clamp(240px,78vw,320px)}
 }
 @media(max-width:480px){
   .af-native-mail-head{align-items:flex-start;flex-direction:column;gap:4px}
@@ -560,17 +560,20 @@ html body.af-afrimail-open .af-native-mail-compose:not(#af-mail-inert):not(#af-m
   transition:background-color .12s ease,color .12s ease!important;
 }
 
-/* Official transparent company mark, not a framed badge or a new icon. */
+/* Approved transparent AfriMail mark, no frame or decorative outline. */
 .af-mail-brand{display:flex;align-items:center;gap:8px;min-width:0}
-.af-mail-brand img{display:block;width:42px;height:35px;object-fit:contain;flex:0 0 42px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+.af-mail-brand img{display:block;width:40px;height:40px;object-fit:contain;flex:0 0 40px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
 .af-mail-brand>span{font-size:clamp(.94rem,1.8vw,1.32rem);font-weight:750;line-height:1.2;color:var(--mail-text)}
 .af-mail-brand>span.af-mail-brand-sep{font-weight:450;color:var(--mail-muted);margin:0 2px}
 .af-mail-brand h1{font-size:clamp(1.05rem,2vw,1.55rem);white-space:nowrap;margin:0}
-.af-mail-title>p{margin-left:50px}
+.af-mail-title>p{margin-left:48px}
 @media(max-width:680px){
   .af-mail-brand{gap:5px}
-  .af-mail-brand img{width:31px;height:26px;flex-basis:31px}
+  .af-mail-brand img{width:32px;height:32px;flex-basis:32px}
   .af-mail-brand>span{font-size:.92rem}
   .af-mail-brand h1{font-size:1.07rem}
   .af-mail-title>p{margin-left:36px;font-size:.67rem}
 }
+
+#side #navList .nv[data-id="afrimail"]>svg{display:none!important}
+#side #navList .nv[data-id="afrimail"]>.af-mail-nav-mark{display:block!important;width:24px;height:24px;flex:0 0 24px;object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none}
