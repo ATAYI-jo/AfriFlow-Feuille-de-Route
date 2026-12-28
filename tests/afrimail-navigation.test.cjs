@@ -49,3 +49,8 @@ test("AfriMail shares the account-scoped appearance engine; no separate theme pr
  assert.match(native,/data-mail-theme="light"/);assert.match(native,/data-mail-theme="dark"/);
  assert.match(native,/afriflow:appearance/);
 });
+
+test("Official AfriFlow mark is only in the mail header beside its name",()=>{
+ assert.match(native,/class="af-mail-brand"><img src="\/logo\.svg\?v=2"[^>]+><span>AfriFlow<\/span>/);
+ assert.match(fs.readFileSync("modules/messaging/afrimail.css","utf8"),/\.af-mail-brand img\{[^}]*background:transparent!important/);
+});

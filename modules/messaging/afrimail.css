@@ -559,3 +559,18 @@ html body.af-afrimail-open .af-native-mail-compose:not(#af-mail-inert):not(#af-m
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   transition:background-color .12s ease,color .12s ease!important;
 }
+
+/* Official transparent company mark, not a framed badge or a new icon. */
+.af-mail-brand{display:flex;align-items:center;gap:8px;min-width:0}
+.af-mail-brand img{display:block;width:42px;height:35px;object-fit:contain;flex:0 0 42px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+.af-mail-brand>span{font-size:clamp(.94rem,1.8vw,1.32rem);font-weight:750;line-height:1.2;color:var(--mail-text)}
+.af-mail-brand>span.af-mail-brand-sep{font-weight:450;color:var(--mail-muted);margin:0 2px}
+.af-mail-brand h1{font-size:clamp(1.05rem,2vw,1.55rem);white-space:nowrap;margin:0}
+.af-mail-title>p{margin-left:50px}
+@media(max-width:680px){
+  .af-mail-brand{gap:5px}
+  .af-mail-brand img{width:31px;height:26px;flex-basis:31px}
+  .af-mail-brand>span{font-size:.92rem}
+  .af-mail-brand h1{font-size:1.07rem}
+  .af-mail-title>p{margin-left:36px;font-size:.67rem}
+}
