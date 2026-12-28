@@ -527,7 +527,9 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 <script src="./vendor/purify.min.js?v=3.5.1"></script>
 <script src="./modules/ui/safe-html.js?v=1"></script>
 <script src="./af-integrity.js?v=1"></script>
-<script src="./afriflow-core.js?v=1b18d727e8bb8aa4"></script>
+<link rel="stylesheet" href="./modules/auth/professional-onboarding.css?v=55cdab6d58371fca">
+<script src="./modules/auth/professional-onboarding.js?v=4d06b890c5a5730f"></script>
+<script src="./afriflow-core.js?v=88d47ce59db815be"></script>
 <script type="importmap">
 {"integrity":{"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js":"sha384-wlK04bYFr3nyu6ipQq5N4n7KKGByMS1Yu1T8IrNtEnHiJ5WcGDt9dZBZFpRZjXEE","https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js":"sha384-pruSYK4z+QWVljsaokHLetUVwnCWtJ5BeY6FhdR123KIJHhgWaQbhKKhpNFXfe8R"},"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}
 </script>
@@ -556,7 +558,6 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 <script src="./afriflow-payment-simulation.js?v=1"></script>
 <script src="./afriflow-workspace.js?v=f8e7ca3b1afa4197"></script>
 
-<!-- Synchronisation cloud (Supabase) : table afriflow_state -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js" crossorigin="anonymous" integrity="sha384-EEWG1PYA07wEJ6H4elS8joZ3gkqvl6aCK2/C7303O5v/px9//3rW+W9xtVMvqVpZ"></script>
 <script>
 (function(){
@@ -2914,7 +2915,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <link rel="stylesheet" href="./afriflow-holder-card.css?v=76ca524a10b0eb13">
 <script src="./afriflow-member-card.js?v=e522cda9983b069f"></script>
 <script src="./afriflow-holder-card.js?v=86ad806e463badb6"></script>
-<script src="./afriflow-profile.js?v=f4a75c03b8f97f5d"></script>
+<script src="./afriflow-profile.js?v=4937217bca2a72bb"></script>
 
 <div id="afPwaHelp" class="af-pwa-dialog" role="dialog" aria-modal="true" aria-labelledby="afPwaHelpTitle" hidden>
   <div class="af-pwa-box">
@@ -2933,7 +2934,6 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 </div>
 
 
-<!-- Installed PWA device subscription for system notifications -->
 <script src="./afriflow-push.js?v=20261126-notification-consent" defer></script>
 <link rel="stylesheet" href="./afriflow-contrast-fix.css?v=884bb9a4f05b3d50">
 
@@ -2943,7 +2943,6 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 
 <script src="./afriflow-alerts.js?v=20261216" defer></script>
 
-<!-- AfriFlow: notify about published updates; refresh only on explicit user action -->
 <style>
 .af-versions{padding:16px;margin:0 0 24px;border:1px solid #728d8259;border-radius:18px;background:var(--card);overflow-wrap:anywhere}
 .af-versions .av-tools,.af-versions .av-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}

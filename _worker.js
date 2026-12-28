@@ -12,6 +12,8 @@ const publicRoutes = new Set([
   "/assets/afrimail/ribbon-18f925cc3f0067f7.webm",
   "/assets/afrimail/ribbon-74970f5604b5d06c.webp",
   "/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png",
+  "/modules/auth/professional-onboarding.js",
+  "/modules/auth/professional-onboarding.css",
   "/modules/messaging/afrimail.js",
   "/modules/messaging/afrimail.css",
   "/assets/afrimeet/emoji/NOTICE.txt",

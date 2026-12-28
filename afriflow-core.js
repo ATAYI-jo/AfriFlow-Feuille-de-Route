@@ -1177,7 +1177,7 @@ function saveSession(force){
 function touch(){ lastAct = Date.now(); saveSession(false); }
 function enterApp(email, role, name, grants, market, authUserId){
   var ready=window.AfriStartup?window.AfriStartup.whenDomReady:function(fn){return Promise.resolve().then(fn)};
-  return ready(function(){
+  return ready(async function(){
   document.body.classList.remove("af-auth-open");cleanupCaptcha();
   loggedUserEmail = email; USER_ROLE = role === "admin" ? "admin" : (role === "editor" ? "editor" : "reader");
   USER_NAME = name || ""; USER_GRANTS = Array.isArray(grants) ? grants : [];
@@ -1196,6 +1196,7 @@ function enterApp(email, role, name, grants, market, authUserId){
     window.AfriMarket.open({kind:"authenticated",market:market||{access_mode:"client"}});
     return;
   }
+  if(window.AfriProfessionalOnboarding&&!await window.AfriProfessionalOnboarding.awaitChoice())return;
   document.body.classList.remove("af-market-mode");
   document.body.classList.toggle("ro", !canEdit());
   $("auth-screen").classList.add("off");
