@@ -697,13 +697,13 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await row.press('ArrowDown');await p.waitForTimeout(100);const moved=await host.boundingBox();
    assert.ok(moved.y>start.y+10,JSON.stringify({start,moved,screen:[width,height],position:await host.evaluate(el=>({style:el.style.cssText,top:getComputedStyle(el).top,active:document.activeElement?.className,stored:localStorage.getItem('afriflow:identityPosition:v1:one')})),errors}));
    assert.ok(await p.evaluate(()=>!!localStorage.getItem('afriflow:identityPosition:v1:one')));
-   await row.press('Home');assert.equal(await p.evaluate(()=>localStorage.getItem('afriflow:identityPosition:v1:one')),null);
-   assert.ok(Math.abs((await host.boundingBox()).y-start.y)<1);
+   await row.press('Home');await p.waitForTimeout(150);assert.equal(await p.evaluate(()=>localStorage.getItem('afriflow:identityPosition:v1:one')),null);
+   assert.ok(Math.abs((await host.boundingBox()).y-start.y)<1,JSON.stringify({start,reset:await host.boundingBox(),style:await host.evaluate(el=>el.style.cssText)}));
    const portrait=await host.locator('.af-id-avatar').boundingBox();
    await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2);await p.mouse.down();
-   await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2+30,{steps:5});await p.mouse.up();
+   await p.mouse.move(portrait.x+portrait.width/2,portrait.y+portrait.height/2+30,{steps:5});await p.mouse.up();await p.waitForTimeout(150);
    assert.ok((await host.boundingBox()).y>start.y+20);
-   await row.focus();await row.press('Home');
+   await row.focus();await row.press('Home');await p.waitForTimeout(150);
    for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
    await arrow.click();await host.locator('.af-id-card.is-loading').waitFor();
    const loadingHeight=(await shell.boundingBox()).height;
