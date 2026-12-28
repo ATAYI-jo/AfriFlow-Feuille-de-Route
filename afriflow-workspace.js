@@ -266,7 +266,7 @@ setTimeout(refreshPartnerUnread,3500);
 setInterval(function(){if(!document.hidden)refreshPartnerUnread()},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshPartnerUnread()});
 // AfriMail is an external individual mailbox, not a Supabase mail migration or SSO.
-var AF_MAIL_URL="https://www.larksuite.com/mail",AF_MAIL_SYMBOL="/assets/afrimail/symbol-e3fb1189a9bbb83c.webp",AF_MAIL_VIDEO="/assets/afrimail/animation-2fc6edf0743d1ef6.mp4";
+var AF_MAIL_URL="https://www.larksuite.com/mail",AF_MAIL_SYMBOL="/assets/afrimail/symbol-e3fb1189a9bbb83c.webp",AF_MAIL_VIDEO="/assets/afrimail/animation-2fc6edf0743d1ef6.mp4",AF_MAIL_WEBM="/assets/afrimail/animation-793b848d7b884804.webm";
 var mailVerifiedOwner="",mailVerifiedRole="";
 function mailOwner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
 function afriMailAllowed(){
@@ -275,7 +275,7 @@ function afriMailAllowed(){
 }
 function closeAfriMailPreview(){
   var d=$("afMailPreview");if(!d||d.tagName!=="DIALOG")return;
-  var video=d.querySelector("video");if(video){video.pause();video.removeAttribute("src");video.load();}
+  var video=d.querySelector("video");if(video){video.pause();video.removeAttribute("src");video.replaceChildren();video.load();}
   if(d.open)d.close();
   d.remove();
 }
@@ -287,7 +287,8 @@ function showAfriMailPreview(trigger){
   d.innerHTML='<header><b id="afMailPreviewTitle">AfriMail</b><button type="button" class="nx" aria-label="Fermer l’aperçu">✕</button></header>'+
     '<video controls preload="none" playsinline aria-label="Animation du logo AfriMail"></video>'+
     '<p>Lancez l’animation si vous le souhaitez.</p>';
-  var v=d.querySelector("video");v.src=AF_MAIL_VIDEO;
+  var v=d.querySelector("video");
+  [[AF_MAIL_WEBM,"video/webm"],[AF_MAIL_VIDEO,"video/mp4"]].forEach(function(source){var node=document.createElement("source");node.src=source[0];node.type=source[1];v.appendChild(node);});
   d.querySelector("button").addEventListener("click",closeAfriMailPreview);
   d.addEventListener("cancel",function(e){e.preventDefault();closeAfriMailPreview();});
   d.addEventListener("close",function(){if(trigger?.isConnected)trigger.focus({preventScroll:true});});

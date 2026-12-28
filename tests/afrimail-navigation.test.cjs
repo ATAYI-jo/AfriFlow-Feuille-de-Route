@@ -21,13 +21,14 @@ test("Original internal messages route and unread polling stay intact under dist
  assert.match(fs.readFileSync("modules/admin/access-controls.js","utf8"),/id==="messages"\|\|id==="afrimail"/);
 });
 test("Brand assets are exact versioned public files; video is never autoplayed",()=>{
- for(const a of workspace.matchAll(/"\/(assets\/afrimail\/(?:symbol|animation)-([a-f0-9]{16})\.(?:webp|mp4))"/g)){
+ for(const a of workspace.matchAll(/"\/(assets\/afrimail\/(?:symbol|animation)-([a-f0-9]{16})\.(?:webp|mp4|webm))"/g)){
   const bytes=fs.readFileSync(a[1]);assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),a[2]);
   for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+a[1]));
   assert(bytes.length<600000);
  }
- assert.equal([...workspace.matchAll(/"\/assets\/afrimail\//g)].length,2);
+ assert.equal([...workspace.matchAll(/"\/assets\/afrimail\//g)].length,3);
  assert.match(workspace,/<video controls preload="none" playsinline/);
+ assert.match(workspace,/\[AF_MAIL_WEBM,"video\/webm"\],\[AF_MAIL_VIDEO,"video\/mp4"\]/);
  assert.doesNotMatch(workspace,/<video[^>]+autoplay/);
- assert.match(workspace,/video.pause\(\);video.removeAttribute\("src"\);video.load\(\)/);
+ assert.match(workspace,/video.pause\(\);video.removeAttribute\("src"\);video.replaceChildren\(\);video.load\(\)/);
 });

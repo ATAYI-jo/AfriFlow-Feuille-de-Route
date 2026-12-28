@@ -12,6 +12,7 @@ const workerAssets = [
   "/assets/email/afriflow-logo-9c833ba7.png",
   "/assets/afrimail/symbol-e3fb1189a9bbb83c.webp",
   "/assets/afrimail/animation-2fc6edf0743d1ef6.mp4",
+  "/assets/afrimail/animation-793b848d7b884804.webm",
   "/assets/afrimeet/emoji/NOTICE.txt",
   "/assets/afrimeet/emoji/clap-29a4195264af.webp",
   "/assets/afrimeet/emoji/clap-2f6812de6dee.webp",

@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css',
   '.json':'application/json', '.webmanifest':'application/manifest+json',
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg',
-  '.webp':'image/webp', '.mp4':'video/mp4' };
+  '.webp':'image/webp', '.mp4':'video/mp4', '.webm':'video/webm' };
 function serve(req, res) {
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   const safe = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
