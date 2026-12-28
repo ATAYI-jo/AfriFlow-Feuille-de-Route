@@ -297,7 +297,7 @@ function buildNav(){
   var nb=base.length,h=""; base.concat(X.nav).forEach(function(it,i){
     var badge=(it.id==="admin"&&AF_PEND)?' ('+AF_PEND+')':''; if(it.id==="messages"&&window.MSG_UNREAD)badge=' ('+window.MSG_UNREAD+')';if(it.id==="partners"&&isAdmin()&&AF_PARTNER_UNREAD)badge=' ('+AF_PARTNER_UNREAD+')';
     if(i<nb&&it.id==="afrimail"){
-      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed>AfriMail</button></div>';
+      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark" src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="24" height="24" aria-hidden="true">AfriMail</button></div>';
       return;
     }
     h+='<div class="nvr'+(it.id==="home"?' nvr-home':it.history?' af-mail-history-row':'')+'"><button type="button" class="nv'+(it.id===cur?' on':'')+'" data-id="'+esc(it.id)+'"'+(it.history?' data-afrimail-fixed data-afrimail-history':'')+'>'+esc(it.n)+badge+'</button>'+(i>=nb&&isAdmin()?'<button type="button" class="nx" data-del="'+esc(it.id)+'" aria-label="Supprimer '+esc(it.n)+'">✕</button>':'')+'</div>';

@@ -539,7 +539,7 @@ test('AfriMail production keeps internal messages working without Lark permissio
   const browser=await chromium.launch({headless:true,...(process.env.AF_TEST_CHROMIUM?{executablePath:process.env.AF_TEST_CHROMIUM,args:['--no-sandbox']}:{})});
   try {
     for(const viewport of [{width:1280,height:800},{width:375,height:812}]){
-      const ctx=await browser.newContext({viewport,serviceWorkers:'block',reducedMotion:viewport.width<600?'reduce':'no-preference'});
+      const ctx=await browser.newContext({viewport,serviceWorkers:'block',reducedMotion:'no-preference',isMobile:viewport.width<600,hasTouch:viewport.width<600,deviceScaleFactor:1});
       const external=[];
       await ctx.route('**/*',route=>{
         const url=new URL(route.request().url());if(url.origin==='https://afriflow.pages.dev'){return route.fetch({url:'http://127.0.0.1:'+port+url.pathname+url.search}).then(response=>route.fulfill({response}));}
@@ -569,18 +569,25 @@ test('AfriMail production keeps internal messages working without Lark permissio
         window.MSG_UNREAD=4;window.onPending(0);window.confirm=()=>true;
       });
       const link=nav.locator('button[data-id=afrimail]'),legacy=nav.locator('button[data-id=messages]');
-      assert.equal(await link.count(),1);assert.equal(await link.locator('img').count(),0);assert.equal(await legacy.count(),0);
+      assert.equal(await link.count(),1);assert.equal(await link.locator('img.af-mail-nav-mark').count(),1);assert.equal(await legacy.count(),0);
       await page.evaluate(()=>window.AfriStartup?.routeReady());await page.waitForTimeout(300);
       await page.evaluate(()=>{document.body.classList.remove('af-market-mode','af-auth-open');document.documentElement.classList.remove('af-role-checking','af-startup-pending','af-choosing-cookies');document.getElementById('auth-screen')?.classList.add('off');});
       if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());
       await link.waitFor({state:'visible',timeout:6000});
       await link.click();
       const pane=page.locator('.af-native-mail');await pane.waitFor();
+      const intro=pane.locator('.af-mail-intro.intro-ready');await intro.waitFor({timeout:4200});
+      assert.equal(await intro.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+      const img=intro.locator('img');assert.equal(await img.evaluate(el=>el.naturalWidth),320);
+      assert.equal(await pane.locator('[data-mail-work]').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+      const start=Date.now();await page.waitForTimeout(500);const first=await img.screenshot();await page.waitForTimeout(650);const second=await img.screenshot();assert.notDeepEqual(first,second);
+      if(process.env.AF_INTRO_CAPTURE){fs.writeFileSync(process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-phase1.png',first);fs.writeFileSync(process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-phase2.png',second);await page.waitForTimeout(650);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/light-'+viewport.width+'-final.png'});}
+      await intro.waitFor({state:'detached',timeout:4500});assert(Date.now()-start<4400);
       await pane.locator('.af-native-mail-row').first().waitFor({state:'visible',timeout:10000});
       assert.equal(await page.evaluate(()=>window.AfriNav.current()),'afrimail');
       assert.equal(await pane.locator('[data-mail-account]').textContent(),'Messagerie interne AfriFlow');
       assert.equal(await pane.locator('[data-mail-connect]').isVisible(),false);assert.equal(await pane.locator('[data-folder=INBOX]').count(),0);
-      assert.equal(await pane.locator('.af-mail-brand img').getAttribute('src'),'/logo.svg?v=2');
+      assert.equal(await pane.locator('.af-mail-brand img').getAttribute('src'),'/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png');
       await pane.locator('.af-native-mail-row').first().click();await pane.locator('.af-native-mail-text').waitFor();
       assert.match(await pane.locator('.af-native-mail-text').textContent(),/<img src=x onerror=alert\(1\)> Message historique fictif/);
       assert.equal(await pane.locator('.af-native-mail-text img').count(),0);assert.match(await pane.locator('.af-mail-origin').textContent(),/Message interne/);
@@ -595,7 +602,8 @@ test('AfriMail production keeps internal messages working without Lark permissio
       assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status']);
       assert(await page.evaluate(()=>window.__afInternalCalls.includes('INTERNAL_IN')&&window.__afInternalCalls.includes('INTERNAL_OUT')));
       // Same production origin, synthetic server-authorized mapping now connected.
-      await page.evaluate(()=>{window.__afMapped=true;});if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());await link.click();
+      await pane.locator('[data-mail-theme=dark]').click();await page.evaluate(()=>{window.__afMapped=true;});if(!await link.isVisible())await page.evaluate(()=>document.getElementById('menuBtn')?.click());await link.click();
+      await intro.waitFor({timeout:4200});assert.equal(await pane.evaluate(el=>el.classList.contains('mail-dark')),true);if(process.env.AF_INTRO_CAPTURE){await page.waitForTimeout(600);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/dark-'+viewport.width+'-phase1.png'});await page.waitForTimeout(1350);await page.screenshot({path:process.env.AF_INTRO_CAPTURE+'/dark-'+viewport.width+'-phase2.png'});}await intro.waitFor({state:'detached',timeout:4500});
       await pane.locator('.af-native-mail-row').filter({hasText:'Courrier professionnel fictif'}).waitFor({state:'visible',timeout:10000});
       assert.equal(await pane.locator('[data-mail-account]').textContent(),'alice.demo@afriflow.cc.cd');
       assert.equal(await pane.locator('[data-folder=INBOX]').count(),1);

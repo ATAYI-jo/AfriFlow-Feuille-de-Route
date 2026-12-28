@@ -7,6 +7,8 @@ const publicRoutes = new Set([
   "/assets/afrimail/animation-793b848d7b884804.webm",
   "/assets/afrimail/ribbon-c5a777b27504fd38.mp4",
   "/assets/afrimail/ribbon-18f925cc3f0067f7.webm",
+  "/assets/afrimail/ribbon-74970f5604b5d06c.webp",
+  "/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png",
   "/modules/messaging/afrimail.js",
   "/modules/messaging/afrimail.css",
   "/assets/afrimeet/emoji/NOTICE.txt",
