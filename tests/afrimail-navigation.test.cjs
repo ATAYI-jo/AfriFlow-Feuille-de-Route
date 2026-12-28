@@ -12,8 +12,11 @@ test("AfriMail opens an in-app route only after verified role; no branded logo o
  assert.doesNotMatch(workspace,/href=.*larksuite|AF_MAIL_SYMBOL|data-afrimail-play/);
  assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving\}\)/);
 });
-test("Original internal messages route and unread polling stay intact under distinct history label",()=>{
- assert.match(workspace,/\{id:"messages",n:"Historique messagerie interne",history:true\}/);
+test("Original internal messages are integrated as a folder, with legacy route preserved for other roles",()=>{
+ assert.match(workspace,/if\(mail\)base.push\(\{id:"afrimail",n:"AfriMail"\}\)/);
+ assert.match(native,/INTERNAL_IN","Messages internes"/);
+ assert.match(native,/window.AfriInternalHistory.list\(folder\)/);
+ assert.match(native,/window.AfriInternalHistory.read\(row.id\)/);
  assert.match(workspace,/else base.push\(\{id:"messages",n:"Messagerie"\}\)/);
  assert.match(workspace,/if\(id==="messages"\)\{[\s\S]*?if\(window.renMsg\)window.renMsg\(\);[\s\S]*?return;/);
  assert.match(mail,/b.hasAttribute\("data-afrimail-history"\)\?"Historique messagerie interne":"Messagerie"/);

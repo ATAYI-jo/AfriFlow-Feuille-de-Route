@@ -34,6 +34,92 @@ async function rows(p){
   if(r.error)throw r.error;
   return (r.data||[]).filter(function(x){return x.value&&(p==="msg:"?x.value.to===me():x.value.from===me())});
 }
+/* Read-only historical view for AfriMail. Existing RLS remains authoritative.
+   Never invoke openMsg/showAtt: those may mark read or archive to Dropbox. */
+function historyOwner(){
+  var account=me(),client=S();if(!account||!client)throw new Error("Connexion requise.");
+  return {account:account,client:client,table:T()};
+}
+function historyCurrent(ctx){
+  if(me()!==ctx.account||S()!==ctx.client||T()!==ctx.table)throw new Error("La session a changé.");
+}
+function historyIdentity(v){return String(v||"").toLowerCase();}
+function historyMessageId(raw){
+  var m=/^(in|out):([0-9]{1,16}:[a-z0-9]{1,16})$/i.exec(String(raw||""));
+  if(!m)throw new Error("Message indisponible.");
+  return {direction:m[1].toLowerCase(),suffix:m[2]};
+}
+function historyRow(row,ctx,ident){
+  var v=row&&row.value,part=ident.direction==="in"?"msg:":"sent:";
+  if(!v||row.key!==part+ctx.account+":"+ident.suffix)throw new Error("Message indisponible.");
+  if(ident.direction==="in"?v.to!==ctx.account:v.from!==ctx.account)throw new Error("Message indisponible.");
+  return v;
+}
+function historySummary(v,ident){
+  var d=new Date(Number(v.ts));
+  return {id:ident.direction+":"+ident.suffix,subject:String(v.subject||""),from:String(v.fromName||v.from||""),
+    preview:String(v.body||"").slice(0,100),date:Number.isFinite(d.getTime())?d.toISOString():"",
+    unread:ident.direction==="in"&&!v.read,has_attachments:!!v.att,origin:"internal"};
+}
+async function historyGet(ctx,raw){
+  var ident=historyMessageId(raw),part=ident.direction==="in"?"msg:":"sent:";
+  var r=await ctx.client.from(ctx.table).select("key,value").eq("key",part+ctx.account+":"+ident.suffix).maybeSingle();
+  historyCurrent(ctx);if(r.error)throw new Error("Lecture impossible.");
+  return {ident:ident,value:historyRow(r.data,ctx,ident)};
+}
+function historyRecipients(v){
+  return String(v.to||"").split(",").map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
+}
+async function historyAttachments(ctx,message){
+  var v=message.value,ident=message.ident;
+  if(!v.att)return [];
+  // Only the exact attachment possessed by this message, never arbitrary att keys.
+  if(v.att!==ident.suffix)throw new Error("Pièce jointe indisponible.");
+  var r=await ctx.client.from(ctx.table).select("value").eq("key","att:"+ident.suffix).maybeSingle();
+  historyCurrent(ctx);var a=r.data&&r.data.value;
+  if(r.error||!a||historyIdentity(a.from)!==historyIdentity(v.from)||Number(a.ts)!==Number(v.ts)||!Array.isArray(a.to)||!Array.isArray(a.files))throw new Error("Pièce jointe indisponible.");
+  var permitted=a.to.map(historyIdentity);
+  if(ident.direction==="in"?permitted.indexOf(ctx.account)===-1:
+     historyIdentity(a.from)!==ctx.account||historyRecipients(v).some(function(s){return permitted.indexOf(s)===-1;}))throw new Error("Pièce jointe indisponible.");
+  return a.files.map(function(file,i){return {file:file,id:"file:"+i};}).filter(function(x){return safeFile(x.file);});
+}
+window.AfriInternalHistory=Object.freeze({
+  list:async function(folder){
+    if(["INTERNAL_IN","INTERNAL_OUT","INTERNAL_URGENT"].indexOf(folder)===-1)throw new Error("Dossier indisponible.");
+    var ctx=historyOwner(),direction=folder==="INTERNAL_OUT"?"out":"in",prefix=direction==="out"?"sent:":"msg:";
+    var data=await rows(prefix);historyCurrent(ctx);
+    var result=data.reduce(function(items,row){
+      try{
+        if(typeof row.key!=="string"||row.key.indexOf(prefix+ctx.account+":")!==0)return items;
+        var ident=historyMessageId(direction+":"+row.key.slice((prefix+ctx.account+":").length)),v=historyRow(row,ctx,ident);
+        if(direction==="in"&&isUrgent(v)!==(folder==="INTERNAL_URGENT"))return items;
+        items.push(historySummary(v,ident));
+      }catch(e){}
+      return items;
+    },[]);
+    result.sort(function(a,b){return Date.parse(b.date)-Date.parse(a.date);});
+    return {items:result};
+  },
+  read:async function(raw){
+    var ctx=historyOwner(),message=await historyGet(ctx,raw),v=message.value,files=[];
+    // Message remains readable if a referenced attachment was removed or cannot be authorized.
+    var attachmentUnavailable=false;
+    try{files=await historyAttachments(ctx,message);}catch(e){if(v.att)attachmentUnavailable=true;}
+    historyCurrent(ctx);
+    return Object.assign(historySummary(v,message.ident),{to:historyRecipients(v),body_text:String(v.body||""),
+      attachments:files.map(function(x){return {id:x.id,name:String(x.file.n||"Pièce jointe"),size:Number(x.file.s)||0,type:String(x.file.t||"application/octet-stream")};}),
+      attachment_unavailable:attachmentUnavailable});
+  },
+  download:async function(raw,attachmentId){
+    if(!/^file:[0-4]$/.test(String(attachmentId||"")))throw new Error("Pièce jointe indisponible.");
+    var ctx=historyOwner(),message=await historyGet(ctx,raw),files=await historyAttachments(ctx,message);
+    historyCurrent(ctx);
+    var found=files.find(function(x){return x.id===attachmentId;});
+    if(!found)throw new Error("Pièce jointe indisponible.");
+    downloadAttachment(found.file);
+    return true;
+  }
+});
 async function poll(){
   if(!me()||!S()){first=true;unread=0;return}
   try{
@@ -133,6 +219,7 @@ async function fill(){
   var empty=selectedTab==="urgent"?"Aucun message urgent.":selectedTab==="out"?"Aucun message envoyé.":"Aucun message reçu dans ce dossier.";
   box.innerHTML=cards.join("")||'<p>'+empty+'</p>';
 }
+window.AfriOpenInternalCompose=function(){if(me()&&S())return compose(null,null,true);};
 window.renMsg=function(silent){if(!me()||!S())return;if(silent){if($("msgList"))fill();return;}var opened=!!$("msgBox");shell();if(!opened)$("msgBox").focus({preventScroll:true});fill()};
 
 async function showAtt(v,x){
@@ -190,6 +277,7 @@ function openMsg(i,linked){
   if(v.att)showAtt(v,x).catch(function(){if($("mAtt"))$("mAtt").textContent="Pièces jointes indisponibles."});
 }
 async function compose(to,subj){
+  var embedded=arguments[2]===true;
   var h=msgHost(),U=[],F=[],sel={},epoch=++mailEpoch,owner=me();
   try{U=await AFRI.listMembers()}catch(e){if(window.toast)toast("Annuaire indisponible : "+(e.message||e))}
   if(!h.isConnected||epoch!==mailEpoch||!owner||me()!==owner)return;
@@ -244,7 +332,7 @@ async function compose(to,subj){
     });
     this.value="";$("mErr").textContent=err;drawFiles();
   };
-  $("mBack").onclick=function(){window.renMsg()};
+  $("mBack").onclick=function(){if(embedded)closeMessages();else window.renMsg()};
   $("mSend").onclick=async function(){
     var rec=Object.keys(sel),s=$("mSubj").value.trim().slice(0,120),b=$("mBody").value.trim().slice(0,5000),btn=this;
     if(!rec.length||!b){$("mErr").textContent="Choisissez au moins un destinataire et écrivez un message.";return}
@@ -264,7 +352,7 @@ async function compose(to,subj){
         try{for(var i=0;i<files.length;i++)await DBX.upload("Messagerie/Envoyés",files[i].n,dataBlob(files[i].d));if(window.toast)toast("Pièces jointes archivées dans Dropbox")}catch(e){if(window.toast)toast("Archivage Dropbox impossible : "+(e.message||e))}
       }
       if(window.toast)toast(rec.length>1?"Message envoyé à "+rec.length+" personnes":"Message envoyé");
-      if(h.isConnected&&epoch===mailEpoch){tab="out";window.renMsg();}
+      if(h.isConnected&&epoch===mailEpoch){if(embedded){closeMessages();window.dispatchEvent(new CustomEvent("afrimail:internal-sent"));}else{tab="out";window.renMsg();}}
     }catch(e){btn.disabled=false;if(h.isConnected&&epoch===mailEpoch&&$("mErr"))$("mErr").textContent="Envoi impossible : "+(e.message||e)}
   };
 }
