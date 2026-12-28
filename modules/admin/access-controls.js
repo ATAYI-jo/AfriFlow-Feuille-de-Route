@@ -22,7 +22,7 @@ function tabs(){
   var out=[];
   document.querySelectorAll("#navList .nvr .nv").forEach(function(b){
     var id=b.dataset.id||(b.hasAttribute("data-cs-nav")?"censeur":(b.hasAttribute("data-fdr-nav")?"fdr":null));
-    if(!id||id==="admin"||id==="messages")return;
+    if(!id||id==="admin"||id==="messages"||id==="afrimail")return;
     out.push({id:id,n:b.textContent.replace(/\s\(\d+\)$/,"")});
   });
   return out;

@@ -99,7 +99,7 @@ test('Éditeur Word et gestion des droits chargés une seule fois', () => {
     'modules/documents/word-editor.js',
     'modules/admin/access-controls.js'
   ]) {
-    const version = filename.endsWith('word-editor.js') ? null : '20261121-modularisation-2';
+    const version = filename.endsWith('word-editor.js') ? null : require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,filename))).digest('hex').slice(0,16);
     if (version) {
       const tag = '<script src="./' + filename + '?v=' + version + '"></script>';
       assert.equal(html.split(tag).length - 1, 1, filename + ' absent ou chargé plusieurs fois');

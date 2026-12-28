@@ -41,7 +41,7 @@ async function poll(){
     var n=inbox.filter(function(x){return !x.value.read}).length;
     if(n>unread&&!first&&window.toast)toast("Nouveau message reçu");
     first=false;unread=n;window.MSG_UNREAD=n;
-    var b=document.querySelector('.nv[data-id="messages"]');if(b)b.textContent="Messagerie"+(n?" ("+n+")":"");
+    var b=document.querySelector('.nv[data-id="messages"]');if(b)b.textContent=(b.hasAttribute("data-afrimail-history")?"Historique messagerie interne":"Messagerie")+(n?" ("+n+")":"");
     if($("msgList"))window.renMsg(true);
   }catch(e){}
 }
