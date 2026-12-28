@@ -236,10 +236,10 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 
 /* Global professional identity: the capsule itself expands as a single glass
    surface; no duplicate overlay, fake QR, or extra profile forms. */
-#afIdentityCapsule{position:fixed;top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 8px));left:var(--af-id-x,50%);transform:translateX(-50%);z-index:890;display:flex;justify-content:center;box-sizing:border-box;margin:0;width:min(365px,calc(100vw - 120px));pointer-events:none;color:var(--ink);font:inherit}
+#afIdentityCapsule{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:890;display:flex;justify-content:center;box-sizing:border-box;margin:0;width:min(365px,calc(100vw - 120px));pointer-events:none;color:var(--ink);font:inherit}
 #afIdentityCapsule .af-id-shell{pointer-events:auto;box-sizing:border-box;width:100%;min-width:0;border-radius:42px;background:linear-gradient(155deg,var(--af-id-glass-light,rgba(255,255,255,.24)) 0%,transparent 34%,transparent 72%,var(--af-id-glass-low,rgba(17,55,43,.07)) 100%),color-mix(in srgb,var(--card) 30%,transparent);border:1px solid var(--af-id-glass-rim,rgba(255,255,255,.58));box-shadow:0 6px 24px #102f221a,inset 0 1px 0 #ffffff40,inset 0 -1px 3px #26483519;-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);transition:border-radius .22s cubic-bezier(.22,.75,.25,1);overflow:clip}
 #afIdentityCapsule .af-id-shell.expanded{border-radius:26px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 145px);overflow-y:auto;overscroll-behavior:contain}
-#afIdentityCapsule .af-id-row{display:flex;align-items:center;gap:9px;padding:8px 13px;min-width:0;cursor:grab;touch-action:none}
+#afIdentityCapsule .af-id-row{display:flex;align-items:center;gap:9px;padding:8px 13px;min-width:0}
 #afIdentityCapsule .af-id-avatar{position:relative;isolation:isolate;display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:50%}
 #afIdentityCapsule .af-id-avatar::before{content:"";position:absolute;inset:-3px;border:2px solid var(--green);border-radius:50%;animation:afIdentityPulse 2.4s ease-out infinite;z-index:-1}
 @keyframes afIdentityPulse{0%{transform:scale(.94);opacity:.85}75%,100%{transform:scale(1.26);opacity:0}}
@@ -272,14 +272,10 @@ body[data-theme=dark] :is(#profileMain,[data-card-mini],#afIdentityCapsule) [dat
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile):focus-visible{outline:none!important;color:var(--green)!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;filter:none!important}
 body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule{visibility:hidden!important;pointer-events:none}
 body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule .af-id-shell{pointer-events:none}
-body:has(#auth-screen:not(.off)) #afIdentityCapsule,body.af-auth-open #afIdentityCapsule,body.af-customer-preview #afIdentityCapsule:not([data-owner-preview]),html.af-role-checking #afIdentityCapsule{display:none!important}
-body.af-market-mode #afIdentityCapsule{top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 88px))}
-body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 88px))}
-@media(max-width:600px){#afIdentityCapsule{top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 62px));width:min(365px,calc(100vw - 24px))}body.af-market-mode #afIdentityCapsule,body.afm-open #afIdentityCapsule{top:var(--af-id-y,calc(env(safe-area-inset-top,0px) + 110px))}#afIdentityCapsule .af-id-row{gap:7px;padding:10px 10px}#afIdentityCapsule .af-id-avatar,#afIdentityCapsule .af-id-avatar .pf-avatar{width:39px!important;height:39px!important}#afIdentityCapsule .af-id-status{font-size:.61rem}#afIdentityCapsule .af-id-email,#afIdentityCapsule .af-id-code{font-size:.66rem}#afIdentityCapsule .af-id-shortcut{width:30px}#afIdentityCapsule .af-id-arrow{width:24px;margin-left:-4px}#afIdentityCapsule .af-id-panel-inner{padding:0 8px}}
+body:has(#auth-screen:not(.off)) #afIdentityCapsule,body.af-auth-open #afIdentityCapsule,body.af-customer-preview #afIdentityCapsule,html.af-role-checking #afIdentityCapsule{display:none!important}
+@media(max-width:600px){#afIdentityCapsule{top:calc(env(safe-area-inset-top,0px) + 62px);width:min(365px,calc(100vw - 24px))}#afIdentityCapsule .af-id-row{gap:7px;padding:10px 10px}#afIdentityCapsule .af-id-avatar,#afIdentityCapsule .af-id-avatar .pf-avatar{width:39px!important;height:39px!important}#afIdentityCapsule .af-id-status{font-size:.61rem}#afIdentityCapsule .af-id-email,#afIdentityCapsule .af-id-code{font-size:.66rem}#afIdentityCapsule .af-id-shortcut{width:30px}#afIdentityCapsule .af-id-arrow{width:24px;margin-left:-4px}#afIdentityCapsule .af-id-panel-inner{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){#afIdentityCapsule .af-id-avatar::before,#afIdentityCapsule .af-id-card .afv2-cardzone{animation:none;opacity:1}#afIdentityCapsule :is(.af-id-shell,.af-id-panel,.af-id-arrow,.afv2-card-inner){transition:none!important}}
 
-#afIdentityCapsule[data-dragging] .af-id-row{cursor:grabbing;user-select:none;-webkit-user-select:none}
-#afIdentityCapsule .af-id-row:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:20px}
 #afIdentityCapsule .af-id-row [role=button]{touch-action:manipulation}
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut):focus-visible svg{stroke-width:3;transform:scale(1.09)}
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile)[hidden]{display:none!important}
@@ -293,17 +289,5 @@ body.afm-open #afIdentityCapsule{z-index:99991;top:var(--af-id-y,calc(env(safe-a
 #afIdentityCapsule#afIdentityCapsule :is(.af-id-arrow,.af-id-shortcut,.af-id-profile){-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:none}
 #afIdentityCapsule#afIdentityCapsule .af-id-arrow{transition:transform .28s}
 
-/* Dock the identity to a screen corner without reserving layout space. */
-#afIdentityCapsule .af-id-dock[hidden]{display:none!important}
-#afIdentityCapsule[data-dock]{width:36px!important;transform:none!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;pointer-events:none}
-#afIdentityCapsule[data-dock] .af-id-shell{display:none!important}
-#afIdentityCapsule[data-dock^="top"]{top:calc(env(safe-area-inset-top,0px) + 60px)!important}
-#afIdentityCapsule[data-dock^="bottom"]{bottom:calc(env(safe-area-inset-bottom,0px) + 65px)!important}
-#afIdentityCapsule[data-dock$="left"]{left:4px!important}
-#afIdentityCapsule[data-dock$="right"]{right:4px!important}
-#afIdentityCapsule .af-id-dock{width:36px;height:40px;border-radius:20px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;background:color-mix(in srgb,var(--card) 26%,transparent);backdrop-filter:blur(10px) saturate(160%);-webkit-backdrop-filter:blur(10px) saturate(160%);color:var(--ink);box-shadow:none;border:0;-webkit-tap-highlight-color:transparent}
-#afIdentityCapsule .af-id-dock svg{width:18px;height:18px;background:none;border:0;box-shadow:none}
-#afIdentityCapsule .af-id-dock:focus-visible{outline:none;color:var(--green);transform:scale(1.12)}
-body:not(.af-market-mode):not(.afm-open):has(#side.on) #afIdentityCapsule .af-id-dock{pointer-events:none}
 
-#afIdentityCapsule[hidden]{display:none!important}
+#afIdentityCapsule[hidden],body.af-market-mode #afIdentityCapsule,body.afm-open #afIdentityCapsule{display:none!important}

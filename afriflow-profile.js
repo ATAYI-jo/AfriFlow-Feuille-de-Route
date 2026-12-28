@@ -302,67 +302,9 @@ if(sideMenu)new MutationObserver(function(){
 var identityCapsule=null,identityRun=0;
 function identityAllowed(){return !!profileEmail()&&(memberWorkspace()||window.USER_ROLE==="admin")}
 function identityRoute(){return document.body.matches(".af-market-mode,.afm-open")?"market":window.AfriNav?.current?.()||"home"}
-function identityHomeVisible(route){
- if(document.body.matches(".af-profile-open,.af-market-dialog-open,.afm-open"))return false;
- if(route==="home")return true;
- if(route!=="market"||!document.body.classList.contains("af-market-mode"))return false;
- const context=window.AfriMarket?.viewportContext?.();
- if(context)return context.tab==="home"&&!context.filtered;
- const root=$("market-view");
- return !root?.querySelector(".afm-customer-panel,[data-store-return]");
-}
+function identityHomeVisible(route){return route==="home"&&!document.body.matches(".af-profile-open,.af-market-dialog-open,.af-market-mode,.afm-open,.af-afrimail-open,.af-mail-open")}
 function identityLive(state){return state===identityCapsule&&state.host.isConnected&&identityAllowed()&&sameProfileSession(state.session)&&String(state.user.email||"").trim().toLowerCase()===state.session.owner&&(!window.afriMarketSession?.user_id||window.afriMarketSession.user_id===state.user.id)}
-function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.observer?.disconnect();identityCapsule.host.remove();identityCapsule=null}}
-function identityPositionKey(state){return "afriflow:identityPosition:v1:"+state.user.id}
-function identityPlace(state){
- if(!identityLive(state)||state.docked||!state.position||!state.host.getClientRects().length)return;
- const rect=state.shell.getBoundingClientRect(),width=window.innerWidth,height=window.innerHeight;
- if(!rect.width||!rect.height)return;
- const x=Math.max(rect.width/2+8,Math.min(width-rect.width/2-8,state.position.x*width));
- const y=Math.max(8,Math.min(height-rect.height-8,state.position.y*height));
- state.host.style.left=x+"px";state.host.style.top=y+"px";
-}
-function identityDrag(state){
- const row=state.host.querySelector(".af-id-row"),tab=state.host.querySelector(".af-id-dock");
- const dockKey="afriflow:identityDock:v1:"+state.user.id;
- const dock=corner=>{
-  if(!identityLive(state))return;
-  state.docked=corner||null;
-  if(corner){if(state.shell.classList.contains("expanded"))identityExpanded(state,false);state.host.style.removeProperty("left");state.host.style.removeProperty("top");state.host.dataset.dock=corner;tab.hidden=false;tab.setAttribute("aria-label","Afficher mon identité AfriFlow");tab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(corner.endsWith("left")?"m9 5 7 7-7 7":"m15 5-7 7 7 7")+'"/></svg>';try{localStorage.setItem(dockKey,corner)}catch(_){}}
-  else{delete state.host.dataset.dock;tab.hidden=true;try{localStorage.removeItem(dockKey)}catch(_){};identityPlace(state);}
- };
- tab.onclick=()=>dock(null);tab.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();dock(null)}});
- const save=()=>{try{localStorage.setItem(identityPositionKey(state),JSON.stringify(state.position))}catch(_){}};
- try{const pos=JSON.parse(localStorage.getItem(identityPositionKey(state))||"null");if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&pos.x>=0&&pos.x<=1&&pos.y>=0&&pos.y<=1)state.position=pos}catch(_){}
- const move=(x,y)=>{const rect=state.shell.getBoundingClientRect(),w=innerWidth,h=innerHeight;state.position={x:Math.max(rect.width/2+8,Math.min(w-rect.width/2-8,x))/w,y:Math.max(8,Math.min(h-rect.height-8,y))/h};identityPlace(state)};
- let drag=null;
- row.addEventListener("pointerdown",e=>{
-  if(!identityLive(state)||e.button!==0||e.target.closest?.("button,a,input,[role=button]"))return;
-  const r=state.shell.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:r.x+r.width/2,top:r.y,moved:false,original:state.position?{...state.position}:null};
-  try{row.setPointerCapture(e.pointerId)}catch(_){}
- });
- row.addEventListener("pointermove",e=>{
-  if(!drag||drag.id!==e.pointerId||!identityLive(state))return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;
-  drag.moved=true;state.host.setAttribute("data-dragging","");move(drag.cx+dx,drag.top+dy);e.preventDefault();
- });
- const end=e=>{if(!drag||drag.id!==e.pointerId)return;
-  if(drag.moved&&e.type==="pointerup"){
-   const horizontal=e.clientX<=44?"left":e.clientX>=innerWidth-44?"right":"";
-   const vertical=e.clientY<=64?"top":e.clientY>=innerHeight-64?"bottom":"";
-   if(horizontal&&vertical){state.position=drag.original;if(state.position)save();else try{localStorage.removeItem(identityPositionKey(state))}catch(_){};dock(vertical+"-"+horizontal)}
-   else save()
-  }else if(drag.moved)save();
-  drag=null;state.host.removeAttribute("data-dragging")
- };
- row.addEventListener("pointerup",end);row.addEventListener("pointercancel",end);row.addEventListener("lostpointercapture",end);
- const reset=()=>{state.position=null;state.host.style.removeProperty("left");state.host.style.removeProperty("top");try{localStorage.removeItem(identityPositionKey(state))}catch(_){}};
- row.addEventListener("dblclick",e=>{if(!e.target.closest?.("button,a,input,[role=button]"))reset()});
- row.addEventListener("keydown",e=>{if(e.target!==row)return;if(e.key==="Home"){e.preventDefault();reset();return}const offsets={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]};if(!offsets[e.key])return;e.preventDefault();const r=state.shell.getBoundingClientRect();move(r.x+r.width/2+offsets[e.key][0],r.y+offsets[e.key][1]);save()});
- if(typeof ResizeObserver!=="undefined"){state.observer=new ResizeObserver(()=>identityPlace(state));state.observer.observe(state.shell)}
- try{const savedDock=localStorage.getItem(dockKey);if(["top-left","top-right","bottom-left","bottom-right"].includes(savedDock))dock(savedDock)}catch(_){}
- identityPlace(state);
-}
+function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.host.remove();identityCapsule=null}}
 function identityIcon(name){
  const paths=name==="home"?'<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/>':'<path d="M3 9l2-5h14l2 5M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 14v6h14v-6M10 20v-6h4v6"/>';
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
@@ -411,18 +353,14 @@ function identityExpanded(state,expanded){
 function syncIdentityCapsule(){
  const state=identityCapsule;if(!state)return;
  if(!identityLive(state)){removeIdentityCapsule();return}
- const route=identityRoute(),home=route==="home",market=route==="market";
+ const route=identityRoute(),home=route==="home";
  const eligible=window.USER_ROLE==="admin"||memberWorkspace();
  const visible=identityHomeVisible(route);
  if(!visible)identityExpanded(state,false);
  if(state.host.hidden===visible)state.host.hidden=!visible;
- const ownerPreview=window.USER_ROLE==="admin"&&window.AfriAdminMarketAuthorized?.()===true&&document.body.classList.contains("af-customer-preview")&&!!$("afCustomerPreviewExit");
- state.host.toggleAttribute("data-owner-preview",ownerPreview);
- if(state.position)requestAnimationFrame(()=>identityPlace(state));
- state.shortcut.hidden=!(eligible&&(home||market));
- const target=market?"Accueil":"Marketplace";
- if(!state.shortcut.firstElementChild||state.shortcut.getAttribute("aria-label")!==target){state.shortcut.innerHTML=identityIcon(market?"home":"market");state.shortcut.setAttribute("aria-label",target);state.shortcut.title=target}
- if((!market&&$("side")?.classList.contains("on"))||document.body.classList.contains("af-profile-open")||(document.body.classList.contains("af-customer-preview")&&!ownerPreview))identityExpanded(state,false);
+ state.shortcut.hidden=!(eligible&&home);
+ if(!state.shortcut.firstElementChild){state.shortcut.innerHTML=identityIcon("market");state.shortcut.title="Marketplace"}
+ if($("side")?.classList.contains("on"))identityExpanded(state,false);
 }
 function updateIdentityCapsule(p,d,user){
  if(!identityAllowed()||!user?.id||String(user.email||"").trim().toLowerCase()!==profileEmail()||(window.afriMarketSession?.user_id&&window.afriMarketSession.user_id!==user.id)){removeIdentityCapsule();return}
@@ -432,16 +370,15 @@ function updateIdentityCapsule(p,d,user){
  if(!state||!identityLive(state)||state.user.id!==user.id){
   removeIdentityCapsule();
   const host=document.createElement("section");host.id="afIdentityCapsule";host.hidden=true;host.setAttribute("aria-label","Identité professionnelle AfriFlow");
-  host.innerHTML='<div class="af-id-shell"><div class="af-id-row" tabindex="0" aria-label="Déplacer la capsule avec la souris, le doigt ou les flèches du clavier. Origine pour recentrer."><span class="af-id-avatar"></span><span class="af-id-text"><span class="af-id-status"><i aria-hidden="true"></i> Vous êtes connecté</span><strong class="af-id-name"></strong><span class="af-id-email">Adresse professionnelle à définir</span><span class="af-id-code">Matricule non attribué</span></span><span role="button" tabindex="0" class="af-id-shortcut" aria-label="Marketplace"></span><span role="button" tabindex="0" class="af-id-arrow" aria-label="Afficher ma carte de membre" aria-controls="afIdentityMemberPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div><div class="af-id-panel" id="afIdentityMemberPanel" inert aria-hidden="true"><div class="af-id-panel-inner"><div class="af-id-card" data-holder-card></div><span role="button" tabindex="0" class="af-id-profile">Profil <span aria-hidden="true">›</span></span></div></div></div><span class="af-id-dock" role="button" tabindex="0" aria-label="Afficher mon identité AfriFlow" hidden></span>';
+  host.innerHTML='<div class="af-id-shell"><div class="af-id-row"><span class="af-id-avatar"></span><span class="af-id-text"><span class="af-id-status"><i aria-hidden="true"></i> Vous êtes connecté</span><strong class="af-id-name"></strong><span class="af-id-email">Adresse professionnelle à définir</span><span class="af-id-code">Matricule non attribué</span></span><span role="button" tabindex="0" class="af-id-shortcut" aria-label="Marketplace"></span><span role="button" tabindex="0" class="af-id-arrow" aria-label="Afficher ma carte de membre" aria-controls="afIdentityMemberPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></div><div class="af-id-panel" id="afIdentityMemberPanel" inert aria-hidden="true"><div class="af-id-panel-inner"><div class="af-id-card" data-holder-card></div><span role="button" tabindex="0" class="af-id-profile">Profil <span aria-hidden="true">›</span></span></div></div></div>';
   const market=$("market-view");if(!market?.parentNode)return;
   market.before(host);
   const q=sel=>host.querySelector(sel);
   state=identityCapsule={host,session,user,request:0,shell:q(".af-id-shell"),arrow:q(".af-id-arrow"),shortcut:q(".af-id-shortcut"),panel:q(".af-id-panel"),card:q(".af-id-card"),serial:++identityRun};
   state.arrow.onclick=()=>identityExpanded(state,!state.shell.classList.contains("expanded"));
   q(".af-id-profile").onclick=()=>{if(identityLive(state)){identityExpanded(state,false);open()}};
-  state.shortcut.onclick=()=>{if(!identityLive(state))return;identityExpanded(state,false);if(identityRoute()==="market"){if(document.body.classList.contains("af-customer-preview")){if(state.host.hasAttribute("data-owner-preview"))$("afCustomerPreviewExit")?.querySelector("button:last-child")?.click()}else if(document.body.classList.contains("afm-open"))document.querySelector("body > .afm.afm-sourcing .afm-close")?.click();else window.AfriMarket?.closeToWorkspace()}else if(identityRoute()==="home")$("navList")?.querySelector('.nv[data-id="market"]')?.click()};
+  state.shortcut.onclick=()=>{if(!identityLive(state)||!identityHomeVisible(identityRoute()))return;identityExpanded(state,false);$("navList")?.querySelector('.nv[data-id="market"]')?.click()};
   for(const control of [state.arrow,state.shortcut,q(".af-id-profile")])control.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();control.click()}});
-  identityDrag(state);
   const sb=window.__sb;
   const live=()=>identityLive(state)&&sb===window.__sb;
   // Only for the new capsule, obtain the three visible identity fields; the
@@ -469,7 +406,7 @@ function updateIdentityCapsule(p,d,user){
  if(portrait)portrait.addEventListener("error",()=>{if(identityLive(state)&&portrait.isConnected)state.host.querySelector(".af-id-avatar").innerHTML=avatar("","",name)},{once:true});
  syncIdentityCapsule();
 }
-window.addEventListener("resize",()=>{syncIdentityCapsule();if(identityCapsule)identityPlace(identityCapsule)});
+window.addEventListener("resize",syncIdentityCapsule);
 window.addEventListener("afriflow:navigate",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);syncIdentityCapsule()});
 window.addEventListener("afriflow:verified-role",()=>{if(identityCapsule)identityExpanded(identityCapsule,false);if(!identityAllowed()||identityCapsule&&!identityLive(identityCapsule))removeIdentityCapsule();syncIdentityCapsule()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&identityCapsule?.shell.classList.contains("expanded"))identityExpanded(identityCapsule,false)});
@@ -478,7 +415,6 @@ if(typeof MutationObserver!=="undefined"){
  const viewObserver=new MutationObserver(syncIdentityCapsule);
  viewObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
  if($("side"))viewObserver.observe($("side"),{attributes:true,attributeFilter:["class"]});
- if($("market-view"))viewObserver.observe($("market-view"),{childList:true,attributes:true,attributeFilter:["class"]});
 }
 
 function profilePage(){
