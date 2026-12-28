@@ -113,7 +113,7 @@
     if (/direction/.test(t)) return "direction";
     if (/admin/.test(t)) return "admin";
     if (/partenaire/.test(t)) return "partners";
-    if (/messag/.test(t)) return "messages";
+    if (b.dataset.id==="afrimail"||/messag/.test(t)) return "messages";
     if (/market/.test(t)) return "market";
     if (/accueil/.test(t)) return "compass";
     return FALLBACK[idx % FALLBACK.length];

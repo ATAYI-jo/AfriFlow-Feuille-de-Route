@@ -157,7 +157,8 @@ function restorePreviousView(){
     }
     return;
   }
-  var ids=BASE.concat(X.nav,[{id:"messages"},{id:"partners"},{id:"admin"}]).map(function(x){return x.id});
+  if(saved.id==="afrimail"){if(!mailVerifiedOwner)return;if(!afriMailAllowed()){restoreHome();return;}if(!window.AfriMail)return;}
+  var ids=BASE.concat(X.nav,[{id:"messages"},{id:"afrimail"},{id:"partners"},{id:"admin"}]).map(function(x){return x.id});
   if(ids.indexOf(saved.id)===-1){if(workspaceLoaded)restoreHome();return;}
   if((saved.id==="admin"||saved.id==="partners")&&!isAdmin()){
     // Permissions were verified: a formerly privileged route is no longer available.
@@ -265,50 +266,38 @@ async function refreshPartnerUnread(){
 setTimeout(refreshPartnerUnread,3500);
 setInterval(function(){if(!document.hidden)refreshPartnerUnread()},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshPartnerUnread()});
-// AfriMail is an external individual mailbox, not a Supabase mail migration or SSO.
-var AF_MAIL_URL="https://www.larksuite.com/mail",AF_MAIL_SYMBOL="/assets/afrimail/symbol-e3fb1189a9bbb83c.webp",AF_MAIL_VIDEO="/assets/afrimail/animation-2fc6edf0743d1ef6.mp4",AF_MAIL_WEBM="/assets/afrimail/animation-793b848d7b884804.webm";
+// AfriMail opens the native AfriFlow mailbox. OAuth only starts from the dedicated user action.
 var mailVerifiedOwner="",mailVerifiedRole="";
 function mailOwner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
 function afriMailAllowed(){
   return !!mailVerifiedOwner&&mailVerifiedOwner===mailOwner()&&mailVerifiedRole===window.USER_ROLE&&
     (mailVerifiedRole==="admin"||(["reader","editor"].includes(mailVerifiedRole)&&window.afriMarketSession?.access_mode==="shareholder_approved"));
 }
-function closeAfriMailPreview(){
-  var d=$("afMailPreview");if(!d||d.tagName!=="DIALOG")return;
-  var video=d.querySelector("video");if(video){video.pause();video.removeAttribute("src");video.replaceChildren();video.load();}
-  if(d.open)d.close();
-  d.remove();
-}
-function showAfriMailPreview(trigger){
-  if(!afriMailAllowed())return;
-  closeAfriMailPreview();
-  var d=document.createElement("dialog");d.id="afMailPreview";d.className="af-mail-preview";
-  d.setAttribute("aria-labelledby","afMailPreviewTitle");
-  d.innerHTML='<header><b id="afMailPreviewTitle">AfriMail</b><button type="button" class="nx" aria-label="Fermer l’aperçu">✕</button></header>'+
-    '<video controls preload="none" playsinline aria-label="Animation du logo AfriMail"></video>'+
-    '<p>Lancez l’animation si vous le souhaitez.</p>';
-  var v=d.querySelector("video");
-  [[AF_MAIL_WEBM,"video/webm"],[AF_MAIL_VIDEO,"video/mp4"]].forEach(function(source){var node=document.createElement("source");node.src=source[0];node.type=source[1];v.appendChild(node);});
-  d.querySelector("button").addEventListener("click",closeAfriMailPreview);
-  d.addEventListener("cancel",function(e){e.preventDefault();closeAfriMailPreview();});
-  d.addEventListener("close",function(){if(trigger?.isConnected)trigger.focus({preventScroll:true});});
-  document.body.appendChild(d);d.showModal();
+function restoreAfriMailCallback(){
+  if(!afriMailAllowed()||!window.AfriMail)return;
+  try{
+    var u=new URL(location.href),result=u.searchParams.get("afrimail");
+    if(result!=="connected"&&result!=="error")return;
+    u.searchParams.delete("afrimail");history.replaceState(history.state,"",u.href);
+    show("afrimail",{restore:true});return true;
+  }catch(_){}
 }
 window.addEventListener("afriflow:verified-role",function(event){
+  var previous=mailVerifiedOwner;
   mailVerifiedOwner=mailOwner();mailVerifiedRole=String(event.detail?.role||"");
-  closeAfriMailPreview();buildNav();
+  if(previous&&previous!==mailVerifiedOwner||!afriMailAllowed())window.AfriMail?.close();
+  buildNav();if(!restoreAfriMailCallback()&&!viewRestored)restorePreviousView();
 });
+window.addEventListener("afriflow:navigation-ready",restoreAfriMailCallback);
 function buildNav(){
   var base=BASE.slice(),mail=afriMailAllowed();
-  if(mail)base.push({id:"afrimail",n:"AfriMail"},{id:"messages",n:"Historique messagerie interne",history:true});
+  if(mail)base.push({id:"afrimail",n:"AfriMail"});
   else base.push({id:"messages",n:"Messagerie"});
   if(isAdmin()){base.push({id:"partners",n:"Partenaires"});base.push({id:"admin",n:"Administration"})}
   var nb=base.length,h=""; base.concat(X.nav).forEach(function(it,i){
     var badge=(it.id==="admin"&&AF_PEND)?' ('+AF_PEND+')':''; if(it.id==="messages"&&window.MSG_UNREAD)badge=' ('+window.MSG_UNREAD+')';if(it.id==="partners"&&isAdmin()&&AF_PARTNER_UNREAD)badge=' ('+AF_PARTNER_UNREAD+')';
     if(i<nb&&it.id==="afrimail"){
-      h+='<div class="nvr af-mail-row"><a class="nv af-mail-link" data-id="afrimail" data-afrimail-fixed href="'+AF_MAIL_URL+'" target="_blank" rel="noopener noreferrer" aria-label="AfriMail : ouvrir Lark Mail dans un nouvel onglet et sélectionner votre compte professionnel individuel" title="Connectez-vous avec votre compte professionnel individuel.">'+
-        '<img src="'+AF_MAIL_SYMBOL+'" width="44" height="44" alt="" loading="lazy" decoding="async"><span><strong>AfriMail</strong><small>Compte Lark individuel</small></span><svg class="af-mail-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>'+
-        '<button type="button" class="nx af-mail-play" data-afrimail-play aria-label="Voir l’animation AfriMail" title="Voir l’animation AfriMail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l11 7-11 7z"/></svg></button></div>';
+      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed>AfriMail</button></div>';
       return;
     }
     h+='<div class="nvr'+(it.id==="home"?' nvr-home':it.history?' af-mail-history-row':'')+'"><button type="button" class="nv'+(it.id===cur?' on':'')+'" data-id="'+esc(it.id)+'"'+(it.history?' data-afrimail-fixed data-afrimail-history':'')+'>'+esc(it.n)+badge+'</button>'+(i>=nb&&isAdmin()?'<button type="button" class="nx" data-del="'+esc(it.id)+'" aria-label="Supprimer '+esc(it.n)+'">✕</button>':'')+'</div>';
@@ -325,6 +314,7 @@ function show(id,options){
   options=options||{};
   var preserving=!!options.restore;
   var y=options.scrollY==null?(window.scrollY||0):Math.max(0,Number(options.scrollY)||0),interaction=scrollInteraction;
+  if(id==="afrimail"&&!afriMailAllowed()){closeNav();return;}
   // Messaging is a modal, not a workspace page. Keep the current page intact.
   if(id==="messages"){
     closeNav();
@@ -333,6 +323,7 @@ function show(id,options){
     return;
   }
   if(window.AfriCloseMessages&&$("msgBox"))window.AfriCloseMessages(false);
+  if(id!=="afrimail")window.AfriMail?.close();
   wkClean(); cur=id; sel=null; W.tv=null; W.pv=null; W.tvAt=0;
   if(id==="market"&&window.AfriMarket){rememberView("market");window.AfriMarket.open({kind:"workspace",market:{access_mode:"collaborator"}});buildNav();closeNav();return}
   if((id==="admin"||id==="partners")&&!isAdmin())cur=id="home";
@@ -340,7 +331,8 @@ function show(id,options){
   var version=navigationVersion;
   $("view-home").style.display=id==="home"?"":"none";
   $("viewHost").style.display=id==="home"?"none":"";
-  if(id==="admin"){adminSection="overview";renAdmin();}else if(id==="partners")renPartners();
+  if(id==="afrimail"){if(window.AfriMail)window.AfriMail.open($("viewHost"),{intro:!preserving});else $("viewHost").textContent="AfriMail est momentanément indisponible. Rechargez la page pour réessayer.";}
+  else if(id==="admin"){adminSection="overview";renAdmin();}else if(id==="partners")renPartners();
   else if(id!=="home"){
     var run=function(){
       if(cur!==id||version!==navigationVersion)return;
@@ -361,13 +353,7 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){closeNav();$("xm").classList.remove("on")}
 });
 $("side").addEventListener("click",function(e){
-  var mailLink=e.target.closest("a[data-id=afrimail]");
-  if(mailLink?.tagName==="A"){
-    if(!afriMailAllowed()){e.preventDefault();buildNav();return;}
-    closeNav();return; // Browser/Electron opens the fixed, non-tokenized external URL.
-  }
   var b=e.target.closest("button"); if(!b)return;
-  if(b.hasAttribute?.("data-afrimail-play")){showAfriMailPreview(b);return;}
   if(b.dataset.id) show(b.dataset.id);
   else if(b.dataset.del){ if(isAdmin()&&confirm("Supprimer cet élément du menu et son contenu ?")){ var id=b.dataset.del; X.nav=X.nav.filter(function(n){return n.id!==id}); delete X.pages[id]; save(); if(cur===id)show("home"); else buildNav(); } }
   else if(b.id==="fdrFooter"&&!isAdmin()&&window.AfriOpenDeadlines)window.AfriOpenDeadlines();
@@ -481,7 +467,7 @@ var W={open:false,id:null,page:null,sl:null,S:null,D:null,kd:null,tv:null,pv:nul
   mammoth:["https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js",function(){return window.mammoth}]};
 function lib(n){ var l=LIBS[n]; if(l[1]())return Promise.resolve(); return libs[n]||(libs[n]=loadJs(l[0]).catch(function(e){delete libs[n];throw new Error("Module "+n+" indisponible (connexion ?)")})); }
 function toast(m){var t=document.createElement("div");t.textContent=m;t.setAttribute("role","status");t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#fff;padding:10px 18px;border-radius:12px;z-index:1200;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)";document.body.appendChild(t);setTimeout(function(){t.remove()},5000)}
-function pageName(id){return (BASE.concat(X.nav,[{id:"admin",n:"Administration"},{id:"partners",n:"Partenaires"},{id:"messages",n:"Messagerie"}]).filter(function(x){return x.id===id})[0]||{n:"Direction"}).n}
+function pageName(id){return (BASE.concat(X.nav,[{id:"admin",n:"Administration"},{id:"partners",n:"Partenaires"},{id:"messages",n:"Messagerie"},{id:"afrimail",n:"AfriMail"}]).filter(function(x){return x.id===id})[0]||{n:"Direction"}).n}
 function safeName(s){return String(s||"").replace(/[<>:"\/\\|?*\u0000-\u001f]/g,"-").trim().slice(0,80)||"Sans titre"}
 function fdt(t){return new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}
 function uid(){return "d"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}

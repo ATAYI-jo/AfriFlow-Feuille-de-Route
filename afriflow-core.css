@@ -309,21 +309,7 @@ table.xl input:focus{outline:2px solid var(--green);outline-offset:-2px;backgrou
 #reqBtn{margin-right:5px}
 @media (max-width:480px){.auth-box{padding:24px 18px}.auth-box img{height:56px;width:56px;margin-bottom:8px}}
 
-/* AfriMail: compact transparent identity and clear distinction from internal history. */
-#side #navList .af-mail-link{color:inherit;text-decoration:none;gap:8px;min-width:0;padding:10px 9px 10px 12px;line-height:1.2}
-#side #navList .af-mail-link img{width:44px;height:44px;object-fit:contain;flex:0 0 44px}
-#side #navList .af-mail-link strong{display:block;font-size:1.08rem;font-weight:700}
-#side #navList .af-mail-link small{display:block;font-size:.68rem;color:var(--muted);font-weight:500;line-height:1.25;margin-top:3px}
-#side #navList .af-mail-link>span:nth-child(2){min-width:0;flex:1}
-#side #navList .af-mail-external{width:16px;height:16px;flex:0 0 16px;color:var(--muted);margin-left:auto}
-#side #navList .af-mail-play{flex:0 0 38px;width:38px;min-height:44px;color:var(--ink)!important;background:transparent!important;border:none!important;box-shadow:none!important;display:grid;place-items:center}
-#side #navList .af-mail-play svg{width:18px;height:18px}
-#side #navList .af-mail-link>.afv-ic,#side #navList .af-mail-link>.af-local-icon{display:none!important}
+/* AfriMail uses the same original mail icon as the other workspace entries. */
 #side #navList .af-mail-row{order:9!important}
 #side #navList .af-mail-history-row{order:10!important}
 #side #navList .af-mail-history-row .nv{font-size:.80rem;padding-top:9px;padding-bottom:9px;padding-left:22px}
-.af-mail-preview{box-sizing:border-box;width:min(92vw,460px);max-height:90dvh;padding:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;overflow:auto}
-.af-mail-preview::backdrop{background:rgba(7,18,23,.64)}
-.af-mail-preview header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.af-mail-preview video{display:block;width:100%;aspect-ratio:1;max-height:58dvh;object-fit:contain;background:#101D2D;border-radius:10px}
-.af-mail-preview p{font-size:.82rem;color:var(--muted);margin:10px 0 0}

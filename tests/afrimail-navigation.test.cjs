@@ -1,18 +1,22 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
 const workspace=fs.readFileSync("afriflow-workspace.js","utf8");
+const native=fs.readFileSync("modules/messaging/afrimail.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const mail=fs.readFileSync("modules/messaging/internal-messaging.js","utf8");
-test("AfriMail opens the documented fixed HTTPS URL, without identity or tokens, and only after verified role",()=>{
- assert.match(workspace,/AF_MAIL_URL="https:\/\/www\.larksuite\.com\/mail"/);
- assert.match(workspace,/target="_blank" rel="noopener noreferrer"/);
+test("AfriMail opens an in-app route only after verified role; no branded logo or link in the sidebar",()=>{
  assert.match(workspace,/mailVerifiedOwner===mailOwner\(\)&&mailVerifiedRole===window.USER_ROLE/);
  assert.match(workspace,/mailVerifiedRole==="admin"\|\|\(\["reader","editor"\]\.includes\(mailVerifiedRole\)&&window.afriMarketSession\?\.access_mode==="shareholder_approved"\)/);
  assert.match(workspace,/window.addEventListener\("afriflow:verified-role"/);
- assert.match(workspace,/if\(!afriMailAllowed\(\)\)\{e.preventDefault\(\)/);
- assert.doesNotMatch(workspace,/larksuite\.com\/admin|wjpyhk8lmc0g/);
+ assert.match(workspace,/if\(id==="afrimail"&&!afriMailAllowed\(\)\)/);
+ assert.match(workspace,/data-id="afrimail" data-afrimail-fixed>AfriMail<\/button>/);
+ assert.doesNotMatch(workspace,/href=.*larksuite|AF_MAIL_SYMBOL|data-afrimail-play/);
+ assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving\}\)/);
 });
-test("Original internal messages route and unread polling stay intact under distinct history label",()=>{
- assert.match(workspace,/\{id:"messages",n:"Historique messagerie interne",history:true\}/);
+test("Original internal messages are integrated as a folder, with legacy route preserved for other roles",()=>{
+ assert.match(workspace,/if\(mail\)base.push\(\{id:"afrimail",n:"AfriMail"\}\)/);
+ assert.match(native,/INTERNAL_IN","Messages internes"/);
+ assert.match(native,/window.AfriInternalHistory.list\(folder\)/);
+ assert.match(native,/window.AfriInternalHistory.read\(row.id\)/);
  assert.match(workspace,/else base.push\(\{id:"messages",n:"Messagerie"\}\)/);
  assert.match(workspace,/if\(id==="messages"\)\{[\s\S]*?if\(window.renMsg\)window.renMsg\(\);[\s\S]*?return;/);
  assert.match(mail,/b.hasAttribute\("data-afrimail-history"\)\?"Historique messagerie interne":"Messagerie"/);
@@ -20,15 +24,41 @@ test("Original internal messages route and unread polling stay intact under dist
  assert.match(html,/if\(b.hasAttribute\("data-afrimail-fixed"\)\)return/);
  assert.match(fs.readFileSync("modules/admin/access-controls.js","utf8"),/id==="messages"\|\|id==="afrimail"/);
 });
-test("Brand assets are exact versioned public files; video is never autoplayed",()=>{
- for(const a of workspace.matchAll(/"\/(assets\/afrimail\/(?:symbol|animation)-([a-f0-9]{16})\.(?:webp|mp4|webm))"/g)){
+test("Approved ribbon animation is opt-in at manual route click; exact versioned files; reduced motion and cleanup",()=>{
+ for(const a of native.matchAll(/"\/(assets\/afrimail\/ribbon-([a-f0-9]{16})\.(?:mp4|webm))"/g)){
   const bytes=fs.readFileSync(a[1]);assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),a[2]);
   for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+a[1]));
   assert(bytes.length<600000);
  }
- assert.equal([...workspace.matchAll(/"\/assets\/afrimail\//g)].length,3);
- assert.match(workspace,/<video controls preload="none" playsinline/);
- assert.match(workspace,/\[AF_MAIL_WEBM,"video\/webm"\],\[AF_MAIL_VIDEO,"video\/mp4"\]/);
- assert.doesNotMatch(workspace,/<video[^>]+autoplay/);
- assert.match(workspace,/video.pause\(\);video.removeAttribute\("src"\);video.replaceChildren\(\);video.load\(\)/);
+ assert.equal([...native.matchAll(/"\/assets\/afrimail\//g)].length,2);
+ assert.match(native,/if\(options\?\.intro\)playIntro\(s\)/);
+ assert.match(native,/prefers-reduced-motion: reduce/);
+ assert.match(native,/video.addEventListener\("ended",finish/);
+ assert.match(native,/setTimeout\(finish,4200\)/);
+});
+test("Client uses the authenticated Edge function, not a Lark tenant token or arbitrary mailbox; remote content is text",()=>{
+ assert.match(native,/sb.functions.invoke\("afrimail",\{body:Object.assign\(\{action:action\}/);
+ assert.match(native,/u.hostname!=="accounts.larksuite.com"\|\|u.pathname!=="\/open-apis\/authen\/v1\/authorize"/);
+ assert.match(native,/target="_blank" rel="noopener noreferrer"/);
+ assert.match(native,/node\("div",m.body_text/);
+ assert.doesNotMatch(native,/localStorage\.|sessionStorage\.|innerHTML\s*=\s*m\./);
+});
+
+test("AfriMail shares the account-scoped appearance engine; no separate theme preference",()=>{
+ assert.match(native,/window\.AfriAppearance\?\.set\?\.\(b\.dataset\.mailTheme\)/);
+ assert.match(native,/data-mail-theme="light"/);assert.match(native,/data-mail-theme="dark"/);
+ assert.match(native,/afriflow:appearance/);
+});
+
+test("Official AfriFlow mark is only in the mail header beside its name",()=>{
+ assert.match(native,/class="af-mail-brand"><img src="\/logo\.svg\?v=2"[^>]+><span>AfriFlow<\/span>/);
+ assert.match(fs.readFileSync("modules/messaging/afrimail.css","utf8"),/\.af-mail-brand img\{[^}]*background:transparent!important/);
+});
+
+test("AfriMail status exposes professional folders only to a server-mapped account",()=>{
+ assert.match(native,/var LARK_ALLOWED=\["https:\/\/afriflow\.pages\.dev","https:\/\/afrimail-pilot\.afriflow\.pages\.dev"\]\.includes\(location.origin\)/);
+ assert.match(native,/var hasLark=LARK_ALLOWED&&\["connected","needs_connection","reconnect_required"\]\.includes\(status\)/);
+ assert.match(native,/if\(!hasLark&&!internalFolder\(s.folder\)\)s.folder="INTERNAL_IN"/);
+ assert.match(native,/s.folders=folders.filter\(function\(f\)\{return s.hasLark\|\|internalFolder\(f\[0\]\)/);
+ assert.match(native,/if\(!LARK_ALLOWED\)throw Error\("disabled"\)/);
 });
