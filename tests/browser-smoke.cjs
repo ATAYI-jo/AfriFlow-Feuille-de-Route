@@ -671,7 +671,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.profileSession=()=>({owner:loggedUserEmail,generation:1});
     window.sameProfileSession=s=>s.owner===loggedUserEmail;
     window.avatarSource=()=>'';window.avatar=()=>'<span class="pf-avatar">AT</span>';
-    window.cardAccess=async user=>({user_id:user.id,access_mode:'shareholder_approved'});
+    window.cardAccess=async user=>{await new Promise(r=>setTimeout(r,160));return {user_id:user.id,access_mode:'shareholder_approved'}};
     window.approvedForCard=(a,id)=>a.user_id===id&&a.access_mode==='shareholder_approved';
     window.ensureCardAssets=async()=>{};
     window.profileOpened=0;window.open=()=>{profileOpened++};
@@ -702,7 +702,10 @@ test('Persistent identity capsule: expandable card, private owner, route control
    assert.ok((await host.boundingBox()).y>start.y+20);
    await row.focus();await row.press('Home');
    for(const b of [arrow,shortcut])assert.deepEqual(await b.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderRadius,s.boxShadow,getComputedStyle(el,'::before').content]}),['rgba(0, 0, 0, 0)','0px','0px','none','none']);
-   await arrow.click();const card=host.locator('[data-holder-card-face]');await card.waitFor();
+   await arrow.click();await host.locator('.af-id-card.is-loading').waitFor();
+   const loadingHeight=(await shell.boundingBox()).height;
+   const card=host.locator('[data-holder-card-face]');await card.waitFor();
+   assert.ok(Math.abs((await shell.boundingBox()).height-loadingHeight)<8,'loading card keeps the reserved height');
    assert.ok((await shell.boundingBox()).height>closed+70);
    assert.equal((await p.locator("#layout-probe").boundingBox()).y,layoutY.y,"expansion never pushes existing content");
    await card.focus();await card.press('Enter');assert.equal(await card.getAttribute('aria-pressed'),'true');

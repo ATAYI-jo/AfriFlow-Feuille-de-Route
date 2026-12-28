@@ -347,28 +347,29 @@ function identityExpanded(state,expanded){
  state.arrow.setAttribute("aria-expanded",String(expanded));
  state.panel.inert=!expanded;
  state.panel.setAttribute("aria-hidden",String(!expanded));
- if(!expanded){const run=state.request;setTimeout(()=>{if(identityLive(state)&&run===state.request)state.card.replaceChildren()},400);return}
+ if(!expanded){const run=state.request;setTimeout(()=>{if(identityLive(state)&&run===state.request)state.card.replaceChildren()},520);return}
  const request=state.request;
  const live=()=>identityLive(state)&&state.request===request&&state.shell.classList.contains("expanded");
- state.card.textContent="Vérification de la carte…";
+ state.card.classList.add("is-loading");state.card.textContent="Chargement de la carte…";
+ const unavailable=()=>{state.card.classList.remove("is-loading");state.card.textContent="Carte momentanément indisponible."};
  (async()=>{
   let identityRole=null;
   if(window.USER_ROLE==="admin")identityRole="Administrateur";
   else{
    const a=await cardAccess(state.user,state.session);
    if(!live())return;
-   if(!a){state.card.textContent="Carte momentanément indisponible.";return}
+   if(!a){unavailable();return}
    if(!approvedForCard(a,state.user.id)){
     if(a.user_id===state.user.id&&a.access_mode==="collaborator")identityRole="Collaborateur";
-    else {state.card.textContent="Carte momentanément indisponible.";return}
+    else {unavailable();return}
    }
   }
   try{
    if(!window.AfriHolderCard||!window.AfriMemberCardSharing)await ensureCardAssets();
    if(!live())return;
-   state.card.replaceChildren();
+   state.card.classList.remove("is-loading");state.card.replaceChildren();
    window.AfriHolderCard(state.card,{capsule:true,identityRole,name:state.name,job:state.job,since:state.user.created_at,photo:state.photo,goProfile:()=>{if(identityLive(state)){identityExpanded(state,false);open()}}});
-  }catch(_){if(live())state.card.textContent="Carte momentanément indisponible."}
+  }catch(_){if(live())unavailable()}
  })();
 }
 function syncIdentityCapsule(){
