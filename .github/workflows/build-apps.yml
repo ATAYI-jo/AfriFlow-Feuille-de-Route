@@ -153,3 +153,64 @@ jobs:
           else
             gh release create "$RELEASE_TAG" "${FILES[@]}" --latest --title "AfriFloW $RELEASE_TAG" --notes "Windows : mise à jour sans désinstallation depuis les versions compatibles avec electron-updater. Android : APK de production signé."
           fi
+  release-windows:
+    # Native updates are delivered from a versioned, verified release only.
+    # Web-only changes never need a fresh installer, and Android signing stays separate.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [windows]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Validate source and regressions before release
+        run: |
+          node tools/inline-policy.cjs
+          node tools/build-public.cjs
+          node --test tests/*.test.cjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: AfriFloW-Windows-EXE-test
+          path: published
+      - name: Publish new Windows version for automatic updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "ATAYI-jo/AfriFlow-Feuille-de-Route"
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          latest=$(gh release view --repo "$GH_REPO" --json tagName --jq .tagName)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ $(printf '%s\n%s\n' "${latest#v}" "$VERSION" | sort -V | tail -n 1) != "$VERSION" || "v$VERSION" == "$latest" ]]; then
+            echo 'No new native Windows version to publish.'
+            exit 0
+          fi
+          # Refuse to replace an existing release or publish the wrong installer.
+          if gh release view "v$VERSION" --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo 'Version already exists; refusing to overwrite.' >&2
+            exit 1
+          fi
+          test -f published/AfriFloW-Windows-Setup.exe
+          test -f published/AfriFloW-Windows-Setup.exe.blockmap
+          test -f published/latest.yml
+          grep -Fx "version: $VERSION" published/latest.yml
+          expected=$(awk '/^sha512:/ {print $2}' published/latest.yml)
+          actual=$(openssl dgst -sha512 -binary published/AfriFloW-Windows-Setup.exe | base64 -w0)
+          test -n "$expected" && test "$expected" = "$actual"
+          # Reuse only the existing Android binaries; never re-sign or claim a new Android build.
+          mapfile -t android_assets < <(gh release view "$latest" --repo "$GH_REPO" --json assets --jq '.assets[].name | select(. == "AfriFloW-Android-test.apk" or . == "AfriFloW-Android.apk")')
+          files=(published/AfriFloW-Windows-Setup.exe published/AfriFloW-Windows-Setup.exe.blockmap published/latest.yml)
+          for name in "${android_assets[@]}"; do
+            gh release download "$latest" --repo "$GH_REPO" --pattern "$name" --dir published
+            if [[ "$name" == AfriFloW-Android-test.apk ]]; then
+              printf '%s  %s\n' 'abad0a8e6a4be4b73713146f1500a1bce551b2db0c0fcdf48a53ba6207b43955' "published/$name" | sha256sum --check
+            fi
+            files+=("published/$name")
+          done
+          gh release create "v$VERSION" "${files[@]}" --repo "$GH_REPO" --target "$GITHUB_SHA" --latest --title "AfriFloW v$VERSION — Windows" --notes "Windows : mise à jour automatique de la version native, sans désinstallation. Les APK Android sont conservés sans changement."

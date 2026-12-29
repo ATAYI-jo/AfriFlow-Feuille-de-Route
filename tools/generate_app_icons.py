@@ -6,6 +6,9 @@ Only maskable platform icons need a solid bleed/background.
 """
 from pathlib import Path
 from functools import lru_cache
+import hashlib
+import json
+import re
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,12 +44,12 @@ def render(size, fraction=.86, maskable=False):
 def main():
     windows = ROOT / "desktop" / "assets"
     windows.mkdir(parents=True, exist_ok=True)
-    ico_sizes = [16, 24, 32, 48, 64, 128, 256]
+    ico_sizes = [16, 24, 32, 48, 64, 96, 128, 256]
     # One ICO containing a transparent artwork for every Windows DPI.
-    icon = render(256)
+    icon = render(256, fraction=.97)
     icon.save(windows / "icon.png")
     icon.save(windows / "icon.ico", format="ICO", sizes=[(n,n) for n in ico_sizes],
-              append_images=[render(n) for n in ico_sizes if n != 256])
+              append_images=[render(n, fraction=.97) for n in ico_sizes if n != 256])
 
     densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
     for density, pixels in densities.items():
@@ -56,12 +59,31 @@ def main():
 
     web = ROOT / "icons"
     web.mkdir(parents=True, exist_ok=True)
-    render(192).save(web / "icon-192-v3.png")
-    render(512).save(web / "icon-512-v3.png")
+    render(192, fraction=.97).save(web / "icon-192-v3.png")
+    render(512, fraction=.97).save(web / "icon-512-v3.png")
     # Maskable icons are cropped by platforms to a circle/squircle, therefore
     # put the mark inside the safe region with brand-green full bleed.
     render(512, fraction=.62, maskable=True).save(web / "icon-512-maskable-v3.png")
-    render(180, fraction=.74).save(web / "apple-touch-icon-v3.png")
+    render(180, fraction=.84).save(web / "apple-touch-icon-v3.png")
+    # Chrome and other PWA clients compare manifest icon URLs, not only pixels.
+    # Keep the application ID, scope and start URL unchanged; version by content.
+    def versioned(name):
+        return "./icons/" + name + "?v=" + hashlib.sha256((web / name).read_bytes()).hexdigest()[:16]
+
+    manifest_path = ROOT / "manifest.webmanifest"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for icon_entry in manifest["icons"]:
+        name = icon_entry["src"].split("?", 1)[0].rsplit("/", 1)[-1]
+        icon_entry["src"] = versioned(name)
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    index_path = ROOT / "index.html"
+    html = index_path.read_text(encoding="utf-8")
+    for name in ("icon-192-v3.png", "apple-touch-icon-v3.png"):
+        html, count = re.subn(r'(?<=href=")\./icons/' + re.escape(name) + r'(?:\?v=[a-f0-9]+)?(?=")', versioned(name), html)
+        if count != 1:
+            raise ValueError(f"Expected exactly one HTML icon reference: {name}")
+    index_path.write_text(html, encoding="utf-8")
+    (ROOT / "tools" / "app-icons-source.sha256").write_text(hashlib.sha256(source.read_bytes()).hexdigest() + "\n", encoding="ascii")
     print("AfriFlow transparent app icons generated (no contour).")
 
 
