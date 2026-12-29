@@ -656,7 +656,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
    const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.route('**/*',r=>r.abort());
-   await p.route('https://afriflow.pages.dev/**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;font:16px system-ui;min-height:110vh"><div id="auth-screen" class="off"></div><nav id="side"></nav><div id="navList"><button class="nv" data-id="market">Market</button></div><main id="market-view"><header class="af-market-top" style="height:78px">Existing marketplace search</header></main><main id="layout-probe" style="height:200px;background:#d6e8df">Existing layout</main><div id="view-home" style="position:relative;padding-top:120px"><div class="af-home-tools" style="position:sticky;top:6px"><div id="afHomeTheme"><button>Clair</button><button>Sombre</button></div></div></div></body>'}):new URL(r.request().url()).pathname==='/logo.svg'?r.fulfill({contentType:'image/svg+xml',path:path.join(root,'logo.svg')}):r.abort());
+   await p.route('https://afriflow.pages.dev/**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;font:16px system-ui;min-height:110vh"><div id="auth-screen" class="off"></div><nav id="side"><small id="afBuildLabel" data-build-seed="e8d8fede" hidden><span>Votre identifiant AfriFlow :</span><strong id="afSidebarIdentifier"></strong></small></nav><div id="navList"><button class="nv" data-id="market">Market</button></div><main id="market-view"><header class="af-market-top" style="height:78px">Existing marketplace search</header></main><main id="layout-probe" style="height:200px;background:#d6e8df">Existing layout</main><div id="view-home" style="position:relative;padding-top:120px"><div class="af-home-tools" style="position:sticky;top:6px"><div id="afHomeTheme"><button>Clair</button><button>Sombre</button></div></div></div></body>'}):new URL(r.request().url()).pathname==='/logo.svg'?r.fulfill({contentType:'image/svg+xml',path:path.join(root,'logo.svg')}):r.abort());
    await p.goto('https://afriflow.pages.dev/');
    await p.addStyleTag({content:':root{--ink:#16392b;--green:#28794b;--card:#fff;--line:#cbd6c9}:root[data-theme=dark]{--ink:#e0eae4;--green:#61cf8b;--card:#1b332a;--line:#516b5f}'});
    await p.addStyleTag({path:path.join(root,'afriflow-core.css')});await p.addStyleTag({path:path.join(root,'market.css')});
@@ -684,7 +684,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await p.evaluate(()=>updateIdentityCapsule({first_name:'Alex',last_name:'Test',job_title:'Actionnaire'},{},{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}));
    const host=p.locator('#afIdentityCapsule'),shell=host.locator('.af-id-shell'),arrow=host.locator('.af-id-arrow'),shortcut=host.locator('.af-id-shortcut');
    await host.getByText('alex.test@afriflow.cc.cd').waitFor();
-   assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
+   assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await p.locator('#afSidebarIdentifier').textContent(),'AFW-26-GM7T-ZT');assert.equal(await p.locator('#afBuildLabel').getAttribute('hidden'),null);assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
    assert.equal(await host.locator('.af-id-row [role=button]').last().getAttribute('class'),'af-id-arrow');
    const closedBox=await shell.boundingBox(),closed=closedBox.height;
    assert.ok(parseFloat(await shell.evaluate(el=>getComputedStyle(el).borderTopLeftRadius))<=48,'closed radius avoids giant oval');
@@ -750,7 +750,7 @@ test('Persistent identity capsule: expandable card, private owner, route control
    await p.evaluate(()=>document.getElementById('side').classList.remove('on'));await host.waitFor({state:'visible'});
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await p.evaluate(()=>{window.loggedUserEmail='other@example.invalid';window.afriMarketSession=null;window.dispatchEvent(new CustomEvent('afriflow:verified-role'))});
-   assert.equal(await host.count(),0);assert.deepEqual(errors,[]);
+   assert.equal(await host.count(),0);assert.equal(await p.locator('#afSidebarIdentifier').textContent(),'');assert.notEqual(await p.locator('#afBuildLabel').getAttribute('hidden'),null);assert.deepEqual(errors,[]);
    await p.close();
   }
  }finally{await browser.close()}

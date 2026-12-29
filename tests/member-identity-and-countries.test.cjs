@@ -79,3 +79,15 @@ test("AFW matricule displays only valid owned row, preserves old references and 
  assert.match((await scenario({data:{code:"AFW-26-GM7T-ZT"}}))[0],/AFW-26-GM7T-ZT/);
  assert.deepEqual(await scenario({data:null}),[]);assert.deepEqual(await scenario({data:{code:"<img>"}}),[]);assert.deepEqual(await scenario({data:{code:"AFW-26-GM7T-ZT"}},true),[]);
 });
+
+test("Sidebar member reference is distinct from the hidden technical release seed",()=>{
+ const html=read("index.html"),source=profile.slice(profile.indexOf("function renderSidebarIdentifier("),profile.indexOf("function removeIdentityCapsule("));
+ assert.match(html,/id="afBuildLabel" data-build-seed="[0-9a-f]{8}" hidden/);
+ assert.match(html,/Votre identifiant AfriFlow :/);
+ assert.match(admin,/const seed=label\?\.dataset\.buildSeed/);
+ assert.doesNotMatch(admin,/label\.textContent="AfriFlow · "/);
+ assert.match(admin,/af_report_build",\{p_installation:token,p_build:release/);
+ const vm=require("node:vm"),label={hidden:true},value={textContent:""},ctx={$:id=>id==="afBuildLabel"?label:value};
+ vm.runInNewContext(source+'renderSidebarIdentifier("AFW-26-GM7T-ZT")',ctx);assert.equal(value.textContent,"AFW-26-GM7T-ZT");assert.equal(label.hidden,false);
+ vm.runInNewContext(source+'renderSidebarIdentifier("abd6bbea")',ctx);assert.equal(value.textContent,"");assert.equal(label.hidden,true);
+});

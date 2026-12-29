@@ -298,3 +298,7 @@ body:has(#auth-screen:not(.off)) #afIdentityCapsule,body.af-auth-open #afIdentit
 @media(max-width:600px){
  body:has(#afIdentityCapsule:not([hidden])) #view-home .af-home-tools{margin-top:14px}
 }
+
+#afBuildLabel[hidden]{display:none!important}
+#afBuildLabel:not([hidden]){display:grid;gap:3px;justify-items:center;overflow-wrap:anywhere;text-align:center;padding:12px 0;font-size:12px;opacity:.85}
+#afSidebarIdentifier{font-weight:750;letter-spacing:.035em}

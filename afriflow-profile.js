@@ -304,7 +304,13 @@ function identityAllowed(){return !!profileEmail()&&(memberWorkspace()||window.U
 function identityRoute(){return document.body.matches(".af-market-mode,.afm-open")?"market":window.AfriNav?.current?.()||"home"}
 function identityHomeVisible(route){return route==="home"&&!document.body.matches(".af-profile-open,.af-market-dialog-open,.af-market-mode,.afm-open,.af-afrimail-open,.af-mail-open")}
 function identityLive(state){return state===identityCapsule&&state.host.isConnected&&identityAllowed()&&sameProfileSession(state.session)&&String(state.user.email||"").trim().toLowerCase()===state.session.owner&&(!window.afriMarketSession?.user_id||window.afriMarketSession.user_id===state.user.id)}
-function removeIdentityCapsule(){identityRun++;if(identityCapsule){identityCapsule.host.remove();identityCapsule=null}}
+function renderSidebarIdentifier(code){
+ const label=$("afBuildLabel"),value=$("afSidebarIdentifier");
+ if(!label||!value)return;
+ const valid=typeof code==="string"&&/^AFW-[0-9]{2}-[2-9A-HJ-NP-Z]{4,}-[2-9A-HJ-NP-Z]{2}$/.test(code);
+ value.textContent=valid?code:"";label.hidden=!valid;
+}
+function removeIdentityCapsule(){identityRun++;renderSidebarIdentifier("");if(identityCapsule){identityCapsule.host.remove();identityCapsule=null}}
 function identityIcon(name){
  const paths=name==="home"?'<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/>':'<path d="M3 9l2-5h14l2 5M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 14v6h14v-6M10 20v-6h4v6"/>';
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
@@ -389,7 +395,7 @@ function updateIdentityCapsule(p,d,user){
   // RLS protects the code, and the explicit owner condition prevents an admin
   // from reading an unrelated member. A missing code is not fabricated.
   Promise.resolve().then(()=>sb.from("afriflow_professional_member_codes").select("code").eq("user_id",user.id).maybeSingle()).then(r=>{
-   if(live()&&!r.error&&typeof r.data?.code==="string"&&/^AFW-[0-9]{2}-[2-9A-HJ-NP-Z]{4,}-[2-9A-HJ-NP-Z]{2}$/.test(r.data.code))q(".af-id-code").textContent=r.data.code;
+   if(live()&&!r.error&&typeof r.data?.code==="string"&&/^AFW-[0-9]{2}-[2-9A-HJ-NP-Z]{4,}-[2-9A-HJ-NP-Z]{2}$/.test(r.data.code)){q(".af-id-code").textContent=r.data.code;renderSidebarIdentifier(r.data.code)}
   }).catch(()=>{});
   if(["https://afriflow.pages.dev","https://afrimail-pilot.afriflow.pages.dev"].includes(location.origin)&&session.owner!=="afriflow.info@gmail.com"){
    Promise.resolve().then(()=>sb.functions.invoke("afrimail",{body:{action:"status"}})).then(r=>{

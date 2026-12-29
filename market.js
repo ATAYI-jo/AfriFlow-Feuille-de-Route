@@ -3567,8 +3567,8 @@ scan();
 (function(){
   "use strict";
   const label=document.getElementById("afBuildLabel");
-  const seed=label?.textContent.match(/\b[a-f0-9]{8}\b/)?.[0];
-  if(!seed)return;
+  const seed=label?.dataset.buildSeed;
+  if(!/^[a-f0-9]{8}$/.test(seed||""))return;
   // Include shared, versioned bundles even if the page label was not bumped.
   // Exclude optional role-specific assets inserted dynamically.
   let code=0;
@@ -3579,8 +3579,7 @@ scan();
   }).join("|");
   for(const c of signature)code=(Math.imul(code,31)+c.charCodeAt(0))>>>0;
   const release=code.toString(16).padStart(8,"0");
-  label.textContent="AfriFlow · "+release;
-  label.title="Version transmise à l’administration pour les actionnaires avec le type d’appareil et la date du signal.";
+  // The technical release is only sent as a receipt; the sidebar displays the owner’s AFW reference.
   let last="",at=0,busy=false;
   const admin=()=>window.USER_ROLE==="admin"&&!!window.loggedUserEmail;
   const member=()=>window.afriMarketSession?.access_mode==="shareholder_approved"&&!!window.loggedUserEmail;
