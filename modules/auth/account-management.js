@@ -242,10 +242,11 @@ AFRI.resume=async function(){
 AFRI.signOut=function(){try{if(SB())SB().auth.signOut({scope:"local"})}catch(e){}};
 AFRI.listUsers=async function(){return (await listRows("user:",500)).map(function(r){return r.value})};
 AFRI.listMembers=async function(purpose){
+  // The active directory excludes accounts no longer authorized in the internal workspace.
   // The mail directory uses the existing RLS and recipient set, without city,
   // biography, organization or other fields that it does not display.
   var fields=purpose==="mail-annuaire"?"email,first_name,last_name,display_name,avatar_kind,avatar_value":"user_id,email,first_name,last_name,display_name,avatar_kind,avatar_value,job_title,department,organization,country,city,bio,updated_at";
-  var r=await SB().from("afriflow_member_directory")
+  var r=await SB().from("afriflow_active_member_directory")
     .select(fields)
     .order("display_name",{ascending:true}).limit(500);
   if(r.error)throw r.error;

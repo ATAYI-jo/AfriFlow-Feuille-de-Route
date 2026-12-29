@@ -64,7 +64,7 @@ try{
   assert.equal(await page.evaluate(()=>metrics.members),2,"composer refreshes existing recipient set");
   assert.equal(await page.evaluate(()=>metrics.write),0);
   await page.locator("#mBack").click();
-  await search.click();await page.getByRole("button",{name:"Tous les membres",exact:true}).click();
+  await search.click();await cards.first().waitFor();await page.getByRole("button",{name:"Tous les membres",exact:true}).click();
   await page.getByRole("button",{name:"Sélection multiple",exact:true}).click();
   await page.getByRole("button",{name:"Tout sélectionner",exact:true}).click();
   assert.match(await page.locator(".af-mail-directory-bulk").textContent(),/4 sélectionnés/);
@@ -73,7 +73,7 @@ try{
   await page.locator("#mList").waitFor();
   assert.equal(await page.locator("#mList input:checked").count(),3,"revoked/stale recipient removed by fresh selector");
   assert.equal(await page.evaluate(()=>metrics.write),0,"never sends on selection");
-  assert.deepEqual(await page.evaluate(()=>metrics.purposes),["mail-annuaire","mail-annuaire","mail-annuaire"]);
+  assert.deepEqual(await page.evaluate(()=>metrics.purposes),["mail-annuaire","mail-annuaire","mail-annuaire","mail-annuaire"]);
   await page.locator("#mBack").click();
   await search.click();await search.press("Escape");assert.equal(await page.locator("#afMailDirectory").isVisible(),false);
   await page.evaluate(()=>{window.USER_ROLE="guest";window.dispatchEvent(new CustomEvent("afriflow:verified-role"));});assert.equal(await page.locator("#afMailDirectory").count(),0);

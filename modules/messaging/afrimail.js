@@ -197,9 +197,9 @@ async function openDirectory(s){
  if(!valid(s)||!s.directory||s.directory.suppressFocus)return;
  var d=s.directory;if(!d.panel.hidden){directoryDraw(s);return;}
  d.panel.hidden=false;var search=q(s,"[data-mail-search]");search.setAttribute("aria-expanded","true");
- if(d.loaded){directoryDraw(s);return;}
  if(d.loading){directoryDraw(s);return;}
- d.loading=true;d.error=false;directoryDraw(s);
+ // A fresh server-authorized roster is required each time the panel is reopened.
+ d.loaded=false;d.members=[];d.selected.clear();d.loading=true;d.error=false;directoryDraw(s);
  try{
    var data=await window.AFRI.listMembers("mail-annuaire");
    if(!valid(s)||s.directory!==d)return;

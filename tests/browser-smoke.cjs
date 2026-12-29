@@ -567,7 +567,7 @@ test('AfriMail production keeps internal messages working without Lark permissio
         }}});
         window.AfriInternalHistory={list:async(folder)=>{window.__afInternalCalls.push(folder);return {items:folder==='INTERNAL_OUT'?[{id:'out:fiction',origin:'internal',subject:'Message envoyé fictif',from:'Alice',preview:'Envoi fictif',date:'2026-12-26T14:00:00Z',unread:false}]:[{id:'in:fiction',origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',preview:'Documents préparés',date:'2026-12-26T14:00:00Z',unread:true,has_attachments:false}]}},read:async(id)=>({id,origin:'internal',subject:'Ordre du jour interne',from:'Secrétariat',to:['alice.demo@example.test'],date:'2026-12-26T14:00:00Z',body_text:'<img src=x onerror=alert(1)> Message historique fictif',attachments:[]})};
         window.AfriOpenInternalCompose=(recipients)=>{window.__afInternalCompose++;window.__afDirectoryTargets=recipients;};
-        window.AFRI.listMembers=async(purpose)=>{if(purpose!=='mail-annuaire')throw Error('Unexpected directory query');return [{email:'member@private.invalid',display_name:'Membre fictif'}];};
+        window.__afDirectoryMembers=[{email:'member@private.invalid',display_name:'Membre fictif'}];window.AFRI.listMembers=async(purpose)=>{if(purpose!=='mail-annuaire')throw Error('Unexpected directory query');return window.__afDirectoryMembers;};
         window.MSG_UNREAD=4;window.onPending(0);window.confirm=()=>true;
       });
       const link=nav.locator('button[data-id=afrimail]'),legacy=nav.locator('button[data-id=messages]');
@@ -615,6 +615,11 @@ test('AfriMail production keeps internal messages working without Lark permissio
       await pane.locator('[data-mail-compose]').click();await page.getByRole('button',{name:'Sélectionner Membre fictif',exact:true}).click();await page.locator('[data-r-continue]').click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),1);
       await pane.locator('[data-mail-search]').click();const contact=pane.locator('.af-mail-directory-card');await contact.waitFor();assert.equal(await contact.count(),1);
       assert.doesNotMatch(await pane.locator('#afMailDirectory').innerHTML(),/@private\.invalid/);await contact.click();assert.equal(await page.evaluate(()=>window.__afInternalCompose),2);assert.deepEqual(await page.evaluate(()=>window.__afDirectoryTargets),['member@private.invalid']);
+      await page.evaluate(()=>{window.__afDirectoryMembers=[]});await pane.locator('[data-mail-search]').click();
+      await pane.locator('#afMailDirectory').getByText('Aucun membre correspondant.').waitFor();
+      assert.equal(await contact.count(),0,'removed member disappears when active directory reopens');
+      await pane.locator('[data-mail-search]').press('Escape');
+
       if(viewport.width<600)await pane.locator('[data-mail-folder-toggle]').click();await pane.locator('[data-folder=SENT]').click();
       await pane.locator('.af-native-mail-row').filter({hasText:'Message envoyé fictif'}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.__afMailCalls.map(c=>c.body.action)),['status']);

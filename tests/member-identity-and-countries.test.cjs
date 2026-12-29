@@ -91,3 +91,14 @@ test("Sidebar member reference is distinct from the hidden technical release see
  vm.runInNewContext(source+'renderSidebarIdentifier("AFW-26-GM7T-ZT")',ctx);assert.equal(value.textContent,"AFW-26-GM7T-ZT");assert.equal(label.hidden,false);
  vm.runInNewContext(source+'renderSidebarIdentifier("abd6bbea")',ctx);assert.equal(value.textContent,"");assert.equal(label.hidden,true);
 });
+
+test("Active member roster uses the filtered security-invoker directory; history remains intact",()=>{
+ const migration=read("supabase/migrations/20261229000726_active_internal_member_directory.sql");
+ const directory=auth.slice(auth.indexOf("AFRI.listMembers=async"),auth.indexOf("AFRI.listMemberAvatars="));
+ const avatars=auth.slice(auth.indexOf("AFRI.listMemberAvatars="),auth.indexOf("AFRI.listRequests="));
+ assert.match(directory,/from\("afriflow_active_member_directory"\)/);
+ assert.match(avatars,/from\("afriflow_member_directory"\)/);
+ assert.match(migration,/security_invoker=true/);assert.match(migration,/p\.access_mode in \('shareholder_approved','collaborator'\)/);
+ assert.match(migration,/email_confirmed_at is not null/);assert.match(migration,/banned_until is null/);
+ assert.doesNotMatch(migration,/delete from|drop table/i);assert.match(migration,/grant select on public\.afriflow_active_member_directory to authenticated/);
+});
