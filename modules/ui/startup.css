@@ -2,8 +2,8 @@
 html.af-startup-pending{--af-start-bg:#edf2eb;--af-start-panel:#fbfcf9;--af-start-line:#d8e5d8;--af-start-accent:#e8ddc4;--af-start-ink:#254f38;overflow:hidden}
 html.af-startup-pending[data-theme="dark"]{--af-start-bg:#14251e;--af-start-panel:#20392e;--af-start-line:#345345;--af-start-accent:#4b4934;--af-start-ink:#dce9df}
 html.af-startup-pending,html.af-startup-pending body{background:var(--af-start-bg)!important}
-html.af-startup-pending body > :not(#afStartup):not(#intro),
-html.af-startup-pending body > :not(#afStartup):not(#intro) *,
+html.af-startup-pending body > :not(#afStartup):not(#intro):not(#afProfessionalSetup),
+html.af-startup-pending body > :not(#afStartup):not(#intro):not(#afProfessionalSetup) *,
 html.af-startup-pending body::before,html.af-startup-pending body::after{visibility:hidden!important}
 #afStartup{position:fixed;top:0;left:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;z-index:9999;box-sizing:border-box;overflow:hidden;padding:clamp(12px,2.4vw,36px);background:var(--af-start-bg);color:var(--af-start-ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 #afStartup .af-start-layout{width:min(100%,1440px);margin:0 auto;position:relative;overflow:hidden;isolation:isolate}

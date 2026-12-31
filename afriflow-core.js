@@ -251,7 +251,7 @@ async function verifyGlobalAuth(){
       if(!pwd){ err.textContent = "Entrez votre mot de passe."; return; }
       var r = await AFRI.login(email, pwd, intent, turnstileToken);
       if(!r.ok){ err.textContent = r.error; return; }
-      await enterApp(r.email, r.role, r.name, r.grants, r.market, r.authUserId); recordUserAction(r.role === "admin" ? "Connexion administrateur" : "Connexion réussie");
+      if(await enterApp(r.email, r.role, r.name, r.grants, r.market, r.authUserId)===false)return; recordUserAction(r.role === "admin" ? "Connexion administrateur" : "Connexion réussie");
     } else {
       var name = $("authName").value.trim(), p2 = $("authPassword2").value;
       if(name.length < 2){ err.textContent = "Indiquez votre nom complet."; return; }
@@ -260,7 +260,7 @@ async function verifyGlobalAuth(){
       var r2 = await AFRI.register(email, name, pwd, intent, turnstileToken);
       if(!r2.ok){ err.textContent = r2.error; return; }
       if(r2.confirm){ setAuthMode("login"); err.style.color = "#1f5d3a"; err.textContent = "Compte créé. Cliquez sur le lien reçu par email pour le confirmer, puis connectez-vous."; return; }
-      await enterApp(r2.email, r2.role, r2.name, r2.grants, r2.market, r2.authUserId); recordUserAction("Inscription et première connexion");
+      if(await enterApp(r2.email, r2.role, r2.name, r2.grants, r2.market, r2.authUserId)===false)return; recordUserAction("Inscription et première connexion");
     }
   } catch(error) {
     err.textContent = error.message || "Impossible d’ouvrir votre espace. Veuillez réessayer.";
@@ -1177,7 +1177,7 @@ function saveSession(force){
 function touch(){ lastAct = Date.now(); saveSession(false); }
 function enterApp(email, role, name, grants, market, authUserId){
   var ready=window.AfriStartup?window.AfriStartup.whenDomReady:function(fn){return Promise.resolve().then(fn)};
-  return ready(function(){
+  return ready(async function(){
   document.body.classList.remove("af-auth-open");cleanupCaptcha();
   loggedUserEmail = email; USER_ROLE = role === "admin" ? "admin" : (role === "editor" ? "editor" : "reader");
   USER_NAME = name || ""; USER_GRANTS = Array.isArray(grants) ? grants : [];
@@ -1196,11 +1196,18 @@ function enterApp(email, role, name, grants, market, authUserId){
     window.AfriMarket.open({kind:"authenticated",market:market||{access_mode:"client"}});
     return;
   }
+  // Do not open the internal workspace until the authenticated member has
+  // resolved mandatory professional onboarding. A failed RPC is not consent.
+  document.documentElement.classList.add("af-role-checking");
+  if(!window.AfriProfessionalIdentity?.requireBeforeEntry)throw new Error("La vérification AfriMail n’est pas disponible. Rechargez la page.");
+  const professionalReady=await window.AfriProfessionalIdentity.requireBeforeEntry();
+  if(!professionalReady||loggedUserEmail!==email)return false;
   document.body.classList.remove("af-market-mode");
   document.body.classList.toggle("ro", !canEdit());
   $("auth-screen").classList.add("off");
   $("authPasswordInput").value = ""; $("authPassword2").value = "";
- $("editStatusIndicator").innerHTML = USER_ROLE === "admin" ? ic("unlock") + " Connecté : " + esc(email) + " — administrateur" : (canEdit() ? ic("unlock") + " Connecté : " + esc(email) + " — modification active" : ic("lock") + " Connecté : " + esc(email) + " — lecture seule");
+ var displayEmail=window.AfriProfessionalIdentity.email()||email;
+ $("editStatusIndicator").innerHTML = USER_ROLE === "admin" ? ic("unlock") + " Connecté : " + esc(displayEmail) + " — administrateur" : (canEdit() ? ic("unlock") + " Connecté : " + esc(displayEmail) + " — modification active" : ic("lock") + " Connecté : " + esc(displayEmail) + " — lecture seule");
   renderRoadmap();
   if(window.onRole) window.onRole();
   document.documentElement.classList.remove("af-role-checking");
@@ -1216,6 +1223,7 @@ function logout(msg){
   closeDrawer(); $("customizer-modal").classList.remove("on");
   $("authPasswordInput").value = ""; $("authError").textContent = msg || "";
   $("editStatusIndicator").textContent = "";
+  if(window.AfriStartup?.state()==="pending"){window.AfriStartup.resolveAuth("guest");window.AfriStartup.routeReady();}
   if(window.AfriMarket) window.AfriMarket.openPublic(); else { $("auth-screen").classList.remove("off");setTimeout(mountCaptcha,0); }
 }
 /* La session Supabase est persistante : une PWA ou l'application installée ne redemande

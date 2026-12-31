@@ -21,7 +21,7 @@ test("status and retry remain accessible and no unverified content is shown",()=
  assert.match(shell,/role="status" aria-live="polite" aria-atomic="true"/);
  assert.match(shell,/<p id="afStartupMessage">Chargement de votre espace…<\/p>/);
  assert.match(shell,/<button id="afStartupRetry" type="button" hidden>Réessayer<\/button>/);
- assert.match(css,/html\.af-startup-pending body > :not\(#afStartup\):not\(#intro\) \*/);
+ assert.match(css,/html\.af-startup-pending body > :not\(#afStartup\):not\(#intro\):not\(#afProfessionalSetup\) \*/);
  assert.match(css,/visibility:hidden!important/);
  assert.match(css,/:not\(\[data-af-start-retry\]\) \.af-start-status\{[^}]*clip-path:inset\(50%\)/);
  assert.match(css,/html:not\(\.af-startup-pending\) #afStartup\{display:none!important\}/);

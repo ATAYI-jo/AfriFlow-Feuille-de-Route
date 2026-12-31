@@ -116,7 +116,7 @@ AFRI.promptRoleChoice=async function(){
   var unconfirmedClient=Boolean(current.data && current.data.access_mode==="client" && !current.data.selection_confirmed_at);
   if(current.data && !unconfirmedClient){
     var existing=await finish(user);
-    await enterApp(existing.email,existing.role,existing.name,existing.grants,existing.market,existing.authUserId);
+    if(await enterApp(existing.email,existing.role,existing.name,existing.grants,existing.market,existing.authUserId)===false)return false;
     startupAuth("authenticated");
     return true;
   }
@@ -154,7 +154,7 @@ AFRI.promptRoleChoice=async function(){
           }
           if(!data||data.access_mode==="onboarding_required")throw new Error("Profil non enregistré");
           var info=await finish(user);
-          await enterApp(info.email,info.role,info.name,info.grants,info.market,info.authUserId);
+          if(await enterApp(info.email,info.role,info.name,info.grants,info.market,info.authUserId)===false){overlay.remove();return;}
           overlay.remove();
           startupAuth("authenticated");
         }catch(e){
@@ -236,7 +236,7 @@ AFRI.resume=async function(){
     if(!opened)throw new Error("Impossible de vérifier votre profil. Réessayez.");
     return true;
   }
-  await enterApp(x.email,x.role,x.name,x.grants,x.market,x.authUserId);
+  if(await enterApp(x.email,x.role,x.name,x.grants,x.market,x.authUserId)===false)return false;
   startupAuth("authenticated");return true;
 };
 AFRI.signOut=function(){try{if(SB())SB().auth.signOut({scope:"local"})}catch(e){}};
@@ -460,7 +460,7 @@ function finishOAuthUser(user) {
         var opened=await startupDom(function(){return AFRI.promptRoleChoice()});
         if(!opened)throw new Error("Impossible de vérifier votre profil. Réessayez.");
       } else {
-        await enterApp(info.email, info.role, info.name, info.grants, info.market, info.authUserId);
+        if(await enterApp(info.email, info.role, info.name, info.grants, info.market, info.authUserId)===false){clearOAuthPending();return false;}
         startupAuth("authenticated");
       }
       oauthHandled=true;clearOAuthPending();
@@ -552,10 +552,15 @@ window.AFRI=AFRI;
 // Mandatory reservation only; the verified auth account and all existing data remain unchanged.
 (function(){
 "use strict";
-let generation=0,dialog=null,checkedOwner="",checkingOwner="",primaryOwner="",primaryAddress="";
+let generation=0,dialog=null,checkedOwner="",primaryOwner="",primaryAddress="",pending=null;
 function owner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
-function eligible(){return !!owner()&&owner()!=="afriflow.info@gmail.com"&&(window.USER_ROLE==="admin"||["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));}
-function remove(){if(dialog){dialog.close();dialog.remove();dialog=null;}}
+function eligible(){return !!owner()&&owner()!=="afriflow.info@gmail.com"&&!owner().endsWith("@afriflow.cc.cd")&&(window.USER_ROLE==="admin"||["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));}
+function remove(){if(dialog){const previous=dialog;dialog=null;previous.close();previous.remove();}}
+function settle(run,allowed){
+ if(!pending||pending.run!==run)return;
+ const request=pending;pending=null;if(allowed)checkedOwner=request.account;remove();request.resolve(allowed);
+}
+function current(run,account,sb){return pending?.run===run&&run===generation&&account===owner()&&window.__sb===sb&&eligible();}
 function validPrefix(value){return /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(value)&&value.length>=3&&value.length<=40;}
 function institutional(value){return typeof value==="string"&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(value);}
 function applyPrimary(account,address){
@@ -566,7 +571,7 @@ function applyPrimary(account,address){
   for(const node of Array.from(status.childNodes)){if(node.nodeType===3)node.textContent=node.textContent.replace(account,address);}
  }
 }
-window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";}});
+window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";},requireBeforeEntry:inspect});
 function suggestion(info){return [info.first,info.last].map(v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")).filter(Boolean).join(".").slice(0,40);}
 // Geographic calling codes and national prefixes from Google libphonenumber PhoneNumberMetadata.xml
 // Apache-2.0; https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml
@@ -613,7 +618,7 @@ function render(info,account,run,sb){
  d.querySelector("[data-signout]").onclick=()=>{if(live())window.logout?.();};
  if(window.USER_ROLE==="admin"){
    const emergency=document.createElement("button");emergency.type="button";emergency.textContent="Continuer sans configurer (administrateur)";
-   emergency.onclick=()=>{if(live())remove();};form.querySelector(".af-mail-compose-actions").append(emergency);
+   emergency.onclick=()=>{if(live())settle(run,true);};form.querySelector(".af-mail-compose-actions").append(emergency);
  }
  form.addEventListener("submit",async e=>{
    e.preventDefault();if(!live()||submit.disabled)return;
@@ -628,36 +633,59 @@ function render(info,account,run,sb){
      if(r.error||!r.data||r.data.prefix!==p){status.textContent="Adresse non disponible ou demande invalide. Choisissez un autre préfixe.";return;}
      if(r.data.existingPrefix===p)applyPrimary(account,p+"@afriflow.cc.cd");
      saved=true;status.textContent="Demande enregistrée. Votre boîte reste en attente de création et validation.";form.querySelectorAll("input,button").forEach(el=>el.disabled=true);submit.hidden=true;
-     const next=document.createElement("button");next.type="button";next.textContent="Accéder à AfriFlow";next.className="p";next.onclick=()=>{if(live())remove();};form.querySelector(".af-mail-compose-actions").append(next);
+     const next=document.createElement("button");next.type="button";next.textContent="Accéder à AfriFlow";next.className="p";next.onclick=()=>{if(live())settle(run,true);};form.querySelector(".af-mail-compose-actions").append(next);
    }catch{if(live())status.textContent="Service temporairement indisponible. Réessayez.";}
    finally{if(live()&&!saved)submit.disabled=false;}
  });
  d.showModal();prefix.focus();
 }
-async function inspect(){
- let account=owner();
- if(!eligible()){++generation;checkedOwner=checkingOwner=primaryOwner=primaryAddress="";remove();return;}
- if(account===checkedOwner||account===checkingOwner)return;
- const sb=window.__sb,run=++generation;if(!sb?.rpc)return;
- remove();checkingOwner=account;
+// A failed status check must never silently let a member into the workspace.
+function renderCheck(request,failed){
+ remove();const d=dialog=document.createElement("dialog");d.id="afProfessionalSetup";d.className="af-professional-setup";d.setAttribute("aria-labelledby","afProfessionalTitle");
+ d.innerHTML='<header class="af-pro-head"><div class="af-pro-brand"><img src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="42" height="42" class="af-pro-brand-logo"><span>AfriMail</span></div><h2 id="afProfessionalTitle">Vérification de votre adresse professionnelle</h2></header><div class="af-pro-body"><p role="status">'+(failed?'La vérification a échoué. Vérifiez votre connexion, puis réessayez.':'Nous vérifions votre identité professionnelle avant d’ouvrir votre espace.')+'</p></div><div class="af-pro-actions"><button type="button" class="p" data-retry '+(failed?'':'hidden')+'>Réessayer</button><button type="button" data-signout>Se déconnecter</button></div>';
+ d.addEventListener("cancel",e=>e.preventDefault());
+ const live=()=>dialog===d&&current(request.run,request.account,request.sb);
+ d.querySelector("[data-signout]").onclick=()=>{if(live())window.logout?.();};
+ d.querySelector("[data-retry]").onclick=()=>{if(live())void check(request);};
+ d.showModal();
+}
+async function check(request){
+ const {account,run,sb}=request;if(request.checking||!current(run,account,sb))return;
+ request.checking=true;let timer;
  try{
-  const r=await sb.rpc("af_professional_onboarding_status");
-  if(run!==generation||account!==owner()||sb!==window.__sb||!eligible())return;
-  if(r.error||!r.data||!r.data.eligible)return;
-  checkedOwner=account;
-  if(r.data.existingPrefix){applyPrimary(account,r.data.existingPrefix+"@afriflow.cc.cd");return;}
-  if(r.data.prefix){
-   // A previous reservation is never silently mutated after a recovery-email change.
-   // Preserve access; an administrator must review before provisioning.
+  renderCheck(request,false);
+  if(!sb?.rpc)throw new Error("Unavailable");
+  const operation=sb.rpc("af_professional_onboarding_status");
+  const r=window.setTimeout?await Promise.race([operation,new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error("Timeout")),15000);})]):await operation;
+  if(!current(run,account,sb))return;
+  if(r.error||!r.data||r.data.eligible!==true||typeof r.data.required!=="boolean")throw new Error("Status unavailable");
+  if(r.data.existingPrefix&&validPrefix(r.data.existingPrefix)){applyPrimary(account,r.data.existingPrefix+"@afriflow.cc.cd");settle(run,true);return;}
+  if(r.data.prefix&&validPrefix(r.data.prefix)){
    if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur.");
-   return;
+   settle(run,true);return;
   }
-  if(!r.data.required)return; // A persisted request releases the gate; it is not an active mailbox.
+  if(!r.data.required){settle(run,true);return;}
   render(r.data,account,run,sb);
- }catch{}finally{if(run===generation)checkingOwner="";}
+ }catch{if(current(run,account,sb))renderCheck(request,true);}
+ finally{if(timer)window.clearTimeout(timer);request.checking=false;}
+}
+function inspect(){
+ const account=owner(),sb=window.__sb;
+ if(!eligible()){
+  if(pending)settle(pending.run,false);
+  ++generation;checkedOwner=primaryOwner=primaryAddress="";remove();return Promise.resolve(true);
+ }
+ if(account===checkedOwner)return Promise.resolve(true);
+ if(pending?.account===account&&pending.sb===sb)return pending.promise;
+ if(pending)settle(pending.run,false);
+ checkedOwner=primaryOwner=primaryAddress="";
+ const request={account,sb,run:++generation,checking:false};
+ request.promise=new Promise(resolve=>{request.resolve=resolve;});pending=request;
+ void check(request);return request.promise;
 }
 window.addEventListener("afriflow:verified-role",inspect);
-window.addEventListener("online",inspect);
+window.addEventListener("online",()=>{if(pending&&!pending.checking&&dialog?.querySelector("[data-retry]"))void check(pending);else void inspect();});
 window.addEventListener("afriflow:startup-ready",inspect);
+window.addEventListener("pageshow",inspect);
 if(window.loggedUserEmail)void inspect();
 })();

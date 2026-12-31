@@ -52,15 +52,15 @@ function snippet(source, startMarker, endMarker) {
 }
 
 function harness(options = {}) {
-  const stages = { session: deferred(), identity: deferred(), role: deferred() };
+  const stages = { session: deferred(), identity: deferred(), role: deferred(), professional: deferred() };
   const trace = [], nodes = new Map(), timers = [];
   let context, authChange;
   function element(id) {
     const classes = new Set();
     return Object.assign(eventTarget(), {
       id, hidden: false, style: {}, dataset: {}, innerHTML: '', textContent: '', value: '',
-      setAttribute() {}, removeAttribute() {}, appendChild() {}, remove() {}, focus() {},
-      querySelector() { return null; }, querySelectorAll() { return []; },
+      setAttribute() {}, removeAttribute() {}, appendChild() {}, append() {}, remove() {}, focus() {}, childNodes: [], showModal() {}, close() {},
+      querySelector(q) { return ["[data-signout]","[data-retry]"].includes(q)?{}:null; }, querySelectorAll() { return []; },
       classList: {
         add(...names) { names.forEach(name => classes.add(name)); },
         remove(...names) {
@@ -99,7 +99,7 @@ function harness(options = {}) {
       getUser() { trace.push({ kind: 'identity-request' }); return stages.identity.promise; },
       onAuthStateChange(fn) { authChange = fn; }, signOut() { trace.push({ kind: 'signout' }); return Promise.resolve({}); }
     },
-    rpc() { trace.push({ kind: 'role-request' }); return stages.role.promise; },
+    rpc(name) { if(name === 'af_professional_onboarding_status'){trace.push({kind:'professional-request'});return options.waitProfessional?stages.professional.promise:Promise.resolve({data:{eligible:true,required:true,prefix:'member.test',status:'pending'}});} trace.push({ kind: 'role-request' }); return stages.role.promise; },
     from(table) {
       const query = {
         select() { return query; }, eq() { return query; },
@@ -392,3 +392,11 @@ test('OAuth refusal mounts the sign-in error behind the startup screen before re
   assert.ok(releaseIndex > authIndex);
   assert.equal(h.trace.some(event => event.kind === 'chosen-page'), false);
 });
+
+ test('Returning internal session never renders the workspace before professional status is verified',async()=>{
+ const h=harness({waitProfessional:true});h.accounts();h.market();h.ready();await settle();
+ resolveSession(h);await settle();resolveIdentity(h);await settle();h.stages.role.resolve({data:false});await settle();
+ pending(h);assert.equal(h.trace.filter(e=>e.kind==='professional-request').length,1);assert.equal(h.trace.filter(e=>e.kind==='roadmap-render').length,0);
+ h.stages.professional.resolve({data:{eligible:true,required:true,prefix:'member.test',status:'pending'}});await settle();
+ assert.equal(h.context.AfriStartup.state(),'authenticated');assert.equal(h.context.AfriNav.current(),'marketing');
+ });

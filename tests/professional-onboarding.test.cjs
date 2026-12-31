@@ -7,16 +7,16 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
  let dialog=null,reserves=[],logouts=0,events={},rpcReads=0;
  function el(){return {textContent:"",value:"",disabled:false,checked:false,listeners:{},setAttribute(){},append(){},addEventListener(k,v){this.listeners[k]=v},focus(){},remove(){},querySelectorAll(){return []}}}
  function create(){
-   const d=el(),form=el(),prefix=el(),job=el(),consent=el(),personal=el(),phone=el(),phoneCountry=el(),preview=el(),status=el(),submit=el(),signout=el(),actions=el();
+   const d=el(),form=el(),prefix=el(),job=el(),consent=el(),personal=el(),phone=el(),phoneCountry=el(),preview=el(),status=el(),submit=el(),signout=el(),retry=el(),actions=el();
    form.elements={prefix,job,consent,personal,phone,phoneCountry};form.querySelector=q=>q==="[type=submit]"?submit:actions;form.querySelectorAll=()=>[prefix,job,consent,submit,signout];
    actions.append=function(b){this.last=b;};
-   d.querySelector=q=>({"form":form,"[data-preview]":preview,"[data-status]":status,"[data-signout]":signout}[q]);
-   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,personal,phone,phoneCountry,preview,status,submit,signout,actions};
+   d.querySelector=q=>({"form":form,"[data-preview]":preview,"[data-status]":status,"[data-signout]":signout,"[data-retry]":retry}[q]);
+   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,personal,phone,phoneCountry,preview,status,submit,signout,retry,actions};
    return d;
  }
  const statusNode={textContent:email,childNodes:[{nodeType:3,textContent:email}]};
  const win={loggedUserEmail:email,USER_ROLE:role,afriMarketSession:{access_mode:mode},logout(){logouts++;win.loggedUserEmail="";events["afriflow:verified-role"]()},addEventListener(k,v){events[k]=v}};
- win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;return {data:typeof data==="function"?await data():data,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending"},error:null}}};
+ win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;const result=typeof data==="function"?await data():data;return {data:result,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending"},error:null}}};
  const doc={createElement(type){return type==="dialog"?create():el()},body:{append(){}},getElementById(){return statusNode}};
  vm.runInNewContext(gate,{window:win,document:doc});
  return {win,events,dialog:()=>dialog,reserves,logouts:()=>logouts,rpcReads:()=>rpcReads};
@@ -65,4 +65,24 @@ test("country list has all geographic calling regions and normalizes national nu
  for(const [country,phone,expected] of [["FR","06 12 34 56 78","+33612345678"],["TG","90 12 34 56","+22890123456"],["IT","02 12345678","+390212345678"],["US","1 202 555 0123","+12025550123"],["DE","015123456789","+4915123456789"]]){
   const x=fixture(missing);await flush();const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value=country;d.parts.phone.value=phone;await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0]?.p_phone,expected,country);
  }
+});
+
+// The entry barrier is shared with the verified-role/startup events and does not resolve early.
+test("workspace entry stays pending until the server confirms the reservation",async()=>{
+ let resolve;const x=fixture(()=>new Promise(r=>resolve=r));let opened=false;
+ const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{opened=ok;return ok});await flush();assert.equal(opened,false);assert.equal(x.rpcReads(),1);
+ resolve(missing);await flush();assert.equal(opened,false);const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;
+ await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(opened,false);d.parts.actions.last.onclick();assert.equal(await waiting,true);assert.equal(opened,true);
+});
+test("unavailable status blocks workspace, retries, and does not carry an old account through logout",async()=>{
+ let attempts=0;const x=fixture(()=>{if(++attempts===1)throw Error('network');return missing});let opened=false;
+ const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{opened=ok;return ok});await flush();assert.equal(opened,false);assert(x.dialog());
+ x.dialog().parts.retry.onclick();await flush();assert.equal(x.rpcReads(),2);assert.equal(opened,false);assert.equal(x.dialog().parts.prefix.value,'elodie.demo');
+ x.dialog().parts.signout.onclick();assert.equal(await waiting,false);assert.equal(x.dialog(),null);
+});
+test("confirmed pending and verified addresses enter; clients preserve marketplace access",async()=>{
+ for(const data of [{...missing,prefix:'elodie.demo',status:'pending'},{...missing,existingPrefix:'elodie.demo'}]){const x=fixture(data);assert.equal(await x.win.AfriProfessionalIdentity.requireBeforeEntry(),true);assert.equal(x.dialog(),null);}
+ const client=fixture(missing,{mode:'client'});assert.equal(await client.win.AfriProfessionalIdentity.requireBeforeEntry(),true);assert.equal(client.rpcReads(),0);
+ const core=fs.readFileSync('afriflow-core.js','utf8');const enter=core.slice(core.indexOf('function enterApp('),core.indexOf('function logout('));
+ assert.ok(enter.indexOf('await window.AfriProfessionalIdentity.requireBeforeEntry()')<enter.indexOf('renderRoadmap()'));assert.match(enter,/if\(!professionalReady\|\|loggedUserEmail!==email\)return false/);
 });
