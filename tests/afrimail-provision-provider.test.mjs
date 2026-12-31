@@ -54,3 +54,6 @@ test("paginated inventory requires valid complete page tokens",async()=>{
   return response({items:[],has_more:true,page_token:""});
  }}),/provider_inventory_unavailable/);
 });
+
+test("Lark production returns department ID without name; exact configured ID works",async()=>{const rows=await collectInventory({appId:"app",appSecret:"secret",department:"od-123",pilotOpenId:"ou_abc",fetcher:async(url)=>url.includes("/auth/")?auth():url.includes("children")?response({items:[{open_department_id:"od-123"}],has_more:false}):response({items:[inventory[0]],has_more:false})});assert.equal(rows.length,1);});
+test("sparse create response can be reconciled by one exact department read without re-creating",async()=>{let writes=0,reads=0;const r=await provisionContact({...cfg,fetcher:async(url,options)=>{if(url.includes("/auth/"))return auth();if(options.method==="POST"){writes++;return response({user:{open_id:"ou_new"}});}reads++;assert.equal(new URL(url).searchParams.get("department_id"),"od-123");return response({items:[{open_id:"ou_new",email:claim.destination,enterprise_email:claim.prefix+"@afriflow.cc.cd"}],has_more:false});}});assert.equal(r.open_id,"ou_new");assert.equal(writes,1);assert.equal(reads,1);});

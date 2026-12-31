@@ -8,9 +8,12 @@ Deno.serve(async(req)=>{
  let claim:any=null;let backend:Backend|null=null;let providerOpenId:string|null=null;
  try{
   backend=new Backend(env);const user=await backend.user(req);
-  if(!enabled(env)||env("AFRIMAIL_PROVISION_ENABLED")!=="true")return response(req,{status:"unavailable"});
-  const appId=env("AFRIMAIL_LARK_APP_ID"),appSecret=env("AFRIMAIL_LARK_APP_SECRET"),department=env("AFRIMAIL_LARK_MEMBER_DEPARTMENT");
-  const limit=Number(env("AFRIMAIL_PROVISION_FREE_LIMIT"));
+  if(!enabled(env)||env("AFRIMAIL_PROVISION_ENABLED")==="false")return response(req,{status:"unavailable"});
+  // Non-secret, service-role-only configuration; disable even when Lark is configured.
+  const config=await backend.db("afrimail_provision_settings?singleton=eq.true&select=enabled,department_id,free_limit");
+  if(config.length!==1||config[0].enabled!==true)return response(req,{status:"unavailable"});
+  const appId=env("AFRIMAIL_LARK_APP_ID"),appSecret=env("AFRIMAIL_LARK_APP_SECRET"),department=config[0].department_id;
+  const limit=Number(config[0].free_limit);
   if(!appId||!appSecret||!department||!Number.isInteger(limit)||limit<1||limit>20)return response(req,{status:"unavailable"});
   // Ignore all request body fields; identity and address originate only from the
   // authorized database row bound to the authenticated user.

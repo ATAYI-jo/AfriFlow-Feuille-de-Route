@@ -77,10 +77,25 @@ export async function provisionContact({claim, inventory, maxFreeMembers, enable
   if (!result || typeof result.code !== "number" || response.status >= 500) fail("provider_outcome_unknown",true);
   if (!response.ok || result.code !== 0) fail("provider_rejected");
   const contact = result.data?.user;
-  if (!contact || !stringId.test(contact.open_id) || normalized(contact.email) !== identity.personal ||
-      normalized(contact.enterprise_email) !== identity.mailbox ||
-      !Array.isArray(contact.department_ids) || !contact.department_ids.includes(department)) {
-    fail("provider_contact_created_unverified",true);
+  if (!contact || !stringId.test(contact.open_id)) fail("provider_contact_created_unverified",true);
+  // Create response can be sparse; re-read only the target department with
+  // the existing short-lived token. Do not retry the create operation.
+  const exact = row => row?.open_id===contact.open_id && normalized(row.email)===identity.personal && normalized(row.enterprise_email)===identity.mailbox;
+  if (!exact(contact) || !Array.isArray(contact.department_ids) || !contact.department_ids.includes(department)) {
+    if ((typeof contact.email==="string" && normalized(contact.email)!==identity.personal) ||
+        (typeof contact.enterprise_email==="string" && normalized(contact.enterprise_email)!==identity.mailbox)) fail("provider_contact_created_unverified",true);
+    try {
+      let pageToken="",seen=new Set(),matched=false;
+      do {
+        const q=new URLSearchParams({department_id:department,department_id_type:"open_department_id",user_id_type:"open_id",page_size:"50",...(pageToken?{page_token:pageToken}:{})});
+        const rr=await fetcher(BASE+"/contact/v3/users/find_by_department?"+q,{method:"GET",headers:{authorization:"Bearer "+auth.tenant_access_token},redirect:"error",signal:AbortSignal.timeout(15000)});
+        const jj=await rr.json();if(!rr.ok||jj.code!==0||!Array.isArray(jj.data?.items)||typeof jj.data.has_more!=="boolean")fail("provider_contact_created_unverified",true);
+        matched=matched||jj.data.items.some(exact);
+        if(!jj.data.has_more)break;
+        pageToken=jj.data.page_token;if(typeof pageToken!=="string"||!pageToken||seen.has(pageToken)||seen.size>=20)fail("provider_contact_created_unverified",true);seen.add(pageToken);
+      } while(true);
+      if(!matched)fail("provider_contact_created_unverified",true);
+    } catch {fail("provider_contact_created_unverified",true);}
   }
   // The actual mailbox must be verified via individual OAuth. Do not write
   // an enabled afrimail_accounts row or report mailbox_created here.
@@ -114,7 +129,10 @@ export async function collectInventory({appId,appSecret,department,pilotOpenId,f
     return items;
   };
   const departments=await read("/contact/v3/departments/0/children",{department_id_type:"open_department_id",fetch_child:"true"});
-  if(!departments.some(d=>d.open_department_id===department&&d.name==="Membres AfriFlow"))fail("provider_department_unverified");
+  // The released Lark API can return only the open department ID. The configured
+  // ID is independently verified against the admin console. Reject a visible
+  // contradictory name, but do not require a separate name-reading permission.
+  if(!departments.some(d=>d.open_department_id===department&&(!d.name||d.name==="Membres AfriFlow")))fail("provider_department_unverified");
   const ids=new Set(["0"]);
   for(const d of departments){if(!deptPattern.test(d.open_department_id)||ids.has(d.open_department_id))fail("provider_inventory_unavailable");ids.add(d.open_department_id);}
   const users=new Map();
