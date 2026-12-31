@@ -17,7 +17,7 @@ try {
   assert(metrics.scroll<=metrics.client+1,'no horizontal scroll'); assert.equal(metrics.opacity,'1');assert(!/rgba\(/.test(metrics.background),'opaque background');
   const checkbox=await page.locator('[name=consent]').boundingBox();assert(checkbox.width<=23&&checkbox.height<=23,'checkbox must remain compact');
   await page.locator('[name=prefix]').fill('ayikoe.exemple');assert.equal(await page.locator('[data-preview]').textContent(),'ayikoe.exemple@afriflow.cc.cd');
-  await page.locator('[name=job]').fill('Direction commerciale');await page.locator('[name=phoneCountry]').selectOption('TG');await page.locator('[name=phone]').fill('+22890123456');assert.equal(await page.locator('[name=personal]').inputValue(),'demo@invalid.example');
+  await page.locator('[name=job]').fill('Direction commerciale');await page.locator('[name=phoneSearch]').fill('+228');await page.locator('[name=phoneCountry]').selectOption('TG');assert.equal(await page.locator('[data-phone-dial]').textContent(),'+228');await page.locator('[name=phone]').fill('90123456');assert.equal(await page.locator('[name=personal]').inputValue(),'demo@invalid.example');
   if(process.env.AFRI_PRO_UI_SCREENSHOTS){const dir=process.env.AFRI_PRO_UI_SCREENSHOTS;fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,`adresse-${w}-${mode}.png`)});}
   await page.locator('[name=consent]').check();await page.getByRole('button',{name:'Réserver mon adresse'}).click();await page.getByRole('button',{name:'Accéder à AfriFlow'}).waitFor();
   assert.match(await page.locator('[data-status]').textContent(),/attente/);

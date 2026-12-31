@@ -784,3 +784,9 @@ html body #afProfessionalSetup {
 #afProfessionalSetup .af-pro-field input[readonly]{color:var(--af-pro-muted)!important;background:var(--af-pro-soft)!important;cursor:default}
 #afProfessionalSetup select{display:block;width:100%!important;min-height:44px!important;padding:10px 12px!important;font:500 16px/1.3 Montserrat,system-ui,sans-serif!important;color:var(--af-pro-ink)!important;background:var(--af-pro-field)!important;border:1px solid var(--af-pro-border)!important;border-radius:11px!important;box-shadow:none!important}
 #afProfessionalSetup .af-pro-private-note{font-size:11.5px!important;color:var(--af-pro-muted)}
+
+#afProfessionalSetup .af-pro-phone{display:flex;align-items:center;gap:0;min-width:0;background:var(--af-pro-field);border:1px solid var(--af-pro-border);border-radius:11px;overflow:hidden}
+#afProfessionalSetup .af-pro-phone [data-phone-dial]{padding:10px 12px;flex:none;min-width:55px;text-align:center;border-right:1px solid var(--af-pro-border);font-size:14px;font-weight:700;color:var(--af-pro-ink);background:var(--af-pro-soft)}
+#afProfessionalSetup .af-pro-phone input{flex:1 1 0;border:0!important;background:transparent!important;outline:0!important}
+#afProfessionalSetup .af-pro-phone:focus-within{outline:2px solid var(--af-pro-focus);outline-offset:2px}
+#afProfessionalSetup input[type=search]{min-height:42px!important}
