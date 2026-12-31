@@ -647,6 +647,8 @@ function renderCheck(request,failed){
  const live=()=>dialog===d&&current(request.run,request.account,request.sb);
  d.querySelector("[data-signout]").onclick=()=>{if(live())window.logout?.();};
  d.querySelector("[data-retry]").onclick=()=>{if(live())void check(request);};
+ // A native dialog must be connected to the document before showModal().
+ document.body.append(d);
  d.showModal();
 }
 async function check(request){

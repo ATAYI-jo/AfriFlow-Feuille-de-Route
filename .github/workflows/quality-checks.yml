@@ -41,10 +41,11 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Test mandatory professional onboarding independently
+        run: node tests/professional-onboarding.browser.cjs
       - name: Test critical anonymous application shell
-        run: |
-          node --test tests/browser-smoke.cjs
-          node tests/professional-onboarding.browser.cjs
+        if: always()
+        run: node --test tests/browser-smoke.cjs
 
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

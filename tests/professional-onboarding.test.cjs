@@ -11,13 +11,13 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
    form.elements={prefix,job,consent,personal,phone,phoneCountry};form.querySelector=q=>q==="[type=submit]"?submit:actions;form.querySelectorAll=()=>[prefix,job,consent,submit,signout];
    actions.append=function(b){this.last=b;};
    d.querySelector=q=>({"form":form,"[data-preview]":preview,"[data-status]":status,"[data-signout]":signout,"[data-retry]":retry}[q]);
-   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,personal,phone,phoneCountry,preview,status,submit,signout,retry,actions};
+   d.isConnected=false;d.showModal=()=>{if(!d.isConnected)throw Error("InvalidStateError: dialog must be connected");dialog=d;};d.close=()=>{dialog=null;};d.remove=()=>{d.isConnected=false;};d.parts={form,prefix,job,consent,personal,phone,phoneCountry,preview,status,submit,signout,retry,actions};
    return d;
  }
  const statusNode={textContent:email,childNodes:[{nodeType:3,textContent:email}]};
  const win={loggedUserEmail:email,USER_ROLE:role,afriMarketSession:{access_mode:mode},logout(){logouts++;win.loggedUserEmail="";events["afriflow:verified-role"]()},addEventListener(k,v){events[k]=v}};
  win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;const result=typeof data==="function"?await data():data;return {data:result,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending"},error:null}}};
- const doc={createElement(type){return type==="dialog"?create():el()},body:{append(){}},getElementById(){return statusNode}};
+ const doc={createElement(type){return type==="dialog"?create():el()},body:{append(node){node.isConnected=true;}},getElementById(){return statusNode}};
  vm.runInNewContext(gate,{window:win,document:doc});
  return {win,events,dialog:()=>dialog,reserves,logouts:()=>logouts,rpcReads:()=>rpcReads};
 }
