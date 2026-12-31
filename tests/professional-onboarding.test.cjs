@@ -1,0 +1,59 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const source=fs.readFileSync("modules/auth/account-management.js","utf8");
+const gate=source.slice(source.indexOf("// Mandatory reservation only;"));
+const migration=fs.readFileSync("supabase/migrations/20261231145000_professional_identity_onboarding.sql","utf8");
+const flush=()=>new Promise(r=>setImmediate(r));
+function fixture(data,{role="reader",mode="shareholder_approved",email="example@gmail.com"}={}){
+ let dialog=null,reserves=[],logouts=0,events={},rpcReads=0;
+ function el(){return {textContent:"",value:"",disabled:false,checked:false,listeners:{},setAttribute(){},append(){},addEventListener(k,v){this.listeners[k]=v},focus(){},remove(){},querySelectorAll(){return []}}}
+ function create(){
+   const d=el(),form=el(),prefix=el(),job=el(),consent=el(),preview=el(),status=el(),submit=el(),signout=el(),actions=el();
+   form.elements={prefix,job,consent};form.querySelector=q=>q==="[type=submit]"?submit:actions;form.querySelectorAll=()=>[prefix,job,consent,submit,signout];
+   actions.append=function(b){this.last=b;};
+   d.querySelector=q=>({"form":form,"[data-preview]":preview,"[data-status]":status,"[data-signout]":signout}[q]);
+   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,preview,status,submit,signout,actions};
+   return d;
+ }
+ const statusNode={textContent:email,childNodes:[{nodeType:3,textContent:email}]};
+ const win={loggedUserEmail:email,USER_ROLE:role,afriMarketSession:{access_mode:mode},logout(){logouts++;win.loggedUserEmail="";events["afriflow:verified-role"]()},addEventListener(k,v){events[k]=v}};
+ win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;return {data:typeof data==="function"?await data():data,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending"},error:null}}};
+ const doc={createElement(type){return type==="dialog"?create():el()},body:{append(){}},getElementById(){return statusNode}};
+ vm.runInNewContext(gate,{window:win,document:doc});
+ return {win,events,dialog:()=>dialog,reserves,logouts:()=>logouts,rpcReads:()=>rpcReads};
+}
+const missing={eligible:true,required:true,first:"Élodie",last:"Demo"};
+test("approved existing/new member sees compulsory reservation, then continues with pending request",async()=>{
+ const x=fixture(missing);await flush();
+ const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"elodie.demo");
+ let prevented=false;d.listeners.cancel({preventDefault(){prevented=true}});assert(prevented);
+ d.parts.job.value="Comptabilité";d.parts.consent.checked=true;
+ await d.parts.form.listeners.submit({preventDefault(){}});
+ assert.equal(x.reserves.length,1);assert.equal(x.reserves[0].p_prefix,"elodie.demo");
+ assert.match(d.parts.status.textContent,/attente/);assert.equal(x.win.AfriProfessionalIdentity.email(),"");
+ assert.equal(d.parts.actions.last.textContent,"Accéder à AfriFlow");d.parts.actions.last.onclick();assert.equal(x.dialog(),null);
+});
+test("mapped member sees real institutional identity but no modal",async()=>{
+ const x=fixture({...missing,existingPrefix:"elodie.demo"});await flush();assert.equal(x.dialog(),null);assert.equal(x.win.AfriProfessionalIdentity.email(),"elodie.demo@afriflow.cc.cd");
+});
+test("pending request, inactive setting and customer are not blocked",async()=>{
+ for(const data of [{...missing,prefix:"elodie.demo",status:"pending"},{...missing,required:false}]){
+   const x=fixture(data);await flush();assert.equal(x.dialog(),null);
+ }
+ const x=fixture(missing,{mode:"client"});await flush();assert.equal(x.rpcReads(),0);assert.equal(x.dialog(),null);
+});
+test("collaborator gets gate; administrator retains emergency access and logout",async()=>{
+ const m=fixture(missing,{mode:"collaborator"});await flush();assert(m.dialog());
+ m.dialog().parts.signout.onclick();assert.equal(m.logouts(),1);assert.equal(m.dialog(),null);
+ const a=fixture(missing,{role:"admin"});await flush();assert.match(a.dialog().parts.actions.last.textContent,/administrateur/);a.dialog().parts.actions.last.onclick();assert.equal(a.dialog(),null);
+});
+test("slow RPC from a previous user never opens stale onboarding or displays old address",async()=>{
+ let resolve;const x=fixture(()=>new Promise(r=>resolve=r));
+ x.win.loggedUserEmail="";x.events["afriflow:verified-role"]();resolve({...missing,existingPrefix:"elodie.demo"});await flush();
+ assert.equal(x.dialog(),null);assert.equal(x.win.AfriProfessionalIdentity.email(),"");
+});
+test("server migration preserves auth and routes, limits verified public identities to active members and does not flip launch flag",()=>{
+ assert.match(migration,/m\.access_mode in \('shareholder_approved','collaborator'\)/);
+ assert.match(migration,/active_directory_member\(\(select auth\.uid\(\)\)\)/);
+ assert.match(migration,/a\.enabled/);assert.match(migration,/a\.open_id is not null/);
+ assert.doesNotMatch(migration,/update\s+auth\.users|update\s+public\.af_professional_onboarding_settings|drop\s+table/i);
+});

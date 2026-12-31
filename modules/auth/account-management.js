@@ -245,10 +245,11 @@ AFRI.listMembers=async function(purpose){
   // The active directory excludes accounts no longer authorized in the internal workspace.
   // The mail directory uses the existing RLS and recipient set, without city,
   // biography, organization or other fields that it does not display.
-  var fields=purpose==="mail-annuaire"?"email,first_name,last_name,display_name,avatar_kind,avatar_value":"user_id,email,first_name,last_name,display_name,avatar_kind,avatar_value,job_title,department,organization,country,city,bio,updated_at";
+  var fields=purpose==="mail-annuaire"?"email,first_name,last_name,display_name,avatar_kind,avatar_value,professional_email":"user_id,email,first_name,last_name,display_name,avatar_kind,avatar_value,job_title,department,organization,country,city,bio,updated_at,professional_email";
   var r=await SB().from("afriflow_active_member_directory")
     .select(fields)
     .order("display_name",{ascending:true}).limit(500);
+  if(r.error&&r.error.code==="42703")r=await SB().from("afriflow_active_member_directory").select(fields.replace(",professional_email","")).order("display_name",{ascending:true}).limit(500);
   if(r.error)throw r.error;
   return (r.data||[]).map(function(u){
     u.name=u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;return u;
@@ -261,6 +262,14 @@ AFRI.listMemberAvatars=async function(addresses){
   var r=await SB().from("afriflow_member_directory").select("email,avatar_kind,avatar_value").in("email",requested).limit(100);
   if(r.error)throw r.error;
   return (r.data||[]).filter(function(m){return requested.includes(String(m.email||"").toLowerCase());});
+};
+// The server supplies only verified addresses of active members, matched by exact routing key.
+AFRI.listProfessionalAddresses=async function(addresses){
+  var requested=Array.from(new Set((Array.isArray(addresses)?addresses:[]).filter(function(a){return typeof a==="string"&&a.length<=254&&/^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$/i.test(a)}).map(function(a){return a.toLowerCase()}))).slice(0,100);
+  if(!requested.length)return [];
+  var r=await SB().from("afriflow_active_member_directory").select("email,professional_email").in("email",requested).limit(100);
+  if(r.error){if(r.error.code==="42703")return [];throw r.error;}
+  return (r.data||[]).filter(function(m){return requested.includes(String(m.email||"").toLowerCase())&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(String(m.professional_email||""))});
 };
 AFRI.listRequests=async function(){return (await listRows("req:",300)).map(function(r){return r.value})};
 AFRI.setGrants=async function(email,g){var u=await getRow(ukey(email));if(!u)throw new Error("Compte introuvable");u.grants=g;await putRow(ukey(email),u)};
@@ -538,4 +547,84 @@ window.AFRI=AFRI;
     await AFRI.resume();
   }
 })().catch(startupFailure);
+})();
+
+// Mandatory reservation only; the verified auth account and all existing data remain unchanged.
+(function(){
+"use strict";
+let generation=0,dialog=null,checkedOwner="",checkingOwner="",primaryOwner="",primaryAddress="";
+function owner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
+function eligible(){return !!owner()&&owner()!=="afriflow.info@gmail.com"&&(window.USER_ROLE==="admin"||["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));}
+function remove(){if(dialog){dialog.close();dialog.remove();dialog=null;}}
+function validPrefix(value){return /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(value)&&value.length>=3&&value.length<=40;}
+function institutional(value){return typeof value==="string"&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(value);}
+function applyPrimary(account,address){
+ if(account!==owner()||!institutional(address))return;
+ primaryOwner=account;primaryAddress=address;
+ const status=document.getElementById("editStatusIndicator");
+ if(status&&status.textContent.includes(account)){
+  for(const node of Array.from(status.childNodes)){if(node.nodeType===3)node.textContent=node.textContent.replace(account,address);}
+ }
+}
+window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";}});
+function suggestion(info){return [info.first,info.last].map(v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")).filter(Boolean).join(".").slice(0,40);}
+function render(info,account,run,sb){
+ remove();
+ const d=dialog=document.createElement("dialog");d.id="afProfessionalSetup";d.className="af-native-mail-compose";d.setAttribute("aria-labelledby","afProfessionalTitle");
+ d.innerHTML='<header class="af-mail-composer-head"><h2 id="afProfessionalTitle">Votre adresse professionnelle AfriFlow</h2></header><form><p>Choisissez votre identité professionnelle pour AfriFlow. Votre compte, votre ancien accès et vos messages restent inchangés.</p><label>Préfixe de votre adresse<input name="prefix" required maxlength="40" minlength="3" autocomplete="off" autocapitalize="none" spellcheck="false"><span>@afriflow.cc.cd</span></label><p data-preview></p><label>Votre fonction<input name="job" required maxlength="120" minlength="2" autocomplete="organization-title"></label><label><input name="consent" type="checkbox" required> Je confirme cette demande et le maintien de mon adresse actuelle comme moyen de connexion et de récupération.</label><p>Cette demande nécessite une validation et une création effective de la boîte. Elle ne modifie pas encore votre adresse de connexion.</p><p data-status role="status" aria-live="polite"></p><div class="af-mail-compose-actions"><button type="submit" class="p">Réserver mon adresse</button><button type="button" data-signout>Déconnexion</button></div></form>';
+ document.body.append(d);
+ const form=d.querySelector("form"),prefix=form.elements.prefix,job=form.elements.job,consent=form.elements.consent,status=d.querySelector("[data-status]"),submit=form.querySelector("[type=submit]");
+ prefix.value=suggestion(info);job.value=String(info.declaredFunction||"").slice(0,120);
+ function refresh(){d.querySelector("[data-preview]").textContent=validPrefix(prefix.value.trim().toLowerCase())?prefix.value.trim().toLowerCase()+"@afriflow.cc.cd":"";}
+ prefix.addEventListener("input",refresh);refresh();
+ const live=()=>dialog===d&&run===generation&&account===owner()&&window.__sb===sb&&eligible();
+ d.addEventListener("cancel",e=>e.preventDefault());
+ d.querySelector("[data-signout]").onclick=()=>{if(live())window.logout?.();};
+ if(window.USER_ROLE==="admin"){
+   const emergency=document.createElement("button");emergency.type="button";emergency.textContent="Continuer sans configurer (administrateur)";
+   emergency.onclick=()=>{if(live())remove();};form.querySelector(".af-mail-compose-actions").append(emergency);
+ }
+ form.addEventListener("submit",async e=>{
+   e.preventDefault();if(!live()||submit.disabled)return;
+   const p=prefix.value.trim().toLowerCase(),f=job.value.trim();
+   if(!validPrefix(p)||f.length<2||f.length>120||!consent.checked){status.textContent="Vérifiez votre préfixe, votre fonction et la confirmation.";return;}
+   let saved=false;submit.disabled=true;status.textContent="Enregistrement de votre demande…";
+   try{
+     const r=await sb.rpc("af_professional_onboarding_reserve",{p_prefix:p,p_function:f,p_consent:true});
+     if(!live())return;
+     if(r.error||!r.data||r.data.prefix!==p){status.textContent="Adresse non disponible ou demande invalide. Choisissez un autre préfixe.";return;}
+     if(r.data.existingPrefix===p)applyPrimary(account,p+"@afriflow.cc.cd");
+     saved=true;status.textContent="Demande enregistrée. Votre boîte reste en attente de création et validation.";form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+     const next=document.createElement("button");next.type="button";next.textContent="Accéder à AfriFlow";next.className="p";next.onclick=()=>{if(live())remove();};form.querySelector(".af-mail-compose-actions").append(next);
+   }catch{if(live())status.textContent="Service temporairement indisponible. Réessayez.";}
+   finally{if(live()&&!saved)submit.disabled=false;}
+ });
+ d.showModal();prefix.focus();
+}
+async function inspect(){
+ let account=owner();
+ if(!eligible()){++generation;checkedOwner=checkingOwner=primaryOwner=primaryAddress="";remove();return;}
+ if(account===checkedOwner||account===checkingOwner)return;
+ const sb=window.__sb,run=++generation;if(!sb?.rpc)return;
+ remove();checkingOwner=account;
+ try{
+  const r=await sb.rpc("af_professional_onboarding_status");
+  if(run!==generation||account!==owner()||sb!==window.__sb||!eligible())return;
+  if(r.error||!r.data||!r.data.eligible)return;
+  checkedOwner=account;
+  if(r.data.existingPrefix){applyPrimary(account,r.data.existingPrefix+"@afriflow.cc.cd");return;}
+  if(r.data.prefix){
+   // A previous reservation is never silently mutated after a recovery-email change.
+   // Preserve access; an administrator must review before provisioning.
+   if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur.");
+   return;
+  }
+  if(!r.data.required)return; // A persisted request releases the gate; it is not an active mailbox.
+  render(r.data,account,run,sb);
+ }catch{}finally{if(run===generation)checkingOwner="";}
+}
+window.addEventListener("afriflow:verified-role",inspect);
+window.addEventListener("online",inspect);
+window.addEventListener("afriflow:startup-ready",inspect);
+if(window.loggedUserEmail)void inspect();
 })();

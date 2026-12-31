@@ -320,6 +320,16 @@ function openMsg(i,linked){
   var x=W[i];if(!x)return;var v=x.value,h=msgHost();++mailEpoch;
   var grp=v.group&&v.group.length>1?'<p style="color:var(--muted);margin:0 0 8px;font-size:.9rem">Envoyé à '+v.group.length+' personnes : '+esc(v.group.join(", "))+'</p>':'';
   h.innerHTML='<div class="toolbar"><b>'+urgentBadge(v)+messageTitle(v)+'</b><div class="toolbar-actions"><button type="button" id="mBack">'+(linked?"Fermer":"← Retour")+'</button>'+(tab!=="out"&&!linked?'<button type="button" class="p" id="mRep">Répondre</button>':'')+'</div></div><div class="journal-article" id="mRead"><p style="color:var(--muted);margin-top:0">'+(tab!=="out"?"De : "+esc(v.fromName||v.from)+" ("+esc(v.from)+")":"À : "+esc(v.to))+' · '+fdt(v.ts)+'</p>'+grp+'<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(v.body)+'</div>'+(v.att?'<div id="mAtt"><small style="color:var(--muted)">Chargement des pièces jointes…</small></div>':'')+'</div>';
+  // Resolve institutional display addresses from the server; never alter routing keys.
+  var readPane=$("mRead"),readOwner=me(),readEpoch=mailEpoch,readTab=tab,recipients=String(v.to||"").split(",").map(function(a){return a.trim()}).filter(Boolean);
+  if(window.AFRI?.listProfessionalAddresses)window.AFRI.listProfessionalAddresses([v.from].concat(recipients,Array.isArray(v.group)?v.group:[])).then(function(rows){
+    if(readOwner!==me()||readEpoch!==mailEpoch||readPane!==$("mRead")||!readPane?.isConnected)return;
+    var mapped=new Map(rows.map(function(r){return [String(r.email||"").toLowerCase(),r.professional_email]}));
+    function address(a){return mapped.get(String(a||"").toLowerCase())||a}
+    var head=readPane.firstElementChild;
+    if(head)head.textContent=(readTab!=="out"?"De : "+String(v.fromName||v.from)+" ("+address(v.from)+")":"À : "+recipients.map(address).join(", "))+" · "+fdt(v.ts);
+    if(Array.isArray(v.group)&&v.group.length>1&&head?.nextElementSibling)head.nextElementSibling.textContent="Envoyé à "+v.group.length+" personnes : "+v.group.map(address).join(", ");
+  }).catch(function(){});
   $("mBack").onclick=function(){if(linked)closeMessages();else window.renMsg()};
   if($("mRep"))$("mRep").onclick=function(){compose(v.from,"Re : "+String(v.subject||"").replace(/^Re : /,""))};
   if(tab!=="out"&&!v.read){v.read=true;S().from(T()).update({value:v}).eq("key",x.key).then(function(){poll()})}
@@ -366,12 +376,12 @@ async function compose(to,subj){
     $("mList").innerHTML=L.length?L.map(function(u){
       // Embedded composer labels and values contain no personal addresses.
       var value=embedded?String(U.indexOf(u)):u.email;
-      return '<label class="rq"><input type="checkbox" value="'+esc(value)+'"'+(sel[u.email]?' checked':'')+'> '+(embedded?esc(recipientName(u)):esc(u.name||u.email)+(u.name&&u.name!==u.email?' · '+esc(u.email):''))+'</label>';
+      return '<label class="rq"><input type="checkbox" value="'+esc(value)+'"'+(sel[u.email]?' checked':'')+'> '+(embedded?esc(recipientName(u))+(u.professional_email?' · '+esc(u.professional_email):''):esc(u.name||u.professional_email||u.email)+(u.name&&u.name!==u.email?' · '+esc(u.professional_email||u.email):''))+'</label>';
     }).join(""):'<small style="color:var(--muted)">'+(U.length?"Aucun résultat.":"Aucun autre compte inscrit pour le moment.")+'</small>';
     cnt();
   }
   function cnt(){var n=Object.keys(sel).length;$("mCnt").textContent=n?"· "+n+" sélectionné"+(n>1?"s":""):""}
-  function recipientQuery(u){return (embedded?recipientName(u):String(u.name||"")+" "+u.email).toLowerCase();}
+  function recipientQuery(u){return (embedded?recipientName(u)+" "+String(u.professional_email||""):String(u.name||"")+" "+String(u.professional_email||u.email)).toLowerCase();}
   list.onchange=function(e){
     var c=e.target;if(!currentSearch()||searchTimer!==null||c.type!=="checkbox")return;
     var recipient=embedded&&/^\d+$/.test(c.value)?U[+c.value]?.email:embedded?null:c.value;

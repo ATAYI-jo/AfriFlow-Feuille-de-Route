@@ -141,13 +141,14 @@ function directoryMembers(data,account){
    if(!m)return;var address=String(m.email||"").trim().toLowerCase();
    if(!address||address===account||seen.has(address)||!validRecipients([address]))return;
    var photo=window.AfriAvatar?window.AfriAvatar.source(m.avatar_kind,m.avatar_value):(m.avatar_kind==="photo"&&typeof m.avatar_value==="string"&&m.avatar_value.length<=3000000&&/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(m.avatar_value)?m.avatar_value:"");
-   seen.add(address);result.push({address:address,name:directoryName(m),photo:photo});
+   var professional=String(m.professional_email||"").toLowerCase();if(!/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(professional))professional="";
+   seen.add(address);result.push({address:address,name:directoryName(m),photo:photo,professionalEmail:professional});
  });
  return result;
 }
 function directoryVisible(s){
  var d=s.directory,query=d.all?"":directorySearch(q(s,"[data-mail-search]").value);
- return d.members.filter(function(m){return !query||directorySearch(m.name).includes(query);});
+ return d.members.filter(function(m){return !query||directorySearch(m.name+" "+(m.professionalEmail||"")).includes(query);});
 }
 function closeDirectory(s,restoreFocus){
  var d=s?.directory;if(!d)return;
@@ -186,7 +187,7 @@ function directoryDraw(s){
    card.setAttribute("aria-label",(d.multi?"Sélectionner ":"Écrire à ")+m.name);
    if(d.multi)card.setAttribute("aria-pressed",String(d.selected.has(m.address)));
    var identity=node("span");identity.className="af-mail-directory-identity";identity.append(node("strong",m.name));
-   identity.append(node("small","Membre AfriFlow"));
+   identity.append(node("small",m.professionalEmail||"Membre AfriFlow"));
    var action=node("span",d.multi?(d.selected.has(m.address)?"✓":"○"):"›");action.className="af-mail-directory-action";action.setAttribute("aria-hidden","true");
    card.append(directoryAvatar(m),identity,action);list.append(card);
  });
@@ -289,6 +290,16 @@ async function loadFolder(s,folder,more){
    finally{if(valid(s)&&seq===s.listSeq){source.loading=false;rebuildRows(s);}}
  }));
 }
+async function verifiedMessageAddresses(m){
+ const map=new Map();
+ if(m.origin!=="internal"||typeof window.AFRI?.listProfessionalAddresses!=="function")return map;
+ const addresses=[senderAddress(m),...(Array.isArray(m.to)?m.to:[])];
+ try{for(const r of await window.AFRI.listProfessionalAddresses(addresses)){
+   const address=String(r.email||"").toLowerCase(),professional=String(r.professional_email||"");
+   if(addresses.some(a=>String(a||"").toLowerCase()===address)&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(professional))map.set(address,professional);
+ }}catch{}
+ return map;
+}
 async function openMessage(s,row){
  if(!valid(s)||(row.origin!=="internal"&&s.status!=="connected"))return;closeDirectory(s,false);var seq=++s.readSeq;
  s.selected=row;displayRows(s);
@@ -298,13 +309,16 @@ async function openMessage(s,row){
    if(!valid(s)||seq!==s.readSeq)return;
    if(!m||typeof m.id!=="string"||m.id!==row.id)throw Error("unavailable");
    m=Object.assign({},m,{origin:row.origin});
+   const identities=await verifiedMessageAddresses(m);
+   if(!valid(s)||seq!==s.readSeq)return;
+   const displayAddress=a=>identities.get(String(a||"").toLowerCase())||a;
    panel.replaceChildren();
    panel.append(iconButton("Retour aux courriers","back",function(){q(s,".af-mail-work").classList.remove("reading-open");},"af-mail-mobile-back"));
    var h=node("h2",m.subject||"(Sans objet)");panel.append(h);
    var card=node("article");card.className="af-mail-reading-card";panel.append(card);
    var meta=node("div");meta.className="af-native-mail-meta";
    var avatar=senderPortrait(s,m,"af-mail-avatar");
-   var info=node("div");info.className="af-mail-sender";info.append(node("strong",sender(m)),node("small",m.from||""),node("small","À : "+(Array.isArray(m.to)?m.to.join(", "):m.to||"")));
+   var info=node("div");info.className="af-mail-sender";info.append(node("strong",sender(m)),node("small",identities.get(senderAddress(m))||m.from||""),node("small","À : "+(Array.isArray(m.to)?m.to.map(displayAddress).join(", "):m.to||"")));
    var dt=node("time",date(m.date));dt.className="af-mail-time";meta.append(avatar,info,dt);card.append(meta);
    var body=node("div",m.body_text||"Ce courrier ne contient pas de texte affichable.");body.className="af-native-mail-text";card.append(body);
    if(Array.isArray(m.attachments)&&m.attachments.length){var attachments=node("div");attachments.className="af-native-mail-attachments";attachments.append(node("h3","Pièces jointes"));m.attachments.forEach(function(a){var b=button(String(a.name||"Pièce jointe")+(m.origin==="internal"?" · Télécharger":" · Téléchargement indisponible"),function(){if(m.origin==="internal")window.AfriInternalHistory.download(m.id,a.id).catch(function(e){notice(s,"Pièce jointe indisponible.");});});b.disabled=m.origin!=="internal";attachments.append(b);});card.append(attachments);}
@@ -343,10 +357,10 @@ function chooseRecipients(s){
  function live(){return valid(s)&&s.composer===d&&d.isConnected;}
  function render(){
    if(!live())return;list.replaceChildren();var query=directorySearch(search.value);
-   members.filter(m=>!query||directorySearch(m.name).includes(query)).forEach(function(m){
+   members.filter(m=>!query||directorySearch(m.name+" "+(m.professionalEmail||"")).includes(query)).forEach(function(m){
      var card=button("",function(){if(!live())return;if(selected.has(m.address))selected.delete(m.address);else selected.add(m.address);error.textContent="";render();},"af-mail-recipient-member");
      card.setAttribute("aria-pressed",String(selected.has(m.address)));card.setAttribute("aria-label","Sélectionner "+m.name);
-     card.append(directoryAvatar(m),node("strong",m.name),node("span",selected.has(m.address)?"✓":"○"));list.append(card);
+     card.append(directoryAvatar(m),node("strong",m.name+(m.professionalEmail?" · "+m.professionalEmail:"")),node("span",selected.has(m.address)?"✓":"○"));list.append(card);
    });count.textContent=selected.size+" sélectionné"+(selected.size>1?"s":"");
    next.disabled=!loaded||(!selected.size&&!external.value.trim());
  }
