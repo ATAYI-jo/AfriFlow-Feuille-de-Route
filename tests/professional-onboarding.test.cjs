@@ -7,11 +7,11 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
  let dialog=null,reserves=[],logouts=0,events={},rpcReads=0;
  function el(){return {textContent:"",value:"",disabled:false,checked:false,listeners:{},setAttribute(){},append(){},addEventListener(k,v){this.listeners[k]=v},focus(){},remove(){},querySelectorAll(){return []}}}
  function create(){
-   const d=el(),form=el(),prefix=el(),job=el(),consent=el(),preview=el(),status=el(),submit=el(),signout=el(),actions=el();
-   form.elements={prefix,job,consent};form.querySelector=q=>q==="[type=submit]"?submit:actions;form.querySelectorAll=()=>[prefix,job,consent,submit,signout];
+   const d=el(),form=el(),prefix=el(),job=el(),consent=el(),personal=el(),phone=el(),phoneCountry=el(),preview=el(),status=el(),submit=el(),signout=el(),actions=el();
+   form.elements={prefix,job,consent,personal,phone,phoneCountry};form.querySelector=q=>q==="[type=submit]"?submit:actions;form.querySelectorAll=()=>[prefix,job,consent,submit,signout];
    actions.append=function(b){this.last=b;};
    d.querySelector=q=>({"form":form,"[data-preview]":preview,"[data-status]":status,"[data-signout]":signout}[q]);
-   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,preview,status,submit,signout,actions};
+   d.showModal=()=>{dialog=d;};d.close=()=>{dialog=null;};d.parts={form,prefix,job,consent,personal,phone,phoneCountry,preview,status,submit,signout,actions};
    return d;
  }
  const statusNode={textContent:email,childNodes:[{nodeType:3,textContent:email}]};
@@ -28,7 +28,7 @@ test("approved existing/new member sees compulsory reservation, then continues w
  let prevented=false;d.listeners.cancel({preventDefault(){prevented=true}});assert(prevented);
  d.parts.job.value="Comptabilité";d.parts.consent.checked=true;
  await d.parts.form.listeners.submit({preventDefault(){}});
- assert.equal(x.reserves.length,1);assert.equal(x.reserves[0].p_prefix,"elodie.demo");
+ assert.equal(x.reserves.length,1);assert.equal(x.reserves[0].p_prefix,"elodie.demo");assert.equal(x.reserves[0].p_phone,null);assert.equal(d.parts.personal.value,"example@gmail.com");
  assert.match(d.parts.status.textContent,/attente/);assert.equal(x.win.AfriProfessionalIdentity.email(),"");
  assert.equal(d.parts.actions.last.textContent,"Accéder à AfriFlow");d.parts.actions.last.onclick();assert.equal(x.dialog(),null);
 });
@@ -57,3 +57,6 @@ test("server migration preserves auth and routes, limits verified public identit
  assert.match(migration,/a\.enabled/);assert.match(migration,/a\.open_id is not null/);
  assert.doesNotMatch(migration,/update\s+auth\.users|update\s+public\.af_professional_onboarding_settings|drop\s+table/i);
 });
+
+test("private international phone and country saved; mismatched prefix rejected",async()=>{const x=fixture(missing);await flush();const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value="TG";d.parts.phone.value="+33 612345678";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves.length,0);d.parts.phone.value="+228 90 12 34 56";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0].p_phone,"+22890123456");assert.equal(x.reserves[0].p_country,"TG");assert(!("p_email" in x.reserves[0]));});
+test("private contacts require own authenticated reservation and do not enable notifications",()=>{const sql=fs.readFileSync("supabase/migrations/20261231172500_professional_contact_details.sql","utf8");assert.match(sql,/auth\.uid\(\)/);assert.match(sql,/enable row level security/);assert.match(sql,/revoke all on public\.af_professional_contact_details from public,anon,authenticated/);assert.match(sql,/sms_opt_in boolean not null default false/);assert.match(sql,/whatsapp_opt_in boolean not null default false/);});

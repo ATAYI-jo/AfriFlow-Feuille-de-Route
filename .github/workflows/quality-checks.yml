@@ -42,7 +42,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Test critical anonymous application shell
-        run: node --test tests/browser-smoke.cjs
+        run: |
+          node --test tests/browser-smoke.cjs
+          node tests/professional-onboarding.browser.cjs
 
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
