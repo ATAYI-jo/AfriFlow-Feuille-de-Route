@@ -267,12 +267,29 @@ setTimeout(refreshPartnerUnread,3500);
 setInterval(function(){if(!document.hidden)refreshPartnerUnread()},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshPartnerUnread()});
 // AfriMail opens the native AfriFlow mailbox. OAuth only starts from the dedicated user action.
-var mailVerifiedOwner="",mailVerifiedRole="";
+var mailVerifiedOwner="",mailVerifiedRole="",navUnreadOwner="",navUnreadCount=0;
 function mailOwner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
 function afriMailAllowed(){
   return !!mailVerifiedOwner&&mailVerifiedOwner===mailOwner()&&mailVerifiedRole===window.USER_ROLE&&
     (mailVerifiedRole==="admin"||(["reader","editor"].includes(mailVerifiedRole)&&window.afriMarketSession?.access_mode==="shareholder_approved"));
 }
+// Only the current authenticated member’s exact internal count is shown.
+function mailBadgeLabel(count){return count>99?"99+":String(count);}
+function currentMailUnread(){return navUnreadOwner===mailOwner()?navUnreadCount:0;}
+function mailBadgeHTML(){var count=currentMailUnread();return '<span class="af-mail-nav-count" data-mail-nav-count aria-hidden="true"'+(count?'':' hidden')+'>'+mailBadgeLabel(count)+'</span>';}
+function paintMailNavUnread(){
+  var count=currentMailUnread();document.querySelectorAll('#navList .nv[data-id="afrimail"],#navList .nv[data-id="messages"]').forEach(function(b){
+    var badge=b.querySelector('[data-mail-nav-count]');if(!badge)return;
+    badge.textContent=mailBadgeLabel(count);badge.hidden=!count;
+    var name=b.dataset.id==="afrimail"?"AfriMail":"Messagerie";
+    b.setAttribute("aria-label",name+(count?" · "+count+" message"+(count===1?"":"s")+" interne"+(count===1?"":"s")+" non lu"+(count===1?"":"s"):""));
+    b.title=count?(count+" message"+(count===1?"":"s")+" interne"+(count===1?"":"s")+" non lu"+(count===1?"":"s")):name;
+  });
+}
+window.addEventListener("afriflow:internal-unread",function(event){
+  var detail=event.detail||{},account=mailOwner();if(!account||detail.account!==account)return;
+  navUnreadOwner=account;navUnreadCount=Number.isSafeInteger(detail.count)&&detail.count>0?detail.count:0;paintMailNavUnread();
+});
 function restoreAfriMailCallback(){
   if(!afriMailAllowed()||!window.AfriMail)return;
   try{
@@ -284,6 +301,7 @@ function restoreAfriMailCallback(){
 }
 window.addEventListener("afriflow:verified-role",function(event){
   var previous=mailVerifiedOwner;
+  if(navUnreadOwner!==mailOwner()){navUnreadOwner="";navUnreadCount=0;}
   mailVerifiedOwner=mailOwner();mailVerifiedRole=String(event.detail?.role||"");
   if(previous&&previous!==mailVerifiedOwner||!afriMailAllowed())window.AfriMail?.close();
   buildNav();if(!restoreAfriMailCallback()&&!viewRestored)restorePreviousView();
@@ -295,14 +313,15 @@ function buildNav(){
   else base.push({id:"messages",n:"Messagerie"});
   if(isAdmin()){base.push({id:"partners",n:"Partenaires"});base.push({id:"admin",n:"Administration"})}
   var nb=base.length,h=""; base.concat(X.nav).forEach(function(it,i){
-    var badge=(it.id==="admin"&&AF_PEND)?' ('+AF_PEND+')':''; if(it.id==="messages"&&window.MSG_UNREAD)badge=' ('+window.MSG_UNREAD+')';if(it.id==="partners"&&isAdmin()&&AF_PARTNER_UNREAD)badge=' ('+AF_PARTNER_UNREAD+')';
+    var badge=(it.id==="admin"&&AF_PEND)?' ('+AF_PEND+')':'';if(it.id==="partners"&&isAdmin()&&AF_PARTNER_UNREAD)badge=' ('+AF_PARTNER_UNREAD+')';
     if(i<nb&&it.id==="afrimail"){
-      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed><svg class="af-mail-nav-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.2c0-1 .6-1.6 1.5-1.9l15.3-4.1c1-.3 1.8.3 1.8 1.4 0 1.3-.6 2.2-1.7 2.8l-7.4 5c-.6.4-1.4.4-2 0L4.1 8.7m17.5-2.9v12.7c0 1.2-.9 2.2-2.1 2.2H5.2c-1.2 0-2.2-1-2.2-2.2V9.2m1 9.5 9.9-5.7"/></svg>AfriMail</button></div>';
+      h+='<div class="nvr af-mail-row"><button type="button" class="nv'+(cur==="afrimail"?' on':'')+'" data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark" src="/assets/afrimail/ribbon-symbol-d302ad86ed2e9b07.png" alt="" width="42" height="42" aria-hidden="true"><span class="af-mail-nav-name">AfriMail</span>'+mailBadgeHTML()+'</button></div>';
       return;
     }
-    h+='<div class="nvr'+(it.id==="home"?' nvr-home':it.history?' af-mail-history-row':'')+'"><button type="button" class="nv'+(it.id===cur?' on':'')+'" data-id="'+esc(it.id)+'"'+(it.history?' data-afrimail-fixed data-afrimail-history':'')+'>'+esc(it.n)+badge+'</button>'+(i>=nb&&isAdmin()?'<button type="button" class="nx" data-del="'+esc(it.id)+'" aria-label="Supprimer '+esc(it.n)+'">✕</button>':'')+'</div>';
+    h+='<div class="nvr'+(it.id==="home"?' nvr-home':it.history?' af-mail-history-row':'')+'"><button type="button" class="nv'+(it.id===cur?' on':'')+'" data-id="'+esc(it.id)+'"'+(it.history?' data-afrimail-fixed data-afrimail-history':'')+'>'+esc(it.n)+badge+(it.id==="messages"?mailBadgeHTML():"")+'</button>'+(i>=nb&&isAdmin()?'<button type="button" class="nx" data-del="'+esc(it.id)+'" aria-label="Supprimer '+esc(it.n)+'">✕</button>':'')+'</div>';
   });
   $("navList").innerHTML=h;
+  paintMailNavUnread();
   renderMarketplaceLabel();
   $("admBox").innerHTML=isAdmin()?'<button type="button" class="p" id="addNav">＋ Ajouter un élément</button>':
     window.loggedUserEmail?'<button type="button" class="p" id="fdrFooter">Échéances et alertes</button>':'';

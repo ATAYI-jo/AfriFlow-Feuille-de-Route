@@ -8,7 +8,7 @@ test("AfriMail opens an in-app route only after verified role; approved mark, no
  assert.match(workspace,/mailVerifiedRole==="admin"\|\|\(\["reader","editor"\]\.includes\(mailVerifiedRole\)&&window.afriMarketSession\?\.access_mode==="shareholder_approved"\)/);
  assert.match(workspace,/window.addEventListener\("afriflow:verified-role"/);
  assert.match(workspace,/if\(id==="afrimail"&&!afriMailAllowed\(\)\)/);
- assert.match(workspace,/data-id="afrimail" data-afrimail-fixed><svg class="af-mail-nav-mark"[^>]+><path[^>]+><\/svg>AfriMail<\/button>/);
+ assert.match(workspace,/data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark" src="\/assets\/afrimail\/ribbon-symbol-[a-f0-9]+\.png"[^>]+><span class="af-mail-nav-name">AfriMail<\/span>/);
  assert.doesNotMatch(workspace,/href=.*larksuite|AF_MAIL_SYMBOL|data-afrimail-play/);
  assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving\}\)/);
 });
@@ -65,4 +65,28 @@ test("AfriMail status exposes professional folders only to a server-mapped accou
  assert.match(native,/if\(!hasLark&&!internalAvailable\(s.folder\)\)s.folder="INBOX"/);
  assert.match(native,/s.folders=folders.filter\(function\(f\)\{return s.hasLark\|\|internalAvailable\(f\[0\]\)/);
  assert.match(native,/if\(!LARK_ALLOWED\)throw Error\("disabled"\)/);
+});
+
+test("Sidebar uses exact current-account unread count, 99+ overflow and no duplicated label",()=>{
+ assert.match(workspace,/count>99\?"99\+":String\(count\)/);
+ assert.match(workspace,/detail.account!==account\)return/);
+ assert.match(workspace,/navUnreadOwner===mailOwner\(\)/);
+ assert.match(workspace,/mailBadgeHTML\(\)/);
+ assert.match(mail,/select\("key",\{count:"exact",head:true\}\)/);
+ assert.match(mail,/!b.querySelector\("\[data-mail-nav-count\]"\)/);
+ assert.match(fs.readFileSync("modules/messaging/afrimail.css","utf8"),/af-mail-nav-count\[hidden\]\{display:none!important\}/);
+});
+test("Unread counter renders 1, 99 and 99+; ignores another user's event and clears when account changes",()=>{
+ const vm=require("node:vm"),callbacks={},badge={hidden:true,textContent:""},attrs={},button={dataset:{id:"afrimail"},querySelector(){return badge},setAttribute(k,v){attrs[k]=v}};
+ const context={window:{loggedUserEmail:"a@example.invalid",addEventListener:(n,fn)=>callbacks[n]=fn},document:{querySelectorAll:()=>[button]}};
+ vm.runInNewContext(workspace.slice(workspace.indexOf('var mailVerifiedOwner='),workspace.indexOf('function restoreAfriMailCallback()')),context);
+ const update=count=>callbacks["afriflow:internal-unread"]({detail:{account:"a@example.invalid",count}});
+ update(1);assert.equal(badge.textContent,"1");assert.equal(badge.hidden,false);assert.equal(attrs["aria-label"],"AfriMail · 1 message interne non lu");
+ update(99);assert.equal(badge.textContent,"99");
+ update(100);assert.equal(badge.textContent,"99+");
+ callbacks["afriflow:internal-unread"]({detail:{account:"b@example.invalid",count:2}});
+ assert.equal(badge.textContent,"99+");
+ context.window.loggedUserEmail="b@example.invalid";
+ vm.runInNewContext("paintMailNavUnread()",context);
+ assert.equal(badge.hidden,true);
 });
