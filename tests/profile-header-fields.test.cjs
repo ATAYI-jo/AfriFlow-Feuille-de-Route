@@ -33,7 +33,7 @@ test("login header requests five columns and cannot populate private form state"
  assert.equal(h.nodes.sideGreeting.textContent,"Hey Jo");
  assert.match(h.nodes.sideAvatar.innerHTML,/data:image\/png;base64,AAA=/);
  assert.equal(h.nodes.sideAvatar.dataset.profileOwner,h.account.email);
- assert.equal(h.nodes.profileReminder.hidden,false);
+ assert.equal(h.nodes.profileReminder.hidden,true);assert.equal(h.nodes.profileReminder.innerHTML,"");
 });
 test("explicit profile opening retains every field actually used by the form and holder card",async()=>{
  const h=harness();await h.api.loadHeader();await h.api.load();
@@ -65,3 +65,5 @@ test("startup and periodic paths use the lightweight loader; opening stays full"
  assert.match(profile,/try\{await load\(run\);if\(live\(\)\)profilePage\(\)/);
  assert.doesNotMatch(profile,/\.select\("\*"\)/);
 });
+
+test("retired reminder stays hidden for incomplete profiles, editing remains available",async()=>{const h=harness();h.p.profile_due_at=new Date(Date.now()+15*86400000).toISOString();await h.api.loadHeader();assert.equal(h.nodes.profileReminder.hidden,true);await h.api.load();assert.equal(h.api.getCurrent().profile.profile_completed_at,null);assert.doesNotMatch(read("modules/roadmap/timeline.js"),/Profil à compléter/);});

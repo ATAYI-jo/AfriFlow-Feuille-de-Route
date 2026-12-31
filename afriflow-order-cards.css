@@ -108,7 +108,6 @@ body :is(#afCODList,#afCODAdmin) .af-cod-cancel{background:transparent!important
   .fdr[data-fdr-view] .fdr-act button{min-height:44px;white-space:normal}
   .fdr-mobile-shortcuts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
   .fdr-mobile-shortcuts button{display:none;flex:1 1 auto;font-size:.78rem;min-height:44px;padding:8px 10px;white-space:normal}
-  body:has(#profileReminder:not([hidden])) .fdr-mobile-shortcuts [data-fdr-shortcut="profileReminder"],
   body:has(#memberHub:not([hidden])) .fdr-mobile-shortcuts [data-fdr-shortcut="memberHub"],
   body:has(#aiBtn:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) .fdr-mobile-shortcuts [data-fdr-shortcut="aiBtn"]{display:block}
   body:has(#viewHost:not([style*="display: none"]):not([style*="display:none"])>.fdr[data-fdr-view]) #profileReminder,
@@ -119,3 +118,6 @@ body :is(#afCODList,#afCODAdmin) .af-cod-cancel{background:transparent!important
   .fdr[data-fdr-view] .fdr-form{grid-template-columns:minmax(0,1fr)}
   .fdr[data-fdr-view] .fdr-pin{padding-inline:12px!important}
 }
+
+/* Never present the retired profile reminder, including stale in-memory markup. */
+#profileReminder,.fdr-mobile-shortcuts [data-fdr-shortcut="profileReminder"]{display:none!important}

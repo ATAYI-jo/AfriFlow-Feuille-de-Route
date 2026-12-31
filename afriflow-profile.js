@@ -44,14 +44,13 @@ function updateHeader(p,d,user){
     fallback.style.cssText="display:grid;place-items:center;width:100%;height:100%;background:#c9e6d8;color:#175c39;font-weight:700;font-size:26px";
     portrait.replaceWith(fallback);
   },{once:true});
-  var incomplete=shareholderProfileRequired()&&!(p&&p.profile_completed_at);if(b)b.classList.toggle("needs-profile",!!window.loggedUserEmail&&incomplete);
-  updateReminder(incomplete,p&&p.profile_due_at);
+  if(b)b.classList.toggle("needs-profile",false);
+  removeProfileReminder();
   updateIdentityCapsule(p||{},d||{},user);
 }
-function updateReminder(incomplete,due){
-  var r=$("profileReminder");if(!r){r=document.createElement("button");r.type="button";r.id="profileReminder";r.className="profile-reminder";r.onclick=open;document.body.appendChild(r)}
-  r.hidden=!incomplete||!window.loggedUserEmail;if(r.hidden)return;
-  r.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span><strong>Profil à compléter</strong><span>'+esc(dayText(due||new Date(Date.now()+15*86400000).toISOString()))+' Cliquez pour ouvrir le questionnaire.</span></span>';
+// The member can still open and edit their profile; no persistent reminder banner.
+function removeProfileReminder(){
+  var r=$("profileReminder");if(r){r.hidden=true;r.innerHTML="";r.remove?.();}
 }
 // The sidebar only needs five columns. Keep private form data out of
 // the startup path; load it only on an explicit profile opening.

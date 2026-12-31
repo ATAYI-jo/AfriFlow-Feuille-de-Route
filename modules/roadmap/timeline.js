@@ -315,7 +315,7 @@ function renderDeadlinePage(){
   var form=deadlineForm();
   if(form)openSet.dl=true;
   var urgent=cache.some(function(i){return !i.done&&daysLeft(i.due)<=7});
-  $("viewHost").innerHTML='<div class="fdr" data-fdr-view="'+(deadlineOnly?"deadlines":"marketing")+'"><div class="fdr-hero"><h2>Échéances et alertes</h2><p>Suivez les actions à venir et les rappels AfriFlow.</p></div><div class="fdr-mobile-shortcuts" aria-label="Raccourcis"><button type="button" data-fdr-shortcut="profileReminder">Profil à compléter</button><button type="button" data-fdr-shortcut="memberHub">Membres</button><button type="button" data-fdr-shortcut="aiBtn">Assistance</button></div>'+bar("dl","Échéances et alertes","…","…","var(--todo)",form+'<div id="fdrDl"></div>',{open:urgent,metaId:"fdrDlMeta",tagId:"fdrDlTag"})+'</div>';
+  $("viewHost").innerHTML='<div class="fdr" data-fdr-view="'+(deadlineOnly?"deadlines":"marketing")+'"><div class="fdr-hero"><h2>Échéances et alertes</h2><p>Suivez les actions à venir et les rappels AfriFlow.</p></div><div class="fdr-mobile-shortcuts" aria-label="Raccourcis"><button type="button" data-fdr-shortcut="memberHub">Membres</button><button type="button" data-fdr-shortcut="aiBtn">Assistance</button></div>'+bar("dl","Échéances et alertes","…","…","var(--todo)",form+'<div id="fdrDl"></div>',{open:urgent,metaId:"fdrDlMeta",tagId:"fdrDlTag"})+'</div>';
   $("viewHost").onclick=onClick;
   setupRecipientPicker();
   drawBanner(cache);drawList();tick();
