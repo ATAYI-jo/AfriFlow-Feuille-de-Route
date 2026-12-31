@@ -1011,7 +1011,7 @@ window.AfriAdminMarketOpen=function(){origOpen();
   '<label>Nom du produit<input class="afm-f-name" placeholder="Ex. Mangue séchée — sachet 100 g"></label>'+
   '<label>Catégorie<select class="afm-f-cat"><option>Fruits séchés</option><option>Épicerie</option><option>Beauté naturelle</option><option>Boissons</option><option>Artisanat</option><option>Textile wax</option><option>Autre</option></select></label>'+
   '<label>Prix (€)<input class="afm-f-price" type="number" min="0" step="0.01" placeholder="0,53"></label>'+
-  '<label>Origine<input class="afm-f-origin" placeholder="Ex. Burkina Faso"></label>'+
+  '<label>Origine<input class="afm-f-origin" placeholder="Pays d’origine"></label>'+
    afmDeliveryForm("afm-f-delivery")+
    '<label>Badge AfriFlow<select class="afm-f-badge">'+badgeOptions("none")+'</select></label>'+
    '<small class="afm-made-hint">Choisis « Fabriqué » si AfriFlow produit l’article ou « Vérifié » après contrôle. Sans preuve, laisse « Sans badge ».</small>'+

@@ -24,7 +24,7 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
 const missing={eligible:true,required:true,first:"Élodie",last:"Demo"};
 test("approved existing/new member sees compulsory reservation, then continues with pending request",async()=>{
  const x=fixture(missing);await flush();
- const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"elodie.demo");d.parts.prefix.value="elodie.demo";
+ const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"prenom.nom");d.parts.prefix.value="elodie.demo";
  let prevented=false;d.listeners.cancel({preventDefault(){prevented=true}});assert(prevented);
  d.parts.job.value="Comptabilité";d.parts.consent.checked=true;
  await d.parts.form.listeners.submit({preventDefault(){}});
@@ -77,7 +77,7 @@ test("workspace entry stays pending until the server confirms the reservation",a
 test("unavailable status blocks workspace, retries, and does not carry an old account through logout",async()=>{
  let attempts=0;const x=fixture(()=>{if(++attempts===1)throw Error('network');return missing});let opened=false;
  const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{opened=ok;return ok});await flush();assert.equal(opened,false);assert(x.dialog());
- x.dialog().parts.retry.onclick();await flush();assert.equal(x.rpcReads(),2);assert.equal(opened,false);assert.equal(x.dialog().parts.prefix.value,'');assert.equal(x.dialog().parts.prefix.placeholder,'elodie.demo');
+ x.dialog().parts.retry.onclick();await flush();assert.equal(x.rpcReads(),2);assert.equal(opened,false);assert.equal(x.dialog().parts.prefix.value,'');assert.equal(x.dialog().parts.prefix.placeholder,'prenom.nom');
  x.dialog().parts.signout.onclick();assert.equal(await waiting,false);assert.equal(x.dialog(),null);
 });
 test("confirmed pending and verified addresses enter; clients preserve marketplace access",async()=>{
@@ -98,7 +98,7 @@ test("reservation is distinct from verified mailbox and scoped to current accoun
 test("a legacy unconfirmed choice must be typed and confirmed before access",async()=>{
  const x=fixture({...missing,prefix:"ancien.nom",status:"pending",memberConfirmationRequired:true});let entered=false;
  const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{entered=ok;return ok});await flush();
- const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"ancien.nom");assert.equal(entered,false);
+ const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"prenom.nom");assert.equal(entered,false);
  d.parts.job.value="Direction";d.parts.consent.checked=true;await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves.length,0);
  d.parts.prefix.value="nouveau.nom";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0].p_prefix,"nouveau.nom");assert.equal(entered,false);
  d.parts.actions.last.onclick();assert.equal(await waiting,true);

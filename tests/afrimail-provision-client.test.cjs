@@ -38,7 +38,7 @@ test("explicit successful confirmed reservation triggers one provider call, with
 test("legacy unconfirmed selection opens blank form and does not invoke provider",async()=>{
  const x=fixture({...missing,prefix:"ancien.nom",status:"pending",memberConfirmed:false,memberConfirmationRequired:true});
  await flush();assert.equal(x.invocations.length,0);assert.equal(x.dialog().parts.prefix.value,"");
- assert.equal(x.dialog().parts.prefix.placeholder,"ancien.nom");
+ assert.equal(x.dialog().parts.prefix.placeholder,"prenom.nom");
 });
 test("reservation response lacking member confirmation must not trigger provider",async()=>{
  const x=fixture(missing,{reserveResponse:async(args)=>({data:{prefix:args.p_prefix,status:"pending",memberConfirmed:false},error:null})});
