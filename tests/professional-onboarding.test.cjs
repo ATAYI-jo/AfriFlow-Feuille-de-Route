@@ -16,7 +16,7 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
  }
  const statusNode={textContent:email,childNodes:[{nodeType:3,textContent:email}]};
  const win={loggedUserEmail:email,USER_ROLE:role,afriMarketSession:{access_mode:mode},logout(){logouts++;win.loggedUserEmail="";events["afriflow:verified-role"]()},addEventListener(k,v){events[k]=v}};
- win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;const result=typeof data==="function"?await data():data;return {data:result,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending"},error:null}}};
+ win.__sb={rpc:async(name,args)=>{if(name==="af_professional_onboarding_status"){rpcReads++;const result=typeof data==="function"?await data():data;return {data:result,error:null}} reserves.push(args);return {data:{prefix:args.p_prefix,status:"pending",memberConfirmed:true},error:null}}};
  const doc={createElement(type){return type==="dialog"?create():el()},body:{append(node){node.isConnected=true;}},getElementById(){return statusNode}};
  vm.runInNewContext(gate,{window:win,document:doc});
  return {win,events,dialog:()=>dialog,reserves,logouts:()=>logouts,rpcReads:()=>rpcReads};
@@ -24,7 +24,7 @@ function fixture(data,{role="reader",mode="shareholder_approved",email="example@
 const missing={eligible:true,required:true,first:"Élodie",last:"Demo"};
 test("approved existing/new member sees compulsory reservation, then continues with pending request",async()=>{
  const x=fixture(missing);await flush();
- const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"elodie.demo");
+ const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"elodie.demo");d.parts.prefix.value="elodie.demo";
  let prevented=false;d.listeners.cancel({preventDefault(){prevented=true}});assert(prevented);
  d.parts.job.value="Comptabilité";d.parts.consent.checked=true;
  await d.parts.form.listeners.submit({preventDefault(){}});
@@ -58,12 +58,12 @@ test("server migration preserves auth and routes, limits verified public identit
  assert.doesNotMatch(migration,/update\s+auth\.users|update\s+public\.af_professional_onboarding_settings|drop\s+table/i);
 });
 
-test("private international phone and country saved; mismatched prefix rejected",async()=>{const x=fixture(missing);await flush();const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value="TG";d.parts.phone.value="+33 612345678";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves.length,0);d.parts.phone.value="+228 90 12 34 56";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0].p_phone,"+22890123456");assert.equal(x.reserves[0].p_country,"TG");assert(!("p_email" in x.reserves[0]));});
+test("private international phone and country saved; mismatched prefix rejected",async()=>{const x=fixture(missing);await flush();const d=x.dialog();d.parts.prefix.value="elodie.demo";d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value="TG";d.parts.phone.value="+33 612345678";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves.length,0);d.parts.phone.value="+228 90 12 34 56";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0].p_phone,"+22890123456");assert.equal(x.reserves[0].p_country,"TG");assert(!("p_email" in x.reserves[0]));});
 test("private contacts require own authenticated reservation and do not enable notifications",()=>{const sql=fs.readFileSync("supabase/migrations/20261231172500_professional_contact_details.sql","utf8");assert.match(sql,/auth\.uid\(\)/);assert.match(sql,/enable row level security/);assert.match(sql,/revoke all on public\.af_professional_contact_details from public,anon,authenticated/);assert.match(sql,/sms_opt_in boolean not null default false/);assert.match(sql,/whatsapp_opt_in boolean not null default false/);});
 
 test("country list has all geographic calling regions and normalizes national numbers",async()=>{const map=JSON.parse(source.match(/const dialHints=(\{[^;]+\});/)[1]);assert.equal(Object.keys(map).length,245);assert.equal(map.FR,"33");assert.equal(map.TG,"228");assert.equal(map.US,"1");assert.equal(map.CA,"1");assert.equal(map.IT,"39");
  for(const [country,phone,expected] of [["FR","06 12 34 56 78","+33612345678"],["TG","90 12 34 56","+22890123456"],["IT","02 12345678","+390212345678"],["US","1 202 555 0123","+12025550123"],["DE","015123456789","+4915123456789"]]){
-  const x=fixture(missing);await flush();const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value=country;d.parts.phone.value=phone;await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0]?.p_phone,expected,country);
+  const x=fixture(missing);await flush();const d=x.dialog();d.parts.prefix.value="elodie.demo";d.parts.job.value="Direction";d.parts.consent.checked=true;d.parts.phoneCountry.value=country;d.parts.phone.value=phone;await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0]?.p_phone,expected,country);
  }
 });
 
@@ -71,13 +71,13 @@ test("country list has all geographic calling regions and normalizes national nu
 test("workspace entry stays pending until the server confirms the reservation",async()=>{
  let resolve;const x=fixture(()=>new Promise(r=>resolve=r));let opened=false;
  const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{opened=ok;return ok});await flush();assert.equal(opened,false);assert.equal(x.rpcReads(),1);
- resolve(missing);await flush();assert.equal(opened,false);const d=x.dialog();d.parts.job.value="Direction";d.parts.consent.checked=true;
+ resolve(missing);await flush();assert.equal(opened,false);const d=x.dialog();d.parts.prefix.value="elodie.demo";d.parts.job.value="Direction";d.parts.consent.checked=true;
  await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(opened,false);d.parts.actions.last.onclick();assert.equal(await waiting,true);assert.equal(opened,true);
 });
 test("unavailable status blocks workspace, retries, and does not carry an old account through logout",async()=>{
  let attempts=0;const x=fixture(()=>{if(++attempts===1)throw Error('network');return missing});let opened=false;
  const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{opened=ok;return ok});await flush();assert.equal(opened,false);assert(x.dialog());
- x.dialog().parts.retry.onclick();await flush();assert.equal(x.rpcReads(),2);assert.equal(opened,false);assert.equal(x.dialog().parts.prefix.value,'elodie.demo');
+ x.dialog().parts.retry.onclick();await flush();assert.equal(x.rpcReads(),2);assert.equal(opened,false);assert.equal(x.dialog().parts.prefix.value,'');assert.equal(x.dialog().parts.prefix.placeholder,'elodie.demo');
  x.dialog().parts.signout.onclick();assert.equal(await waiting,false);assert.equal(x.dialog(),null);
 });
 test("confirmed pending and verified addresses enter; clients preserve marketplace access",async()=>{
@@ -93,4 +93,13 @@ test("reservation is distinct from verified mailbox and scoped to current accoun
  x.win.loggedUserEmail="other@example.test";assert.equal(x.win.AfriProfessionalIdentity.reservation(),null);
  x.win.loggedUserEmail="";await x.win.AfriProfessionalIdentity.requireBeforeEntry();assert.equal(x.win.AfriProfessionalIdentity.reservation(),null);
  const y=fixture({...missing,prefix:"elodie.demo",status:"mailbox_unverified"});await y.win.AfriProfessionalIdentity.requireBeforeEntry();assert.equal(y.win.AfriProfessionalIdentity.reservation().status,"mailbox_unverified");
+});
+
+test("a legacy unconfirmed choice must be typed and confirmed before access",async()=>{
+ const x=fixture({...missing,prefix:"ancien.nom",status:"pending",memberConfirmationRequired:true});let entered=false;
+ const waiting=x.win.AfriProfessionalIdentity.requireBeforeEntry().then(ok=>{entered=ok;return ok});await flush();
+ const d=x.dialog();assert(d);assert.equal(d.parts.prefix.value,"");assert.equal(d.parts.prefix.placeholder,"ancien.nom");assert.equal(entered,false);
+ d.parts.job.value="Direction";d.parts.consent.checked=true;await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves.length,0);
+ d.parts.prefix.value="nouveau.nom";await d.parts.form.listeners.submit({preventDefault(){}});assert.equal(x.reserves[0].p_prefix,"nouveau.nom");assert.equal(entered,false);
+ d.parts.actions.last.onclick();assert.equal(await waiting,true);
 });
