@@ -363,6 +363,7 @@ async function compose(to,subj){
   +'<label for="mSubj">Objet</label><input id="mSubj" maxlength="120">'
   +'<label for="mBody">Message</label><textarea id="mBody" rows="8" maxlength="5000"></textarea>'
   +'<label for="mFiles">Pièces jointes <span style="font-weight:400">(5 max · transfert automatique vers Dropbox)</span></label><input type="file" id="mFiles" multiple><div id="mFl" style="margin-top:6px"></div>'
+  +'<p class="profile-note">Envoyer transmet aussi une notification par courriel depuis votre adresse professionnelle reliée, ou le service AfriFlow si aucune boîte n’est reliée. Le message interne reste disponible même si la notification échoue.</p>'
   +'<div id="mErr" role="alert" style="color:#c0392b;min-height:1.2em"></div><button type="button" class="p" id="mSend">Envoyer</button></div></div>';
   if(subj)$("mSubj").value=subj;
   var search=$("mQ"),list=$("mList"),searchTimer=null,canDefer="inert" in list;
@@ -429,7 +430,7 @@ async function compose(to,subj){
         }));
       }
       if(!currentSearch())return;
-      var base={from:me(),fromName:USER_NAME||me(),subject:s,body:b,ts:ts,read:false};
+      var base={from:me(),fromName:USER_NAME||me(),subject:s,body:b,ts:ts,read:false,notification_route:"professional"};
       if(files.length){base.att=k;base.nf=files.length}
       var out=[{key:"sent:"+me()+":"+k,value:Object.assign({},base,{to:rec.join(", "),read:true,group:rec.length>1?rec:undefined}),updated_at:now}];
       rec.forEach(function(t){out.push({key:"msg:"+t+":"+k,value:Object.assign({},base,{to:t,group:rec.length>1?rec:undefined}),updated_at:now})});

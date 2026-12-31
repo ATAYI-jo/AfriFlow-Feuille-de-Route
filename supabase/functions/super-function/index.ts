@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6";
+import { Backend, Failure, MAIL, base64url, id as providerId, enabled } from "../_shared/afrimail.ts";
 
 function line(value: unknown, limit: number) {
   const chars = Array.from(String(value || "").replace(/\s+/gu, " ").trim());
@@ -8,7 +9,7 @@ function line(value: unknown, limit: number) {
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-type Sender = {name:string; fullName?:string; address?:string; avatarUrl?:string; photo?:{content:string; contentType:string; filename:string; cid:string; encoding:"base64"}};
+type Sender = {name:string; fullName?:string; address?:string; ownerId?:string; avatarUrl?:string; photo?:{content:string; contentType:string; filename:string; cid:string; encoding:"base64"}};
 function isPersonal(value: Record<string, unknown>, id:string) {
   return /^[0-9]{10,17}:[a-z0-9]{1,16}$/.test(id) && !value.orderId && !value.quoteKey;
 }
@@ -77,7 +78,7 @@ async function identifySender(db:any,value:Record<string,unknown>,id:string):Pro
   const {data:directory}=await db.from("afriflow_member_directory").select("avatar_kind,avatar_value").eq("user_id",profile.user_id).maybeSingle();
   const avatarUrl=directory?.avatar_kind==="photo"?undefined:portraitUrl(directory?.avatar_value);
   const photo=avatarUrl?await embeddedPortrait(avatarUrl):publicPhoto(directory?.avatar_kind,directory?.avatar_value);
-  return {name,fullName,address:email,avatarUrl,photo};
+  return {name,fullName,address:email,ownerId:profile.user_id,avatarUrl,photo};
 }
 export function messageEmail(value: Record<string, unknown>, id: string, identity:Sender = systemSender(value)) {
   const subject = line(value.subject, 120) || "Message sans objet";
@@ -129,6 +130,43 @@ ${attachmentNote ? '<p style="margin:14px 0 0;font-size:13px;color:#516657">'+es
   };
 }
 
+// Reuse the production Lark backend's encrypted user OAuth session and live identity checks.
+async function professionalNotice(identity:Sender,value:Record<string,unknown>,messageId:string,to:string):Promise<"sent"|"unknown"|"rejected"|"fallback">{
+  const owner=identity.ownerId!;
+  if(!enabled(k=>Deno.env.get(k)))return "rejected";
+  const backend=new Backend(k=>Deno.env.get(k));
+  let mapping:any;
+  try { mapping=await backend.mapping(owner); }catch { return "rejected"; }
+  if(!mapping)return "fallback";
+  let token:string,draftId:string;
+  try {
+    token=await backend.usableToken(owner,mapping);
+    await backend.confirmReadIdentity(mapping,owner,token);
+    await backend.assertReadMapping(owner,mapping);
+    const sender={...identity,address:mapping.mailbox};
+    // Generate MIME locally. No SMTP connection and no forged sender.
+    const composer=nodemailer.createTransport({streamTransport:true,buffer:true,newline:"windows"});
+    const mail=await composer.sendMail({
+      from:{name:sender.name+" • AfriFlow",address:mapping.mailbox},
+      replyTo:{name:sender.name,address:mapping.mailbox},to:{address:to,name:""},
+      ...(sender.photo?{attachments:[sender.photo]}:{}),
+      ...messageEmail(value,messageId,sender),
+    });
+    const raw=base64url(new Uint8Array(mail.message));
+    const draft=await backend.call(MAIL+"/drafts",token,"POST",{raw});
+    draftId=providerId(draft.draft?.id);
+    await backend.assertReadMapping(owner,mapping);
+  }catch{return "rejected"} // A draft might exist; no external send was attempted.
+  try{
+    const result=await backend.call(MAIL+"/drafts/"+encodeURIComponent(draftId)+"/send",token,"POST",{});
+    return result.automation_send_disable?"rejected":result.message_id?"sent":"unknown";
+  }catch(e){return e instanceof Failure&&[401,429].includes(e.status)?"rejected":"unknown";}
+}
+async function settleNotice(db:any,key:string,state:string){
+  const {error}=await db.from("afrimail_notification_claims").update({state,settled_at:new Date().toISOString()}).eq("message_key",key).eq("state","claimed");
+  if(error)console.error("AfriMail notification result registration failed"); // Claim remains closed; do not retry an uncertain send.
+}
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get("WEBHOOK_SECRET");
   if (!secret || req.headers.get("x-webhook-secret") !== secret) return new Response("forbidden", {status:403});
@@ -151,11 +189,30 @@ Deno.serve(async (req) => {
     const user = account.data?.user;
     if (!user?.email_confirmed_at || user.email?.toLowerCase() !== to) return new Response("unknown recipient");
   }
-  const gmail = Deno.env.get("GMAIL_USER")!;
-  const mailer = nodemailer.createTransport({host:"smtp.gmail.com", port:465, secure:true, auth:{user:gmail, pass:Deno.env.get("GMAIL_APP_PASSWORD")}});
-  const identity=await identifySender(db,record.value,id);
+  let identity=await identifySender(db,record.value,id);
+  const personalized=isPersonal(record.value,id)&&record.value.notification_route==="professional";
+  if(personalized){
+    // Claims are created by the DB trigger from auth.uid()/MFA, not from incoming JSON.
+    const {data:claim,error:claimError}=await db.rpc("af_claim_mail_notice",{p_key:record.key,p_value:record.value});
+    if(claimError)return new Response("notification claim unavailable",{status:503});
+    if(claim?.status==="already_handled")return new Response("notification already handled");
+    if(claim?.status!=="disabled"){
+      if(claim?.status!=="claimed"||!identity.ownerId||claim.owner!==identity.ownerId)return new Response("manual sender unverified",{status:403});
+      const result=await professionalNotice(identity,record.value,id,to);
+      if(result!=="fallback"){
+        // A provider timeout or uncertain send must not cause another email from Gmail.
+        await settleNotice(db,record.key,result);
+        return new Response("institutional notification "+result);
+      }
+      // Only a genuinely unmapped sender falls back to the existing institutional service.
+      await settleNotice(db,record.key,"fallback");
+    }
+  }
+  const gmail=Deno.env.get("GMAIL_USER")!;
+  const mailer=nodemailer.createTransport({host:"smtp.gmail.com",port:465,secure:true,auth:{user:gmail,pass:Deno.env.get("GMAIL_APP_PASSWORD")}});
+  const fromAddress="Afriflow.info@gmail.com";
   await mailer.sendMail({
-    from:{name:identity.address?identity.name+" • AfriFlow":identity.name,address:"Afriflow.info@gmail.com"},
+    from:{name:identity.address?identity.name+" • AfriFlow":identity.name,address:fromAddress},
     to:{name:"",address:to},
     ...(identity.address?{replyTo:{name:identity.name,address:identity.address}}:{}),
     ...(identity.photo?{attachments:[identity.photo]}:{}),
