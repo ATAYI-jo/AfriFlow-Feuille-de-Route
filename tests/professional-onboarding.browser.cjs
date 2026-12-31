@@ -22,7 +22,7 @@ try {
   if(process.env.AFRI_PRO_UI_SCREENSHOTS){const dir=process.env.AFRI_PRO_UI_SCREENSHOTS;fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,`adresse-${w}-${mode}.png`)});}
   await page.locator('[name=consent]').check();await page.getByRole('button',{name:'Réserver mon adresse'}).click();await page.getByRole('button',{name:'Accéder à AfriFlow'}).waitFor();
   assert.match(await page.locator('[data-status]').textContent(),/attente/);
-  await page.getByRole('button',{name:'Accéder à AfriFlow'}).click();assert.equal(await page.locator('#afProfessionalSetup').count(),0);assert.equal(await page.evaluate(()=>window.entryOpened),true);assert.equal(await page.locator('main').evaluate(e=>getComputedStyle(e).visibility),'visible');
+  await page.getByRole('button',{name:'Accéder à AfriFlow'}).click();assert.equal(await page.locator('#afProfessionalSetup').count(),0);assert.equal(await page.evaluate(()=>window.entryOpened),true);await page.waitForFunction(()=>getComputedStyle(document.querySelector('main')).visibility==='visible',{},{timeout:5000});assert.equal(await page.locator('main').evaluate(e=>getComputedStyle(e).visibility),'visible');
   await page.close();
  }
  console.log('Professional onboarding: mobile 320/375px, dark mode and desktop reservation passed.');

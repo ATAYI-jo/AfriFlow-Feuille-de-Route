@@ -29,7 +29,7 @@ test("approved existing/new member sees compulsory reservation, then continues w
  d.parts.job.value="Comptabilité";d.parts.consent.checked=true;
  await d.parts.form.listeners.submit({preventDefault(){}});
  assert.equal(x.reserves.length,1);assert.equal(x.reserves[0].p_prefix,"elodie.demo");assert.equal(x.reserves[0].p_phone,null);assert.equal(d.parts.personal.value,"example@gmail.com");
- assert.match(d.parts.status.textContent,/attente/);assert.equal(x.win.AfriProfessionalIdentity.email(),"");
+ assert.match(d.parts.status.textContent,/attente/);assert.equal(x.win.AfriProfessionalIdentity.email(),"");assert.equal(x.win.AfriProfessionalIdentity.reservation().address,"elodie.demo@afriflow.cc.cd");
  assert.equal(d.parts.actions.last.textContent,"Accéder à AfriFlow");d.parts.actions.last.onclick();assert.equal(x.dialog(),null);
 });
 test("mapped member sees real institutional identity but no modal",async()=>{
@@ -85,4 +85,12 @@ test("confirmed pending and verified addresses enter; clients preserve marketpla
  const client=fixture(missing,{mode:'client'});assert.equal(await client.win.AfriProfessionalIdentity.requireBeforeEntry(),true);assert.equal(client.rpcReads(),0);
  const core=fs.readFileSync('afriflow-core.js','utf8');const enter=core.slice(core.indexOf('function enterApp('),core.indexOf('function logout('));
  assert.ok(enter.indexOf('await window.AfriProfessionalIdentity.requireBeforeEntry()')<enter.indexOf('renderRoadmap()'));assert.match(enter,/if\(!professionalReady\|\|loggedUserEmail!==email\)return false/);
+});
+
+test("reservation is distinct from verified mailbox and scoped to current account",async()=>{
+ const x=fixture({...missing,prefix:"elodie.demo",status:"pending"});assert.equal(await x.win.AfriProfessionalIdentity.requireBeforeEntry(),true);
+ assert.equal(x.win.AfriProfessionalIdentity.email(),"");assert.equal(x.win.AfriProfessionalIdentity.reservation().address,"elodie.demo@afriflow.cc.cd");assert.equal(x.win.AfriProfessionalIdentity.reservation().status,"pending");
+ x.win.loggedUserEmail="other@example.test";assert.equal(x.win.AfriProfessionalIdentity.reservation(),null);
+ x.win.loggedUserEmail="";await x.win.AfriProfessionalIdentity.requireBeforeEntry();assert.equal(x.win.AfriProfessionalIdentity.reservation(),null);
+ const y=fixture({...missing,prefix:"elodie.demo",status:"mailbox_unverified"});await y.win.AfriProfessionalIdentity.requireBeforeEntry();assert.equal(y.win.AfriProfessionalIdentity.reservation().status,"mailbox_unverified");
 });

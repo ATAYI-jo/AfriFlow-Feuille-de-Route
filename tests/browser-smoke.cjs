@@ -683,12 +683,12 @@ test('Persistent identity capsule: expandable card, private owner, route control
     window.workspaceRoute='home';window.marketTab='home';window.AfriNav={current:()=>document.body.classList.contains('af-market-mode')?'market':workspaceRoute};
     document.querySelector('#navList button').onclick=()=>document.body.classList.add('af-market-mode');
     window.AfriMarket={viewportContext:()=>({tab:marketTab,filtered:false}),closeToWorkspace:()=>document.body.classList.remove('af-market-mode')};
-    window.calls=[];window.__sb={from:()=>({select(){return this},eq(k,id){calls.push(id);return this},maybeSingle:async()=>({data:{code:'AFW-26-GM7T-ZT'}})}),functions:{invoke:async(name,opts)=>{calls.push(name+':'+opts.body.action);return name==='afrimail'?{data:{status:'connected',email:'alex.test@afriflow.cc.cd'}}:{data:{active:false}}}}};
+    window.AfriProfessionalIdentity={email:()=>'',reservation:()=>loggedUserEmail==='one@example.invalid'?{address:'alex.test@afriflow.cc.cd',status:'pending'}:null};window.calls=[];window.__sb={from:()=>({select(){return this},eq(k,id){calls.push(id);return this},maybeSingle:async()=>({data:{code:'AFW-26-GM7T-ZT'}})}),functions:{invoke:async(name,opts)=>{calls.push(name+':'+opts.body.action);if(name==='afrimail'){if(!window.mailboxStatusResolved)await new Promise(r=>window.resolveMailboxStatus=()=>{window.mailboxStatusResolved=true;r()});return {data:{status:'connected',email:'alex.test@afriflow.cc.cd'}};}return {data:{active:false}}}}};
    },theme);
    await p.addScriptTag({content:capsuleSource});
    await p.evaluate(()=>updateIdentityCapsule({first_name:'Alex',last_name:'Test',job_title:'Actionnaire'},{},{id:'one',email:loggedUserEmail,created_at:'2025-01-01'}));
    const host=p.locator('#afIdentityCapsule'),shell=host.locator('.af-id-shell'),arrow=host.locator('.af-id-arrow'),shortcut=host.locator('.af-id-shortcut');
-   await host.getByText('alex.test@afriflow.cc.cd').waitFor();
+   await host.getByText('alex.test@afriflow.cc.cd · en attente de création',{exact:true}).waitFor();await p.evaluate(()=>window.resolveMailboxStatus());await host.getByText('alex.test@afriflow.cc.cd',{exact:true}).waitFor();
    assert.equal(await host.locator('.af-id-code').textContent(),'AFW-26-GM7T-ZT');assert.equal(await p.locator('#afSidebarIdentifier').textContent(),'AFW-26-GM7T-ZT');assert.equal(await p.locator('#afBuildLabel').getAttribute('hidden'),null);assert.equal(await shortcut.getAttribute('aria-label'),'Marketplace');
    assert.equal(await host.locator('.af-id-row [role=button]').last().getAttribute('class'),'af-id-arrow');
    const closedBox=await shell.boundingBox(),closed=closedBox.height;

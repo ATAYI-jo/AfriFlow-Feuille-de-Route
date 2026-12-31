@@ -400,11 +400,20 @@ function updateIdentityCapsule(p,d,user){
    Promise.resolve().then(()=>sb.functions.invoke("afrimail",{body:{action:"status"}})).then(r=>{
     if(!live()||r.error||!["connected","needs_connection","reconnect_required"].includes(r.data?.status))return;
     const address=String(r.data?.email||r.data?.mailbox_email||"").trim().toLowerCase();
-    if(/^[a-z0-9][a-z0-9._+-]*@afriflow\.cc\.cd$/.test(address))q(".af-id-email").textContent=address;
+    if(/^[a-z0-9][a-z0-9._+-]*@afriflow\.cc\.cd$/.test(address)){state.verifiedAddress=address;const label=q(".af-id-email");label.textContent=address;label.removeAttribute("title");}
    }).catch(()=>{});
   }
  }
  state.name=name;state.fullIdentity=!!p.last_name||state.fullIdentity;state.job=p.job_title||d.job_title||state.job;state.photo=avatarSource(d.avatar_kind,d.avatar_value);
+ const professional=state.host.querySelector(".af-id-email");
+ const verified=state.verifiedAddress||window.AfriProfessionalIdentity?.email?.();
+ const reserved=window.AfriProfessionalIdentity?.reservation?.();
+ if(verified&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow\.cc\.cd$/.test(verified)){
+  professional.textContent=verified;professional.removeAttribute("title");
+ }else if(reserved&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow\.cc\.cd$/.test(reserved.address)){
+  const status=["destination_changed","mailbox_unverified"].includes(reserved.status)?"à vérifier":"en attente de création";
+  professional.textContent=reserved.address+" · "+status;professional.title="Adresse réservée, boîte "+status;
+ }
  state.host.querySelector(".af-id-name").textContent=name;
  state.host.querySelector(".af-id-avatar").innerHTML=avatar(d.avatar_kind,d.avatar_value,name);
  const portrait=state.host.querySelector(".af-id-avatar img");

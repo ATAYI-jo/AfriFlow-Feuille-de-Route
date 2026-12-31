@@ -552,7 +552,7 @@ window.AFRI=AFRI;
 // Mandatory reservation only; the verified auth account and all existing data remain unchanged.
 (function(){
 "use strict";
-let generation=0,dialog=null,checkedOwner="",primaryOwner="",primaryAddress="",pending=null;
+let generation=0,dialog=null,checkedOwner="",primaryOwner="",primaryAddress="",reservationOwner="",reservationInfo=null,pending=null;
 function owner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
 function eligible(){return !!owner()&&owner()!=="afriflow.info@gmail.com"&&!owner().endsWith("@afriflow.cc.cd")&&(window.USER_ROLE==="admin"||["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));}
 function remove(){if(dialog){const previous=dialog;dialog=null;previous.close();previous.remove();}}
@@ -571,7 +571,12 @@ function applyPrimary(account,address){
   for(const node of Array.from(status.childNodes)){if(node.nodeType===3)node.textContent=node.textContent.replace(account,address);}
  }
 }
-window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";},requireBeforeEntry:inspect});
+function rememberReservation(account,prefix,status){
+ if(account!==owner()||!validPrefix(prefix))return;
+ reservationOwner=account;
+ reservationInfo=Object.freeze({address:prefix+"@afriflow.cc.cd",status:String(status||"pending")});
+}
+window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";},reservation(){return reservationOwner===owner()?reservationInfo:null;},requireBeforeEntry:inspect});
 function suggestion(info){return [info.first,info.last].map(v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")).filter(Boolean).join(".").slice(0,40);}
 // Geographic calling codes and national prefixes from Google libphonenumber PhoneNumberMetadata.xml
 // Apache-2.0; https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml
@@ -632,6 +637,7 @@ function render(info,account,run,sb){
      if(!live())return;
      if(r.error||!r.data||r.data.prefix!==p){status.textContent="Adresse non disponible ou demande invalide. Choisissez un autre préfixe.";return;}
      if(r.data.existingPrefix===p)applyPrimary(account,p+"@afriflow.cc.cd");
+     else rememberReservation(account,p,r.data.status);
      saved=true;status.textContent="Demande enregistrée. Votre boîte reste en attente de création et validation.";form.querySelectorAll("input,button").forEach(el=>el.disabled=true);submit.hidden=true;
      const next=document.createElement("button");next.type="button";next.textContent="Accéder à AfriFlow";next.className="p";next.onclick=()=>{if(live())settle(run,true);};form.querySelector(".af-mail-compose-actions").append(next);
    }catch{if(live())status.textContent="Service temporairement indisponible. Réessayez.";}
@@ -663,6 +669,7 @@ async function check(request){
   if(r.error||!r.data||r.data.eligible!==true||typeof r.data.required!=="boolean")throw new Error("Status unavailable");
   if(r.data.existingPrefix&&validPrefix(r.data.existingPrefix)){applyPrimary(account,r.data.existingPrefix+"@afriflow.cc.cd");settle(run,true);return;}
   if(r.data.prefix&&validPrefix(r.data.prefix)){
+   rememberReservation(account,r.data.prefix,r.data.status);
    if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur.");
    settle(run,true);return;
   }
@@ -675,12 +682,12 @@ function inspect(){
  const account=owner(),sb=window.__sb;
  if(!eligible()){
   if(pending)settle(pending.run,false);
-  ++generation;checkedOwner=primaryOwner=primaryAddress="";remove();return Promise.resolve(true);
+  ++generation;checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;remove();return Promise.resolve(true);
  }
  if(account===checkedOwner)return Promise.resolve(true);
  if(pending?.account===account&&pending.sb===sb)return pending.promise;
  if(pending)settle(pending.run,false);
- checkedOwner=primaryOwner=primaryAddress="";
+ checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;
  const request={account,sb,run:++generation,checking:false};
  request.promise=new Promise(resolve=>{request.resolve=resolve;});pending=request;
  void check(request);return request.promise;
