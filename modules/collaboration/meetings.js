@@ -422,7 +422,7 @@ async function render(supportEmail){
   var zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"fuseau de votre appareil";
   var d=suggestedMeetingStart(Date.now()),dd=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   var startHour=pad(d.getHours())+":"+pad(d.getMinutes());
-  var h='<div class="toolbar"><b>Censeur</b><div class="toolbar-actions"><button type="button" id="csRef">Actualiser</button></div></div>'
+  var h='<div class="toolbar"><b>Censeur</b><div class="toolbar-actions"><button type="button" data-afg-open="review">Sanctions</button><button type="button" id="csRef">Actualiser</button></div></div>'
    +'<div class="mt-box"><h3>Programmer une réunion</h3><div class="mt-grid">'
    +'<label class="full">Intitulé<input id="csT" maxlength="100" placeholder="Ex. Point hebdomadaire" autocomplete="off"></label>'
    +'<label>Date<input type="date" id="csD" min="'+dd+'" value="'+dd+'"></label><label>Heure de début<input type="time" id="csH" value="'+startHour+'"></label>'
@@ -472,7 +472,7 @@ async function render(supportEmail){
   select.value="visio";
   function updateMode(){
     var external=["teams","meet","zoom"].includes(select.value);var mark=$("csModeLogo");if(mark)mark.hidden=false;
-    createButton.disabled=!!memberLoadError||!canSchedule||!select.selectedOptions.length||select.selectedOptions[0].disabled;
+    createButton.disabled=!!memberLoadError||!canSchedule||!select.value||!!select.selectedOptions?.[0]?.disabled;
     $("csLinkLabel").style.display=external?"":"none";
     link.disabled=!external;
     link.placeholder=select.value==="teams"&&cfg.link?"Lien Teams général par défaut":"https://…";

@@ -1,0 +1,12 @@
+.afg-dialog{width:min(920px,calc(100vw - 24px));max-height:90dvh;border:1px solid #dae7df;border-radius:20px;background:var(--card,#fff);color:var(--text,#20382a);padding:0;box-shadow:0 12px 64px #162c263b;overflow:auto}
+.afg-dialog::backdrop{background:#10231970;backdrop-filter:blur(4px)}
+.afg-head{position:sticky;top:0;z-index:1;background:var(--card,#fff);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid #dae7df}
+.afg-head h2{margin:0;font-size:1.15rem;color:var(--green,#14633f)}.afg-body{padding:20px;display:grid;gap:14px}
+.afg-grid,.afg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.afg-body label{display:grid;gap:6px;margin:6px 0;font-weight:600}.afg-body input,.afg-body select,.afg-body textarea{width:100%;min-height:44px;border:1px solid #b5c8bc;border-radius:10px;padding:9px;color:inherit;background:var(--card,#fff);font:inherit}
+.afg-body .afg-check{display:flex;align-items:center;font-size:.86rem}.afg-check input{width:20px;min-height:20px}.afg-body button,.afg-head button{padding:9px 14px;min-height:42px;border-radius:10px;cursor:pointer}
+.afg-tiles article,.afg-details,.afg-tranche{padding:16px;border:1px solid #cfe0d5;border-radius:14px;min-width:0}
+.afg-tiles article{display:grid;gap:5px}.afg-tiles strong{font-size:1.18rem;color:var(--green,#14633f)}.afg-tiles span,.afg-note,.afg-row small{font-size:.84rem;color:var(--muted,#52685c)}
+.afg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #dce5df;padding:10px 0}.afg-row span{display:grid;gap:4px;overflow-wrap:anywhere}
+.afg-scroll{overflow:auto}.afg-scroll table{border-collapse:collapse;width:100%;min-width:460px}.afg-scroll td,.afg-scroll th{padding:8px;text-align:left;border-bottom:1px solid #dce5df}
+.afg-details summary{cursor:pointer;font-weight:700;color:var(--green,#14633f)}.afg-details form{margin-top:12px}.afg-tranche{margin:12px 0}.afg-body [role=alert]{color:#a12722}

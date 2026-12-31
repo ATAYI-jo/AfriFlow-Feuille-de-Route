@@ -921,10 +921,11 @@ var adminSections=[
  ["overview","Vue d’ensemble","Accéder rapidement aux tâches administratives.","<rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/>"],
  ["access","Accès et validations","Demandes de partenariat, rôles et historique.","<path d='M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z'/><path d='m9 12 2 2 4-4'/>"],
  ["accounts","Comptes et droits","Comptes inscrits et demandes de modification.","<path d='M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='10' cy='7' r='4'/><path d='M20 8v6m-3-3h6'/>"],
+ ["shareholders","Gestion des actionnaires","Parts, tranches, versements et barème des sanctions.","<circle cx='12' cy='12' r='9'/><path d='M12 3v9h9'/>"],
  ["partners","Gestion des partenaires","Conditions commerciales et affectations de marchés.","<circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z'/>"],
  ["orders","Commandes et paiements","Vendeurs autorisés et paiement à la livraison.","<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 10h18m-14 5h4'/>"],
  ["disputes","Contestations","Réponses, décisions et pièces justificatives.","<path d='M12 3 2 21h20L12 3zM12 9v4m0 4h.01'/>"],
- ["meetings","Réunions et présence","Configuration Teams, censeurs et membres en ligne.","<rect x='3' y='5' width='13' height='14' rx='2'/><path d='m16 10 5-3v10l-5-3'/>"]
+ ["meetings","Réunions et présence","Configuration AfriMeet, censeurs et membres en ligne.","<rect x='3' y='5' width='13' height='14' rx='2'/><path d='m16 10 5-3v10l-5-3'/>"]
 ];
 function adminIcon(item){return '<svg class="af-admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+item[3]+'</svg>'}
 function selectAdminSection(id){
@@ -945,6 +946,7 @@ async function renAdmin(){
    overview:'<section class="mt-box af-admin-overview"><h3>Centre de pilotage</h3><p>Choisissez une rubrique pour gérer uniquement les éléments qui vous concernent.</p><div class="af-admin-metrics"><button type="button" data-admin-jump="accounts"><span>Demandes de modification</span><strong id="afAdminPending">—</strong></button><button type="button" data-admin-jump="accounts"><span>Comptes inscrits</span><strong id="afAdminAccounts">—</strong></button><button type="button" data-admin-jump="meetings"><span>Membres en ligne</span><strong id="afAdminOnline">—</strong></button></div></section><div class="af-admin-quick">'+adminSections.slice(1).map(function(a){return '<button type="button" class="af-admin-shortcut" data-admin-jump="'+a[0]+'">'+adminIcon(a)+'<span><b>'+a[1]+'</b><small>'+a[2]+'</small></span><span aria-hidden="true" class="af-admin-chevron">›</span></button>';}).join("")+'</div>',
    access:'<section class="mt-box"><div id="adMarketAccess" class="af-partner-admin"><p>Chargement des demandes partenaires…</p></div></section>',
    accounts:'<section class="mt-box" id="adBody"><p role="status">Chargement des comptes…</p></section>',
+   shareholders:'<section class="mt-box"><h3>Gestion des actionnaires</h3><p>Gérer les parts, les tranches et les versements vérifiés. Configurer le barème prévisionnel des sanctions sans retenue financière automatique réelle.</p><button class="p" type="button" data-afg-open="admin">Ouvrir la gestion des actionnaires</button></section>',
    partners:'<section class="mt-box"><div id="adPartnerTerms" class="af-partner-admin"><p>Chargement des conditions commerciales…</p></div></section><section class="mt-box af-admin-market-settings"><h3>Affectation des marchés commerciaux</h3><div id="adMarketAssignments" class="af-partner-admin">Chargement des affectations…</div></section>',
    orders:'<section class="mt-box" id="afCODAdmin"><p>Module de commandes non disponible.</p></section>',
    disputes:'<section class="mt-box"><div id="adDisputes" class="af-partner-admin"><p>Chargement des contestations…</p></div></section>',
