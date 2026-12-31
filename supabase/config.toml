@@ -17,3 +17,7 @@ verify_jwt = false
 # LiveKit signed webhook; the handler verifies its JWT and the exact body before database access.
 [functions.afriflow-meeting-webhook]
 verify_jwt = false
+
+# Every request authenticates the user, checks membership and verifies signed message-bound receipts.
+[functions.afrimail-dropbox]
+verify_jwt = false

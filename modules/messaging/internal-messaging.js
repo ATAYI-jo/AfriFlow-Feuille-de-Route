@@ -2,31 +2,62 @@
 /* ===== Messagerie interne : envoi groupé, pièces jointes, archivage Dropbox ===== */
 (function(){
 var tab="in",unread=0,first=true,W=[],$=function(i){return document.getElementById(i)};
-var MAX_FILES=5,MAX_TOTAL=2.5*1024*1024,mailReturnFocus=null,mailEpoch=0,fillEpoch=0;
+var MAX_FILES=5,MAX_FILE=350*1024*1024*1024,CHUNK=2*1024*1024,mailReturnFocus=null,mailEpoch=0,fillEpoch=0;
 function T(){return window.__TABLE||"afriflow_state"} function S(){return window.__sb}
 function me(){return String(loggedUserEmail||"").toLowerCase()}
 function isAdm(){return window.USER_ROLE==="admin"}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fdt(t){return new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}
-function fsz(n){return n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" Mo":Math.max(1,Math.round(n/1024))+" Ko"}
+function fsz(n){return n>=1073741824?(n/1073741824).toFixed(1).replace(".",",")+" Go":n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" Mo":Math.max(1,Math.round(n/1024))+" Ko"}
 function dataBlob(d){var p=d.split(","),m=/data:([^;]*)/.exec(p[0]),b=atob(p[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:(m&&m[1])||"application/octet-stream"})}
-function readFile(f){return new Promise(function(ok,ko){var r=new FileReader();r.onload=function(){ok({n:f.name,t:f.type||"application/octet-stream",s:f.size,d:r.result})};r.onerror=function(){ko(new Error("Lecture impossible : "+f.name))};r.readAsDataURL(f)})}
-function safeFile(f){return !!(f&&typeof f.d==="string"&&/^data:[^,]+,/.test(f.d))}
-function previewable(f){return safeFile(f)&&(/^(image\/|text\/|application\/pdf$)/.test(f.t||"")||/\.(png|jpe?g|gif|webp|svg|pdf|txt|md|csv|json|xml)$/i.test(f.n||""))}
-function downloadAttachment(f){
-  if(!safeFile(f))throw new Error("Fichier indisponible.");
-  var a=document.createElement("a");a.href=URL.createObjectURL(dataBlob(f.d));a.download=String(f.n||"piece-jointe");document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+function safeDropbox(f){return !!(f&&f.storage==="dropbox"&&typeof f.r==="string"&&f.r.length>0&&f.r.length<50000)}
+function safeFile(f){return safeDropbox(f)||!!(f&&typeof f.d==="string"&&/^data:[^,]+,/.test(f.d))}
+function previewable(f){return safeFile(f)&&(!safeDropbox(f)||/^(image\/|application\/pdf$)/.test(f.t||""))&&(/^(image\/|text\/|application\/pdf$)/.test(f.t||"")||/\.(png|jpe?g|gif|webp|svg|pdf|txt|md|csv|json|xml)$/i.test(f.n||""))}
+async function mailDropbox(payload,client){
+  var result=await (client||S()).functions.invoke("afrimail-dropbox",{body:payload});
+  if(result.error){var detail=null;try{detail=await result.error.context?.json()}catch(e){}throw Error(detail?.error||result.error.message||"Dropbox indisponible");}
+  if(!result.data||result.data.error)throw Error(result.data?.error||"Dropbox indisponible");return result.data;
 }
-function closePreview(){var p=document.getElementById("mPreview");if(p)p.remove()}
+function encodeBlock(buffer){var a=new Uint8Array(buffer),s="";for(var i=0;i<a.length;i+=16384)s+=String.fromCharCode.apply(null,a.subarray(i,i+16384));return btoa(s)}
+async function uploadAttachment(file,message,rec,client,current,onProgress){
+  var offset=0,ticket="",result;
+  do{
+    if(!current())throw Error("La session a changé.");
+    var end=Math.min(offset+CHUNK,file.size),data=encodeBlock(await file.slice(offset,end).arrayBuffer());
+    var payload=offset===0?{action:"start",name:file.name,mime:file.type||"application/octet-stream",size:file.size,message:message,recipients:rec,data:data}:{action:end===file.size?"finish":"append",ticket:ticket,offset:offset,data:data};
+    result=await mailDropbox(payload,client);
+    if(!current())throw Error("La session a changé.");
+    if(result.offset!==end)throw Error("Dropbox : transfert incomplet.");
+    if(result.ticket)ticket=result.ticket;offset=end;onProgress(offset,file.size);
+    if(offset<file.size&&!ticket)throw Error("Dropbox : session de transfert manquante.");
+  }while(offset<file.size);
+  if(!result.receipt)throw Error("Dropbox : reçu de transfert manquant.");
+  return {n:file.name,t:file.type||"application/octet-stream",s:file.size,storage:"dropbox",r:result.receipt};
+}
+async function remoteAttachmentURL(f){var account=me(),client=S(),data=await mailDropbox({action:"download",receipt:f.r},client);if(me()!==account||S()!==client)throw Error("La session a changé.");if(typeof data.url!=="string"||!/^https:\/\//.test(data.url))throw Error("Lien indisponible.");return data.url}
+async function downloadAttachment(f){
+  if(!safeFile(f))throw new Error("Fichier indisponible.");
+  var a=document.createElement("a"),remote=safeDropbox(f);
+  if(remote){a.href=await remoteAttachmentURL(f);a.target="_self";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";}
+  else a.href=URL.createObjectURL(dataBlob(f.d));
+  a.download=String(f.n||"piece-jointe");document.body.appendChild(a);a.click();a.remove();if(!remote)setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+}
+function closePreview(){var p=document.getElementById("mPreview");if(p){if(p.dataset.objectUrl)URL.revokeObjectURL(p.dataset.objectUrl);p.remove()}}
 async function previewAttachment(f){
   if(!previewable(f))throw new Error("Aperçu non disponible pour ce format.");
-  closePreview();var p=document.createElement("section");p.id="mPreview";p.className="m-preview";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");
+  var remote=safeDropbox(f),src=remote?await remoteAttachmentURL(f):f.d,objectUrl="";
+  if(remote&&String(f.t||"")==="application/pdf"){
+    if(f.s>20*1024*1024)throw Error("PDF volumineux : téléchargez-le pour le consulter.");
+    var response=await fetch(src,{referrerPolicy:"no-referrer"});if(!response.ok)throw Error("Aperçu indisponible : téléchargez le fichier.");
+    objectUrl=URL.createObjectURL(new Blob([await response.blob()],{type:"application/pdf"}));src=objectUrl;
+  }
+  closePreview();var p=document.createElement("section");p.id="mPreview";if(objectUrl)p.dataset.objectUrl=objectUrl;p.className="m-preview";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");
   p.innerHTML='<div class="m-preview-card"><div class="m-preview-head"><b>'+esc(f.n||"Pièce jointe")+'</b><button type="button" id="mPreviewClose" aria-label="Fermer l’aperçu">Fermer</button></div><div id="mPreviewBody" class="m-preview-body"></div><div class="m-preview-actions"><button type="button" class="p" id="mPreviewDl">Télécharger</button></div></div>';
   p.tabIndex=-1;document.body.appendChild(p);p.focus({preventScroll:true});var body=document.getElementById("mPreviewBody"),type=String(f.t||"").toLowerCase();
-  if(/^image\//.test(type)||/\.(png|jpe?g|gif|webp|svg)$/i.test(f.n||"")){var im=document.createElement("img");im.src=f.d;im.alt=f.n||"Aperçu de la pièce jointe";body.appendChild(im)}
-  else if(type==="application/pdf"||/\.pdf$/i.test(f.n||"")){var fr=document.createElement("iframe");fr.src=f.d;fr.title=f.n||"Aperçu PDF";fr.setAttribute("sandbox","");body.appendChild(fr)}
+  if(/^image\//.test(type)||/\.(png|jpe?g|gif|webp|svg)$/i.test(f.n||"")){var im=document.createElement("img");im.referrerPolicy="no-referrer";im.src=src;im.alt=f.n||"Aperçu de la pièce jointe";body.appendChild(im)}
+  else if(type==="application/pdf"||/\.pdf$/i.test(f.n||"")){var fr=document.createElement("iframe");fr.src=src;fr.title=f.n||"Aperçu PDF";fr.setAttribute("sandbox","");body.appendChild(fr)}
   else {var pre=document.createElement("pre");pre.textContent=await dataBlob(f.d).text();body.appendChild(pre)}
-  document.getElementById("mPreviewClose").onclick=closePreview;document.getElementById("mPreviewDl").onclick=function(){try{downloadAttachment(f)}catch(e){if(window.toast)toast(e.message)}};
+  document.getElementById("mPreviewClose").onclick=closePreview;document.getElementById("mPreviewDl").onclick=function(){downloadAttachment(f).catch(function(e){if(window.toast)toast(e.message)})};
   p.addEventListener("click",function(e){if(e.target===p)closePreview()});
 }
 async function rows(p){
@@ -124,7 +155,7 @@ window.AfriInternalHistory=Object.freeze({
     historyCurrent(ctx);
     var found=files.find(function(x){return x.id===attachmentId;});
     if(!found)throw new Error("Pièce jointe indisponible.");
-    downloadAttachment(found.file);
+    await downloadAttachment(found.file);
     return true;
   }
 });
@@ -246,7 +277,8 @@ async function showAtt(v,x){
   var fs=(r.data&&r.data.value&&r.data.value.files)||[];
   if(r.error||!fs.length){box.innerHTML='<small style="color:var(--muted)">Pièces jointes indisponibles.</small>';return}
   box.innerHTML='<h4 style="margin:14px 0 6px;font-family:var(--font-family)">Pièces jointes ('+fs.length+')</h4>'+fs.map(function(f,i){return '<div class="file-row"><div><b>'+esc(f.n||"Fichier")+'</b><small style="color:var(--muted)"> · '+fsz(f.s)+'</small></div><div class="file-actions">'+(previewable(f)?'<button type="button" data-mpreview="'+i+'">Aperçu</button>':'')+'<button type="button" data-mdownload="'+i+'">Télécharger</button></div></div>'}).join("")+'<div id="mDbxNote" style="font-size:.85rem;color:var(--muted);margin-top:6px"></div>';
-  box.onclick=function(e){var b=e.target.closest("button");if(!b)return;var i=+(b.dataset.mpreview||b.dataset.mdownload);try{if(b.dataset.mpreview!==undefined)previewAttachment(fs[i]).catch(function(x){if(window.toast)toast(x.message||String(x))});else downloadAttachment(fs[i])}catch(x){if(window.toast)toast(x.message||String(x))}};
+  box.onclick=function(e){var b=e.target.closest("button");if(!b)return;var i=+(b.dataset.mpreview||b.dataset.mdownload);try{if(b.dataset.mpreview!==undefined)previewAttachment(fs[i]).catch(function(x){if(window.toast)toast(x.message||String(x))});else downloadAttachment(fs[i]).catch(function(x){if(window.toast)toast(x.message||String(x))})}catch(x){if(window.toast)toast(x.message||String(x))}};
+  if(fs.some(safeDropbox)){var note=$("mDbxNote");if(note)note.textContent="✔ Nouvelles pièces jointes conservées dans Dropbox.";return;}
   if(tab!=="out"&&isAdm()&&window.DBX){
     var nt=$("mDbxNote");
     if(!DBX.ready()){nt.textContent="Dropbox non connecté : utilisez le bouton « ☁ Dropbox » pour archiver automatiquement les pièces jointes.";return}
@@ -320,7 +352,7 @@ async function compose(to,subj){
   +'<div id="mList" style="max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></div>'
   +'<label for="mSubj">Objet</label><input id="mSubj" maxlength="120">'
   +'<label for="mBody">Message</label><textarea id="mBody" rows="8" maxlength="5000"></textarea>'
-  +'<label for="mFiles">Pièces jointes <span style="font-weight:400">(5 max · 2,5 Mo au total)</span></label><input type="file" id="mFiles" multiple><div id="mFl" style="margin-top:6px"></div>'
+  +'<label for="mFiles">Pièces jointes <span style="font-weight:400">(5 max · transfert automatique vers Dropbox)</span></label><input type="file" id="mFiles" multiple><div id="mFl" style="margin-top:6px"></div>'
   +'<div id="mErr" role="alert" style="color:#c0392b;min-height:1.2em"></div><button type="button" class="p" id="mSend">Envoyer</button></div></div>';
   if(subj)$("mSubj").value=subj;
   var search=$("mQ"),list=$("mList"),searchTimer=null,canDefer="inert" in list;
@@ -359,15 +391,14 @@ async function compose(to,subj){
   drawList();
   function drawFiles(){
     var tot=F.reduce(function(a,f){return a+f.size},0);
-    $("mFl").innerHTML=F.map(function(f,i){return '<div class="file-row"><div>'+esc(f.name)+' <small style="color:var(--muted)">'+fsz(f.size)+'</small></div><button type="button" class="danger" data-rf="'+i+'">Retirer</button></div>'}).join("")+(F.length?'<small style="color:var(--muted)">Total : '+fsz(tot)+' / 2,5 Mo</small>':'');
+    $("mFl").innerHTML=F.map(function(f,i){return '<div class="file-row"><div>'+esc(f.name)+' <small style="color:var(--muted)">'+fsz(f.size)+'</small></div><button type="button" class="danger" data-rf="'+i+'">Retirer</button></div>'}).join("")+(F.length?'<small style="color:var(--muted)">Total : '+fsz(tot)+' · Dropbox</small>':'');
   }
   $("mFl").onclick=function(e){var b=e.target.closest("button[data-rf]");if(b){F.splice(+b.dataset.rf,1);drawFiles()}};
   $("mFiles").onchange=function(){
     var err="";
     Array.prototype.slice.call(this.files).forEach(function(f){
-      var tot=F.reduce(function(a,g){return a+g.size},0);
       if(F.length>=MAX_FILES)err="5 fichiers maximum par message.";
-      else if(tot+f.size>MAX_TOTAL)err="« "+f.name+" » dépasse la limite de 2,5 Mo au total. Pour un gros fichier, déposez-le dans Dropbox et collez le lien dans le message.";
+      else if(f.size>MAX_FILE)err="Ce fichier dépasse la limite technique Dropbox par fichier (350 Go).";
       else F.push(f);
     });
     this.value="";$("mErr").textContent=err;drawFiles();
@@ -378,10 +409,16 @@ async function compose(to,subj){
     var rec=Object.keys(sel),s=$("mSubj").value.trim().slice(0,120),b=$("mBody").value.trim().slice(0,5000),btn=this;
     if(!rec.length||!b){$("mErr").textContent="Choisissez au moins un destinataire et écrivez un message.";return}
     btn.disabled=true;$("mErr").textContent="";
+    var client=S(),controls=Array.from(h.querySelectorAll("input,textarea,button")).filter(function(el){return el!==btn&&!el.disabled;});controls.forEach(function(el){el.disabled=true;});
     try{
-      var files=await Promise.all(F.map(readFile));
+      var ts=Date.now(),k=ts+":"+Math.random().toString(36).slice(2,10),now=new Date().toISOString(),files=[];
+      for(var i=0;i<F.length;i++){
+        var number=i+1;
+        files.push(await uploadAttachment(F[i],k,rec,client,currentSearch,function(done,total){
+          if(currentSearch())$("mErr").textContent="Transfert Dropbox "+number+"/"+F.length+" : "+(total?Math.round(done/total*100):100)+" %";
+        }));
+      }
       if(!currentSearch())return;
-      var ts=Date.now(),k=ts+":"+Math.random().toString(36).slice(2,6),now=new Date().toISOString();
       var base={from:me(),fromName:USER_NAME||me(),subject:s,body:b,ts:ts,read:false};
       if(files.length){base.att=k;base.nf=files.length}
       var out=[{key:"sent:"+me()+":"+k,value:Object.assign({},base,{to:rec.join(", "),read:true,group:rec.length>1?rec:undefined}),updated_at:now}];
@@ -390,12 +427,9 @@ async function compose(to,subj){
       var r=await S().from(T()).insert(out);
       if(r.error)throw r.error;
       if(window.AfriFlowPush&&window.AfriFlowPush.notifyMessage)window.AfriFlowPush.notifyMessage(k).catch(function(){});
-      if(files.length&&isAdm()&&window.DBX&&DBX.ready()){
-        try{for(var i=0;i<files.length;i++)await DBX.upload("Messagerie/Envoyés",files[i].n,dataBlob(files[i].d));if(window.toast)toast("Pièces jointes archivées dans Dropbox")}catch(e){if(window.toast)toast("Archivage Dropbox impossible : "+(e.message||e))}
-      }
       if(window.toast)toast(rec.length>1?"Message envoyé à "+rec.length+" personnes":"Message envoyé");
       if(h.isConnected&&epoch===mailEpoch){if(embedded){closeMessages();window.dispatchEvent(new CustomEvent("afrimail:internal-sent"));}else{tab="out";window.renMsg();}}
-    }catch(e){btn.disabled=false;if(h.isConnected&&epoch===mailEpoch&&$("mErr"))$("mErr").textContent="Envoi impossible : "+(e.message||e)}
+    }catch(e){btn.disabled=false;if(h.isConnected&&epoch===mailEpoch&&$("mErr"))$("mErr").textContent="Envoi impossible : "+(e.message||e)}finally{controls.forEach(function(el){if(el.isConnected)el.disabled=false;});}
   };
 }
 var prev=window.onRole;
