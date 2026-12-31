@@ -552,13 +552,13 @@ window.AFRI=AFRI;
 // Mandatory reservation only; the verified auth account and all existing data remain unchanged.
 (function(){
 "use strict";
-let generation=0,dialog=null,checkedOwner="",primaryOwner="",primaryAddress="",reservationOwner="",reservationInfo=null,pending=null;
+let generation=0,dialog=null,checkedOwner="",checkedSb=null,primaryOwner="",primaryAddress="",reservationOwner="",reservationInfo=null,pending=null,provisionAttempt=null;
 function owner(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
 function eligible(){return !!owner()&&owner()!=="afriflow.info@gmail.com"&&!owner().endsWith("@afriflow.cc.cd")&&(window.USER_ROLE==="admin"||["shareholder_approved","collaborator"].includes(window.afriMarketSession?.access_mode));}
 function remove(){if(dialog){const previous=dialog;dialog=null;previous.close();previous.remove();}}
 function settle(run,allowed){
  if(!pending||pending.run!==run)return;
- const request=pending;pending=null;if(allowed)checkedOwner=request.account;remove();request.resolve(allowed);
+ const request=pending;pending=null;if(allowed){checkedOwner=request.account;checkedSb=request.sb;}remove();request.resolve(allowed);
 }
 function current(run,account,sb){return pending?.run===run&&run===generation&&account===owner()&&window.__sb===sb&&eligible();}
 function validPrefix(value){return /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(value)&&value.length>=3&&value.length<=40;}
@@ -577,6 +577,20 @@ function rememberReservation(account,prefix,status){
  reservationInfo=Object.freeze({address:prefix+"@afriflow.cc.cd",status:String(status||"pending")});
 }
 window.AfriProfessionalIdentity=Object.freeze({email(){return primaryOwner===owner()?primaryAddress:"";},reservation(){return reservationOwner===owner()?reservationInfo:null;},requireBeforeEntry:inspect});
+// Only the confirmed, authenticated member can trigger provisioning. The server
+// derives the mailbox from its own durable request and independently rechecks it.
+function startProvision(account,sb,confirmed,onResult){
+ if(confirmed!==true||account!==owner()||window.__sb!==sb||!eligible()||!sb?.functions?.invoke)return;
+ if(provisionAttempt?.account===account&&provisionAttempt.sb===sb)return;
+ const attempt={account,sb,generation};provisionAttempt=attempt;
+ void Promise.resolve().then(()=>{
+  if(provisionAttempt!==attempt||generation!==attempt.generation||account!==owner()||window.__sb!==sb||!eligible())return null;
+  return sb.functions.invoke("afrimail-provision",{body:{}});
+ }).then(result=>{
+  if(provisionAttempt!==attempt||generation!==attempt.generation||account!==owner()||window.__sb!==sb||!eligible())return;
+  if(result&&!result.error&&["needs_connection","mailbox_created"].includes(result.data?.status))onResult?.(result.data.status);
+ }).catch(()=>{});
+}
 function suggestion(info){return [info.first,info.last].map(v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")).filter(Boolean).join(".").slice(0,40);}
 // Geographic calling codes and national prefixes from Google libphonenumber PhoneNumberMetadata.xml
 // Apache-2.0; https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml
@@ -640,6 +654,7 @@ function render(info,account,run,sb){
      else rememberReservation(account,p,r.data.status);
      saved=true;status.textContent="Adresse choisie et confirmée. Votre boîte reste en attente de création et validation.";form.querySelectorAll("input,button").forEach(el=>el.disabled=true);submit.hidden=true;
      const next=document.createElement("button");next.type="button";next.textContent="Accéder à AfriFlow";next.className="p";next.onclick=()=>{if(live())settle(run,true);};form.querySelector(".af-mail-compose-actions").append(next);
+     if(r.data.existingPrefix!==p&&r.data.status==="pending")startProvision(account,sb,r.data.memberConfirmed,state=>{if(live())status.textContent=state==="needs_connection"?"Adresse confirmée. Ouvrez AfriMail pour vérifier et relier votre propre boîte.":"Adresse confirmée. Ouvrez AfriMail pour vérifier son état.";});
    }catch{if(live())status.textContent="Service temporairement indisponible. Réessayez.";}
    finally{if(live()&&!saved)submit.disabled=false;}
  });
@@ -671,6 +686,7 @@ async function check(request){
   if(r.data.required&&r.data.memberConfirmationRequired===true){render(r.data,account,run,sb);return;}
   if(r.data.prefix&&validPrefix(r.data.prefix)){
    rememberReservation(account,r.data.prefix,r.data.status);
+   if(r.data.status==="pending")startProvision(account,sb,r.data.memberConfirmed);
    if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur.");
    settle(run,true);return;
   }
@@ -683,12 +699,12 @@ function inspect(){
  const account=owner(),sb=window.__sb;
  if(!eligible()){
   if(pending)settle(pending.run,false);
-  ++generation;checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;remove();return Promise.resolve(true);
+  ++generation;checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;provisionAttempt=null;checkedSb=null;remove();return Promise.resolve(true);
  }
- if(account===checkedOwner)return Promise.resolve(true);
+ if(account===checkedOwner&&sb===checkedSb)return Promise.resolve(true);
  if(pending?.account===account&&pending.sb===sb)return pending.promise;
  if(pending)settle(pending.run,false);
- checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;
+ checkedOwner=primaryOwner=primaryAddress=reservationOwner="";reservationInfo=null;provisionAttempt=null;checkedSb=null;
  const request={account,sb,run:++generation,checking:false};
  request.promise=new Promise(resolve=>{request.resolve=resolve;});pending=request;
  void check(request);return request.promise;
