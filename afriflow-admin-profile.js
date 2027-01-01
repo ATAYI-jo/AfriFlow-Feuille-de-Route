@@ -914,14 +914,14 @@
   }
   function upgradeLogo() {
     var src = document.querySelector("#afHomeLogoPlayer source");
-    if (src && !src.dataset.afvHd) {
+    if (src && !src.dataset.afvHd && !document.getElementById("afHomeLogoPlayer")?.hasAttribute("data-playing")) {
       src.dataset.afvHd = "1";
       src.srcset = "afriflow-accueil-mobile-hd.webp?v=ee517ebc5a";
-      src.media = "all";
+      // L’animation HD reste opt-in, même pour l’administrateur.
+      src.media = "not all";
       var img = document.querySelector("#afHomeLogoPlayer img");
       if (img) img.style.width = "min(280px,80vw)";
-      var toggle = document.getElementById("afLogoMotionToggle");
-      if (toggle) toggle.hidden = true;
+
     }
   }
 

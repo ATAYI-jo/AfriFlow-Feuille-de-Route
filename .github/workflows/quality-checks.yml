@@ -43,6 +43,9 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test mandatory professional onboarding independently
         run: node tests/professional-onboarding.browser.cjs
+      - name: Test AfriMail intro centering on desktop and mobile
+        if: always()
+        run: node tests/afrimail-intro-center.browser.cjs
       - name: Test critical anonymous application shell
         if: always()
         run: node --test tests/browser-smoke.cjs

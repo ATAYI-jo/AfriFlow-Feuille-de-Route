@@ -5,7 +5,7 @@
 #view-home .brand>div:not(.logo-img){display:none!important}
 @media(max-width:640px),(pointer:coarse){#view-home .brand>#afHomeLogoPlayer{filter:none!important;will-change:transform}}
 #afHomeLogoPlayer picture{display:block}
-#afLogoMotionToggle:not([hidden]){display:block;margin:4px auto 0;padding:6px 12px;border:1px solid currentColor;border-radius:16px;background:#fff;color:#205e33;font:inherit;font-size:.85rem;cursor:pointer}
+#view-home .brand{cursor:pointer}#afHomeLogoPlayer:focus-visible{outline:2px solid currentColor;outline-offset:6px;border-radius:6px}
 #view-home .brand #afHomeLogoPlayer img{display:block;width:100%;height:auto;aspect-ratio:744/612;object-fit:contain}
 @media(max-width:640px),(pointer:coarse){#view-home .brand #afHomeLogoPlayer img{aspect-ratio:16/9}}
 #view-home .brand>.logo-img{width:min(350px,80vw)!important;height:auto!important;max-height:350px!important;margin:0 auto!important;padding:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 4px 12px rgba(0,0,0,.16));mix-blend-mode:normal}
