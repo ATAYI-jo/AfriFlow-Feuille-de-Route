@@ -143,12 +143,20 @@ function openLinkGuide(s,phase){
  // Keep the guide out of the way of the actual highlighted action.
  d.keepClear=function(target){
    if(!target||!d.isConnected)return;
-   var r=target.getBoundingClientRect(),g=d.getBoundingClientRect();
-   if(g.left<r.right+8&&g.right>r.left-8&&g.top<r.bottom+8&&g.bottom>r.top-8){
-     var x=Math.max(8,innerWidth-g.width-8),y=r.bottom+12;
-     if(y+g.height>innerHeight-8){y=Math.max(8,r.top-g.height-12);if(y+g.height>r.top-8){body.hidden=true;d.querySelector("[data-guide-min]").setAttribute("aria-expanded","false");y=8;}}
-     d.style.left=x+"px";d.style.top=y+"px";d.style.right="auto";
+   var r=target.getBoundingClientRect(),g=d.getBoundingClientRect(),gap=10;
+   function overlaps(x,y,w,h){return x<r.right+gap&&x+w>r.left-gap&&y<r.bottom+gap&&y+h>r.top-gap;}
+   if(!overlaps(g.left,g.top,g.width,g.height))return;
+   var right=Math.max(8,innerWidth-g.width-8),bottom=Math.max(8,innerHeight-g.height-8);
+   var candidates=[[right,8],[8,8],[right,bottom],[8,bottom]];
+   var pos=candidates.find(function(p){return !overlaps(p[0],p[1],g.width,g.height);});
+   if(!pos){
+     var above=Math.max(0,r.top-gap-8),below=Math.max(0,innerHeight-r.bottom-gap-8);
+     var available=Math.max(above,below);
+     // Keep the content scrollable instead of covering the current target.
+     if(available<64){body.hidden=true;d.querySelector("[data-guide-min]").setAttribute("aria-expanded","false");d.querySelector("[data-guide-min]").textContent="+";pos=[right,8];}
+     else{d.style.maxHeight=available+"px";pos=[right,above>=below?8:r.bottom+gap];}
    }
+   d.style.left=pos[0]+"px";d.style.top=pos[1]+"px";d.style.right="auto";
  };
  v.addEventListener("loadedmetadata",function(){if(pendingSeek!=null){try{v.currentTime=pendingSeek;pendingSeek=null;}catch(_){}}pip.hidden=!supportPip();if(!pip.hidden)d.querySelector("[data-guide-note]").textContent="PiP : vidéo flottante externe (si disponible).";});
  v.addEventListener("timeupdate",function(){if(!v.paused)renderChapter(Math.floor(v.currentTime/7));});

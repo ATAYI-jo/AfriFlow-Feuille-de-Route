@@ -803,7 +803,7 @@ html body #afProfessionalSetup {
 /* Non-modal, compact guide. Only the frame itself captures pointer events. */
 .af-mail-link-guide{
  --guide-ink:#19382d;--guide-muted:#536c60;--guide-bg:#fff;--guide-line:#d8e6df;--guide-accent:#1f7550;
- position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:14000;
+ position:fixed;box-sizing:border-box;top:max(12px,env(safe-area-inset-top));right:12px;z-index:14000;
  width:216px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;
  color:var(--guide-ink);background:var(--guide-bg);border:1px solid var(--guide-line);border-radius:14px;box-shadow:0 10px 32px #102a2250;font-family:var(--font-family,system-ui,sans-serif);
 }
