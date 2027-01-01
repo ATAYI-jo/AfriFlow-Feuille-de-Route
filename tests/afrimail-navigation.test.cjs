@@ -10,7 +10,7 @@ test("AfriMail opens an in-app route only after verified role; approved mark, no
  assert.match(workspace,/if\(id==="afrimail"&&!afriMailAllowed\(\)\)/);
  assert.match(workspace,/data-id="afrimail" data-afrimail-fixed><img class="af-mail-nav-mark" src="\/assets\/afrimail\/ribbon-symbol-[a-f0-9]+\.png"[^>]+><span class="af-mail-nav-name">AfriMail<\/span>/);
  assert.doesNotMatch(workspace,/href=.*larksuite|AF_MAIL_SYMBOL|data-afrimail-play/);
- assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving\}\)/);
+ assert.match(workspace,/window.AfriMail.open\(\$\("viewHost"\),\{intro:!preserving,callback:options.mailCallback\}\)/);
 });
 test("Original internal messages are integrated in the unified inbox, with legacy route preserved for other roles",()=>{
  assert.match(workspace,/if\(mail\)base.push\(\{id:"afrimail",n:"AfriMail"\}\)/);
@@ -96,11 +96,11 @@ test("Link tutorial is neutral, bounded and served as a separate versioned video
  assert.ok(asset);
  const bytes=fs.readFileSync(asset[1]);assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),asset[2]);assert.ok(bytes.length<600000);
  for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+asset[1]));
- assert.match(native,/data-mail-connect\]"\)\.onclick=function\(\)\{openLinkGuide\(s\);\}/);
- assert.match(native,/data-guide-start\]"\)\.onclick=function\(\)\{if\(!valid\(s\)\)return;closeLinkGuide\(s,false\);connect\(s\);\}/);
+ assert.match(native,/data-mail-connect\]"\)\.onclick=function\(\)\{connect\(s\);\}/);
+ assert.match(native,/openLinkGuide\(s,"preparing"\);b.disabled=true/);assert.match(native,/a.hidden=false;a.focus\(\);guidePhase\(s,"link"\)/);
  const guide=native.slice(native.indexOf("var linkGuideChapters"),native.indexOf("async function connect(s)"));
  assert.doesNotMatch(guide,/@gmail\.com|<input|request\("connect"\)|localStorage|sessionStorage/);
  assert.match(guide,/Ne créez pas une nouvelle organisation/);
- assert.match(guide,/systemReducedIntro\(\).*v\.play/);
+ assert.match(guide,/systemReducedIntro\(\).*playVideo/);assert.match(guide,/document.body.append\(d\)/);assert.doesNotMatch(guide,/showModal\(/);
  assert.match(native,/if\(s\)\{closeLinkGuide\(s,false\);/);
 });

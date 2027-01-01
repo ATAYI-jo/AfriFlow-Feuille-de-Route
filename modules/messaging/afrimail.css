@@ -800,44 +800,38 @@ html body #afProfessionalSetup {
 #afProfessionalSetup .af-pro-phone:focus-within{outline:2px solid var(--af-pro-focus);outline-offset:2px}
 #afProfessionalSetup input[type=search]{min-height:42px!important}
 
-/* AfriMail link guide: real video + accessible chapter-by-chapter controls. */
-.af-mail-link-guide {
- --guide-ink:#17352a;--guide-muted:#536c60;--guide-bg:#fff;--guide-line:#d8e6df;--guide-accent:#1f7550;
- color:var(--guide-ink);background:var(--guide-bg);border:1px solid var(--guide-line);border-radius:20px;
- width:min(760px,calc(100% - 24px));max-width:760px;max-height:calc(100dvh - 24px);padding:0;box-shadow:0 20px 70px #102a2250;
- font-family:var(--font-family,system-ui,sans-serif);overflow:auto;
+/* Non-modal, compact guide. Only the frame itself captures pointer events. */
+.af-mail-link-guide{
+ --guide-ink:#19382d;--guide-muted:#536c60;--guide-bg:#fff;--guide-line:#d8e6df;--guide-accent:#1f7550;
+ position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:14000;
+ width:216px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;
+ color:var(--guide-ink);background:var(--guide-bg);border:1px solid var(--guide-line);border-radius:14px;box-shadow:0 10px 32px #102a2250;font-family:var(--font-family,system-ui,sans-serif);
 }
-.af-afrimail-dark .af-mail-link-guide {--guide-ink:#e7f2eb;--guide-muted:#aac3b6;--guide-bg:#162b23;--guide-line:#365247;--guide-accent:#83d9a8}
-.af-mail-link-guide::backdrop{background:#15282088;backdrop-filter:blur(5px)}
+.af-afrimail-dark .af-mail-link-guide{--guide-ink:#e7f2eb;--guide-muted:#aac3b6;--guide-bg:#162b23;--guide-line:#365247;--guide-accent:#83d9a8}
 .af-mail-link-guide *{box-sizing:border-box}
-.af-link-guide-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px 12px;border-bottom:1px solid var(--guide-line)}
-.af-link-guide-kicker{display:block;color:var(--guide-accent);font-size:.72rem;font-weight:750;letter-spacing:.08em;margin-bottom:6px}
-.af-link-guide-head h2{color:var(--guide-ink);font-size:clamp(1.05rem,3vw,1.35rem);margin:0;line-height:1.35}
-.af-mail-link-guide button{font:inherit;text-transform:none;letter-spacing:normal;color:var(--guide-ink);background:transparent;border:1px solid var(--guide-line);border-radius:9px;min-height:42px;padding:8px 13px;cursor:pointer;box-shadow:none}
-.af-mail-link-guide button:disabled{opacity:.42;cursor:default}
-.af-mail-link-guide button:focus-visible,.af-mail-link-guide summary:focus-visible{outline:2px solid var(--guide-accent);outline-offset:3px}
-.af-link-guide-head button{font-size:1.3rem;min-width:42px;flex-shrink:0;line-height:1}
-.af-link-guide-body{padding:14px 24px}
-.af-link-guide-note{font-size:.8rem;margin:0 0 12px;color:var(--guide-muted);line-height:1.45}
-.af-link-guide-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:20px}
-.af-link-guide-layout video{display:block;width:100%;max-height:min(53dvh,430px);aspect-ratio:9/10;object-fit:contain;background:#ecf4f0;border:1px solid var(--guide-line);border-radius:12px}
-.af-link-guide-steps{min-width:0;padding:7px 0}
-.af-link-guide-progress{font-size:.78rem;color:var(--guide-accent);font-weight:750;letter-spacing:.04em}
-.af-link-guide-steps h3{margin:8px 0;font-size:1.1rem;line-height:1.3;color:var(--guide-ink)}
-.af-link-guide-steps p{font-size:.88rem;color:var(--guide-muted);line-height:1.55;margin:0 0 18px}
-.af-link-guide-nav{display:flex;flex-wrap:wrap;gap:8px}
-.af-link-guide-nav button{flex:1}
-.af-link-guide-steps details{margin:15px 0 0;color:var(--guide-muted);font-size:.83rem}
-.af-link-guide-steps summary{cursor:pointer;min-height:34px;padding-top:6px}
-.af-link-guide-steps ol{padding-left:22px;margin:6px 0}
-.af-link-guide-steps li button{text-align:left;border:none;padding:6px 3px;min-height:32px;color:var(--guide-accent);font-size:.82rem}
-.af-link-guide-security{color:var(--guide-muted);font-size:.77rem;line-height:1.5;margin:12px 0 0}
-.af-link-guide-footer{position:sticky;bottom:0;background:var(--guide-bg);border-top:1px solid var(--guide-line);padding:12px 24px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-.af-link-guide-footer [data-guide-start]{background:#1d754f!important;color:#fff!important;border-color:#1d754f!important;font-weight:700}
+.af-mail-link-guide [hidden]{display:none!important}
+.af-link-guide-head{display:flex;align-items:center;gap:4px;padding:4px 5px;border-bottom:1px solid var(--guide-line);background:var(--guide-bg)}
+.af-link-guide-head strong{flex:1;min-width:0;font-size:11px;line-height:1.15;letter-spacing:0;color:var(--guide-ink)}
+.af-mail-link-guide button{font:600 16px/1 system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;min-width:29px;min-height:32px;padding:3px 6px!important;color:var(--guide-ink)!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:6px!important;cursor:pointer}
+.af-mail-link-guide button:hover{border-color:var(--guide-line)!important}
+.af-mail-link-guide button:disabled{opacity:.35}
+.af-mail-link-guide button:focus-visible{outline:2px solid var(--guide-accent)!important;outline-offset:1px}
+.af-link-guide-move{touch-action:none;cursor:grab!important}
+.af-link-guide-body{padding:7px}
+.af-link-guide-progress{font-size:10px;font-weight:700;color:var(--guide-accent);margin-bottom:5px}
+.af-link-guide-body video{display:block;width:100%;height:auto;max-height:195px;aspect-ratio:9/10;object-fit:contain;background:#ecf4f0;border:1px solid var(--guide-line);border-radius:7px}
+.af-link-guide-body h3{font-size:12px!important;font-weight:750!important;line-height:1.3!important;margin:6px 0 3px!important;color:var(--guide-ink)!important}
+.af-link-guide-body p{font-size:10.5px!important;line-height:1.35!important;margin:0 0 5px!important;color:var(--guide-muted)!important}
+.af-link-guide-nav{display:flex;justify-content:center;gap:5px}
+.af-link-guide-note{font-size:9px!important;text-align:center;margin:3px 0 0!important}
+.af-native-mail .af-link-guide-highlight{outline:3px solid #d56f26!important;outline-offset:4px!important;box-shadow:0 0 0 6px #d56f2633!important;border-radius:9px!important}
 @media(max-width:600px){
- .af-link-guide-head{padding:15px 15px 11px}.af-link-guide-body{padding:11px 15px}
- .af-link-guide-layout{grid-template-columns:1fr;gap:7px}
- .af-link-guide-layout video{max-height:min(45dvh,400px);background:#ecf4f0}
- .af-link-guide-steps{padding:5px 0}.af-link-guide-steps p{margin-bottom:9px}
- .af-link-guide-footer{padding:10px 15px;justify-content:stretch}.af-link-guide-footer button{flex:1}
+ .af-mail-link-guide{width:172px;right:8px;top:max(8px,env(safe-area-inset-top));border-radius:11px}
+ .af-link-guide-head{gap:1px;padding:2px 3px}
+ .af-link-guide-head strong{font-size:10px}
+ .af-mail-link-guide button{min-width:30px;min-height:32px;padding:2px 4px!important}
+ .af-link-guide-body{padding:5px}
+ .af-link-guide-body video{max-height:142px}
+ .af-link-guide-body h3{font-size:11px!important}
+ .af-link-guide-body p{font-size:10px!important}
 }

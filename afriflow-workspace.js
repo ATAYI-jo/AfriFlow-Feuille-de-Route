@@ -296,7 +296,7 @@ function restoreAfriMailCallback(){
     var u=new URL(location.href),result=u.searchParams.get("afrimail");
     if(result!=="connected"&&result!=="error")return;
     u.searchParams.delete("afrimail");history.replaceState(history.state,"",u.href);
-    show("afrimail",{restore:true});return true;
+    show("afrimail",{restore:true,mailCallback:result});return true;
   }catch(_){}
 }
 window.addEventListener("afriflow:verified-role",function(event){
@@ -350,7 +350,7 @@ function show(id,options){
   var version=navigationVersion;
   $("view-home").style.display=id==="home"?"":"none";
   $("viewHost").style.display=id==="home"?"none":"";
-  if(id==="afrimail"){if(window.AfriMail)window.AfriMail.open($("viewHost"),{intro:!preserving});else $("viewHost").textContent="AfriMail est momentanément indisponible. Rechargez la page pour réessayer.";}
+  if(id==="afrimail"){if(window.AfriMail)window.AfriMail.open($("viewHost"),{intro:!preserving,callback:options.mailCallback});else $("viewHost").textContent="AfriMail est momentanément indisponible. Rechargez la page pour réessayer.";}
   else if(id==="admin"){adminSection="overview";renAdmin();}else if(id==="partners")renPartners();
   else if(id!=="home"){
     var run=function(){
