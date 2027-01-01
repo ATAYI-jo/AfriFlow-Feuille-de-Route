@@ -17,7 +17,7 @@ test("provider creates contact but no active mailbox claim",async()=>{
    if (++n===1) return auth();
    assert.match(url,/contact\/v3\/users/);const payload=JSON.parse(options.body);
    assert.equal(payload.enterprise_email,"test.member@afriflow.cc.cd");assert.equal(payload.email,"member@example.net");
-   assert.equal(payload.user_id,"afw_c0000000000040008000000000000001");assert.equal(payload.mobile,undefined);
+   assert.equal(payload.user_id,"afw_c0000000000040008000000000000001");assert.equal(payload.mobile,undefined);assert.equal(payload.employee_type,1);assert.equal(new URL(url).searchParams.get("client_token"),claim.claim_id);
    return new Response(JSON.stringify({code:0,data:{user:{open_id:"ou_new",email:payload.email,enterprise_email:payload.enterprise_email,department_ids:["od-123"]}}}),{status:200});
  }});
  assert.equal(n,2);assert.equal(result.status,"awaiting_mailbox_verification");
@@ -57,3 +57,5 @@ test("paginated inventory requires valid complete page tokens",async()=>{
 
 test("Lark production returns department ID without name; exact configured ID works",async()=>{const rows=await collectInventory({appId:"app",appSecret:"secret",department:"od-123",pilotOpenId:"ou_abc",fetcher:async(url)=>url.includes("/auth/")?auth():url.includes("children")?response({items:[{open_department_id:"od-123"}],has_more:false}):response({items:[inventory[0]],has_more:false})});assert.equal(rows.length,1);});
 test("sparse create response can be reconciled by one exact department read without re-creating",async()=>{let writes=0,reads=0;const r=await provisionContact({...cfg,fetcher:async(url,options)=>{if(url.includes("/auth/"))return auth();if(options.method==="POST"){writes++;return response({user:{open_id:"ou_new"}});}reads++;assert.equal(new URL(url).searchParams.get("department_id"),"od-123");return response({items:[{open_id:"ou_new",email:claim.destination,enterprise_email:claim.prefix+"@afriflow.cc.cd"}],has_more:false});}});assert.equal(r.open_id,"ou_new");assert.equal(writes,1);assert.equal(reads,1);});
+
+test("numeric provider rejection is retained without raw private details",async()=>{let writes=0;await assert.rejects(provisionContact({...cfg,fetcher:async(url)=>url.includes("/auth/")?auth():(writes++,new Response(JSON.stringify({code:99992402,msg:"private"}),{status:400}))}),{code:"provider_rejected_99992402"});assert.equal(writes,1);});

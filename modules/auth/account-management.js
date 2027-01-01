@@ -179,8 +179,8 @@ AFRI.login=async function(email,pwd,intent,captchaToken){
   try{
     if(!SB())return {ok:false,error:"Service de comptes indisponible."};
     var r;
-    if(/^AF-[0-9]{6,12}$/i.test(String(email||"").trim())){
-      var login=await SB().functions.invoke("afriflow-member-login",{body:{identifier:email.trim().toUpperCase(),password:pwd,captchaToken:captchaToken||""}});
+    if(/^AF-[0-9]{6,12}$/i.test(String(email||"").trim())||/@afriflow\.cc\.cd$/i.test(String(email||"").trim())){
+      var login=await SB().functions.invoke("afriflow-member-login",{body:{identifier:email.trim(),password:pwd,captchaToken:captchaToken||""}});
       if(login.error){var detail=null;try{detail=await login.error.context.json()}catch(e){}return {ok:false,error:detail&&detail.error||"Connexion par identifiant indisponible."}}
       if(!login.data||!login.data.access_token||!login.data.refresh_token)return {ok:false,error:"Identifiant ou mot de passe incorrect."};
       var session=await SB().auth.setSession({access_token:login.data.access_token,refresh_token:login.data.refresh_token});
@@ -201,6 +201,7 @@ AFRI.login=async function(email,pwd,intent,captchaToken){
 AFRI.register=async function(email,name,pwd,intent,captchaToken){
   try{
     if(!SB())return {ok:false,error:"Service de comptes indisponible."};
+    if(/@afriflow\.cc\.cd$/i.test(String(email||"").trim()))return {ok:false,error:"Une adresse AfriMail est un identifiant de connexion, pas un nouveau compte. Inscrivez-vous avec votre adresse personnelle."};
     intent=/^(client|shareholder|partner)$/.test(intent||"")?intent:"client";
     try{sessionStorage.setItem("afriflow_market_intent",intent)}catch(e){}
     var r=await SB().auth.signUp({email:email,password:pwd,options:{data:{full_name:name},emailRedirectTo:'https://afriflow.pages.dev/',captchaToken:captchaToken}});

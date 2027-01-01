@@ -176,7 +176,7 @@ function renderAuthStep(){
   $("authNext").textContent=roleStep?"Continuer par e-mail":"Continuer";
   if(roleStep) $("authHint").textContent=register?"Choisissez votre profil. Les accès Partenaire et Actionnaire sont soumis à validation.":"Choisissez votre mode de connexion.";
   else if(nameStep) $("authHint").textContent="Comment devons-nous vous appeler ?";
-  else if(emailStep) $("authHint").textContent=register?"Quelle est votre adresse e-mail ?":"Entrez votre adresse e-mail ou votre identifiant personnel AfriFlow.";
+  else if(emailStep){ $("authHint").textContent=register?"Quelle est votre adresse e-mail personnelle ?":"Entrez votre adresse e-mail personnelle ou professionnelle, ou votre identifiant personnel AfriFlow."; $("authEmailInput").placeholder=register?"Votre adresse personnelle":"Votre e-mail ou identifiant"; }
   else $("authHint").textContent=register ? "Créez un mot de passe de 12 caractères minimum, avec majuscule, minuscule, chiffre et symbole." : "Entrez votre mot de passe pour continuer.";
   if(roleStep){ /* Do not autofocus the bottom action on opening: it scrolls short mobile screens. */ if(register) authStepFocus("authMarketRole"); } else if(nameStep) authStepFocus("authName"); else if(emailStep) authStepFocus("authEmailInput"); else authStepFocus("authPasswordInput");
 }
@@ -212,6 +212,7 @@ function passwordSafetyMessage(password){
 async function requestPasswordReset(){
   var email=$("authEmailInput").value.trim().toLowerCase(), err=$("authError"), button=$("authForgot");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){AUTH_STEP=2;renderAuthStep();err.style.color="";err.textContent="Indiquez votre adresse email pour recevoir le lien.";$("authEmailInput").focus();return;}
+  if(/@afriflow\.cc\.cd$/i.test(email)){err.textContent="Pour réinitialiser votre mot de passe, utilisez votre adresse e-mail personnelle déjà associée au compte.";return;}
   if(!SB()){err.textContent="Service de comptes indisponible.";return;}
   button.disabled=true; err.textContent="";
   try{

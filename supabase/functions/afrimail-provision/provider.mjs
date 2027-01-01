@@ -66,16 +66,19 @@ export async function provisionContact({claim, inventory, maxFreeMembers, enable
   // Recovery email is the already verified personal login.
   let response;
   try {
-    response = await fetcher(BASE+"/contact/v3/users?user_id_type=open_id&department_id_type=open_department_id", {
+    response = await fetcher(BASE+"/contact/v3/users?user_id_type=open_id&department_id_type=open_department_id&client_token="+encodeURIComponent(claim.claim_id), {
       method:"POST", headers:{"content-type":"application/json", authorization:"Bearer "+auth.tenant_access_token},
       body:JSON.stringify({name:identity.name,email:identity.personal,enterprise_email:identity.mailbox,
-        user_id:identity.external_id,department_ids:[department],mobile_visible:false}),
+        user_id:identity.external_id,department_ids:[department],employee_type:1,mobile_visible:false}),
       redirect:"error",signal:AbortSignal.timeout(15000)
     });
   } catch { fail("provider_outcome_unknown",true); }
   const result = await response.json().catch(()=>null);
   if (!result || typeof result.code !== "number" || response.status >= 500) fail("provider_outcome_unknown",true);
-  if (!response.ok || result.code !== 0) fail("provider_rejected");
+  if (!response.ok || result.code !== 0) {
+    // Store only the numeric provider error, never its raw payload or PII.
+    fail(Number.isSafeInteger(result.code)&&result.code>0?"provider_rejected_"+result.code:"provider_rejected");
+  }
   const contact = result.data?.user;
   if (!contact || !stringId.test(contact.open_id)) fail("provider_contact_created_unverified",true);
   // Create response can be sparse; re-read only the target department with

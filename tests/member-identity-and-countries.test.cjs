@@ -6,6 +6,7 @@ const profile=read("afriflow-profile.js");
 const countries=read("afriflow-countries.js");
 const admin=read("market.js");
 const signIn=read("supabase/functions/afriflow-member-login/index.ts");
+const signProtocol=read("supabase/functions/afriflow-member-login/protocol.mjs");
 const cert=read("supabase/functions/afriflow-certificates/index.ts");
 test("email login stays on Supabase Auth; identifiers have guarded sign-in",()=>{
  assert.match(auth,/auth.signInWithPassword/);
@@ -13,7 +14,9 @@ test("email login stays on Supabase Auth; identifiers have guarded sign-in",()=>
  assert.match(auth,/auth.setSession/);
  assert.match(signIn,/auth.admin.getUserById/);
  assert.match(signIn,/auth.signInWithPassword/);
- assert.match(signIn,/Trop de tentatives/);
+ assert.match(signProtocol,/Trop de tentatives/);
+ assert.match(signProtocol,/account:/);
+ assert.match(signIn,/afrimail_login_owner/);
  assert.doesNotMatch(signIn,/console.log\(.*password/);
  assert.match(core,/identifiant personnel AfriFlow/);
 });
