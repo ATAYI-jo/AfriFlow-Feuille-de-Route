@@ -12,13 +12,15 @@
     if(onLoad)img.removeEventListener('load',onLoad);if(onError)img.removeEventListener('error',onError);onLoad=onError=null;
     sources.forEach(source=>{source.media='not all';});
     player.removeAttribute('data-playing');
+    player.setAttribute('aria-label','Logo AfriFlow : lancer l’animation');
   };
   const begin=()=>{
-    if(playing)return; // A second click cannot interrupt/restart a running cycle.
+    if(playing){stop();return;} // Second click immediately restores SVG.
     const useHd=sources[0].dataset.afvHd==='1';
     active=useHd||compact.matches?sources[0]:sources[1];
     const duration=active===sources[0]&&!useHd?8833:11792;
     playing=true;player.setAttribute('data-playing','true');
+    player.setAttribute('aria-label','Logo AfriFlow : arrêter l’animation');
     sources.forEach(source=>{source.media=source===active?'all':'not all';});
     // WebP assets loop; return to the original SVG after one complete cycle.
     const selected=()=>img.currentSrc&&active&&new URL(active.srcset,document.baseURI).href===img.currentSrc;
@@ -35,7 +37,7 @@
     if(control&&control!==player)return;
     begin();
   });
-  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();begin();}});
+  player.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)begin();}});
   preference.addEventListener?.('change',stop);
   stop();
 })();
