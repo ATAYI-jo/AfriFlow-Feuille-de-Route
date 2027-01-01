@@ -115,7 +115,21 @@ var MEET_ICON_URI="data:image/svg+xml,"+encodeURIComponent(MEET_ICON_SVG);
 var MEET_ICON=MEET_ICON_SVG
   .replace('<svg xmlns=', '<svg class="am-card-icon" aria-hidden="true" focusable="false" style="width:clamp(72px,11vw,84px);height:clamp(72px,11vw,84px);display:block;flex:none" xmlns=')
   .replace(/<style>[\s\S]*?<\/style>/,`<style>
-    #meetCard .mt-card{position:relative;isolation:isolate}
+    /* Match exactly the identity capsule's simple glass material, not its pill shape. */
+    #meetCard .mt-card{
+      position:relative;isolation:isolate;
+      background:linear-gradient(155deg,var(--af-id-glass-light,rgba(255,255,255,.24)) 0%,transparent 34%,transparent 72%,var(--af-id-glass-low,rgba(17,55,43,.07)) 100%),color-mix(in srgb,var(--card) 30%,transparent)!important;
+      border:1px solid var(--af-id-glass-rim,rgba(255,255,255,.58))!important;
+      box-shadow:0 6px 24px #102f221a,inset 0 1px 0 #ffffff40,inset 0 -1px 3px #26483519!important;
+      -webkit-backdrop-filter:blur(10px) saturate(150%)!important;backdrop-filter:blur(10px) saturate(150%)!important
+    }
+    :root[data-theme="dark"] #meetCard,body.af-night #meetCard,body.afv-night #meetCard{
+      --af-id-glass-light:rgba(222,255,247,.13);--af-id-glass-low:rgba(0,0,0,.17);--af-id-glass-rim:rgba(226,255,248,.26)
+    }
+    @media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+      #meetCard .mt-card{background:var(--card)!important;border-color:var(--line)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+      #meetCard .mt-card>.am-card-pagne{display:none!important}
+    }
     #meetCard .mt-card>.am-card-pagne{
       position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
       background:linear-gradient(rgba(248,251,242,.66),rgba(248,251,242,.66)),url("/assets/storefront/pagne-010a02575755160a.webp") center/cover no-repeat;
@@ -134,7 +148,7 @@ var MEET_ICON=MEET_ICON_SVG
     #meetCard .am-card-icon .am-breathe{transform-origin:32px 32px;transform-box:view-box;animation:afLogoBreathe 3.6s ease-in-out infinite}
     @keyframes afSignal{0%,75%,100%{stroke-dasharray:.25 1}37.5%{stroke-dasharray:1 1}}
     @keyframes afLogoBreathe{0%,75%,100%{transform:scale(.84)}37.5%{transform:scale(1)}}
-    @keyframes afMeetPagneBreathe{0%,75%,100%{opacity:0}37.5%{opacity:.82}}
+    @keyframes afMeetPagneBreathe{0%,75%,100%{opacity:0}37.5%{opacity:.22}}
     @media(prefers-reduced-motion:reduce){
       #meetCard .am-card-icon .am-pulse,#meetCard .am-card-icon .am-breathe{animation:none}
       #meetCard .mt-card>.am-card-pagne{animation:none;display:none}
