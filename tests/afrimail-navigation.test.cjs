@@ -91,16 +91,18 @@ test("Unread counter renders 1, 99 and 99+; ignores another user's event and cle
  assert.equal(badge.hidden,true);
 });
 
-test("Link tutorial is neutral, bounded and served as a separate versioned video",()=>{
+test("Native PiP is requested only by the external link click; no floating panel inside mail",()=>{
  const asset=native.match(/"\/(assets\/afrimail\/guide-liaison-([a-f0-9]{16})\.mp4)"/);
  assert.ok(asset);
  const bytes=fs.readFileSync(asset[1]);assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),asset[2]);assert.ok(bytes.length<600000);
  for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+asset[1]));
  assert.match(native,/data-mail-connect\]"\)\.onclick=function\(\)\{connect\(s\);\}/);
- assert.match(native,/openLinkGuide\(s,"preparing"\);b.disabled=true/);assert.match(native,/a.hidden=false;a.focus\(\);guidePhase\(s,"link"\)/);
- const guide=native.slice(native.indexOf("var linkGuideChapters"),native.indexOf("async function connect(s)"));
- assert.doesNotMatch(guide,/@gmail\.com|<input|request\("connect"\)|localStorage|sessionStorage/);
- assert.match(guide,/Ne créez pas une nouvelle organisation/);
- assert.match(guide,/systemReducedIntro\(\).*playVideo/);assert.match(guide,/document.body.append\(d\)/);assert.doesNotMatch(guide,/showModal\(/);
+ assert.match(native,/data-mail-auth-link\]"\)\.onclick=function\(\)\{startLinkGuide\(s\);\}/);
+ const guide=native.slice(native.indexOf("// Lark is a separate origin."),native.indexOf("async function connect(s)"));
+ assert.doesNotMatch(guide,/@gmail\.com|<input|request\("connect"\)|localStorage|sessionStorage|showModal\(|node\("aside"\)/);
+ assert.match(guide,/v\.webkitSetPresentationMode\("picture-in-picture"\)/);
+ assert.match(guide,/v\.requestPictureInPicture\(\)/);
+ assert.match(guide,/v\.currentTime=7\.1/);
+ assert.match(guide,/document.body.append\(v\)/);
  assert.match(native,/if\(s\)\{closeLinkGuide\(s,false\);/);
 });
