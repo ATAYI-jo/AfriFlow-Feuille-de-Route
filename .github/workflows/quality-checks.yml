@@ -46,6 +46,9 @@ jobs:
       - name: Test AfriMail intro centering on desktop and mobile
         if: always()
         run: node tests/afrimail-intro-center.browser.cjs
+      - name: Test AfriMail guided linking on desktop and mobile
+        if: always()
+        run: node tests/afrimail-link-guide.browser.cjs
       - name: Test AfriMeet textile breathing phase and themes
         if: always()
         run: node tests/afrimeet-pagne-breath.browser.cjs

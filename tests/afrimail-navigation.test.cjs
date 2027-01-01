@@ -30,7 +30,7 @@ test("Approved ribbon animation is opt-in at manual route click; exact versioned
   for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+a[1]));
   assert(bytes.length<900000);
  }
- assert.equal([...native.matchAll(/"\/assets\/afrimail\//g)].length,3);
+ assert.equal([...native.matchAll(/"\/assets\/afrimail\/(?!guide-liaison-)/g)].length,3);
  assert.match(native,/if\(options\?\.intro\)playIntro\(s\)/);
  assert.match(native,/prefers-reduced-motion: reduce/);
  assert.match(native,/image.addEventListener\("load",/);
@@ -89,4 +89,18 @@ test("Unread counter renders 1, 99 and 99+; ignores another user's event and cle
  context.window.loggedUserEmail="b@example.invalid";
  vm.runInNewContext("paintMailNavUnread()",context);
  assert.equal(badge.hidden,true);
+});
+
+test("Link tutorial is neutral, bounded and served as a separate versioned video",()=>{
+ const asset=native.match(/"\/(assets\/afrimail\/guide-liaison-([a-f0-9]{16})\.mp4)"/);
+ assert.ok(asset);
+ const bytes=fs.readFileSync(asset[1]);assert.equal(crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16),asset[2]);assert.ok(bytes.length<600000);
+ for(const file of ["_worker.js","tools/build-public.cjs"])assert(fs.readFileSync(file,"utf8").includes("/"+asset[1]));
+ assert.match(native,/data-mail-connect\]"\)\.onclick=function\(\)\{openLinkGuide\(s\);\}/);
+ assert.match(native,/data-guide-start\]"\)\.onclick=function\(\)\{if\(!valid\(s\)\)return;closeLinkGuide\(s,false\);connect\(s\);\}/);
+ const guide=native.slice(native.indexOf("var linkGuideChapters"),native.indexOf("async function connect(s)"));
+ assert.doesNotMatch(guide,/@gmail\.com|<input|request\("connect"\)|localStorage|sessionStorage/);
+ assert.match(guide,/Ne créez pas une nouvelle organisation/);
+ assert.match(guide,/systemReducedIntro\(\).*v\.play/);
+ assert.match(native,/if\(s\)\{closeLinkGuide\(s,false\);/);
 });
