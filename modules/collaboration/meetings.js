@@ -132,15 +132,23 @@ var MEET_ICON=MEET_ICON_SVG
     }
     #meetCard .mt-card>.am-card-pagne{
       position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
-      background:linear-gradient(rgba(248,251,242,.66),rgba(248,251,242,.66)),url("/assets/storefront/pagne-010a02575755160a.webp") center/cover no-repeat;
+      --am-pagne-light:url("/assets/storefront/pagne-010a02575755160a.webp");
+      --am-pagne-dark:url("/assets/storefront/pagne-9f34a973a909a93d.webp");
+      background:linear-gradient(rgba(248,251,242,.66),rgba(248,251,242,.66)),var(--am-pagne-light) center/cover no-repeat;
       opacity:0;animation:afMeetPagneBreathe 3.6s ease-in-out infinite
     }
+    /* The original Marketplace palette: three light and four dark textiles. */
+    #meetCard .am-card-pagne[data-pagne-light="1"]{--am-pagne-light:url("/assets/storefront/pagne-b0a3d7253c24628c.webp")}
+    #meetCard .am-card-pagne[data-pagne-light="2"]{--am-pagne-light:url("/assets/storefront/pagne-161b087da574f1de.webp")}
+    #meetCard .am-card-pagne[data-pagne-dark="1"]{--am-pagne-dark:url("/assets/storefront/pagne-dfb3d0eb0226c9c0.webp")}
+    #meetCard .am-card-pagne[data-pagne-dark="2"]{--am-pagne-dark:url("/assets/storefront/pagne-b762e9fdcbe59ef2.webp")}
+    #meetCard .am-card-pagne[data-pagne-dark="3"]{--am-pagne-dark:url("/assets/storefront/pagne-f17c616ce378f1b1.webp")}
     :root[data-theme="dark"] #meetCard .mt-card>.am-card-pagne,:root:not([data-theme="light"]) body.afv-night #meetCard .mt-card>.am-card-pagne{
-      background:linear-gradient(rgba(14,32,22,.58),rgba(14,32,22,.58)),url("/assets/storefront/pagne-9f34a973a909a93d.webp") center/cover no-repeat
+      background:linear-gradient(rgba(14,32,22,.58),rgba(14,32,22,.58)),var(--am-pagne-dark) center/cover no-repeat
     }
     @media(prefers-color-scheme:dark){
       :root:not([data-theme="light"]) #meetCard .mt-card>.am-card-pagne{
-        background:linear-gradient(rgba(14,32,22,.58),rgba(14,32,22,.58)),url("/assets/storefront/pagne-9f34a973a909a93d.webp") center/cover no-repeat
+        background:linear-gradient(rgba(14,32,22,.58),rgba(14,32,22,.58)),var(--am-pagne-dark) center/cover no-repeat
       }
     }
     #meetCard .am-card-icon,#meetCard .am-card-icon svg{filter:none}
@@ -178,6 +186,16 @@ function tickCard(){
       digit.animate([{opacity:.55,transform:"translateY(-3px)"},{opacity:1,transform:"translateY(0)"}],{duration:200,easing:"ease-out"});
   });
 }
+// Switch fabrics on the opacity animation's iteration boundary, when it is invisible.
+function bindCardPagne(host){
+  var pagne=host.querySelector&&host.querySelector(".am-card-pagne");
+  if(!pagne)return;
+  pagne.addEventListener("animationiteration",function(e){
+    if(e.animationName!=="afMeetPagneBreathe"||e.target!==pagne)return;
+    pagne.dataset.pagneLight=String((Number(pagne.dataset.pagneLight||0)+1)%3);
+    pagne.dataset.pagneDark=String((Number(pagne.dataset.pagneDark||0)+1)%4);
+  });
+}
 function drawCard(){
   var host=$("meetCard");
   if(!host){
@@ -199,7 +217,8 @@ function drawCard(){
       action=countdownMarkup(start);
     }
   }
-  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'"><span class="am-card-pagne" aria-hidden="true"></span>'+MEET_ICON+'<span class="mt-txt"><b>'+esc(p?modes[p.m.mode]||modes.teams:"AfriMeet")+'</b><small>'+sub+'</small></span>'+action+'</div>';
+  host.innerHTML='<div class="mt-card'+(p&&p.live?' live':'')+'"><span class="am-card-pagne" aria-hidden="true" data-pagne-light="0" data-pagne-dark="0"></span>'+MEET_ICON+'<span class="mt-txt"><b>'+esc(p?modes[p.m.mode]||modes.teams:"AfriMeet")+'</b><small>'+sub+'</small></span>'+action+'</div>';
+  bindCardPagne(host);
 }
 // Every AfriFlow entry point uses the same authenticated, server-timed join.
 // Opening an invitation never creates an attendance record.
