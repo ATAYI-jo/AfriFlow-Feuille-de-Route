@@ -333,7 +333,7 @@ async function joinMeeting(id,options){
 function ensureVisio(){
   if(window.AfriVisio&&typeof window.AfriVisio.open==="function")return Promise.resolve();
   if(!visioLoading)visioLoading=new Promise(function(resolve,reject){
-    var script=document.createElement("script");script.src="./modules/collaboration/visio.js?v=0805401b495d516f";script.async=true;
+    var script=document.createElement("script");script.src="./modules/collaboration/visio.js?v=41448b7181a54f8e";script.async=true;
     var done=false,timer=setTimeout(function(){finish(false)},20000);
     function finish(ok){if(done)return;done=true;clearTimeout(timer);if(ok&&window.AfriVisio&&typeof window.AfriVisio.open==="function")resolve();else{visioLoading=null;script.remove();reject(new Error("Le module AfriMeet n’a pas pu se charger. Vérifiez la connexion puis réessayez."));}}
     script.onload=function(){finish(true)};script.onerror=function(){finish(false)};document.head.append(script);

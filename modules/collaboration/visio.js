@@ -585,6 +585,19 @@ async function open({meeting,visio,serverNow,record},account){
   section[data-columns="1"]{grid-auto-rows:auto;align-content:start}
   section[data-columns="1"] article{aspect-ratio:4/5;max-height:100%}
   article:not(.am-absent):not(:has(video)) .initials{width:76px;height:76px;top:50%}
+
+  /* Ayikoe 11:44: absents on ONE horizontally scrolling line, compact pills,
+     never eating the screen however many arrive. Detail only on tap, below. */
+  #am-presence{padding:5px 7px;border-radius:14px}
+  .am-presence-row{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;gap:6px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding:2px}
+  .am-presence-row::-webkit-scrollbar{display:none}
+  .am-presence-summary{flex:none;white-space:nowrap;font-size:12px}
+  .am-absent-chip{display:flex;flex:none;width:auto;max-width:230px;min-height:44px;flex-wrap:nowrap;align-items:center;gap:6px;border-radius:999px;padding:4px 9px 4px 4px;scroll-snap-align:start}
+  #am-presence .am-chip-face{flex:none;width:32px;height:32px}
+  .am-absent-chip .am-chip-name{flex:none;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.1}
+  .am-absent-chip .am-chip-state{flex:none;font-size:10px;padding:2px 6px}
+  .am-absent-chip .am-chip-late{flex:none;font-size:11px}
+  .am-absent-chip .am-chip-more{flex:none;font-size:11px;padding:2px 7px;white-space:nowrap}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
@@ -1069,7 +1082,8 @@ async function open({meeting,visio,serverNow,record},account){
     presenceStripSignature=signature;
     const summary=document.createElement("span");summary.className="am-presence-summary";
     summary.textContent=presentCount+" présent"+(presentCount>1?"s":"")+" · "+absent.length+" absent"+(absent.length>1?"s":"")+" · touchez un absent";
-    const row=document.createElement("div");row.className="am-presence-row";row.append(summary);
+    const prevScroll=strip.querySelector(".am-presence-row")?.scrollLeft||0;
+    const row=document.createElement("div");row.className="am-presence-row";row.setAttribute("aria-label","Absents, faites défiler horizontalement");row.append(summary);
     let detail=null;
     for(const person of absent){
       const label=awayLabel(person.identity),late=label==="Absent"?lateLabel():"";
@@ -1106,7 +1120,7 @@ async function open({meeting,visio,serverNow,record},account){
         detail.append(text,close);
       }
     }
-    strip.replaceChildren(row,...(detail?[detail]:[]));
+    strip.replaceChildren(row,...(detail?[detail]:[]));row.scrollLeft=prevScroll;
     if(detail)detail.scrollIntoView({block:"nearest",behavior:"smooth"});
   }
   function refreshAbsentStatus(){renderPresenceStrip();}
