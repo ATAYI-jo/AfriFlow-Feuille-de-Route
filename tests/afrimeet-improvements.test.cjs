@@ -33,3 +33,8 @@ assert.doesNotMatch(html,/modules\/collaboration\/visio\.js\?v=/);
 const version=meetings.match(/visio\.js\?v=([a-f0-9]{16})/)?.[1];
 assert.equal(version,crypto.createHash('sha256').update(visio).digest('hex').slice(0,16));
 console.log('AfriMeet improvements verified.');
+// iPhone: minimal direct capture on iOS 27, image presentation fallback below it.
+assert.match(visio,/getDisplayMedia\(\{video:true\}\)/);
+assert.match(visio,/Partager une image/);
+assert.match(visio,/canvas\.captureStream\(5\)/);
+assert.match(fs.readFileSync('_headers','utf8'),/display-capture=\(self\)/);

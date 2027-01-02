@@ -496,11 +496,12 @@ async function open({meeting,visio,serverNow,record},account){
   // Test actual browser capability, never exclude mobile devices by user agent.
   // Safari 27 on iOS/iPadOS exposes the standard screen capture API.
   const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const canShareImage=meeting.mode!=="audio"&&!!HTMLCanvasElement.prototype.captureStream;
   const shareUnavailable=appleMobile
-    ?"Le partage d’écran n’est pas disponible dans ce navigateur. Ouvrez AfriMeet dans Safari sur iOS ou iPadOS 27 (ou version ultérieure), si votre appareil le permet. Aucune application supplémentaire n’est requise."
-    :"Le partage d’écran n’est pas disponible dans ce navigateur. Utilisez un navigateur compatible et à jour.";
+    ?"iOS bloque le partage de tout l’écran dans ce navigateur. Choisissez une image ou une capture à présenter, ou ouvrez AfriMeet dans Safari sur iOS/iPadOS 27 ou ultérieur pour partager l’écran."
+    :"Le partage d’écran n’est pas disponible dans ce navigateur. Choisissez une image à présenter ou utilisez un navigateur compatible et à jour.";
   q("#share").hidden=meeting.mode==="audio";
-  q("#share").setAttribute("aria-disabled",String(!canShare));
+  q("#share").setAttribute("aria-disabled",String(!canShare&&!canShareImage));
   if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
   const roster=Array.isArray(visio.roster)?visio.roster.filter(x=>x&&typeof x.identity==="string"&&typeof x.name==="string").slice(0,300):null;
   const realJoinTimes=new Map(),seen=new Set(),departures=new Map(),reconnectedUntil=new Map();
@@ -589,7 +590,7 @@ async function open({meeting,visio,serverNow,record},account){
   function leave(reason){
     if(closed)return;
     closeReason=typeof reason==="string"?reason:"fermeture";
-    rememberOwn(serverTime());closed=true;clearTimeout(presenceTimer);document.removeEventListener("visibilitychange",resumePresence);disposeTools();clearInterval(shareNativeTimer);window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
+    rememberOwn(serverTime());closed=true;clearTimeout(presenceTimer);document.removeEventListener("visibilitychange",resumePresence);disposeTools();clearInterval(shareNativeTimer);try{clearImageShare();}catch{}window.AfriFlowNative?.onStopScreenShare?.(null);endShareIndicator();disposeGlass();window.visualViewport?.removeEventListener("resize",keyboardLayout);clearEffects();clearInterval(voiceTimer);clearInterval(timer);window.removeEventListener("pagehide",leave);
     try{room.disconnect();}catch{}try{if(dialog.open&&typeof dialog.close==="function")dialog.close();}catch{}dialog.remove();
   }
   const timer=setInterval(()=>{
@@ -767,7 +768,7 @@ async function open({meeting,visio,serverNow,record},account){
     command("camera",local.isCameraEnabled?"camera":"cameraOff",local.isCameraEnabled?"Couper la caméra":"Activer la caméra");
     const handRaised=hands.has(local.identity);
     command("hand",handRaised?"handDown":"hand",handRaised?"Baisser la main":"Lever la main");
-    command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":"Partager l’écran");
+    command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":canShare?"Partager l’écran":"Partager une image");
     if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
     command("chat","chat",q("#chat").dataset.unread==="true"&&panel.hidden?"Discussion •":"Discussion");
     command("reaction","reaction","Réactions");
@@ -1092,17 +1093,58 @@ async function open({meeting,visio,serverNow,record},account){
   button(q("#sound"),()=>room.startAudio());
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
   button(q("#camera"),()=>local.setCameraEnabled(!local.isCameraEnabled));
+  let imageShareTimer=null,imageShareURL="";
+  function clearImageShare(){clearInterval(imageShareTimer);imageShareTimer=null;if(imageShareURL)URL.revokeObjectURL(imageShareURL);imageShareURL="";}
+  async function stopShare(){
+    clearImageShare();
+    const publication=local.getTrackPublication?.(Track.Source.ScreenShare);
+    try{await local.setScreenShareEnabled(false);}catch{}
+    if(publication?.track)try{await local.unpublishTrack(publication.track);}catch{}
+    publication?.track?.mediaStreamTrack?.stop();endShareIndicator();draw();
+  }
+  async function publishScreenTrack(track){
+    track.contentHint="detail";
+    track.addEventListener("ended",()=>{if(!closed)stopShare().catch(()=>{});},{once:true});
+    await local.publishTrack(track,{source:Track.Source.ScreenShare,simulcast:false,videoEncoding:{maxBitrate:3000000,maxFramerate:30}});
+    syncShareIndicator();draw();
+  }
+  function shareImage(){
+    status.textContent=shareUnavailable;
+    const input=document.createElement("input");input.type="file";input.accept="image/*";input.setAttribute("aria-label","Choisir une image à partager");
+    input.onchange=async()=>{
+      const file=input.files?.[0];if(!file)return;
+      try{
+        const url=URL.createObjectURL(file);imageShareURL=url;
+        const img=new Image();img.src=url;await img.decode();
+        const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
+        const pen=canvas.getContext("2d"),scale=Math.min(canvas.width/img.naturalWidth,canvas.height/img.naturalHeight);
+        const paint=()=>{pen.fillStyle="#10251f";pen.fillRect(0,0,canvas.width,canvas.height);pen.drawImage(img,(canvas.width-img.naturalWidth*scale)/2,(canvas.height-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);};
+        paint();imageShareTimer=setInterval(paint,1000);
+        await publishScreenTrack(canvas.captureStream(5).getVideoTracks()[0]);
+        status.textContent="Image partagée. Sur cet iPhone, iOS ne permet pas ici le partage de tout l’écran.";
+      }catch(error){clearImageShare();status.textContent="Impossible de partager cette image ("+(error?.name||"erreur")+"). Essayez une capture PNG ou JPEG.";draw();}
+    };
+    input.click();
+  }
   button(q("#share"),async()=>{
-    if(!canShare){status.textContent=shareUnavailable;return;}
+    if(local.isScreenShareEnabled){await stopShare();return;}
+    if(!canShare){if(canShareImage)shareImage();else status.textContent=shareUnavailable;return;}
     try{
-      if(local.isScreenShareEnabled)await local.setScreenShareEnabled(false);
-      else await local.setScreenShareEnabled(true,{audio:shareAudio});
+      if(appleMobile){
+        // iOS Safari 27 rejects some desktop capture constraints (notably
+        // screen audio/resolution). Ask with the smallest valid request,
+        // directly in the tap handler, then publish that track ourselves.
+        const stream=await navigator.mediaDevices.getDisplayMedia({video:true});
+        const track=stream.getVideoTracks()[0];if(!track)throw new DOMException("No screen track","NotFoundError");
+        await publishScreenTrack(track);
+        if(shareAudio)status.textContent="Écran partagé sans le son du système : Safari iOS ne le fournit pas.";
+      }else await local.setScreenShareEnabled(true,{audio:shareAudio});
       syncShareIndicator();if(!local.isScreenShareEnabled)endShareIndicator();draw();
     }catch(error){
       if(!local.isScreenShareEnabled)endShareIndicator();
-      if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent="Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
-      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError")status.textContent="Le sélecteur de partage d’écran n’est pas disponible. Vérifiez que votre application AfriFlow est à jour.";
-      else status.textContent="Impossible de démarrer le partage d’écran. Vérifiez les autorisations système et navigateur.";
+      if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent=appleMobile?"Partage refusé par iOS. Réessayez dans Safari à jour, ou touchez de nouveau pour présenter une image.":"Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
+      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError"||error?.name==="DeviceUnsupportedError"){if(canShareImage)shareImage();else status.textContent=shareUnavailable;}
+      else status.textContent="Impossible de démarrer le partage d’écran ("+(error?.name||"erreur")+"). Vérifiez les autorisations système et navigateur.";
       draw();
     }
   });
