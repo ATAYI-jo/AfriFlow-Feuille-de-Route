@@ -633,7 +633,7 @@ mountMemberHub();
   function email(){return String(window.loggedUserEmail||"").trim().toLowerCase();}
   function allowed(){
     return !!verifiedOwner&&verifiedOwner===email()&&verifiedRole===window.USER_ROLE&&
-      (verifiedRole==="admin"||window.afriMarketSession?.access_mode==="shareholder_approved");
+      (verifiedRole==="admin"||["shareholder_approved","collaborator","partner_approved"].includes(window.afriMarketSession?.access_mode));
   }
   function loadStyles(link){
     if(styleReady)return Promise.resolve();
@@ -669,7 +669,7 @@ mountMemberHub();
   });
   function restoreDesign(){
     // Only the visual layer. Card access still requires a server check.
-    if(!email() || window.afriMarketSession?.access_mode!=="shareholder_approved" ||
+    if(!email() || !["shareholder_approved","collaborator","partner_approved"].includes(window.afriMarketSession?.access_mode) ||
        !["reader","editor"].includes(window.USER_ROLE))return;
     verifiedOwner=email();verifiedRole=window.USER_ROLE;
     loadDesign();

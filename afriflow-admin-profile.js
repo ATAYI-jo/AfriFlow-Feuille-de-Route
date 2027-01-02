@@ -3,6 +3,24 @@
   "use strict";
   var THEME_KEY = "afriflow_admin_theme_v1"; // auto | light | dark
   function isAdmin() { return window.USER_ROLE === "admin"; }
+  /* Nouveau profil pour tous les membres : admin, actionnaire approuvé,
+     collaborateur, partenaire approuvé. Les fonctions admin (registre
+     complet, recherche Dropbox) restent réservées côté serveur et UI. */
+  function memberMode() { return window.afriMarketSession?.access_mode || ""; }
+  function isMemberProfile() {
+    return !!window.loggedUserEmail && (isAdmin() ||
+      ["shareholder_approved","collaborator","partner_approved"].includes(memberMode()));
+  }
+  function roleLabel() {
+    if (isAdmin()) return "Administrateur approuvé";
+    if (memberMode() === "shareholder_approved") return "Actionnaire approuvé";
+    if (memberMode() === "collaborator") return "Collaborateur";
+    if (memberMode() === "partner_approved") return "Partenaire approuvé";
+    return "Membre AfriFlow";
+  }
+  function spaceLabel() {
+    return (isAdmin() || memberMode() === "shareholder_approved") ? "Espace actionnaire" : "Espace membre";
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -13,7 +31,7 @@
     try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; }
   }
   function applyTheme() {
-    if (!isAdmin()) return;
+    if (!isMemberProfile()) return;
     window.AfriAppearance?.refresh();
     var pref = themePref(), h = new Date().getHours();
     var night = window.AfriAppearance ? window.AfriAppearance.get() === "dark" : pref === "dark" || (pref === "auto" && (h >= 19 || h < 7));
@@ -306,6 +324,7 @@
         LIVE.cardRole = {poste:assigned.primary_title, detail:typeof assigned.title_detail === "string" ? assigned.title_detail : ""};
       }
       repaintRegistry();
+      if (!isAdmin()) throw Error("Registre complet réservé aux administrateurs");
       var result = await session.client.functions.invoke("afriflow-dropbox-admin",{body:{action:"registry"}});
       if (run !== registryRun || portraitOwner() !== email) return;
       var d = result?.data;
@@ -408,7 +427,7 @@
   var portraitTable = "afriflow_private_portrait_crops";
   var sharedCrop = null, localCropPending = false, shareRun = 0, shareBusy = false;
   function portraitOwner() {
-    return isAdmin() ? String(window.loggedUserEmail || "").trim().toLowerCase() : "";
+    return isMemberProfile() ? String(window.loggedUserEmail || "").trim().toLowerCase() : "";
   }
   function hasSharedCrop() {
     return !!(sharedCrop && sharedCrop.email === portraitOwner());
@@ -591,8 +610,8 @@
   function cardFrontHTML() {
     var poste = memberPoste(), name = esc(displayName());
     return motifHTML() + '<div class="afv2-mc-head"><span class="afv2-mc-logo"><img src="logo.svg" alt="Logo AfriFlow"></span>' +
-      '<div class="afv2-mc-brand"><b>AfriFlow</b><span>Espace actionnaire</span></div>' +
-      '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>Administrateur</span></div></div>' +
+      '<div class="afv2-mc-brand"><b>AfriFlow</b><span>' + spaceLabel() + '</span></div>' +
+      '<div class="afv2-mc-title"><b>CARTE DE MEMBRE</b><span>' + esc(roleLabel()) + '</span></div></div>' +
       '<div class="afv2-mc-body">' + memberPhotoHTML() +
       '<div class="afv2-mc-fields">' +
       '<div class="afv2-mc-row"><span class="afv2-mc-label">Nom</span><div class="afv2-mc-name' + (name.length > 16 ? ' long' : '') + '">' + name + '</div></div>' +
@@ -721,7 +740,7 @@
             : (registryIsReady() ? "Participation non retrouvée" : "Registre indisponible")) + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Statut</span>' +
       '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
-      '<span class="t-sub">Administrateur approuvé dans AfriFlow.</span></div>' +
+      '<span class="t-sub">' + roleLabel() + ' dans AfriFlow.</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
       '<span class="t-value">' + (capital ? capital.totalParts + ' parts' : '—') + '</span>' +
       '<span class="t-sub">' + (capital
@@ -818,10 +837,10 @@
   function profileHeroHTML() {
     var mine = myParts(), poste = memberPoste();
     return '<section class="afv-hero" aria-label="Mon profil AfriFlow">' +
-      '<div class="afv-hero-main"><span class="afv-hero-kicker">Profil AfriFlow · Espace actionnaire</span>' +
+      '<div class="afv-hero-main"><span class="afv-hero-kicker">Profil AfriFlow · ' + spaceLabel() + '</span>' +
       '<h2>' + esc(displayName()) + '</h2>' +
       '<p>' + esc(poste ? poste.poste : "Membre AfriFlow") + '</p>' +
-      '<div class="afv-hero-badges"><span>Administrateur approuvé</span>' +
+      '<div class="afv-hero-badges"><span>' + roleLabel() + '</span>' +
       '<span>' + (mine ? mine.parts + ' parts libérées / 17 souscrites' : 'Participation en cours de chargement') + '</span></div></div>' +
       '<svg class="afv-hero-curve" viewBox="0 0 320 120" aria-hidden="true"><path class="c1" d="M0 96 C60 92 84 44 140 52 S238 88 320 28"/><path class="c2" d="M0 108 C70 104 110 70 168 76 S262 104 320 58"/><circle cx="140" cy="52" r="5"/><circle cx="320" cy="28" r="5"/></svg></section>';
   }
@@ -876,7 +895,7 @@
         mine ? fmtFCFA(mine.totalAmount) + " FCFA · ensemble des associés" : "—") +
       '</div>' + curveHTML(mine) + chartsOrStatusHTML(mine) +
       '<section class="afp3-card"><div class="afp3-card-head"><div><h4>Accès rapides</h4>' +
-      '<p>Les rubriques de mon espace actionnaire.</p></div></div><div class="afv2-rows">' +
+      '<p>Les rubriques de mon espace AfriFlow.</p></div></div><div class="afv2-rows">' +
       rowHTML("carte", "badge", "Ma carte de membre", "Recto, verso QR et partage de statut.", "") +
       rowHTML("documents", "archive", "Documents officiels", "Statuts, règlement, rapports — recherche Dropbox.", "") +
       rowHTML("assemblees", "ballot", "Gouvernance", "Assemblées, votes, dividendes et rapports.", "En formalisation") +
@@ -886,9 +905,9 @@
   function railIdHTML() {
     var mine = myParts(), poste = memberPoste();
     return '<div class="afp3-rail-id"><div class="afp3-avatar">' + avatarHTML("afp3-avatar-img") + '</div>' +
-      '<span class="afp3-kicker">Espace actionnaire</span><h2>' + esc(displayName()) + '</h2>' +
+      '<span class="afp3-kicker">' + spaceLabel() + '</span><h2>' + esc(displayName()) + '</h2>' +
       '<p>' + esc(poste ? poste.poste : "Membre AfriFlow") + (poste && poste.detail ? '<small>' + esc(poste.detail) + '</small>' : '') + '</p>' +
-      '<div class="afp3-badges"><span class="is-on"><i></i>Administrateur approuvé</span>' +
+      '<div class="afp3-badges"><span class="is-on"><i></i>' + roleLabel() + '</span>' +
       '<span>' + (mine ? mine.parts + ' / 17 parts libérées' : 'Participation…') + '</span></div></div>';
   }
   function panelHTML(id) {
@@ -907,7 +926,7 @@
           '<div><dt>Reste à libérer</dt><dd>' + Math.max(0,17-mine.parts) + ' parts</dd></div>' +
           '<div><dt>Part des parts libérées</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
           '<div><dt>Montant libéré</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
-          '<div><dt>Statut</dt><dd>Administrateur approuvé</dd></div></dl>'
+          '<div><dt>Statut</dt><dd>' + roleLabel() + '</dd></div></dl>'
         : emptyHTML(registryIsReady() ? "Participation non retrouvée" : "Registre indisponible",
             registryIsReady() ? "Aucune ligne du registre n’a pu être rattachée sans ambiguïté à votre profil."
               : "Les chiffres s’afficheront dès que le registre privé sera disponible.",
@@ -925,6 +944,11 @@
       "Aucune convocation ni aucun vote n’est ouvert pour le moment.",
       ["La date, le lieu ou le lien de l’assemblée ;", "L’ordre du jour et les documents associés ;",
        "Ton vote et le résultat une fois le scrutin clos."]);
+    if (id === "documents" && !isAdmin()) return '<section class="afv2-card2">' + headHTML("Documents officiels",
+        "Les documents officiels de la société sont consultables par les administrateurs. Ton attestation personnelle reste disponible dans Gouvernance.") +
+      emptyHTML("Accès réservé aux administrateurs",
+        "La recherche Dropbox (statuts, pacte, procès-verbaux, règlement, rapports) n’est pas ouverte aux comptes membres.",
+        ["Ton attestation QR personnelle ;", "Ta carte de membre ;", "Tes informations privées."]) + '</section>';
     if (id === "documents") return '<section class="afv2-card2">' + headHTML("Documents officiels",
         "Recherche automatique dans la Dropbox AfriFlow (administrateurs uniquement) : statuts, pacte, procès-verbaux, règlement, rapports. Voir ouvre un aperçu, Télécharger est séparé.") +
       '<form class="afv-docsearch" data-afv-docsearch>' +
@@ -949,7 +973,12 @@
       '<div data-afv-slot="attestation"></div>' +
       '<p class="afv2-desc" style="margin-top:14px">Cette attestation reflète le statut enregistré dans AfriFlow. ' +
       '<strong>Elle ne constitue pas un titre de propriété.</strong></p></section>';
-    if (id === "infos") return '<div data-afv-slot="infos"></div>';
+    if (id === "infos") return '<section class="afv2-card2" aria-label="Mes informations privées">' +
+      headHTML("Mes informations privées",
+        "Date de naissance et passeport : visibles uniquement par toi (et un administrateur si nécessaire), jamais par les autres membres, jamais dans l’annuaire, la carte ou le QR.") +
+      '<div data-afv-private-identity><button type="button" class="primary" data-afv-reveal-identity>Afficher ma date de naissance et mon passeport</button>' +
+      '<p class="afv2-desc">Rien n’est chargé tant que tu ne cliques pas. Chaque consultation est journalisée côté serveur.</p></div></section>' +
+      '<div data-afv-slot="infos"></div>';
     if (id === "parametres") return '<section class="afv2-card2">' + headHTML("Paramètres",
         "Tes réglages personnels dans AfriFlow.") +
       '<div class="afv2-param"><div class="p-main"><b>Apparence</b>' +
@@ -978,6 +1007,27 @@
     main.querySelectorAll(".afv2-panel").forEach(function (p) {
       p.hidden = p.dataset.afvPanel !== id;
     });
+  }
+  async function revealPrivateIdentity(btn) {
+    var host = btn.closest("[data-afv-private-identity]");
+    if (!host || btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Chargement sécurisé…";
+    try {
+      if (!window.__sb?.functions?.invoke) throw Error("Connexion indisponible");
+      var r = await window.__sb.functions.invoke("afriflow-private-identity", { body: { action: "read" } });
+      if (r.error || !r.data || r.data.error) throw Error("Lecture indisponible");
+      if (!r.data.found) {
+        host.innerHTML = '<p class="afv2-desc">Pas encore importé : aucune date de naissance ni aucun passeport n’est encore rattaché à ton compte.</p>';
+        return;
+      }
+      var birth = r.data.birth_date ? String(r.data.birth_date).split("-").reverse().join("/") : "Non renseignée";
+      host.innerHTML = '<dl class="afv2-dl">' +
+        '<div><dt>Date de naissance</dt><dd>' + esc(birth) + '</dd></div>' +
+        '<div><dt>Passeport / CNIB</dt><dd>' + esc(r.data.passport || "Non renseigné") + '</dd></div></dl>' +
+        '<p class="afv2-desc">Visible uniquement par toi. Ne partage pas cette capture.</p>';
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Réessayer l’affichage sécurisé";
+    }
   }
   function injectProfile() {
     hideEmojis(document.getElementById("profilePanel"));
@@ -1049,6 +1099,8 @@
       b.addEventListener("click", function () { showSub(main, b.dataset.afvSub); });
     });
     shell.addEventListener("click", function (e) {
+      var reveal = e.target.closest && e.target.closest("[data-afv-reveal-identity]");
+      if (reveal) { revealPrivateIdentity(reveal); return; }
       var b = e.target.closest && e.target.closest("[data-afv-goto]");
       if (!b) return;
       showSub(main, b.dataset.afvGoto);
@@ -1429,7 +1481,7 @@
     im.src = stored ? stored.image : editingPhoto;
   }
   function showCropper(im, stored, trigger, existing) {
-    if (!isAdmin()) return;
+    if (!isMemberProfile()) return;
     closeCropper(false);
     var editorOwner = cropSourceKey();
     var box = document.createElement("div");
@@ -1558,12 +1610,12 @@
   function loadCardPhoto(file) { openCropper(file); }
   document.addEventListener("click", function (e) {
     var retry = e.target && e.target.closest ? e.target.closest("[data-afv-retry]") : null;
-    if (retry && isAdmin()) {
+    if (retry && isMemberProfile()) {
       e.preventDefault(); e.stopPropagation();
       storedPhotoTried = false; upgradeStoredPhoto(true); return;
     }
     var btn = e.target && e.target.closest ? e.target.closest("[data-afv-photo]") : null;
-    if (!btn || !isAdmin()) return;
+    if (!btn || !isMemberProfile()) return;
     e.preventDefault(); e.stopPropagation();
     if (activeCardPhoto()) recropCardPhoto(btn);
     else ensurePhotoInput().click();
@@ -1623,26 +1675,28 @@
     }
   }
   function queueAdminRefresh() {
-    if(!active||!isAdmin()||refreshFrame!==null)return;
+    if(!active||!isMemberProfile()||refreshFrame!==null)return;
     var generation=refreshGeneration;
     var schedule=window.requestAnimationFrame||function(fn){return setTimeout(fn,16);};
     refreshFrame=schedule.call(window,function(){
       if(generation!==refreshGeneration)return;
       refreshFrame=null;
-      if(!active||!isAdmin())return;
-      decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
+      if(!active||!isMemberProfile())return;
+      if (isAdmin()) decorateNav(); injectProfile(); ensureSideAvatar(); loadBackInfo(); refreshIdentity(); syncRegistry();
     });
   }
   window.addEventListener("afriflow:verified-role", function () {
-    if (!isAdmin() || (registryOwner && registryOwner !== portraitOwner())) deactivate();
-    if (isAdmin()) activate();
+    if (!isMemberProfile() || (registryOwner && registryOwner !== portraitOwner())) deactivate();
+    if (isMemberProfile()) activate();
   });
   window.addEventListener("focus", syncRegistry);
   function activate() {
-    if (active || !isAdmin()) return;
+    if (active || !isMemberProfile()) return;
     active = true;
     document.body.classList.add("af-admin-v2");
-    applyTheme(); decorateNav(); ensureSideAvatar(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncCardIdentity(); syncRegistry();
+    applyTheme();
+    if (isAdmin()) { decorateNav(); syncGreetingPhoto(); injectSidePromo(); upgradeLogo(); }
+    ensureSideAvatar(); injectProfile(); upgradeStoredPhoto(); readSharedCrop(); syncCardIdentity(); syncRegistry();
     observer = new MutationObserver(queueAdminRefresh);
     observer.observe(document.body, { childList: true, subtree: true });
     themeTimer=setInterval(applyTheme, 60000);
@@ -1701,7 +1755,6 @@
       });
     }
     decorateShareholderDesign();
-    injectShareholderCharts();
   }
   /* Actionnaire approuvé non-admin : carte graphiques dans son Profil,
      depuis sa seule ligne privée de participation (jamais le registre
@@ -1740,7 +1793,7 @@
     return result;
   };
   refreshShareholderDesign();
-  setInterval(function () { isAdmin() ? activate() : deactivate(); }, 800);
+  setInterval(function () { isMemberProfile() ? activate() : deactivate(); }, 800);
   activate();
 })();
 
