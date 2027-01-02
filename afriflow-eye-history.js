@@ -18,15 +18,13 @@
     "cursor:pointer;touch-action:manipulation;padding:0;",
     "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(16,37,28,.28)}",
     "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{background:#0d2b1e!important;color:#fff!important;border-color:rgba(255,255,255,.55)}",
-    "#afEyeBtn svg{width:20px;height:20px;pointer-events:none;overflow:visible;color:inherit}",
-    /* Même trait fin que les icônes soleil/lune voisines, œil entier :
-       même taille 20px, même trait 1.75, bouts
-       arrondis. Dessin d'Ayikoe : ouvert = amande + iris + 3 petits
-       cils du haut vers le haut ; fermé = simple courbure vers le bas
-       + 3 cils vers le bas. Même œil, seul le cil/courbure change. */
+    "#afEyeBtn svg{width:24px;height:24px;pointer-events:none;overflow:visible;color:inherit}",
+    /* Taille du tout premier œil proposé (24px), inchangée : on ajoute
+       seulement les cils du dessin d'Ayikoe, trait fin 1.75 arrondi
+       comme soleil/lune. Ouvert = œil d'origine + 3 cils du haut ;
+       fermé = courbure vers le bas + 3 cils vers le bas. */
     "#afEyeBtn svg .af-eye-stroke{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}",
-    "#afEyeBtn svg .af-eye-iris{stroke:currentColor;fill:currentColor;fill-opacity:.18;stroke-width:1.75}",
-    "#afEyeBtn svg .af-eye-pupil{fill:currentColor;stroke:none}",
+    "#afEyeBtn svg .af-eye-iris{stroke:currentColor;fill:none;stroke-width:1.75}",
     ".af-eye-open{opacity:1;animation:afEyeOpenBlink 4.8s ease-in-out infinite}",
     ".af-eye-shut{opacity:0;animation:afEyeShutBlink 4.8s ease-in-out infinite}",
     "@keyframes afEyeOpenBlink{0%,90%,100%{opacity:1}93%,96%{opacity:0}}",
@@ -254,14 +252,13 @@
        fermé courbure vers le bas + 3 cils vers le bas. */
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
       '<g class="af-eye-open">' +
-      '<path class="af-eye-stroke" d="M2.2 13.5C6.5 7.5 17.5 7.5 21.8 13.5C17.5 19 6.5 19 2.2 13.5Z"/>' +
-      '<circle class="af-eye-iris" cx="12" cy="13.3" r="3.1"/>' +
-      '<circle class="af-eye-pupil" cx="12" cy="13.3" r="1.25"/>' +
-      '<path class="af-eye-stroke" d="M7.6 8.6L6.6 5.4M12 7.6V4.4M16.4 8.6L17.4 5.4"/>' +
+      '<path class="af-eye-stroke" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
+      '<circle class="af-eye-iris" cx="12" cy="12" r="3.2"/>' +
+      '<path class="af-eye-stroke" d="M7.8 7.1L6.9 4.5M12 5.5V2.8M16.2 7.1L17.1 4.5"/>' +
       '</g>' +
       '<g class="af-eye-shut">' +
-      '<path class="af-eye-stroke" d="M2.8 10.5Q12 18.5 21.2 10.5"/>' +
-      '<path class="af-eye-stroke" d="M7.4 13.9L6.5 16.9M12 14.5V17.7M16.6 13.9L17.5 16.9"/>' +
+      '<path class="af-eye-stroke" d="M2.5 9.5Q12 17.5 21.5 9.5"/>' +
+      '<path class="af-eye-stroke" d="M7.4 13.1L6.5 15.7M12 13.6V16.3M16.6 13.1L17.5 15.7"/>' +
       '</g></svg>';
     btn.addEventListener("click", function () {
       if (!isAdmin()) {
