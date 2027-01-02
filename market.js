@@ -2583,7 +2583,7 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
   }
   function accountCountryHtml(){
     var name=deviceCountry();if(!name)return "";
-    return '<span class="afm-account-country"><span class="afm-account-country-logo" data-account-country-logo aria-hidden="true"></span><span>'+esc(name)+'</span></span>';
+    return '<span class="afm-account-country"><span class="afm-account-country-logo" data-account-country-logo aria-hidden="true"></span><span>'+esc('AfriFlow '+name)+'</span></span>';
   }
   function accountCardHtml(){
     var email=String(window.loggedUserEmail||"").trim().toLowerCase();

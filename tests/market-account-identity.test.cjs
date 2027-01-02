@@ -7,7 +7,8 @@ for(const needle of ['accountCardHtml','data-account-name','data-account-email',
 assert.ok(!market.includes('Tu es connecté à ton compte AfriFlow.'),'generic signed-in text removed');
 for(const bad of ['Utiliser ma localisation','data-account-locate','navigator.geolocation','Localisation de l’appareil','Pays de l’appareil'])assert.ok(!market.includes(bad),bad+' removed');
 assert.ok(!/Nationalité/.test(market.slice(market.indexOf('function accountCardHtml'),market.indexOf('function mobileStorePanel'))),'no nationality deduction');
-for(const needle of ['.afm-account-rich','.afm-account-actions{display:grid;grid-template-columns:1fr 1fr','.afm-account-avatar{'])assert.ok(css.includes(needle),needle);
+assert.ok(market.includes("esc('AfriFlow '+name)"),'AfriFlow + pays');
+for(const needle of ['.afm-account-country{display:flex;flex-direction:column;align-items:center;justify-content:center','.afm-account-rich','.afm-account-actions{display:grid;grid-template-columns:1fr 1fr','.afm-account-avatar{'])assert.ok(css.includes(needle),needle);
 for(const f of ['market.js','afriflow-admin-market.css']){
  const v=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex').slice(0,16);
  assert.ok(html.includes('./'+f+'?v='+v),f+' cache version');
