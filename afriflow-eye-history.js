@@ -1,0 +1,218 @@
+/* AfriFlow — œil Accueil : historique des personnes déjà connectées.
+   Données réelles : signaux de démarrage enregistrés côté serveur
+   (af_app_state.version_receipts, 90 jours). Admin : tous les associés
+   approuvés. Membre approuvé : ses propres connexions seulement. */
+(function () {
+  "use strict";
+  if (window.__afEyeHistory) return;
+  window.__afEyeHistory = true;
+
+  var CSS = [
+    "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);",
+    "background:rgba(16,55,38,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;",
+    "cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:manipulation;padding:0}",
+    "#afEyeBtn svg{width:24px;height:24px;pointer-events:none}",
+    "#afEyeBtn:focus-visible{outline:3px solid #f7a102;outline-offset:2px}",
+    "#afEyeDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(82dvh,760px);",
+    "background:#f4fbf2;color:#10251c;box-shadow:0 24px 70px rgba(0,0,0,.45)}",
+    "#afEyeDialog::backdrop{background:rgba(4,26,17,.55);backdrop-filter:blur(3px)}",
+    "html[data-theme='dark'] #afEyeDialog,body.afv-night #afEyeDialog{background:#0d2b1e;color:#f2fff5}",
+    ".af-eye-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}",
+    ".af-eye-head h2{font-size:19px;margin:0;flex:1;line-height:1.25}",
+    ".af-eye-close{width:44px;height:44px;border-radius:50%;border:0;background:rgba(32,110,31,.14);color:inherit;font-size:22px;cursor:pointer}",
+    ".af-eye-sub{padding:0 18px 10px;font-size:13px;opacity:.82;line-height:1.45}",
+    ".af-eye-tools{display:flex;gap:8px;padding:0 18px 12px}",
+    ".af-eye-tools input{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(32,110,31,.35);padding:0 12px;font-size:15px;background:transparent;color:inherit}",
+    ".af-eye-tools button{min-height:44px;border-radius:12px;border:0;padding:0 14px;background:#206e1f;color:#fff;font-weight:700;cursor:pointer}",
+    ".af-eye-list{overflow:auto;padding:0 12px 16px;max-height:calc(82dvh - 190px)}",
+    ".af-eye-row{display:flex;gap:12px;align-items:center;padding:11px 8px;border-top:1px solid rgba(32,110,31,.16)}",
+    ".af-eye-ava{width:42px;height:42px;min-width:42px;border-radius:50%;background:#206e1f;color:#fff;",
+    "display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}",
+    ".af-eye-main{flex:1;min-width:0}.af-eye-name{font-weight:750;overflow-wrap:anywhere}",
+    ".af-eye-meta{font-size:13px;opacity:.8;line-height:1.4;overflow-wrap:anywhere}",
+    ".af-eye-badge{font-size:11px;font-weight:800;border-radius:999px;padding:4px 8px;background:#e7f6df;color:#175c18;white-space:nowrap}",
+    "html[data-theme='dark'] .af-eye-badge,body.afv-night .af-eye-badge{background:#17452c;color:#bff0c4}",
+    ".af-eye-status{padding:18px;text-align:center;line-height:1.5}"
+  ].join("");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function initials(name) {
+    return String(name || "?").trim().split(/\s+/).slice(0, 2)
+      .map(function (w) { return w.charAt(0).toUpperCase(); }).join("") || "?";
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+    }).format(d);
+  }
+  function rel(iso) {
+    var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 300) return "à l’instant";
+    if (s < 3600) return "il y a " + Math.round(s / 60) + " min";
+    if (s < 86400) return "il y a " + Math.round(s / 3600) + " h";
+    var j = Math.round(s / 86400);
+    return "il y a " + j + (j > 1 ? " jours" : " jour");
+  }
+
+  var dialog = null, listBox = null, statusBox = null, searchBox = null, rows = [];
+
+  function render() {
+    var q = (searchBox.value || "").trim().toLowerCase();
+    listBox.textContent = "";
+    var shown = rows.filter(function (r) {
+      return !q || r.name.toLowerCase().indexOf(q) !== -1;
+    });
+    if (!shown.length) {
+      listBox.appendChild(el("div", "af-eye-status",
+        rows.length ? "Aucun nom ne correspond à la recherche."
+                    : "Aucune connexion enregistrée pour le moment."));
+      return;
+    }
+    shown.forEach(function (r) {
+      var row = el("div", "af-eye-row");
+      row.appendChild(el("div", "af-eye-ava", initials(r.name)));
+      var main = el("div", "af-eye-main");
+      main.appendChild(el("div", "af-eye-name", r.name + (r.isSelf ? " (vous)" : "")));
+      main.appendChild(el("div", "af-eye-meta",
+        "Dernière connexion " + rel(r.lastSeen) + " · " + fmtDate(r.lastSeen) +
+        " · " + (r.device === "mobile" ? "Mobile" : "Ordinateur") +
+        (r.count > 1 ? " · " + r.count + " appareils" : "")));
+      row.appendChild(main);
+      if (Date.now() - new Date(r.lastSeen).getTime() < 15 * 60 * 1000) {
+        row.appendChild(el("span", "af-eye-badge", "Récemment"));
+      }
+      listBox.appendChild(row);
+    });
+  }
+
+  function group(data, names, selfId) {
+    var by = {};
+    (data || []).forEach(function (r) {
+      var id = r.user_id;
+      if (!id || !r.last_seen) return;
+      if (!by[id]) {
+        by[id] = {
+          name: r.display_name || names[id] || "Membre AfriFlow",
+          lastSeen: r.last_seen, device: r.device, count: 0,
+          isSelf: r.is_self === true || id === selfId
+        };
+      }
+      by[id].count++;
+      if (new Date(r.last_seen) > new Date(by[id].lastSeen)) {
+        by[id].lastSeen = r.last_seen; by[id].device = r.device;
+      }
+      if (r.display_name) by[id].name = r.display_name;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; })
+      .sort(function (a, b) { return new Date(b.lastSeen) - new Date(a.lastSeen); });
+  }
+
+  async function load() {
+    statusBox.textContent = "Chargement de l’historique…";
+    listBox.textContent = "";
+    var sb = window.__sb;
+    if (!sb) { statusBox.textContent = "Connexion AfriFlow indisponible pour le moment."; return; }
+    try {
+      var session = (await sb.auth.getSession()).data.session;
+      if (!session) {
+        statusBox.textContent = "Connectez-vous à AfriFlow pour voir l’historique des connexions.";
+        return;
+      }
+      var selfId = session.user.id;
+      var res = await sb.rpc("af_connection_history");
+      if (!res.error && Array.isArray(res.data)) {
+        rows = group(res.data, {}, selfId);
+      } else if (window.USER_ROLE === "admin") {
+        /* Repli admin : RPC existante des signaux de démarrage. */
+        var builds = await sb.rpc("af_admin_builds");
+        if (builds.error || !Array.isArray(builds.data)) throw new Error("builds");
+        var names = {};
+        var dir = await sb.from("afriflow_member_directory")
+          .select("user_id,display_name,first_name,last_name").limit(1000);
+        (dir.data || []).forEach(function (d) {
+          names[d.user_id] = d.display_name ||
+            [d.first_name, d.last_name].filter(Boolean).join(" ");
+        });
+        rows = group(builds.data, names, selfId);
+      } else {
+        statusBox.textContent =
+          "Historique réservé aux membres approuvés. Si vous l’êtes, réessayez après un rechargement.";
+        return;
+      }
+      statusBox.textContent = rows.length
+        ? rows.length + (rows.length > 1 ? " personnes déjà connectées" : " personne déjà connectée") +
+          " · signaux des 90 derniers jours"
+        : "";
+      render();
+    } catch (e) {
+      statusBox.textContent = "Historique indisponible pour le moment. Réessayez dans un instant.";
+    }
+  }
+
+  function buildDialog() {
+    var style = el("style"); style.textContent = CSS;
+    document.head.appendChild(style);
+    dialog = el("dialog"); dialog.id = "afEyeDialog";
+    dialog.setAttribute("aria-label", "Historique des connexions");
+    var head = el("div", "af-eye-head");
+    head.appendChild(el("h2", null, "Historique des connexions"));
+    var close = el("button", "af-eye-close", "×");
+    close.type = "button"; close.setAttribute("aria-label", "Fermer");
+    close.addEventListener("click", function () { dialog.close(); });
+    head.appendChild(close);
+    dialog.appendChild(head);
+    statusBox = el("div", "af-eye-sub", "");
+    dialog.appendChild(statusBox);
+    var tools = el("div", "af-eye-tools");
+    searchBox = el("input");
+    searchBox.type = "search"; searchBox.placeholder = "Rechercher un nom";
+    searchBox.setAttribute("aria-label", "Rechercher un nom");
+    searchBox.addEventListener("input", render);
+    var refresh = el("button", null, "Actualiser");
+    refresh.type = "button";
+    refresh.addEventListener("click", load);
+    tools.appendChild(searchBox); tools.appendChild(refresh);
+    dialog.appendChild(tools);
+    listBox = el("div", "af-eye-list");
+    dialog.appendChild(listBox);
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) dialog.close();
+    });
+    document.body.appendChild(dialog);
+  }
+
+  function mount() {
+    var tools = document.querySelector("#view-home .af-home-tools");
+    if (!tools || document.getElementById("afEyeBtn")) return !!tools;
+    if (!dialog) buildDialog();
+    var btn = el("button");
+    btn.id = "afEyeBtn"; btn.type = "button";
+    btn.setAttribute("aria-label", "Historique des connexions");
+    btn.title = "Historique des connexions";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
+      '<circle cx="12" cy="12" r="3.2"/></svg>';
+    btn.addEventListener("click", function () {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      load();
+    });
+    tools.appendChild(btn);
+    return true;
+  }
+
+  if (!mount()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (mount() || ++tries > 40) clearInterval(iv);
+    }, 500);
+  }
+})();

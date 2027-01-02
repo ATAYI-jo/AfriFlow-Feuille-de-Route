@@ -51,6 +51,7 @@ const workerAssets = [
   "/vendor/glass-hq/LICENSE",
   "/afriflow-snow.js",
   "/afriflow-pull-refresh.js",
+  "/afriflow-eye-history.js",
   "/market-store.css",
   "/assets/storefront/mamie-bf0da77f96923e5b.webm",
   "/assets/storefront/mamie-e1d9937d78cc6bbd.webm",

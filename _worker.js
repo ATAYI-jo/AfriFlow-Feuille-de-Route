@@ -104,6 +104,7 @@ const publicRoutes = new Set([
   "/vendor/glass-hq/LICENSE",
   "/afriflow-snow.js",
   "/afriflow-pull-refresh.js",
+  "/afriflow-eye-history.js",
   "/afriflow-intro-white.mp4",
   "/afriflow-intro-mobile-540.mp4",
   "/afriflow-market-hero.css",
