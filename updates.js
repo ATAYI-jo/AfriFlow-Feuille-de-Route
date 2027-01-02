@@ -7,7 +7,8 @@
     './document-permissions.js', './document-urgency.js', './afriflow-push.js',
     './afriflow-alerts.js', './afriflow-first-use.js', './afriflow-profile.js',
     './afriflow-holder-card.js', './afriflow-holder-card.css',
-    './afriflow-member-card.js', './afriflow-member-card.css', './afriflow-snow.js'];
+    './afriflow-member-card.js', './afriflow-member-card.css', './afriflow-snow.js',
+    './afriflow-admin-profile.js', './afriflow-admin-profile.css', './sw.js'];
   WATCH = Array.from(new Set(WATCH));
   var IDLE_MS = 15000, STABLE_MS = 5000, RETRY_MS = 30000;
   var ATTEMPT_KEY = 'afriflow_web_update_attempt_v1', ATTEMPT_TTL = 600000;
@@ -35,7 +36,7 @@
       return el.type==='file'?el.files.length>0:el.value!==el.defaultValue;
     }))return true;
     // Visible or active overlays remain blockers even when their fields blur.
-    return anyVisible('#dwApp:not([hidden]),.dw-app:not([hidden]),.dw-modal.on,#xm.on,#ov.on,#afExcel:not([hidden]),#afPermOverlay,#af-first-use:not([hidden]),#af-first-use-overlay,#afFirstUseOverlay,#auth-screen:not(.off),#afRoleChooser,#afModal,dialog[open],[role="dialog"][aria-modal="true"],#intro:not(.out),#afVisio,#af-meet-call,#aiBox,#msgBox,#profilePanel[aria-hidden="false"],#profilePanel.open,#customizer-modal.on,#afDownloadPanel:not([hidden]),#afPwaHelp:not([hidden]),.afm-pub-sheet,.afm.afm-sourcing');
+    return anyVisible('#dwApp:not([hidden]),.dw-app:not([hidden]),.dw-modal.on,#xm.on,#ov.on,#afExcel:not([hidden]),#afPermOverlay,#af-first-use:not([hidden]),#af-first-use-overlay,#afFirstUseOverlay,#auth-screen:not(.off),#afRoleChooser,#afModal,dialog[open],[role="dialog"][aria-modal="true"],#intro:not(.out),#afVisio,#af-meet-call,#aiBox,#msgBox,#customizer-modal.on,#afDownloadPanel:not([hidden]),#afPwaHelp:not([hidden]),.afm-pub-sheet,.afm.afm-sourcing');
   }
   function authenticating() {
     return /(?:^|[?#&])(?:code|access_token|refresh_token|token_hash|error_description|meeting|message)=/.test(location.search+'&'+location.hash);
@@ -57,12 +58,13 @@
     }
     // Treasury, member administration and all document routes are conservatively
     // excluded, even if they have no visibly focused input.
+    if(window.loggedUserEmail&&visible(document.getElementById('profilePanel')))return true;
     return Boolean(window.loggedUserEmail&&window.AfriNav?.current?.()==='home'&&
       visible(document.getElementById('view-home'))&&!visible(document.getElementById('viewHost')));
   }
   function safeToReload() {
     return !inProgress&&navigator.onLine&&!document.hidden&&!pointerHeld&&
-      Date.now()-lastInteraction>=IDLE_MS&&!authenticating()&&!editing()&&safeSurface();
+      Date.now()-lastInteraction>=(visible(document.getElementById('profilePanel'))?3000:IDLE_MS)&&!authenticating()&&!editing()&&safeSurface();
   }
   function touch(){lastInteraction=Date.now();}
   function startPointer(){pointerHeld=true;touch();}

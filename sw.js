@@ -1,4 +1,4 @@
-// AfriFlow PWA: Web Push while closed. No fetch interception or caching.
+// AfriFlow PWA v20270102-profile-force-update: Web Push while closed. No fetch interception or caching.
 // Live Supabase, Dropbox and chatbot requests remain untouched.
 self.addEventListener('install', function(){self.skipWaiting();});
 self.addEventListener('activate', function(event){event.waitUntil(self.clients.claim());});

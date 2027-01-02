@@ -74,3 +74,6 @@
   Cache-Control: no-cache, must-revalidate
 /icons/apple-touch-icon-v3.png
   Cache-Control: no-cache, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, must-revalidate

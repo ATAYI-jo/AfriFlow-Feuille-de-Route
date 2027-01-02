@@ -2966,7 +2966,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 .af-versions b[data-state="2"],.af-versions b[data-state="3"]{color:#713b02;background:#ffedc5}
 .af-versions button{min-height:42px;white-space:normal}
 </style>
-<script src="./updates.js?v=88254ed989d8fd1a" defer></script>
+<script src="./updates.js?v=70778b499cbd0602" defer></script>
 
 <script src="./market-country-logo.js?v=20261123-country-fit-v5" defer></script>
 <script src="./afriflow-cod.js?v=20261124-order-alerts-v3" defer></script>
@@ -2976,7 +2976,7 @@ body.af-profile-open #afCloudSyncBadge{visibility:hidden!important}
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){reg.update();}).catch(function (error) {
       console.warn('AfriFlow PWA registration:', error);
     });
   });
