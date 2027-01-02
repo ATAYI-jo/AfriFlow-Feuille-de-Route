@@ -225,7 +225,7 @@
       pct:row.shares / row.total_shares * 100, sourceDate:row.source_date};
   }
   function myParts() {
-    var e = matchLive((LIVE.parts||[]).filter(function(r){return !r.uncertain;}));
+    var e = matchLive(LIVE.parts);
     if (!e || !Number.isSafeInteger(e.parts) || e.parts < 0 || !Number.isSafeInteger(e.amount) || e.amount < 0 ||
         !LIVE.totalParts || e.parts > LIVE.totalParts) return privateStatement();
     return {parts:e.parts, amount:e.amount,totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount,pct:e.parts / LIVE.totalParts * 100};
@@ -721,6 +721,61 @@
       '<span class="afv2-pill"><i></i>En cours de formalisation</span>' +
       emptyHTML(emptyTitle, emptyText, items) + '</section>';
   }
+  /* Graphiques de participation (Profil > Mes parts uniquement).
+     Chiffres réels seulement : souscription 17 parts par associé et
+     170 au total (règlement), parts libérées et montants du registre.
+     Aucune dépense ni aucun solde de trésorerie n'est exposé au Profil :
+     ils sont affichés indisponibles, jamais estimés ni inventés. */
+  function donutHTML(mine) {
+    var subscribed = 17, released = Math.min(mine.parts, subscribed);
+    var frac = subscribed ? released / subscribed : 0;
+    var c = 2 * Math.PI * 52;
+    return '<div class="afv-chart-donut" role="img" aria-label="' + mine.parts +
+      ' parts libérées sur ' + subscribed + ' souscrites, soit ' + fmtPct(frac * 100) + ' pour cent">' +
+      '<svg viewBox="0 0 140 140" aria-hidden="true">' +
+      '<circle class="afv-donut-track" cx="70" cy="70" r="52"/>' +
+      '<circle class="afv-donut-value" cx="70" cy="70" r="52" stroke-dasharray="' +
+      (frac * c).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>' +
+      '<span class="afv-donut-center"><b>' + mine.parts + '<small> / ' + subscribed + '</small></b>' +
+      '<span>parts libérées<br>' + fmtPct(frac * 100) + '&nbsp;% de ma souscription</span></span></div>';
+  }
+  function compareBarHTML(label, value, max, unit) {
+    var pct = max > 0 ? Math.min(100, value / max * 100) : 0;
+    return '<div class="afv-compare"><div class="afv-compare-head"><span>' + label + '</span>' +
+      '<b>' + value + ' <small>/ ' + max + ' ' + unit + '</small></b></div>' +
+      '<div class="afv-compare-track" role="img" aria-label="' + label + ' : ' + value + ' sur ' + max +
+      ' ' + unit + ', soit ' + fmtPct(pct) + ' pour cent"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<div class="afv-compare-foot"><span>' + fmtPct(pct) + '&nbsp;% libéré</span>' +
+      '<span>Reste : ' + Math.max(0, max - value) + ' ' + unit + '</span></div></div>';
+  }
+  function participationChartsHTML(mine) {
+    var reste = Math.max(0, 17 - mine.parts);
+    return '<div class="afv-charts">' +
+      '<section class="afv-chart-card" aria-label="Ma souscription en graphique">' +
+      '<h4>' + icon("pie", 19) + 'Ma souscription</h4>' + donutHTML(mine) +
+      '<ul class="afv-chart-legend">' +
+      '<li><i class="is-released"></i><span>Libérées</span><b>' + mine.parts + ' parts · ' + fmtFCFA(mine.amount) + ' FCFA</b></li>' +
+      '<li><i class="is-remaining"></i><span>Reste à libérer</span><b>' + reste + ' parts</b></li>' +
+      '<li><i class="is-subscribed"></i><span>Souscrites</span><b>17 parts</b></li></ul></section>' +
+      '<section class="afv-chart-card" aria-label="Comparaison des parts libérées">' +
+      '<h4>' + icon("bars", 19) + 'Libération des parts</h4>' +
+      compareBarHTML("Moi", mine.parts, 17, "parts") +
+      compareBarHTML("Ensemble des associés", mine.totalParts, 170, "parts") +
+      '<p class="afv-chart-note">Ma part des parts libérées : <b>' + fmtPct(mine.pct) +
+      '&nbsp;%</b> (' + mine.parts + ' sur ' + mine.totalParts + ').</p></section>' +
+      '<section class="afv-chart-card afv-chart-wide" aria-label="Trésorerie disponible dans le profil">' +
+      '<h4>' + icon("treasury", 19) + 'Trésorerie</h4>' +
+      '<dl class="afv-treasury">' +
+      '<div><dt>Capital libéré (ensemble)</dt><dd>' + fmtFCFA(mine.totalAmount) + ' FCFA</dd>' +
+      '<small>' + mine.totalParts + ' parts libérées sur 170 souscrites, au registre.</small></div>' +
+      '<div><dt>Mon montant libéré</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd>' +
+      '<small>' + mine.parts + ' parts libérées sur 17 souscrites.</small></div>' +
+      '<div><dt>Dépenses</dt><dd>Indisponible</dd>' +
+      '<small>Aucune dépense n’est reliée au Profil pour le moment.</small></div>' +
+      '<div><dt>Solde de trésorerie</dt><dd>Indisponible</dd>' +
+      '<small>Le capital libéré n’est pas un solde : aucun solde réel n’est affiché sans source.</small></div>' +
+      '</dl></section></div>';
+  }
   function panelHTML(id) {
     var mine = myParts();
     if (id === "overview") return tilesHTML() +
@@ -739,6 +794,7 @@
       (mine
         ? '<div class="afv2-big"><span class="n">' + mine.parts + '</span><span class="pct">parts · ' + fmtPct(mine.pct) + '&nbsp;% du capital</span></div>' +
           '<div class="afv2-bar" role="img" aria-label="' + fmtPct(mine.pct) + ' pour cent du capital"><i style="width:' + mine.pct.toFixed(1) + '%"></i></div>' +
+          participationChartsHTML(mine) +
           '<p class="afv2-desc">' + statementLabel(mine.sourceDate) + ' : ' + mine.totalParts + ' parts libérées au total, soit ' + fmtFCFA(mine.totalAmount) + ' FCFA libérés. Source provisoire : état financier Dropbox (37 parts libérées) ; souscription selon le règlement : 17 parts par associé, 170 au total. À confirmer tant que statuts et règlement ne sont pas harmonisés.</p>' +
           '<dl class="afv2-dl"><div><dt>Parts souscrites</dt><dd>17 parts</dd></div>' +
           '<div><dt>Parts libérées</dt><dd>' + mine.parts + ' parts</dd></div>' +
