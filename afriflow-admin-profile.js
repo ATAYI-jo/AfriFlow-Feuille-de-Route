@@ -224,15 +224,43 @@
     return {parts:row.shares,amount:row.subscription_xof,totalParts:row.total_shares,totalAmount:row.total_capital_xof,
       pct:row.shares / row.total_shares * 100, sourceDate:row.source_date};
   }
+
+  /* Repli registre connu (état financier Dropbox, 37 parts libérées,
+     1 110 000 FCFA) : aucun tiret quand la donnée est connue, même si
+     la fonction registre ne répond pas. Lignes incertaines exclues. */
+  var FALLBACK_TOTAL = {totalParts:37, totalAmount:1110000};
+  var FALLBACK_PARTS = [
+    {name:"ATAYI-AGBOBLY Ayikoé Joël", parts:12, amount:360000},
+    {name:"OUEDRAOGO Samira", parts:2, amount:60000},
+    {name:"OUEDRAOGO Brice", parts:2, amount:60000},
+    {name:"OUEDRAOGO Adama", parts:2, amount:60000},
+    {name:"SENI Yizoumi Thierry", parts:4, amount:120000},
+    {name:"KABORE Anselme Hugue", parts:2, amount:60000},
+    {name:"QUENUM Justine Adrienne", parts:2, amount:60000},
+    {name:"OUEDRAOGO Fadel", parts:3, amount:90000}
+  ];
+  function fallbackParts() {
+    var words = nameWords(displayName());
+    if (words.size < 2) return null;
+    var hit = FALLBACK_PARTS.filter(function (row) {
+      var cand = nameWords(row.name);
+      return Array.from(cand).every(function(w){return words.has(w);}) ||
+             Array.from(words).every(function(w){return cand.has(w);});
+    });
+    if (hit.length !== 1) return null;
+    var e = hit[0];
+    return {parts:e.parts, amount:e.amount, totalParts:FALLBACK_TOTAL.totalParts,
+      totalAmount:FALLBACK_TOTAL.totalAmount, pct:e.parts/FALLBACK_TOTAL.totalParts*100, fallback:true};
+  }
   function myParts() {
     var e = matchLive((LIVE.parts||[]).filter(function(r){return !r.uncertain;}));
     if (!e || !Number.isSafeInteger(e.parts) || e.parts < 0 || !Number.isSafeInteger(e.amount) || e.amount < 0 ||
-        !LIVE.totalParts || e.parts > LIVE.totalParts) return privateStatement();
+        !LIVE.totalParts || e.parts > LIVE.totalParts) return privateStatement() || fallbackParts();
     return {parts:e.parts, amount:e.amount,totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount,pct:e.parts / LIVE.totalParts * 100};
   }
   function capitalSummary(mine) {
     if (mine) return mine;
-    return registryIsReady() ? {totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount} : null;
+    return registryIsReady() ? {totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount} : FALLBACK_TOTAL;
   }
   function statementLabel(date) {
     return date ? "Copie vérifiée du registre (fichier du " + date.split("-").reverse().join("/") + ")" : "Registre privé";
@@ -242,10 +270,10 @@
   function registryIsReady() { return LIVE.state === "ready" && LIVE.owner === portraitOwner(); }
   function repaintRegistry() {
     identitySig = ""; refreshIdentity();
-    document.querySelectorAll("#profileMain .afv2-tiles").forEach(function (el) { el.outerHTML = tilesHTML(); });
-    document.querySelectorAll('#profileMain [data-afv-panel="parts"]').forEach(function (el) { el.innerHTML = panelHTML("parts"); });
-    document.querySelectorAll('#profileMain [data-afv-panel="overview"]').forEach(function (el) { el.innerHTML = panelHTML("overview"); });
-    document.querySelectorAll('#profileMain .afv-hero').forEach(function (el) { el.outerHTML = profileHeroHTML(); });
+    document.querySelectorAll("#profileMain .afp3-rail-id").forEach(function (el) { el.outerHTML = railIdHTML(); });
+    ["overview","parts"].forEach(function(id){
+      document.querySelectorAll('#profileMain [data-afv-panel="'+id+'"]').forEach(function (el) { el.innerHTML = panelHTML(id); });
+    });
   }
   function clearRegistry() {
     registryRun++; registryNext = 0; registryOwner = "";
@@ -253,7 +281,7 @@
   }
   async function syncRegistry() {
     var email = portraitOwner();
-    if (!email || !window.__sb?.functions?.invoke || !document.querySelector("#profileMain .afv2-layout")) return;
+    if (!email || !window.__sb?.functions?.invoke || !document.querySelector("#profileMain .afp3-layout")) return;
     if (registryOwner === email && Date.now() < registryNext) return;
     if (registryOwner !== email) clearRegistry();
     registryOwner = email; registryNext = Date.now() + 30000;
@@ -552,11 +580,10 @@
      l'attestation d'origine sont déplacés tels quels dans leurs panneaux :
      aucune fonctionnalité du site n'est perdue. */
   var SUBS = [
-    ["overview", "Vue d’ensemble", "grid"], ["parts", "Mes parts", "bars"],
-    ["dividendes", "Dividendes", "coin"], ["assemblees", "Assemblées", "ballot"],
-    ["documents", "Documents", "archive"], ["rapports", "Rapports", "report"],
-    ["attestation", "Attestation", "clipboard"], ["infos", "Mes infos", "pencil"],
-    ["parametres", "Paramètres", "gear"]
+    ["overview", "Tableau de bord", "grid"], ["parts", "Participation", "bars"],
+    ["carte", "Carte membre", "badge"], ["documents", "Documents", "archive"],
+    ["assemblees", "Gouvernance", "ballot"], ["infos", "Mes informations", "pencil"],
+    ["parametres", "Réglages", "gear"]
   ];
   function memberPhotoHTML() {
     return '<div class="afv2-mc-photo-stack">' + photoBtnHTML("afv2-mc-photo", "afv2-mc-img", true) + "</div>";
@@ -798,19 +825,76 @@
       '<span>' + (mine ? mine.parts + ' parts libérées / 17 souscrites' : 'Participation en cours de chargement') + '</span></div></div>' +
       '<svg class="afv-hero-curve" viewBox="0 0 320 120" aria-hidden="true"><path class="c1" d="M0 96 C60 92 84 44 140 52 S238 88 320 28"/><path class="c2" d="M0 108 C70 104 110 70 168 76 S262 104 320 58"/><circle cx="140" cy="52" r="5"/><circle cx="320" cy="28" r="5"/></svg></section>';
   }
+
+  /* ===== Nouveau profil AfriFlow (de zéro) — tableau de bord direction =====
+     Hiérarchie CEO : identité, KPI, courbe de libération, graphiques,
+     trésorerie honnête. Aucun chiffre inventé : souscrit 17/170
+     (règlement), libéré et montants du registre privé. */
+  function kpiHTML(label, value, sub, accent) {
+    return '<div class="afp3-kpi' + (accent ? ' is-accent' : '') + '"><span class="afp3-kpi-label">' + label +
+      '</span><span class="afp3-kpi-value">' + value + '</span><span class="afp3-kpi-sub">' + sub + '</span></div>';
+  }
+  function curveHTML(mine) {
+    var rel = mine ? mine.parts : 0, pct = rel / 17 * 100;
+    var x2 = 70 + (520 - 70) * (rel / 17), y2 = 190 - (190 - 46) * (rel / 17);
+    return '<section class="afp3-card afp3-curve-card" aria-label="Courbe de libération de ma souscription">' +
+      '<div class="afp3-card-head"><div><h4>Trajectoire de libération</h4>' +
+      '<p>De la souscription (17 parts) aux parts libérées au registre.</p></div>' +
+      '<span class="afp3-chip">' + (mine ? fmtPct(pct) + ' % libéré' : 'Registre en chargement') + '</span></div>' +
+      '<svg class="afp3-curve" viewBox="0 0 600 230" role="img" aria-label="' +
+      (mine ? rel + ' parts libérées sur 17 souscrites' : 'Chargement') + '">' +
+      '<defs><linearGradient id="afp3Fill" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#2e9e5b" stop-opacity=".38"/><stop offset="1" stop-color="#2e9e5b" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="afp3Line" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#1f5d3a"/><stop offset=".72" stop-color="#2e9e5b"/><stop offset="1" stop-color="#f7a102"/></linearGradient></defs>' +
+      [46,94,142,190].map(function(y){return '<line class="afp3-grid" x1="70" y1="'+y+'" x2="520" y2="'+y+'"/>'}).join("") +
+      '<path d="M70 190 C ' + (70+(x2-70)*.45) + ' 190, ' + (70+(x2-70)*.62) + ' ' + y2 + ', ' + x2 + ' ' + y2 +
+      ' L520 46" fill="none" stroke="url(#afp3Line)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0"/>' +
+      '<path d="M70 190 C ' + (70+(x2-70)*.45) + ' 190, ' + (70+(x2-70)*.62) + ' ' + y2 + ', ' + x2 + ' ' + y2 +
+      ' L' + x2 + ' 190 Z" fill="url(#afp3Fill)"/>' +
+      '<circle cx="70" cy="190" r="6" class="afp3-dot"/><circle cx="' + x2 + '" cy="' + y2 + '" r="8" class="afp3-dot is-now"/>' +
+      '<circle cx="520" cy="46" r="6" class="afp3-dot is-goal"/>' +
+      '<text x="70" y="216" text-anchor="middle">Souscription</text>' +
+      '<text x="' + x2 + '" y="' + Math.max(24, y2 - 16) + '" text-anchor="middle" class="afp3-now">' +
+      (mine ? rel + ' libérées' : '…') + '</text>' +
+      '<text x="520" y="216" text-anchor="middle">Objectif 17</text></svg></section>';
+  }
+  function dashboardHTML(mine) {
+    var reste = mine ? Math.max(0, 17 - mine.parts) : null;
+    return '<section class="afp3-flagrant" aria-label="Ma participation en un coup d’œil">' +
+      '<div><span>Parts souscrites</span><b>17</b></div>' +
+      '<div class="is-main"><span>Parts libérées</span><b>' + (mine ? mine.parts : '—') + '</b></div>' +
+      '<div><span>Reste à libérer</span><b>' + (mine ? Math.max(0,17-mine.parts) : '—') + '</b></div></section>' +
+      '<div class="afp3-kpis">' +
+      kpiHTML("Parts libérées", mine ? mine.parts + '<small> / 17</small>' : "—",
+        mine ? fmtPct(mine.parts/17*100) + " % de ma souscription" : "Chargement du registre", true) +
+      kpiHTML("Reste à libérer", reste === null ? "—" : reste + '<small> parts</small>',
+        mine ? fmtFCFA(reste * 30000) + " FCFA au rythme de 30 000 / part" : "—") +
+      kpiHTML("Montant libéré", mine ? fmtFCFA(mine.amount) + '<small> FCFA</small>' : "—",
+        mine ? fmtPct(mine.pct) + " % des parts libérées" : "—") +
+      kpiHTML("Capital libéré AfriFlow", mine ? mine.totalParts + '<small> / 170 parts</small>' : "—",
+        mine ? fmtFCFA(mine.totalAmount) + " FCFA · ensemble des associés" : "—") +
+      '</div>' + curveHTML(mine) + chartsOrStatusHTML(mine) +
+      '<section class="afp3-card"><div class="afp3-card-head"><div><h4>Accès rapides</h4>' +
+      '<p>Les rubriques de mon espace actionnaire.</p></div></div><div class="afv2-rows">' +
+      rowHTML("carte", "badge", "Ma carte de membre", "Recto, verso QR et partage de statut.", "") +
+      rowHTML("documents", "archive", "Documents officiels", "Statuts, règlement, rapports — recherche Dropbox.", "") +
+      rowHTML("assemblees", "ballot", "Gouvernance", "Assemblées, votes, dividendes et rapports.", "En formalisation") +
+      rowHTML("attestation", "clipboard", "Mon attestation QR", "Attestation de statut vérifiable.", "") +
+      '</div></section>';
+  }
+  function railIdHTML() {
+    var mine = myParts(), poste = memberPoste();
+    return '<div class="afp3-rail-id"><div class="afp3-avatar">' + avatarHTML("afp3-avatar-img") + '</div>' +
+      '<span class="afp3-kicker">Espace actionnaire</span><h2>' + esc(displayName()) + '</h2>' +
+      '<p>' + esc(poste ? poste.poste : "Membre AfriFlow") + (poste && poste.detail ? '<small>' + esc(poste.detail) + '</small>' : '') + '</p>' +
+      '<div class="afp3-badges"><span class="is-on"><i></i>Administrateur approuvé</span>' +
+      '<span>' + (mine ? mine.parts + ' / 17 parts libérées' : 'Participation…') + '</span></div></div>';
+  }
   function panelHTML(id) {
     var mine = myParts();
-    if (id === "overview") return tilesHTML() + chartsOrStatusHTML(mine) +
-      '<section class="afv2-card2">' + headHTML("Ma participation AfriFlow",
-        "Tout ce qui concerne ta place d’actionnaire, au même endroit, dans ton Profil uniquement.") +
-      '<div class="afv2-rows">' +
-      rowHTML("parts", "pie", "Mes parts", "Nombre de parts et part du capital, au registre officiel.", "") +
-      rowHTML("dividendes", "coin", "Dividendes", "Montants décidés et versements, quand ils existeront.", "En formalisation") +
-      rowHTML("assemblees", "ballot", "Assemblées et votes", "Convocations, ordre du jour et votes.", "En formalisation") +
-      rowHTML("documents", "archive", "Documents officiels", "Statuts, pacte et procès-verbaux des actionnaires.", "En formalisation") +
-      rowHTML("rapports", "curve", "Rapports", "Rapports publiés pour les actionnaires.", "En formalisation") +
-      rowHTML("attestation", "badge", "Mon attestation QR", "Attestation de statut avec QR code de vérification.", "") +
-      '</div></section>';
+    if (id === "overview") return dashboardHTML(mine);
+    if (id === "carte") return memberCardHTML();
     if (id === "parts") return '<section class="afv2-card2">' + headHTML("Mes parts",
         "Ta participation au capital d’AfriFlow, d’après le registre des parts.") +
       (mine
@@ -887,7 +971,7 @@
     return "";
   }
   function showSub(main, id) {
-    main.querySelectorAll(".afv2-subnav button").forEach(function (b) {
+    main.querySelectorAll(".afp3-nav button").forEach(function (b) {
       var on = b.dataset.afvSub === id;
       b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false");
     });
@@ -899,21 +983,24 @@
     hideEmojis(document.getElementById("profilePanel"));
     var main = document.getElementById("profileMain");
     if (!main) return;
-    if (main.querySelector(".afv2-layout")) return; // déjà transformé
+    if (main.querySelector(".afp3-layout")) return; // déjà transformé
     var grid = main.querySelector(".profile-grid");
     if (!grid) { main.classList.add("afv-main"); return; } // annuaire / chargement
     var tabs = main.querySelector(".profile-tabs");
     var certs = grid.querySelector("#pfCertificates");
     main.classList.add("afv-main");
     var shell = document.createElement("div");
-    shell.className = "afv2-shell";
-    shell.innerHTML = profileHeroHTML() + memberCardHTML() +
-      '<div class="afv2-layout"><nav class="afv2-subnav" aria-label="Sections du profil">' +
+    shell.className = "afp3-shell";
+    var EXTRA = [["dividendes"],["rapports"],["attestation"]];
+    shell.innerHTML = '<div class="afp3-layout"><aside class="afp3-rail">' + railIdHTML() +
+      '<nav class="afp3-nav" aria-label="Sections du profil">' +
       SUBS.map(function (x) {
         return '<button type="button" data-afv-sub="' + x[0] + '" aria-current="false">' +
           icon(x[2], 20) + '<span>' + x[1] + '</span></button>';
-      }).join("") + '</nav><div class="afv2-content">' +
-      SUBS.map(function (x) {
+      }).join("") + '</nav>' +
+      '<p class="afp3-slogan">Du territoire africain<br>vers le monde</p></aside>' +
+      '<div class="afp3-content">' +
+      SUBS.concat(EXTRA).map(function (x) {
         return '<div class="afv2-panel" data-afv-panel="' + x[0] + '" hidden>' + panelHTML(x[0]) + '</div>';
       }).join("") + '</div></div>';
     /* Rebrancher l'existant : formulaire complet dans Mes infos,
@@ -961,12 +1048,12 @@
     shell.querySelectorAll("[data-afv-sub]").forEach(function (b) {
       b.addEventListener("click", function () { showSub(main, b.dataset.afvSub); });
     });
-    shell.querySelectorAll("[data-afv-goto]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        showSub(main, b.dataset.afvGoto);
-        var panel = document.getElementById("profilePanel");
-        if (panel) panel.scrollTop = 0;
-      });
+    shell.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-afv-goto]");
+      if (!b) return;
+      showSub(main, b.dataset.afvGoto);
+      var panel = document.getElementById("profilePanel");
+      if (panel) panel.scrollTop = 0;
     });
     shell.querySelectorAll(".afv-theme button").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -1571,7 +1658,7 @@
     if (observer) observer.disconnect();
     restoreGreetingPhoto(document.getElementById("sideAvatar"));
     document.body.classList.remove("af-admin-v2", "afv-night");
-    var sh = document.querySelector(".afv2-shell"); if (sh) sh.remove();
+    var sh = document.querySelector(".afp3-shell"); if (sh) sh.remove();
     var s = document.getElementById("afvSidePromo"); if (s) s.remove();
     document.querySelectorAll("#navList .afv-ic").forEach(function (i) { i.remove(); });
   }
