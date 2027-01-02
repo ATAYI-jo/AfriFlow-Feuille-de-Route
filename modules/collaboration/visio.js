@@ -521,7 +521,11 @@ async function open({meeting,visio,serverNow,record},account){
   #am-presenter{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;flex-wrap:wrap;padding:7px;border:1px solid var(--am-glass-rim);border-radius:16px;background:var(--am-glass-fill);color:var(--am-ink)}
   #am-presenter[hidden],#am-present-sheet[hidden]{display:none!important}
   #am-presenter b{font-size:13px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #am-presenter button,#am-present-sheet button{min-height:44px}
+  #am-presenter button,#am-present-sheet button{min-height:44px;background:#eef5f0;color:#10251c;border:1px solid #7d9a89;border-radius:16px;font-weight:700;opacity:1}
+  :host([data-am-theme="dark"]) #am-presenter button,:host([data-am-theme="dark"]) #am-present-sheet button{background:#2a3d35;color:#f4faf5;border-color:#7fa08d}
+  #am-present-sheet button small{color:inherit;opacity:.88}
+  #am-present-sheet button[data-present="cancel"]{background:#fff;color:#7a1f16;border-color:#c98a7a}
+  :host([data-am-theme="dark"]) #am-present-sheet button[data-present="cancel"]{background:#3a2119;color:#ffe1d1;border-color:#a06a52}
   #am-present-sheet{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;padding:12px;background:#07120d99}
   .am-present-card{width:min(520px,100%);max-height:88dvh;overflow:auto;padding:16px;border-radius:22px;background:var(--am-glass-fill);color:var(--am-ink);box-shadow:0 18px 50px #0008}
   .am-present-card h2{margin:0 0 6px;font-size:20px}.am-present-card p{margin:0 0 12px;line-height:1.45}
