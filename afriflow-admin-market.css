@@ -2682,3 +2682,21 @@ body .afm-public-shell.afm-night .afm-foot.afm-foot-v2{background:linear-gradien
 .afm-foot-v2 .afm-foot-top{margin-top:22px;min-height:48px;padding:12px 24px;border:0;border-radius:999px;background:#f8c206;color:#173326;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.22)}
 .afm-foot-v2 .afm-foot-top:hover{filter:brightness(1.06)}
 @media(prefers-reduced-motion:reduce){.afm-foot-v2 .afm-foot-social a{transition:none}}
+
+/* Footer compact (2027-01-02) : même contenu/style, espaces resserrés. */
+body .afm-public-shell .afm-foot.afm-foot-v2,body .afm .afm-foot.afm-foot-v2{padding:18px 16px 14px;margin:14px 0 6px;border-radius:22px}
+.afm-foot-v2 .afm-foot-brand img{width:40px;height:40px;margin:0 auto 2px}
+.afm-foot-v2 .afm-foot-brand strong{font-size:20px}
+.afm-foot-v2 .afm-foot-brand p{margin:2px auto 0;font-size:14px}
+.afm-foot-v2 .afm-foot-lang{margin:10px auto 0;padding:3px;border-radius:12px}
+.afm-foot-v2 .afm-foot-lang button{min-height:38px;padding:6px 16px;border-radius:9px}
+.afm-foot-v2 .afm-foot-social{gap:14px;margin:10px 0 0}
+.afm-foot-v2 .afm-foot-social a{width:40px;height:40px}
+.afm-foot-v2 .afm-foot-social svg{width:26px;height:26px}
+.afm-foot-v2 .afm-foot-links{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 18px;margin-top:10px;padding-top:10px}
+.afm-foot-v2 .afm-foot-links a{font-size:15px;min-height:40px;padding:2px 6px}
+.afm-foot-v2 .afm-foot-trust{gap:6px;margin-top:10px;padding-top:10px}
+.afm-foot-v2 .afm-foot-trust span{padding:5px 10px;font-size:13px}
+.afm-foot-v2 .afm-foot-top{margin-top:12px;min-height:42px;padding:8px 20px}
+.afm-foot-v2 .afm-foot-copy{margin:12px auto 0;padding-top:10px;font-size:13px}
+@media(max-width:700px){body .afm-public-shell .afm-foot.afm-foot-v2{padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px));border-radius:20px}}
