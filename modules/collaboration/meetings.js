@@ -16,7 +16,13 @@ function invited(m,email){
   if(!m||!Array.isArray(m.invitees))return true; // Older/all-member meetings.
   return m.invitees.some(function(v){return String(v).trim().toLowerCase()===String(email).trim().toLowerCase()});
 }
-function visibleMeeting(m){return isAdmin()||isCens()||invited(m,me())}
+function isApprovedMember(){var s=window.afriMarketSession;return !!s&&["collaborator","shareholder_approved"].includes(s.access_mode)}
+function professionalEmail(){try{return String(window.AfriProfessionalIdentity?.email()||"").toLowerCase()}catch(e){return ""}}
+// Approved members always see scheduled meetings and their countdown, even
+// when the frozen invitee list holds another address (e.g. the professional
+// @afriflow.cc.cd mailbox) than the signed-in account. Attendance/check-in
+// stays invitee-gated server-side, with the professional alias accepted.
+function visibleMeeting(m){return isAdmin()||isCens()||isApprovedMember()||invited(m,me())||invited(m,professionalEmail())}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function inviteeAvatar(u){
   var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" "),letters=String(name||"Membre").trim().split(/\s+/).slice(0,2).map(function(x){return (x[0]||"").toUpperCase()}).join("");

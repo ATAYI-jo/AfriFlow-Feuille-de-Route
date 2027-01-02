@@ -75,3 +75,13 @@ assert.match(meetings,/data-countdown-start/);
 assert.match(meetings,/querySelectorAll\("\[data-countdown-start\]"\)/);
 assert.match(meetings,/Number\(m\.start\)>Date\.now\(\)\?countdownMarkup/);
 assert.doesNotMatch(meetings,/id="mtDigit/);
+// Approved members see meetings + countdown even outside the frozen invitee
+// list (professional mailbox vs personal login); check-in stays invitee-gated
+// with the verified professional alias accepted server-side.
+assert.match(meetings,/function isApprovedMember\(\)/);
+assert.match(meetings,/visibleMeeting\(m\)\{return isAdmin\(\)\|\|isCens\(\)\|\|isApprovedMember\(\)/);
+assert.match(meetings,/invited\(m,professionalEmail\(\)\)/);
+const approvedVisibility=fs.readFileSync('supabase/migrations/20270102093000_meeting_approved_visibility.sql','utf8');
+assert.match(approvedVisibility,/create policy af_meet_select/);
+assert.doesNotMatch(approvedVisibility,/value->'invitees'\) @>/);
+assert.match(approvedVisibility,/afrimail_accounts a/);
