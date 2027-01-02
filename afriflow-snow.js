@@ -847,8 +847,12 @@
         stroke.hit=true;
       }
       // Some browsers synthesize a click after dragging across the same button.
+      // A short press that merely brushes snow off its own button is still a
+      // click: only a real drag (28px+) may swallow the synthesized click,
+      // otherwise every snow-covered button needs two clicks to work.
       if(!stroke.ball) collected=min(40,collected+stroke.mass);
-      if(stroke.hit && stroke.button)
+      if(stroke.hit && stroke.button &&
+         Math.hypot(p.x-stroke.start.x,p.y-stroke.start.y)>=28)
         release={button:stroke.button,time:performance.now()};
       stroke=null;
     }

@@ -73,3 +73,16 @@ html:root body #side#side#side #navList .nv.on:not([data-id="market"]){
   -webkit-text-fill-color:currentColor!important;
   border-color:transparent!important;box-shadow:none!important;
 }
+
+/* Phone sidebar: a first tap must navigate, not just trigger :hover.
+   iOS Safari consumes the first tap when hover reveals/changes elements,
+   which made every sidebar button need two taps. Hover styling is for
+   fine pointers only; touch gets manipulation (no double-tap zoom wait). */
+#side button {touch-action: manipulation;}
+@media (hover: none) {
+  #side .nv:hover {background: transparent !important;}
+  #side .nv.on:hover {background: color-mix(in srgb, var(--green) 17%, transparent) !important;}
+  #navList .nv[data-id="market"]:hover {filter: none !important;}
+  body.af-admin-v2 #side #navList .nvr:hover [data-fdr-ren],
+  body.af-admin-v2 #side #navList .nvr:hover [data-del] {opacity: 0 !important;}
+}
