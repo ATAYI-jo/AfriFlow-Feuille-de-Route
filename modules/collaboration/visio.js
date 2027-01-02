@@ -527,6 +527,28 @@ async function open({meeting,visio,serverNow,record},account){
   .am-present-card h2{margin:0 0 6px;font-size:20px}.am-present-card p{margin:0 0 12px;line-height:1.45}
   .am-present-options{display:grid;gap:8px}.am-present-options button{text-align:left;padding:12px 14px}
   .am-present-options small{display:block;margin-top:2px;opacity:.78;font-weight:500}
+  
+  /* Absent detail contrast fix from Ayikoe photos 08:13: generic span/button
+     styles painted dark blocks behind detail text and white-on-white Fermer. */
+  #am-presence span{background:transparent;padding:0;border-radius:0}
+  #am-presence .am-chip-face{background:#c9cdcc}
+  #am-presence .am-chip-state{background:#33473e;color:#fff;padding:2px 7px;border-radius:999px}
+  .am-presence-row{flex-wrap:wrap;overflow-x:visible}
+  .am-presence-summary{flex:1 1 100%;white-space:normal;color:var(--am-ink)}
+  .am-absent-chip{max-width:100%;background:#eef3f0;color:#10251c}
+  .am-absent-chip .am-chip-name{color:#10251c;max-width:46vw}
+  .am-absent-chip .am-chip-more{color:#0f5132;background:#d9ecdf;padding:3px 8px;border-radius:999px}
+  .am-absent-chip .am-chip-late{color:#7c2d12}
+  :host([data-am-theme="dark"]) .am-absent-chip{background:#24382f;color:#f4faf5}
+  :host([data-am-theme="dark"]) .am-absent-chip .am-chip-name{color:#f4faf5}
+  :host([data-am-theme="dark"]) .am-absent-chip .am-chip-more{color:#10251c;background:#9fe3b8}
+  :host([data-am-theme="dark"]) .am-absent-chip .am-chip-late{color:#ffc4a3}
+  .am-presence-detail{background:#ffffff;color:#10251c}
+  .am-presence-detail .am-detail-text,.am-presence-detail b{color:#10251c;background:transparent}
+  .am-presence-detail button{background:#14532d;color:#ffffff;border:1px solid #14532d;padding:10px 16px;opacity:1}
+  :host([data-am-theme="dark"]) .am-presence-detail{background:#17352a;color:#f4faf5}
+  :host([data-am-theme="dark"]) .am-presence-detail .am-detail-text,:host([data-am-theme="dark"]) .am-presence-detail b{color:#f4faf5;background:transparent}
+  :host([data-am-theme="dark"]) .am-presence-detail button{background:#ffffff;color:#10251c;border:1px solid #ffffff}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
