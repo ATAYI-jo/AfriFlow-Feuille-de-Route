@@ -944,8 +944,8 @@
           "Administrateur uniquement : importe, depuis les statuts, la date de naissance et le passeport de chaque associé dans son propre dossier privé. Aucune valeur n’est affichée ici, seulement les compteurs.") +
         '<div data-afv-import-identity><button type="button" class="primary" data-afv-import-statuts>Importer naissance/passeports</button> ' +
         '<button type="button" class="primary" data-afv-match-statuts>Afficher les non appariés</button>' +
-        '<p class="afv2-desc" data-afv-import-result aria-live="polite">Utilise ta session administrateur déjà connectée. Les comptes sans correspondance unique sont ignorés, jamais devinés. « Afficher les non appariés » liste les noms restants pour les apparier manuellement, sans rien importer.</p>' +
-        '<div data-afv-unmatched></div></div></section>'
+        '<p class="afv2-desc" data-afv-import-result aria-live="polite">Utilise ta session administrateur déjà connectée. Les comptes sans correspondance unique sont ignorés, jamais devinés. « Afficher les non appariés » liste les noms restants pour les apparier manuellement, sans rien importer, et les appariements actuels pour corriger un mauvais compte.</p>' +
+        '<div data-afv-unmatched></div><div data-afv-paired></div></div></section>'
       : "") + formalCard("Assemblées et votes",
       "Convocations aux assemblées, documents à lire avant le vote, et résultats.",
       "Aucune assemblée convoquée",
@@ -1089,12 +1089,98 @@
         String(data.account_label || "ce compte") + ".";
       btn.textContent = "Importé";
       if (select) select.disabled = true;
+      var host = btn.closest("[data-afv-import-identity]");
+      if (host) refreshPairing(host);
     } catch (e) {
       var code = String((e && e.message) || "unknown");
       if (out) out.textContent = code === "conflict"
         ? "Conflit : ce compte a déjà des informations différentes, rien n’a été écrasé."
         : "Échec de l’appariement. [code: " + code + "]";
       btn.disabled = false; btn.textContent = "Apparier et importer";
+    }
+  }
+  // Admin-only correction of a wrong account choice. Shows statuts name
+  // -> current account only; no birth date or passport value is rendered.
+  function renderPaired(host, data) {
+    var box = host.querySelector("[data-afv-paired]");
+    if (!box) return;
+    var paired = Array.isArray(data.paired) ? data.paired : [];
+    var accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    if (!paired.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="afv2-desc"><strong>Appariés (' + paired.length +
+      ')</strong> — si un compte a été choisi par erreur, choisis le bon compte ' +
+      '(ou laisse « Dé-apparier seulement »), puis « Corriger l’appariement ». ' +
+      'Chaque correction est journalisée côté serveur.</p>' +
+      paired.map(function (u) {
+        var name = String(u.name || "");
+        var options = '<option value="">Dé-apparier seulement (sans ré-apparier)</option>' +
+          accounts.filter(function (a) { return a.user_id !== u.user_id; })
+          .map(function (a) {
+            var label = String(a.label || "Compte sans nom") + (a.email ? " — " + a.email : "") +
+              (a.has_identity ? " (déjà importé)" : "");
+            return '<option value="' + esc(a.user_id) + '"' + (a.has_identity ? " disabled" : "") +
+              '>' + esc(label) + '</option>';
+          }).join("");
+        return '<div data-afv-paired-row style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0">' +
+          '<span style="flex:1 1 220px"><strong>' + esc(name) + '</strong><br><small>actuellement sur : ' +
+          esc(String(u.label || "Compte sans nom") + (u.email ? " — " + u.email : "")) + '</small></span>' +
+          '<select data-afv-repair-account aria-label="Nouveau compte pour ' + esc(name) +
+          '" style="flex:1 1 240px;min-height:44px">' + options + '</select>' +
+          '<button type="button" class="primary" data-afv-repair-pairing data-afv-repair-name="' + esc(name) +
+          '" data-afv-repair-from="' + esc(u.user_id) +
+          '" style="min-height:44px">Corriger l’appariement</button>' +
+          '<span class="afv2-desc" data-afv-repair-result aria-live="polite" style="flex:1 1 100%"></span></div>';
+      }).join("");
+  }
+  async function refreshPairing(host) {
+    try {
+      var data = await invokeIdentity({ action: "match_statuts" });
+      renderUnmatched(host, data);
+      renderPaired(host, data);
+    } catch (e) { /* keep current lists; admin can re-run the analysis */ }
+  }
+  async function repairPairing(btn) {
+    var row = btn.closest("[data-afv-paired-row]");
+    var host = btn.closest("[data-afv-import-identity]");
+    if (!row || !host || btn.disabled || !isAdmin()) return;
+    var select = row.querySelector("[data-afv-repair-account]");
+    var out = row.querySelector("[data-afv-repair-result]");
+    var name = btn.dataset.afvRepairName || "";
+    var toId = select ? select.value : "";
+    var toLabel = toId && select.options[select.selectedIndex]
+      ? select.options[select.selectedIndex].textContent : "";
+    var question = toId
+      ? "Déplacer l’identité privée de " + name + " vers " + toLabel +
+        " ? Elle sera retirée du compte actuel. Aucune valeur ne sera affichée."
+      : "Retirer l’identité privée de " + name +
+        " du compte actuel, sans la ré-apparier ? Aucune valeur ne sera affichée.";
+    if (!window.confirm(question)) return;
+    btn.disabled = true; btn.textContent = "Correction en cours…";
+    try {
+      var data = await invokeIdentity({ action: "repair_statuts_pairing",
+        name: name, from_owner_id: btn.dataset.afvRepairFrom || "", to_owner_id: toId });
+      if (out) out.textContent = data.repaired
+        ? "Corrigé : identité de " + name + " retirée de " +
+          String(data.from_label || "l’ancien compte") + " et appariée à " +
+          String(data.account_label || "le nouveau compte") + "."
+        : "Dé-apparié : identité de " + name + " retirée de " +
+          String(data.from_label || "ce compte") + ".";
+      btn.textContent = "Corrigé";
+      if (select) select.disabled = true;
+      refreshPairing(host);
+    } catch (e) {
+      var code = String((e && e.message) || "unknown");
+      var messages = {
+        not_paired_here: "Cette identité n’est plus sur ce compte : rien n’a été retiré. Relance l’analyse.",
+        conflict: "Conflit : le nouveau compte a déjà des informations différentes, rien n’a été déplacé.",
+        audit_unavailable: "Journal d’audit indisponible (migration serveur à appliquer) : rien n’a été modifié.",
+        repair_partial: "Identité retirée de l’ancien compte, mais ré-appariement échoué : ré-apparie-la depuis les non appariés.",
+        forbidden: "Ton compte n’est pas reconnu administrateur par le serveur."
+      };
+      if (out) out.textContent = messages[code] ||
+        ("Échec de la correction. [code: " + code + "]");
+      btn.disabled = false; btn.textContent = "Corriger l’appariement";
+      if (code === "repair_partial" || code === "not_paired_here") refreshPairing(host);
     }
   }
   async function importPrivateIdentity(btn, dryRun) {
@@ -1116,6 +1202,7 @@
         unmatched + " sans correspondance unique. " +
         "Chacun verra ses informations dans Profil → Mes informations.";
       renderUnmatched(host, data);
+      renderPaired(host, data);
       btn.textContent = originalLabel;
     } catch (e) {
       var code = String((e && e.message) || "unknown");
@@ -1238,6 +1325,8 @@
       if (reveal) { revealPrivateIdentity(reveal); return; }
       var pairBtn = e.target.closest && e.target.closest("[data-afv-pair-import]");
       if (pairBtn) { pairImport(pairBtn); return; }
+      var repairBtn = e.target.closest && e.target.closest("[data-afv-repair-pairing]");
+      if (repairBtn) { repairPairing(repairBtn); return; }
       var matchBtn = e.target.closest && e.target.closest("[data-afv-match-statuts]");
       if (matchBtn) { importPrivateIdentity(matchBtn, true); return; }
       var importBtn = e.target.closest && e.target.closest("[data-afv-import-statuts]");

@@ -164,6 +164,35 @@ async function importOne(service: ReturnType<typeof createClient>, actorId: stri
   if (!acc.birth_date) acc.birth_date = rec.birth_date;
   return "imported";
 }
+// Which statuts record currently sits on which account, for the admin
+// correction UI. Decryption stays server-side; only the statuts name and
+// the account label/email are returned, never a birth date or passport.
+async function pairedList(service: ReturnType<typeof createClient>,
+  records: { name: string; birth_date: string; passport: string }[],
+  accounts: Account[]) {
+  const { data: rows } = await service.from("afriflow_private_identity")
+    .select("owner_id,passport_ciphertext,passport_iv");
+  const byPassport = new Map(records.map(r =>
+    [r.passport.trim().toUpperCase(), r.name]));
+  const out: { name: string; user_id: string; label: string; email: string }[] = [];
+  for (const row of rows || []) {
+    let value = "";
+    try { value = await open(String(row.owner_id), row); } catch { continue; }
+    const name = byPassport.get(value.trim().toUpperCase());
+    if (!name) continue; // identity not from these statuts: not listed here
+    const acc = accounts.find(a => a.user_id === String(row.owner_id));
+    out.push({ name, user_id: String(row.owner_id),
+      label: acc?.label || "Compte sans nom", email: acc?.email || "" });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+async function auditOrThrow(service: ReturnType<typeof createClient>,
+  ownerId: string, actorId: string, action: string) {
+  const { error } = await service.from("afriflow_private_identity_audit")
+    .insert({ owner_id: ownerId, actor_id: actorId, action });
+  // Fail closed: no audit trail (e.g. migration not applied yet), no change.
+  if (error) throw new CodedError("audit_unavailable", 503);
+}
 async function dropboxToken() {
   const appKey = Deno.env.get("DROPBOX_APP_KEY") || "";
   const refresh = Deno.env.get("DROPBOX_REFRESH_TOKEN") || "";
@@ -319,7 +348,7 @@ async function handle(req: Request) {
     // Admin-only response: unmatched names + account labels/emails so the
     // admin can pair manually. Never birth dates or passport values.
     return reply({ parsed: records.length, imported, skipped, conflicts, matched,
-      unmatched,
+      unmatched, paired: await pairedList(service, records, accounts),
       accounts: accounts.map(a => ({ user_id: a.user_id, label: a.label,
         email: a.email, has_identity: a.has_identity })) });
   }
@@ -342,6 +371,72 @@ async function handle(req: Request) {
     if (result === "conflict") return reply({ error: "conflict" }, 409);
     if (result !== "imported") return reply({ error: result }, 502);
     return reply({ imported: 1, name: rec.name, account_label: acc.label });
+  }
+  if (body.action === "repair_statuts_pairing") {
+    if (!admin) return reply({ error: "forbidden" }, 403);
+    // Correct a wrong account choice: unpair the statuts identity from
+    // from_owner_id and, when to_owner_id is given, re-pair it there.
+    // The client only names the statuts record and the accounts; values
+    // are re-read server-side and never returned.
+    const wantedName = normName(body.name);
+    const fromId = typeof body.from_owner_id === "string" ? body.from_owner_id : "";
+    const toId = typeof body.to_owner_id === "string" && body.to_owner_id
+      ? body.to_owner_id : "";
+    if (!wantedName || !fromId || toId === fromId)
+      return reply({ error: "repair_pairing" }, 400);
+    const records = await statutsRecords();
+    const rec = records.find(r => normName(r.name) === wantedName);
+    if (!rec) return reply({ error: "record_not_found" }, 404);
+    const accounts = await loadAccounts(service);
+    const from = accounts.find(a => a.user_id === fromId);
+    const to = toId ? accounts.find(a => a.user_id === toId) : null;
+    if (!from || (toId && !to)) return reply({ error: "account_not_found" }, 404);
+    // Only ever remove this record's identity: the stored passport must
+    // match the statuts record, otherwise nothing is touched.
+    const { data: fromRow } = await service.from("afriflow_private_identity")
+      .select("passport_ciphertext,passport_iv").eq("owner_id", fromId).maybeSingle();
+    if (!fromRow) return reply({ error: "not_paired_here" }, 409);
+    let stored = "";
+    try { stored = await open(fromId, fromRow); }
+    catch { return reply({ error: "not_paired_here" }, 409); }
+    if (stored.trim().toUpperCase() !== rec.passport.trim().toUpperCase())
+      return reply({ error: "not_paired_here" }, 409);
+    // Pre-check the destination before removing anything.
+    let toAlreadyHas = false;
+    if (to) {
+      if (to.birth_date && to.birth_date !== rec.birth_date)
+        return reply({ error: "conflict" }, 409);
+      if (to.has_identity) {
+        const { data: toRow } = await service.from("afriflow_private_identity")
+          .select("passport_ciphertext,passport_iv").eq("owner_id", toId).maybeSingle();
+        let existing = "";
+        if (toRow) { try { existing = await open(toId, toRow); } catch { /* conflict below */ } }
+        if (existing.trim().toUpperCase() !== rec.passport.trim().toUpperCase())
+          return reply({ error: "conflict" }, 409);
+        toAlreadyHas = true; // duplicate cleanup: just unpair the wrong one
+      }
+    }
+    // Audit first, fail closed if the audit trail cannot be written.
+    await auditOrThrow(service, fromId, user.id, "unpair");
+    if (to && !toAlreadyHas) await auditOrThrow(service, toId, user.id, "repair");
+    const { error: delErr } = await service.from("afriflow_private_identity")
+      .delete().eq("owner_id", fromId);
+    if (delErr) return reply({ error: "repair_failed" }, 502);
+    // Clear the birth date only when it is this record's (the import only
+    // ever sets it when empty, so an equal value came from this pairing).
+    if (from.birth_date && from.birth_date === rec.birth_date)
+      await service.from("afriflow_profiles").update({ birth_date: null })
+        .eq("user_id", fromId);
+    if (!to) return reply({ unpaired: 1, name: rec.name, from_label: from.label });
+    if (toAlreadyHas)
+      return reply({ unpaired: 1, repaired: 1, name: rec.name,
+        from_label: from.label, account_label: to.label });
+    const result = await importOne(service, user.id, to, rec, "import_manual");
+    if (result !== "imported")
+      return reply({ error: "repair_partial", unpaired: 1, name: rec.name,
+        from_label: from.label }, 502);
+    return reply({ unpaired: 1, repaired: 1, name: rec.name,
+      from_label: from.label, account_label: to.label });
   }
   return reply({ error: "action" }, 400);
 }

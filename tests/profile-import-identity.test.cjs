@@ -31,3 +31,17 @@ assert(fn.includes('emailWords') && fn.includes('display_name'), 'sources nom el
 assert(fn.includes('Never overwrite an existing passport'), 'jamais ecraser passeport different');
 assert(fn.includes('usedOwners'), 'un compte jamais apparie deux fois');
 console.log('profile-import-matching ok');
+// Unpair / re-pair a wrong account choice (admin only, audited, no values).
+const card2 = js.slice(js.indexOf('Identités privées des associés'), js.indexOf('formalCard("Assemblées et votes"'));
+assert(card2.includes('data-afv-paired'), 'zone apparies rendue dans la carte');
+assert(js.includes('renderPaired') && js.includes('Corriger l’appariement'), 'liste apparies + correction');
+assert(js.includes('repair_statuts_pairing') && js.includes('Dé-apparier seulement'), 'de-apparier ou re-apparier');
+assert(js.includes('window.confirm(question)'), 'confirmation avant correction');
+assert(!/renderPaired[\s\S]{0,2000}birth_date|passport/.test(js.slice(js.indexOf('function renderPaired'), js.indexOf('async function importPrivateIdentity'))), 'aucune valeur dans la liste apparies');
+assert(fn.includes('repair_statuts_pairing') && fn.includes('pairedList'), 'actions serveur correction + liste apparies');
+assert(fn.includes('not_paired_here'), 'retrait seulement si identite correspond aux statuts');
+assert(fn.includes('auditOrThrow') && fn.includes('"unpair"') && fn.includes('"repair"'), 'audit de-appariement/re-appariement fail-closed');
+assert(fn.includes('update({ birth_date: null })'), 'naissance retiree du mauvais compte');
+const mig = fs.readFileSync(__dirname + '/../supabase/migrations/20270102113000_private_identity_audit_actions.sql', 'utf8');
+assert(mig.includes("'unpair'") && mig.includes("'repair'") && mig.includes("'import_manual'"), 'migration actions audit');
+console.log('profile-import-repair ok');
