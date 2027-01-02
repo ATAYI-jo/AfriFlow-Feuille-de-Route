@@ -15,4 +15,5 @@ assert(css.includes('.afv-chart-card{')&&css.includes('background:#f2f8f3'));
 assert(css.includes('afv-night')&&css.includes('background:#15301f'));
 const chartCss=css.slice(css.indexOf('Graphiques de participation'));
 assert(!/backdrop-filter/.test(chartCss));
+assert(js.includes('filter(function(r){return !r.uncertain;})'));
 console.log('profile-charts ok');
