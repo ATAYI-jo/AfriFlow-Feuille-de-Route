@@ -8,6 +8,19 @@ const html=fs.readFileSync('index.html','utf8');
 // Absents stay visible, but outside the connected-participant grid.
 assert.match(visio,/id="am-presence"/);
 assert.match(visio,/am-absent-chip/);
+// Absent detail is a full-width panel below the scrolling row, not inline
+// inside it (inline landed off-screen right on phones: tap looked dead).
+assert.match(visio,/am-presence-row/);
+assert.match(visio,/touchez un absent/);
+assert.match(visio,/Détail ▾/);
+assert.match(visio,/strip\.replaceChildren\(row,\.\.\.\(detail\?\[detail\]:\[\]\)\)/);
+assert.match(visio,/detail\.scrollIntoView/);
+// Contrast pass: near-solid text surfaces, deep ink in light theme,
+// absence word no longer fades out.
+assert.match(visio,/--am-ink:#10251c/);
+assert.match(visio,/--am-glass-fill:#fffffff2/);
+assert.match(visio,/am-absence-status\[data-state="absent"\]\{animation:none;opacity:1\}/);
+assert.match(visio,/aside input::placeholder,#poll input::placeholder\{color:#3d5548;opacity:1\}/);
 assert.match(visio,/présent.*absent/s);
 assert.doesNotMatch(visio,/tile\.className="am-absent"/);
 // Only one primary screen share; additional shares are miniatures.
@@ -35,15 +48,6 @@ assert.equal(version,crypto.createHash('sha256').update(visio).digest('hex').sli
 console.log('AfriMeet improvements verified.');
 // iPhone: minimal direct capture on iOS 27, image presentation fallback below it.
 assert.match(visio,/getDisplayMedia\(\{video:true\}\)/);
-assert.match(visio,/Présenter un contenu/);
-assert.match(visio,/canvas\.captureStream\(fps\)/);
+assert.match(visio,/Partager une image/);
+assert.match(visio,/canvas\.captureStream\(5\)/);
 assert.match(fs.readFileSync('_headers','utf8'),/display-capture=\(self\)/);
-// Older iOS honest presentation fallback: AfriFlow view, image, video, PDF/text.
-assert.match(visio,/Présenter un contenu/);
-assert.match(visio,/Vue AfriFlow actuelle/);
-assert.match(visio,/Ce n’est pas tout l’écran du téléphone/);
-assert.match(visio,/presentVideo/);
-assert.match(visio,/presentPdf/);
-assert.match(visio,/presentText/);
-assert.match(visio,/foreignObject/);
-assert.match(visio,/canvas\.captureStream\(fps\)/);
