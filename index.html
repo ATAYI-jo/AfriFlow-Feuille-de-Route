@@ -255,6 +255,13 @@ html #intro #introVideo{position:relative!important;z-index:2!important;box-sizi
 #afDownloadPanel .af-download-link{background:#196e42!important;border-color:#e69d32!important}
 </style>
 <link rel="stylesheet" href="./market-store.css?v=fc4aeb430c9b86d5">
+<style id="af-logout-fix">
+/* Bouton Déconnexion Accueil : toujours cliquable, jamais avalé par le
+   décor/les outils sticky, pas de hover qui consomme le premier appui iOS. */
+#view-home .toolbar{position:relative;z-index:5}
+#logout-btn{position:relative;z-index:6;pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px;cursor:pointer}
+@media (hover:none){#logout-btn:hover{transform:none!important;filter:none!important}}
+</style>
 </head>
 <body class="ro">
 <div id="afStartup" role="status" aria-live="polite" aria-atomic="true">
@@ -526,7 +533,7 @@ window.ic=function(n,s){return '<svg class="ic"'+(s?' style="width:'+s+';height:
 <script src="./vendor/purify.min.js?v=3.5.1"></script>
 <script src="./modules/ui/safe-html.js?v=1"></script>
 <script src="./af-integrity.js?v=1"></script>
-<script src="./afriflow-core.js?v=2761af51ac907b08"></script>
+<script src="./afriflow-core.js?v=88dc907e4f99a6d2"></script>
 <script type="importmap">
 {"integrity":{"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js":"sha384-wlK04bYFr3nyu6ipQq5N4n7KKGByMS1Yu1T8IrNtEnHiJ5WcGDt9dZBZFpRZjXEE","https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js":"sha384-pruSYK4z+QWVljsaokHLetUVwnCWtJ5BeY6FhdR123KIJHhgWaQbhKKhpNFXfe8R"},"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}
 </script>

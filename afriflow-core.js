@@ -727,7 +727,34 @@ $("addExportBtn").onclick = function(e){
 [$("startBtn"), $("addBtn")].forEach(function(el){
   el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); el.click(); } });
 });
-$("logout-btn").onclick = function(){ recordUserAction("Déconnexion"); logout(); };
+/* Déconnexion Accueil : handler délégué en capture, référence directe à la
+   fonction core capturée avant les wrappers des autres modules (profil,
+   workspace) — un wrapper qui lève ne doit jamais bloquer la sortie, et un
+   onclick écrasé/remplacé ne doit pas rendre le bouton inerte. */
+var afCoreLogout = logout;
+var afLogoutBusy = false;
+function afHomeLogout(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  if(afLogoutBusy) return;
+  afLogoutBusy = true;
+  var btn = $("logout-btn");
+  if(btn){ btn.disabled = true; btn.setAttribute("aria-busy","true"); }
+  try { recordUserAction("Déconnexion"); } catch(err){}
+  try { afCoreLogout(); }
+  catch(err){
+    try { if(window.AFRI && AFRI.signOut) AFRI.signOut(); } catch(e2){}
+    try { localStorage.removeItem("afriflow_session_v1"); } catch(e2){}
+    loggedUserEmail = ""; USER_ROLE = "reader";
+    if(window.AfriMarket && window.AfriMarket.openPublic) window.AfriMarket.openPublic();
+    else { var a=$("auth-screen"); if(a) a.classList.remove("off"); }
+  } finally {
+    setTimeout(function(){ afLogoutBusy=false; if(btn){btn.disabled=false;btn.removeAttribute("aria-busy");} }, 1200);
+  }
+}
+document.addEventListener("click", function(e){
+  var t = e.target && e.target.closest ? e.target.closest("#logout-btn") : null;
+  if(t) afHomeLogout(e);
+}, true);
 $("ov").addEventListener("click", function(e){ if(e.target === this) closeDrawer(); });
 $("customizer-modal").addEventListener("click", function(e){ if(e.target === this) this.classList.remove("on"); });
 document.addEventListener("keydown", function(e){
@@ -1216,16 +1243,29 @@ function enterApp(email, role, name, grants, market, authUserId){
   });
 }
 function logout(msg){
-  if(window.AFRI){ AFRI.stop(); AFRI.signOut(); }
-  loggedUserEmail = ""; USER_ROLE = "reader"; USER_NAME = ""; USER_GRANTS = []; window.afriMarketSession = null; document.body.classList.add("ro");
-  window.AfriAppearance?.scope(null, 'reader', false);
-  window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'reader'}}));
-  try { localStorage.removeItem(SESSION_KEY); if(window.AfriNav)window.AfriNav.clear(); } catch(e){}
-  closeDrawer(); $("customizer-modal").classList.remove("on");
-  $("authPasswordInput").value = ""; $("authError").textContent = msg || "";
-  $("editStatusIndicator").textContent = "";
-  if(window.AfriStartup?.state()==="pending"){window.AfriStartup.resolveAuth("guest");window.AfriStartup.routeReady();}
-  if(window.AfriMarket) window.AfriMarket.openPublic(); else { $("auth-screen").classList.remove("off");setTimeout(mountCaptcha,0); }
+  /* Chaque étape est isolée : une erreur annexe (présence, apparence,
+     tiroir, marketplace) ne doit jamais empêcher la déconnexion ni
+     laisser l'utilisateur sur l'Accueil comme si rien ne s'était passé. */
+  var step=function(fn){ try{ fn(); }catch(e){} };
+  step(function(){ if(window.AFRI && AFRI.stop) AFRI.stop(); });
+  step(function(){
+    if(window.AFRI && AFRI.signOut) AFRI.signOut();
+    else if(window.__sb && window.__sb.auth) window.__sb.auth.signOut({scope:"local"});
+  });
+  loggedUserEmail = ""; USER_ROLE = "reader"; USER_NAME = ""; USER_GRANTS = []; window.afriMarketSession = null;
+  step(function(){ document.body.classList.add("ro"); });
+  step(function(){ if(window.AfriAppearance) window.AfriAppearance.scope(null, 'reader', false); });
+  step(function(){ window.dispatchEvent(new CustomEvent('afriflow:verified-role',{detail:{role:'reader'}})); });
+  step(function(){ localStorage.removeItem(SESSION_KEY); });
+  step(function(){ if(window.AfriNav) window.AfriNav.clear(); });
+  step(function(){ closeDrawer(); });
+  step(function(){ var m=$("customizer-modal"); if(m) m.classList.remove("on"); });
+  step(function(){ var p=$("authPasswordInput"); if(p) p.value=""; var er=$("authError"); if(er) er.textContent=msg||""; });
+  step(function(){ var ind=$("editStatusIndicator"); if(ind) ind.textContent=""; });
+  step(function(){ if(window.AfriStartup && window.AfriStartup.state()==="pending"){window.AfriStartup.resolveAuth("guest");window.AfriStartup.routeReady();} });
+  var opened=false;
+  step(function(){ if(window.AfriMarket && window.AfriMarket.openPublic){ window.AfriMarket.openPublic(); opened=true; } });
+  if(!opened) step(function(){ var a=$("auth-screen"); if(a) a.classList.remove("off"); setTimeout(mountCaptcha,0); });
 }
 /* La session Supabase est persistante : une PWA ou l'application installée ne redemande
    pas le mot de passe après une simple fermeture. Seule la déconnexion explicite la retire. */
