@@ -938,7 +938,13 @@
       "Aucun dividende n’a encore été décidé ni versé. Rien n’est promis ni affiché tant qu’une décision officielle n’existe pas.",
       ["Le montant décidé, par part et au total ;", "La date de décision et la date de versement ;",
        "Le statut : décidé, en cours de versement, versé."]);
-    if (id === "assemblees") return formalCard("Assemblées et votes",
+    if (id === "assemblees") return (isAdmin()
+      ? '<section class="afv2-card2" aria-label="Import des identités privées">' +
+        headHTML("Identités privées des associés",
+          "Administrateur uniquement : importe, depuis les statuts, la date de naissance et le passeport de chaque associé dans son propre dossier privé. Aucune valeur n’est affichée ici, seulement les compteurs.") +
+        '<div data-afv-import-identity><button type="button" class="primary" data-afv-import-statuts>Importer naissance/passeports</button>' +
+        '<p class="afv2-desc" data-afv-import-result aria-live="polite">Utilise ta session administrateur déjà connectée. Les comptes sans correspondance unique sont ignorés, jamais devinés.</p></div></section>'
+      : "") + formalCard("Assemblées et votes",
       "Convocations aux assemblées, documents à lire avant le vote, et résultats.",
       "Aucune assemblée convoquée",
       "Aucune convocation ni aucun vote n’est ouvert pour le moment.",
@@ -1007,6 +1013,30 @@
     main.querySelectorAll(".afv2-panel").forEach(function (p) {
       p.hidden = p.dataset.afvPanel !== id;
     });
+  }
+  async function importPrivateIdentity(btn) {
+    var host = btn.closest("[data-afv-import-identity]");
+    if (!host || btn.disabled || !isAdmin()) return;
+    var out = host.querySelector("[data-afv-import-result]");
+    btn.disabled = true; btn.textContent = "Import en cours…";
+    if (out) out.textContent = "Import sécurisé en cours depuis les statuts…";
+    try {
+      if (!window.__sb?.functions?.invoke) throw Error("Connexion indisponible");
+      var r = await window.__sb.functions.invoke("afriflow-private-identity", { body: { action: "import_statuts" } });
+      if (r.error || !r.data || r.data.error) throw Error("Import indisponible");
+      var n = function (v) { var x = Number(v); return Number.isFinite(x) ? x : 0; };
+      var unmatched = Array.isArray(r.data.unmatched) ? r.data.unmatched.length : n(r.data.unmatched);
+      if (out) out.textContent = "Import terminé : " + n(r.data.parsed) + " associés lus, " +
+        n(r.data.imported) + " importés, " + n(r.data.skipped) + " ignorés, " +
+        n(r.data.conflicts) + " conflits, " + unmatched + " sans correspondance unique. " +
+        "Chacun verra ses informations dans Profil → Mes informations.";
+      btn.textContent = "Importer naissance/passeports";
+    } catch (e) {
+      if (out) out.textContent = "Import indisponible pour le moment. Vérifie que tu es bien connecté en administrateur, puis réessaie.";
+      btn.textContent = "Réessayer l’import naissance/passeports";
+    } finally {
+      btn.disabled = false;
+    }
   }
   async function revealPrivateIdentity(btn) {
     var host = btn.closest("[data-afv-private-identity]");
@@ -1101,6 +1131,8 @@
     shell.addEventListener("click", function (e) {
       var reveal = e.target.closest && e.target.closest("[data-afv-reveal-identity]");
       if (reveal) { revealPrivateIdentity(reveal); return; }
+      var importBtn = e.target.closest && e.target.closest("[data-afv-import-statuts]");
+      if (importBtn) { importPrivateIdentity(importBtn); return; }
       var b = e.target.closest && e.target.closest("[data-afv-goto]");
       if (!b) return;
       showSub(main, b.dataset.afvGoto);

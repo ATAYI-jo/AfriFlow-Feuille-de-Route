@@ -1,0 +1,10 @@
+const fs = require('fs');
+const assert = require('assert');
+const js = fs.readFileSync(__dirname + '/../afriflow-admin-profile.js', 'utf8');
+assert(js.includes('Importer naissance/passeports'), 'bouton visible');
+assert(js.includes('data-afv-import-statuts'), 'hook bouton');
+assert(/id === "assemblees"\) return \(isAdmin\(\)/.test(js), 'admin uniquement dans Gouvernance');
+assert(js.includes('invoke("afriflow-private-identity", { body: { action: "import_statuts" } })'), 'appel import_statuts session connectée');
+assert(js.includes('associés lus') && js.includes('sans correspondance unique'), 'compteurs affichés');
+assert(!js.includes('r.data.unmatched.join'), 'aucun nom/valeur sensible affiché');
+console.log('profile-import-identity ok');
