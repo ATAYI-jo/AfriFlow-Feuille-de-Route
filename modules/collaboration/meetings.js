@@ -3,7 +3,7 @@
 "use strict";
 var CFG="pub:meetcfg", PRE="meet:", ATT="att:";
 var cfg={link:"",censeurs:[]},cfgFor="", meets=[], atts={}, active=false,pageGeneration=0;
-var attendanceData=null,loadError="",loadSequence=0,dataFor="",roster=[],joining=new Set(),pendingMeeting="",pendingSource="push",previewBusy=false;
+var attendanceData=null,loadError="",loadSequence=0,dataFor="",roster=[],joining=new Set(),pendingMeeting="",pendingSource="push",previewBusy=false,loadingMeetings=true,visioLoading=null;
 
 function $(i){return document.getElementById(i)}
 function SB(){return window.__sb} function TB(){return window.__TABLE||"afriflow_state"}
@@ -30,11 +30,11 @@ function inviteeAvatar(u){
 function inviteeCard(u){
   var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;
   var role=[u.job_title,u.department].filter(Boolean).join(" · ")||"Poste non renseigné";
-  return '<label style="display:flex;align-items:center;gap:11px;padding:12px;border:1px solid rgba(20,75,51,.2);border-radius:14px;background:rgba(255,255,255,.76);min-width:0;cursor:pointer">'
+  return '<label style="display:flex;align-items:center;gap:11px;padding:12px;border:1px solid rgba(20,75,51,.2);border-radius:14px;background:var(--card,rgba(255,255,255,.76));color:var(--ink,#193d2b);min-width:0;cursor:pointer">'
     +'<input type="checkbox" data-cs-invite="'+esc(String(u.email).toLowerCase())+'" style="width:18px;height:18px;flex:none;accent-color:#14633f">'
     +inviteeAvatar(u)
-    +'<span style="min-width:0;display:flex;flex-direction:column;gap:3px"><strong style="font-size:.91rem;overflow-wrap:anywhere;color:#193d2b">'+esc(name)+'</strong>'
-    +'<small style="font-size:.79rem;color:#456152;overflow-wrap:anywhere">'+esc(role)+'</small></span></label>';
+    +'<span style="min-width:0;display:flex;flex-direction:column;gap:3px"><strong style="font-size:.91rem;overflow-wrap:anywhere;color:inherit">'+esc(name)+'</strong>'
+    +'<small style="font-size:.79rem;color:var(--muted,#456152);overflow-wrap:anywhere">'+esc(role)+'</small></span></label>';
 }
 function toast(m){(window.toast||alert)(m)}
 var modes={visio:"AfriMeet",audio:"AfriMeet Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
@@ -47,8 +47,9 @@ function okUrl(u,mode){
 }
 function validId(id){return /^m[a-z0-9]{5,35}$/.test(String(id||""))}
 function uid(){return "m"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
-function fdt(ms){return new Date(ms).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}
-function fh(ms){return new Date(ms).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
+function fdt(ms){return new Date(ms).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",timeZoneName:"short"})}
+function durationLabel(m){var d=Number(m&&m.dur);return Number.isFinite(d)&&d>0?Math.round(d)+" min":"durée non renseignée"}
+function fh(ms){return new Date(ms).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZoneName:"short"})}
 function pad(n){return ("0"+n).slice(-2)}
 // Suggest a future five-minute boundary in the scheduler's local timezone.
 function suggestedMeetingStart(now){
@@ -64,7 +65,7 @@ function isFutureMeetingStart(start,now){
 /* ---------- Lecture des données ---------- */
 async function load(){
   if(!SB()||!me())return;
-  var email=me(),sequence=++loadSequence;
+  var email=me(),sequence=++loadSequence;loadingMeetings=true;drawCard();
   if(dataFor!==email){meets=[];atts={};attendanceData=null;dataFor=email;loadError="";}
   try{
     var a=await SB().from(TB()).select("value").eq("key",CFG).maybeSingle();
@@ -72,18 +73,25 @@ async function load(){
     if(a.error)throw a.error;
     cfg=a.data&&a.data.value||{link:"",censeurs:[]};cfg.censeurs=(cfg.censeurs||[]).map(function(x){return String(x).toLowerCase()});cfgFor=email;syncAdminConfig();
     var responses=await Promise.all([
-      SB().from(TB()).select("key,value").like("key",PRE+"%").order("key").limit(300),
+      readMeetings(),
       readPointages(isCens()?ATT+"m%":ATT+"m%:"+email),
       window.AfriAttendance.load()
     ]);
     if(email!==me()||sequence!==loadSequence)return;
     if(responses[0].error)throw responses[0].error;
     var nextAtts={};responses[1].forEach(function(x){nextAtts[x.key]=x.value});
-    meets=(responses[0].data||[]).map(function(x){return x.value}).filter(function(v){return v&&v.start&&visibleMeeting(v)}).sort(function(x,y){return x.start-y.start});
-    atts=nextAtts;attendanceData=responses[2];loadError="";
+    meets=responses[0].map(function(x){return x.value}).filter(function(v){return v&&v.start&&visibleMeeting(v)}).sort(function(x,y){return x.start-y.start});
+    atts=nextAtts;attendanceData=responses[2];loadError="";loadingMeetings=false;
   }catch(error){
-    if(email===me()&&sequence===loadSequence)loadError="Les présences ne peuvent pas être vérifiées pour le moment. Actualisez pour réessayer.";
+    if(email===me()&&sequence===loadSequence){loadError="Les réunions et présences ne peuvent pas être vérifiées pour le moment. Actualisez pour réessayer.";loadingMeetings=false;drawCard();}
     throw error;
+  }
+}
+async function readMeetings(){
+  var rows=[],offset=0;
+  while(true){var result=await SB().from(TB()).select("key,value").like("key",PRE+"%").order("key").range(offset,offset+499);
+    if(result.error)throw result.error;
+    rows=rows.concat(result.data||[]);if(!result.data||result.data.length<500)return rows;offset+=500;
   }
 }
 async function readPointages(pattern){
@@ -166,10 +174,11 @@ var MEET_ICON=MEET_ICON_SVG
 var cardDeadline=0, countdownStart=0;
 function countdownValues(start){
   var seconds=Math.max(0,Math.ceil((start-Date.now())/1000));
+  if(seconds>=86400)return [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60].map(function(v){return String(v).padStart(2,"0")});
   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(function(v){return String(v).padStart(2,"0")});
 }
 function countdownMarkup(start){
-  var labels=["heures","minutes","secondes"];
+  var labels=start-Date.now()>=86400000?["jours","heures","minutes"]:["heures","minutes","secondes"];
   return '<span class="mt-countdown" role="timer" aria-label="Temps avant la réunion">'+countdownValues(start).map(function(value,i){
     return '<span class="mt-unit"><strong id="mtDigit'+i+'">'+value+'</strong><small>'+labels[i]+'</small></span>';
   }).join("")+'</span>';
@@ -204,16 +213,16 @@ function drawCard(){
   }
   cardDeadline=0;countdownStart=0;
   if(!me()){host.innerHTML="";return}
-  var p=pick(),sub="Aucune réunion programmée",action="";
+  var p=pick(),sub=loadingMeetings&&!meets.length?"Chargement des réunions…":loadError&&!p?"Réunions indisponibles pour le moment.":"Aucune réunion programmée",action=loadError&&!p?'<button type="button" class="mt-btn" id="meetRetry">Réessayer</button>':"";
   if(p){
     var start=Number(p.m.start);
     if(p.live){
       cardDeadline=start+p.m.dur*60000;
-      sub='<span class="mt-dot"></span>En cours : '+esc(p.m.title)+' · '+fh(start)+' – '+fh(cardDeadline)+(atts[ATT+p.m.id+":"+me()]?' · pointage enregistré':'');
+      sub='<span class="mt-dot"></span>En cours : '+esc(p.m.title)+' · '+fh(start)+' – '+fh(cardDeadline)+(atts[ATT+p.m.id+":"+me()]?' · pointage enregistré':'')+(loadError?' · actualisation indisponible':'');
       action='<a class="mt-btn'+(["visio","audio"].includes(p.m.mode)?" am-meet-join":"")+'" id="meetGo" data-meeting="'+esc(p.m.id)+'" href="?meeting='+encodeURIComponent(p.m.id)+'">'+(p.m.mode==="onsite"?"Pointer":"Rejoindre")+'</a>';
     }else{
       cardDeadline=countdownStart=start;
-      sub='Prochaine réunion : '+esc(p.m.title)+' · '+fdt(start);
+      sub='Prochaine réunion : '+esc(p.m.title)+' · '+fdt(start)+(loadError?' · actualisation indisponible':'');
       action=countdownMarkup(start);
     }
   }
@@ -239,7 +248,10 @@ function paintPointageAvatar(screen,account){
 function pointageScreen(account){
   var screen=document.createElement("div");
   screen.className="af-pointage-screen";
-  screen.innerHTML='<div class="af-pointage-card"><div class="af-pointage-portrait" aria-hidden="true"><span class="af-pointage-initials"></span><img class="af-pointage-photo" hidden alt="" referrerpolicy="no-referrer"></div><p role="status">Pointage en cours…</p><div class="af-pointage-stamp" hidden><span>Heure du pointage</span><time></time></div></div>';
+  screen.setAttribute&&screen.setAttribute("role","dialog");screen.setAttribute&&screen.setAttribute("aria-modal","true");screen.setAttribute&&screen.setAttribute("aria-label","Pointage de la réunion");
+  screen.innerHTML='<div class="af-pointage-card"><div class="af-pointage-portrait" aria-hidden="true"><span class="af-pointage-initials"></span><img class="af-pointage-photo" hidden alt="" referrerpolicy="no-referrer"></div><p role="status">Pointage en cours…</p><div class="af-pointage-stamp" hidden><span>Heure du pointage</span><time></time></div><button type="button" class="af-pointage-cancel" style="font:inherit;min-height:44px;margin-top:16px;padding:10px 16px;border:1px solid #9db8a8;border-radius:10px;background:#f4faf6;color:#184b35">Fermer l’attente</button></div>';
+  screen.querySelector(".af-pointage-cancel").onclick=function(){screen.dataset&&(screen.dataset.cancelled="1");screen.remove();};
+  screen.addEventListener&&screen.addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();screen.dataset&&(screen.dataset.cancelled="1");screen.remove();}});
   screen.querySelector(".af-pointage-initials").textContent=(String(window.USER_NAME||account).trim().match(/\S+/g)||[]).slice(0,2).map(function(part){return part[0]}).join("").toUpperCase();
   paintPointageAvatar(screen,account);
   document.body.appendChild(screen);
@@ -253,8 +265,9 @@ async function joinMeeting(id,options){
   joining.add(id);
   var screen,retainError=false,pointageOk=false;
   try{
-    screen=pointageScreen(account);
-    var result=await mark(id,options.source||"home");
+    screen=pointageScreen(account);screen.querySelector(".af-pointage-cancel")?.focus?.();
+    var result=await Promise.race([mark(id,options.source||"home"),new Promise(function(_,reject){setTimeout(function(){reject(new Error("Le serveur met trop de temps à répondre. Réessayez."))},25000)})]);
+    if(screen.dataset?.cancelled)return {ok:false,error:"Attente fermée. Le pointage peut déjà être enregistré."};
     if(account!==me())throw new Error("La session a changé. Reconnectez-vous avant de rejoindre la réunion.");
     drawCard();
     var target=result.meeting&&result.meeting.link;
@@ -270,10 +283,11 @@ async function joinMeeting(id,options){
     }
     screen.classList.add("confirmed");
     await new Promise(function(resolve){setTimeout(resolve,2100)});
+    if(screen.dataset?.cancelled)return {ok:false,error:"Attente fermée. Le pointage reste enregistré."};
     if(account!==me())throw new Error("La session a changé. Reconnectez-vous avant de rejoindre la réunion.");
     if(mode==="visio"||mode==="audio"){
       screen.querySelector("p").textContent="Connexion à AfriMeet…";
-      if(!window.AfriVisio||typeof window.AfriVisio.open!=="function")throw new Error("Le module AfriMeet doit être chargé. Actualisez AfriFlow puis réessayez.");
+      await ensureVisio();
       await window.AfriVisio.open(result,account);
     }else if(mode==="onsite"){
       toast("Pointage enregistré à "+fh(result.record.at));
@@ -285,9 +299,10 @@ async function joinMeeting(id,options){
     return {ok:true,record:result.record};
   }catch(error){
     var msg=error.message||"Pointage indisponible. Réessayez.";
-    if(pointageOk&&screen&&account===me()){
+    if(screen&&screen.isConnected!==false&&account===me()){
       retainError=true;screen.classList.remove("confirmed");
-      var label=screen.querySelector("p");label.textContent=/pointage (?:conservé|reste enregistré)/i.test(msg)?msg:"Pointage conservé. "+msg;
+      var label=screen.querySelector("p");label.textContent=pointageOk?(/pointage (?:conservé|reste enregistré)/i.test(msg)?msg:"Pointage conservé. "+msg):msg;
+      var cancel=screen.querySelector(".af-pointage-cancel");if(cancel&&cancel.remove)cancel.remove();
       var row=document.createElement("div");row.style.cssText="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px";
       var retry=document.createElement("button"),close=document.createElement("button");
       retry.type=close.type="button";retry.textContent="Réessayer";close.textContent="Fermer";
@@ -298,6 +313,16 @@ async function joinMeeting(id,options){
     }
     return {ok:false,error:msg};
   }finally{if(screen&&!retainError)screen.remove();joining.delete(id);}
+}
+function ensureVisio(){
+  if(window.AfriVisio&&typeof window.AfriVisio.open==="function")return Promise.resolve();
+  if(!visioLoading)visioLoading=new Promise(function(resolve,reject){
+    var script=document.createElement("script");script.src="./modules/collaboration/visio.js?v=f5634fefae78858d";script.async=true;
+    var done=false,timer=setTimeout(function(){finish(false)},20000);
+    function finish(ok){if(done)return;done=true;clearTimeout(timer);if(ok&&window.AfriVisio&&typeof window.AfriVisio.open==="function")resolve();else{visioLoading=null;script.remove();reject(new Error("Le module AfriMeet n’a pas pu se charger. Vérifiez la connexion puis réessayez."));}}
+    script.onload=function(){finish(true)};script.onerror=function(){finish(false)};document.head.append(script);
+  });
+  return visioLoading;
 }
 async function mark(id,source){
   var email=me();
@@ -314,6 +339,7 @@ async function mark(id,source){
   return result.data;
 }
 document.addEventListener("click",async function(e){
+  if(e.target.closest("#meetRetry")){refresh();return;}
   var button=e.target.closest("#meetGo");if(!button)return;e.preventDefault();
   var id=button.dataset.meeting;
   if(!validId(id)){toast("Aucune réunion programmée à rejoindre pour le moment.");return;}
@@ -510,13 +536,14 @@ async function render(supportEmail){
     var rows=Object.keys(emails).sort().map(function(em){var rec=atts[ATT+m.id+":"+em],s=statut(m,rec,em);return {em:em,nm:emails[em],rec:rec,s:s}});
     var c={present:0,late:0,excused:0,absent:0,wait:0};rows.forEach(function(r){var category=r.s.unavailable?"wait":r.s.category||"wait";c[category]=(c[category]||0)+1;});
     var summary=[[c.present,"ok",c.present>1?"présents":"présent"],[c.late,"late",c.late>1?"retards":"retard"],[c.excused,"ok",c.excused>1?"excusés":"excusé"],[c.absent,"abs",c.absent>1?"absents":"absent"],[c.wait,"wait","en attente"]].filter(function(x){return x[0]>0}).map(function(x){return '<span class="mt-pill mt-'+x[1]+'">'+x[0]+' '+x[2]+'</span>'}).join("");
-    return '<details class="mt-m"><summary><b>'+esc(m.title)+'</b><small>'+esc(modes[m.mode]||modes.teams)+' · '+fdt(m.start)+' · '+m.dur+' min</small>'
+    return '<details class="mt-m"><summary><b>'+esc(m.title)+'</b><small>'+esc(modes[m.mode]||modes.teams)+' · '+fdt(m.start)+' · '+esc(durationLabel(m))+'</small>'
      +'<span class="mt-sum">'+summary+'</span></summary>'
      +'<div class="mt-body"><p class="af-att-note">Tolérance : '+(Number.isFinite(Number(m.grace))?Number(m.grace):5)+' min · Horaires locaux : '+esc(zone)+'. Les statuts tiennent compte du pointage et des décisions du censeur.</p>'
      +(!Array.isArray(m.invitees)?'<p class="af-att-note">Liste des invités non conservée pour cette ancienne réunion. Seuls les pointages et dossiers connus sont affichés.</p>':'')
-     +'<div class="mt-tw mt-attendance"><table role="table"><thead><tr><th>Nom</th><th>Email</th><th>Statut</th><th>Pointage serveur</th></tr></thead><tbody>'
+     +'<div class="mt-tw mt-attendance" tabindex="0" role="region" aria-label="Présences de '+esc(m.title)+'"><table role="table"><thead><tr><th>Nom</th><th>Email</th><th>Statut</th><th>Pointage serveur</th></tr></thead><tbody>'
      +(rows.length?rows.map(function(r){return '<tr><td data-label="Nom">'+esc(r.nm||"—")+'</td><td data-label="Email">'+esc(r.em)+'</td><td data-label="Statut">'+window.AfriAttendance.statusHTML(r.s,true)+'</td><td data-label="Pointage serveur">'+(r.rec?esc(new Date(r.rec.at).toLocaleString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZoneName:"short"})):"Non reçu")+'</td></tr>'}).join(""):'<tr><td colspan="4" style="color:var(--muted)">Aucun pointage ou dossier à afficher.</td></tr>')
      +'</tbody></table></div>'
+     +(maySchedule()?modeSwitchHTML(m):'')
      +(["audio","visio"].includes(m.mode)&&maySchedule()?'<div class="mt-media-history" style="margin-top:12px"><button type="button" data-cs-media="'+esc(m.id)+'" data-cs-media-action="toggle">Historique AfriMeet</button><div data-cs-media-results hidden role="region" aria-label="Historique des connexions AfriMeet" style="margin-top:8px"></div></div>':'')
      +'<p style="margin:14px 0 0"><button type="button" class="danger" data-csdel="'+esc(m.id)+'">Supprimer cette réunion</button></p></div></details>';
   }).join(""):'<p style="color:var(--muted)">Aucune réunion programmée.</p>');
@@ -534,7 +561,7 @@ async function render(supportEmail){
   var select=$("csMode"),link=$("csL"),canSchedule=maySchedule(),changed=false;
   select.value="visio";
   function updateMode(){
-    var external=["teams","meet","zoom"].includes(select.value);var mark=$("csModeLogo");if(mark)mark.hidden=false;
+    var external=["teams","meet","zoom"].includes(select.value);var mark=$("csModeLogo");if(mark)mark.hidden=external||select.value==="onsite";
     createButton.disabled=!!memberLoadError||!canSchedule||!select.value||!!select.selectedOptions?.[0]?.disabled;
     $("csLinkLabel").style.display=external?"":"none";
     link.disabled=!external;
@@ -554,7 +581,7 @@ async function render(supportEmail){
     select.options[0].disabled=select.options[1].disabled=false;
     if(!changed&&!link.value)select.value="visio";
     updateMode();
-  }).catch(function(){});
+  }).catch(function(){if(select===$("csMode"))$("csModeHelp").textContent="Vérification AfriMeet impossible. Actualisez la page ou choisissez un autre mode.";});
   var audience=$("csAudience"),people=$("csPeople");
   function updateInviteCount(){
      if(!people)return;
@@ -583,6 +610,51 @@ async function render(supportEmail){
      if(!canSchedule||!found)createButton.disabled=true;
      createButton.before(note);
    }
+}
+
+function modeSwitchHTML(m){
+  var started=Date.now()>=Number(m.start);
+  var options=Object.entries(modes).map(function(pair){
+    return '<option value="'+pair[0]+'"'+(pair[0]===(m.mode||"teams")?' selected':'')+'>'+pair[1]+'</option>';
+  }).join("");
+  return '<div class="mt-mode-switch" style="margin-top:14px;padding:14px;border:1px solid var(--line,#c9d8cf);border-radius:14px">'
+    +'<b>Changer le type de réunion</b>'
+    +(started?'<p class="af-att-note">Verrouillé : la réunion a déjà commencé.</p>'
+      :'<p class="af-att-note">Possible tant que la réunion n’a pas commencé. Le changement sera verrouillé au démarrage.</p>'
+       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px">'
+       +'<label style="display:flex;flex-direction:column;gap:5px">Type<select data-cs-mode-select="'+esc(m.id)+'" style="min-height:44px">'+options+'</select></label>'
+       +'<label style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:min(100%,240px)">Lien si Teams, Meet ou Zoom<input data-cs-mode-link="'+esc(m.id)+'" value="'+esc(m.link||"")+'" placeholder="https://…" autocomplete="off" style="min-height:44px"></label>'
+       +'<button type="button" data-cs-mode-save="'+esc(m.id)+'" style="min-height:44px">Changer le type</button></div>'
+       +'<p class="mt-err" data-cs-mode-error="'+esc(m.id)+'" role="alert"></p>')
+    +'</div>';
+}
+async function switchMeetingMode(id,button){
+  var meeting=meets.find(function(m){return m.id===id});
+  if(!meeting||!maySchedule())throw new Error("Changement réservé aux administrateurs et censeurs désignés.");
+  if(Date.now()>=Number(meeting.start))throw new Error("Verrouillé : la réunion a déjà commencé.");
+  var host=$("viewHost"),select=host.querySelector('[data-cs-mode-select="'+CSS.escape(id)+'"]'),linkInput=host.querySelector('[data-cs-mode-link="'+CSS.escape(id)+'"]'),error=host.querySelector('[data-cs-mode-error="'+CSS.escape(id)+'"]');
+  var mode=select&&select.value,link=linkInput?linkInput.value.trim():"";
+  if(!Object.prototype.hasOwnProperty.call(modes,mode))throw new Error("Type de réunion inconnu.");
+  if(["visio","audio","onsite"].includes(mode))link="";
+  else if(mode==="teams"&&!link)link=cfg.link||"";
+  if(!okUrl(link,mode))throw new Error("Indiquez un lien "+modes[mode]+" valide.");
+  if(mode===(meeting.mode||"teams")&&link===(meeting.link||"")){if(error)error.textContent="Ce type est déjà sélectionné.";return;}
+  if(!confirm("Changer cette réunion en "+modes[mode]+" ?"))return;
+  button.disabled=true;
+  try{
+    // Re-read the latest row so a concurrent edit is not overwritten blindly.
+    var fresh=await SB().from(TB()).select("value").eq("key",PRE+id).maybeSingle();
+    if(fresh.error)throw fresh.error;
+    var current=fresh.data&&fresh.data.value;
+    if(!current||current.id!==id)throw new Error("Cette réunion n’existe plus.");
+    if(Date.now()>=Number(current.start))throw new Error("Verrouillé : la réunion a déjà commencé.");
+    var updated=Object.assign({},current,{mode:mode,link:link,modeChangedAt:Date.now(),modeChangedBy:me()});
+    var result=await SB().from(TB()).upsert({key:PRE+id,value:updated,updated_at:new Date().toISOString()});
+    if(result.error)throw result.error;
+    meets=meets.map(function(m){return m.id===id?updated:m});drawCard();
+    toast("Type de réunion changé : "+modes[mode]+".");
+    render();
+  }finally{button.disabled=false;}
 }
 /* Media presence is separate from official attendance. Only paired, server-confirmed
    joins/leaves contribute to duration; a missing event is never fabricated. */
@@ -682,6 +754,11 @@ async function onClick(e){
       b.disabled=false;
       if(r.error){er.textContent="Enregistrement impossible : "+(r.error.message||r.error);return}
       meets.push(m);meets.sort(function(x,y){return x.start-y.start});delete $("viewHost").dataset.meetingDraft;toast("Réunion programmée pour "+fdt(st)+" · "+invitees.length+" invité"+(invitees.length>1?"s":"")+". Les alertes ne sont pas envoyées immédiatement.");drawCard();render();return;
+    }
+    if(b.dataset.csModeSave){
+      try{await switchMeetingMode(b.dataset.csModeSave,b);}
+      catch(x){var err=$("viewHost").querySelector('[data-cs-mode-error="'+CSS.escape(b.dataset.csModeSave)+'"]');if(err)err.textContent=x.message||String(x);else toast(x.message||String(x));}
+      return;
     }
     if(b.dataset.csdel&&confirm("Supprimer cette réunion et ses présences ?")){
       var id=b.dataset.csdel;

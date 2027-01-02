@@ -1107,7 +1107,7 @@ collect();sched();
 .mt-grid input,.mt-adm input{width:100%}
 .mt-grid .full{grid-column:1/-1}
 @media (max-width:700px){.mt-grid{grid-template-columns:1fr 1fr}.mt-grid .full{grid-column:1/-1}}
-.mt-err{color:#c0392b;min-height:1.2em;font-size:.88rem;margin:8px 0}
+.mt-err{color:#8f2418;font-weight:650;min-height:1.2em;font-size:.88rem;margin:8px 0}
 .mt-m{border-radius:20px;margin:0 0 16px;overflow:hidden}
 .mt-m>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 22px}
 .mt-m>summary::-webkit-details-marker{display:none}
@@ -1116,21 +1116,30 @@ collect();sched();
 .mt-sum{display:flex;gap:8px;flex-wrap:wrap}
 .mt-pill{padding:3px 11px;border-radius:99px;font-size:.78rem;font-weight:700;white-space:nowrap}
 .mt-ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
-.mt-late{background:color-mix(in srgb,var(--amber) 20%,transparent);color:var(--amber)}
-.mt-abs{background:color-mix(in srgb,#c0392b 16%,transparent);color:#c0392b}
+.mt-late{background:#f3d9b8;color:#6b3410}
+.mt-abs{background:#f4d2cc;color:#7c1d12}
 .mt-wait{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
 .mt-m .mt-body{padding:0 22px 20px}
 .mt-m table{width:100%;border-collapse:collapse;min-width:460px}
 .mt-tw{overflow-x:auto}
 .mt-m th,.mt-m td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem}
+.mt-m>summary b{overflow-wrap:anywhere}.mt-mode-switch select,.mt-mode-switch input{min-height:44px;max-width:100%}
+@media(max-width:640px){
+ .mt-m table{min-width:0}.mt-m thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .mt-m tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+ .mt-m td{display:flex;justify-content:space-between;gap:16px;border:0;padding:6px 2px;overflow-wrap:anywhere}
+ .mt-m td::before{content:attr(data-label);font-weight:750;color:var(--muted);flex:none}
+ .mt-m>summary{padding:14px}.mt-m .mt-body{padding:0 14px 16px}
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mt-err{color:#ffb59f}:root:not([data-theme="light"]) .mt-late{background:#5a3a18;color:#ffd9a8}:root:not([data-theme="light"]) .mt-abs{background:#5c241d;color:#ffd2c9}}
+:root[data-theme="dark"] .mt-err{color:#ffb59f}:root[data-theme="dark"] .mt-late{background:#5a3a18;color:#ffd9a8}:root[data-theme="dark"] .mt-abs{background:#5c241d;color:#ffd2c9}
 </style>
 
-<link rel="stylesheet" href="./modules/collaboration/attendance.css?v=829cb32974b4e286">
-<script src="./modules/collaboration/attendance.js?v=20261126-attendance-display"></script>
+<link rel="stylesheet" href="./modules/collaboration/attendance.css?v=af9890a76b1c3c37">
+<script defer src="./modules/collaboration/attendance.js?v=20261126-attendance-display"></script>
 <link rel="stylesheet" href="./modules/collaboration/notification-settings.css?v=20261126-notifications">
-<script src="./modules/collaboration/notification-settings.js?v=20261126-notifications"></script>
-<script src="./modules/collaboration/visio.js?v=d8ec79221da4a58c"></script>
-<script src="./modules/collaboration/meetings.js?v=5e0df4f947939366"></script>
+<script defer src="./modules/collaboration/notification-settings.js?v=20261126-notifications"></script>
+<script src="./modules/collaboration/meetings.js?v=4575f778520d9223"></script>
 
 
 

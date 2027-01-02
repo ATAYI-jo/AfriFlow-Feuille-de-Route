@@ -4,7 +4,7 @@ const test=require("node:test");
 const setup=new Function("window","mark","toast",`
 const joining=new Set(),me=()=>"member",SB=()=>true,fh=()=>"",setTimeout=f=>f();
 const paintPointageAvatar=()=>{},drawCard=()=>{};
-const pointageScreen=()=>({querySelector:()=>({}),classList:{add(){}},remove(){}});
+const pointageScreen=()=>({querySelector:()=>({append(){},remove(){},focus(){}}),classList:{add(){},remove(){}},remove(){}});const document={createElement:()=>({style:{},append(){}})};
 ${source.slice(source.indexOf("function okUrl"),source.indexOf("function uid"))}
 ${source.slice(source.indexOf("async function joinMeeting"),source.indexOf("async function mark("))}
 return joinMeeting;`);

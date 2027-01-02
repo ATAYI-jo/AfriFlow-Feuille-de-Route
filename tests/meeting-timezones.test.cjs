@@ -109,7 +109,7 @@ if (process.argv[2] === '--timezone-fixture') {
     });
     test(zone + ': display follows device time and datetime-local sends UTC with seconds intact', () => {
       for (const [i, row] of run(zone).rows.entries()) {
-        assert.equal(row.short, expected.local[i]);
+        assert.match(row.short, new RegExp('^'+expected.local[i]+' UTC'));
         assert.ok(row.full.includes(expected.local[i]));
         assert.ok(row.label.includes(expected.local[i] + ':00'));
         assert.equal(row.declared, days[i] + 'T12:00:45.000Z');

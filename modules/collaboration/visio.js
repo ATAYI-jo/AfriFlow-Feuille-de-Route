@@ -110,7 +110,8 @@ async function open({meeting,visio,serverNow,record},account){
   if(String(window.loggedUserEmail||"").toLowerCase()!==account)throw new Error("Session modifiée.");
   if(document.getElementById("afVisio"))throw new Error("Une réunion est déjà ouverte.");
   // Full HD camera capture when supported; the subscriber automatically selects a suitable layer.
-  const hd=VideoPresets?.h1080;
+  const constrained=!!navigator.connection?.saveData||innerWidth<=680||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const hd=constrained?(VideoPresets?.h720||VideoPresets?.h1080):VideoPresets?.h1080;
   const room=new Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
     ...(hd?{videoCaptureDefaults:{resolution:hd.resolution},
       publishDefaults:{simulcast:true,videoEncoding:hd.encoding,videoSimulcastLayers:[VideoPresets.h180,VideoPresets.h360]}}:{})});
@@ -435,9 +436,45 @@ async function open({meeting,visio,serverNow,record},account){
     footer button{flex:1 1 0;min-height:44px;font-size:11px}
     footer{padding:3px;gap:2px}
   }
+
+  /* AfriMeet presence strip + stable stage (2027-01-02) */
+  main{overflow:hidden;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  header,footer,#poll,#am-reactions,output{flex:none}
+  .am-stage{flex:1;min-height:0}
+  footer{position:sticky;bottom:0;z-index:20}
+  section article{min-height:0;aspect-ratio:16/10}
+  section article:not(.share) video{object-fit:cover}
+  section article.share video{object-fit:contain;background:#101816}
+  section[data-count] article.share.am-share-primary{grid-column:1/-1;grid-row:1;min-height:min(52dvh,560px);aspect-ratio:auto}
+  section[data-count] article.share.am-share-mini{grid-column:auto;grid-row:auto;min-height:150px}
+  #am-presence{display:flex;align-items:center;gap:8px;flex:none;overflow-x:auto;overflow-y:hidden;padding:7px 9px;border:1px solid var(--am-glass-rim);border-radius:16px;background:var(--am-glass-fill);color:var(--am-ink);scrollbar-width:thin}
+  #am-presence[hidden]{display:none!important}
+  .am-presence-summary{flex:none;font-weight:800;font-size:13px;white-space:nowrap}
+  .am-absent-chip{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;max-width:240px;padding:4px 10px 4px 5px;border:1px solid #8b9691;border-radius:999px;background:#e8ecea;color:#26332e;text-align:left}
+  :host([data-am-theme="dark"]) .am-absent-chip{background:#2c3834;color:#f2f7f4;border-color:#71837b}
+  .am-absent-chip .am-chip-face{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#c9cdcc;color:#3f4a46;font-weight:800;filter:grayscale(1)}
+  .am-absent-chip .am-chip-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1);opacity:.82}
+  .am-absent-chip .am-chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:13px}
+  .am-absent-chip .am-chip-state{flex:none;padding:2px 7px;border-radius:999px;background:#59665f;color:#fff;font-size:11px;font-weight:800;text-transform:uppercase}
+  .am-absent-chip .am-chip-late{flex:none;color:#8a3418;font-size:12px;font-weight:800}
+  :host([data-am-theme="dark"]) .am-absent-chip .am-chip-late{color:#ffc4a3}
+  .am-presence-detail{flex:none;max-width:min(420px,80vw);font-size:13px;white-space:normal}
+  #am-theme-toggle,#leave,#am-chat-close,#am-tools{min-width:44px;min-height:44px}
+  article button,#poll button{min-height:44px}
+  output{color:#7a1f16;font-weight:700}
+  :host([data-am-theme="dark"]) output{color:#ffd9c9}
+  @media(max-width:680px){
+    section{grid-template-columns:repeat(2,minmax(0,1fr))}
+    section[data-columns="1"]{grid-template-columns:1fr}
+    section article{aspect-ratio:4/5}
+    section[data-count] article.share.am-share-primary{aspect-ratio:16/10;min-height:210px}
+    footer button{min-height:52px}
+    #am-reactions button{min-width:44px;min-height:44px}
+  }
+  @media(max-height:480px){section article{aspect-ratio:auto}}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
-  <div class="am-stage"><section></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
+  <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
   <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat" aria-controls="am-chat-panel" aria-expanded="false">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
   const meetingThemeKey="afriflow_meet_theme_v2:"+String(record?.userId||account);
@@ -724,7 +761,7 @@ async function open({meeting,visio,serverNow,record},account){
   }
 
   function controls(){
-    for(const [id,active] of [["mic",local.isMicrophoneEnabled],["camera",local.isCameraEnabled],["share",local.isScreenShareEnabled],["hand",hands.has(local.identity)],["chat",!panel.hidden]])
+    for(const [id,active] of [["mic",local.isMicrophoneEnabled],["camera",local.isCameraEnabled],["share",local.isScreenShareEnabled],["hand",hands.has(local.identity)]])
       q("#"+id).setAttribute("aria-pressed",String(!!active));
     command("mic",local.isMicrophoneEnabled?"mic":"micOff",local.isMicrophoneEnabled?"Couper le micro":"Activer le micro");
     command("camera",local.isCameraEnabled?"camera":"cameraOff",local.isCameraEnabled?"Couper la caméra":"Activer la caméra");
@@ -784,6 +821,7 @@ async function open({meeting,visio,serverNow,record},account){
     const previous=new Set(grid.children);
     const connected=[local,...room.remoteParticipants.values()];
     const connectedIds=new Set(connected.map(p=>p.identity));
+    let shareIndex=0;
     for(const p of connected){
       seen.add(p.identity);
       const tracks=[...p.trackPublications.values()].filter(t=>t.track&&!t.isMuted);
@@ -804,7 +842,7 @@ async function open({meeting,visio,serverNow,record},account){
         }
         previous.delete(tile);
         tile.toggleAttribute("data-pinned",!screen&&pins.has(p.identity));
-        tile.className=screen?"share":"";
+        tile.className=screen?("share "+(shareIndex++===0?"am-share-primary":"am-share-mini")):"";
         const bar=tile.querySelector("div"),name=document.createElement("span");
         const mic=tracks.find(t=>t.source===Track.Source.Microphone);
         name.textContent=(p===local?"Vous":p.name||"Membre")+(screen?" · Écran":(mic?"":" · Micro coupé")+(hands.has(p.identity)?" · Main levée":""));
@@ -826,21 +864,7 @@ async function open({meeting,visio,serverNow,record},account){
         }
       }
     }
-    if(roster){
-      for(const person of roster){
-        if(connectedIds.has(person.identity))continue;
-        const key=person.identity+":false";
-        let tile=[...previous].find(el=>el.dataset.key===key);
-        if(!tile){tile=document.createElement("article");tile.dataset.key=key;grid.append(tile);}
-        previous.delete(tile);tile.className="am-absent";
-        for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);
-        const initials=document.createElement("b");initials.className="initials";setParticipantFace(initials,person.identity,person.name);
-        const bar=document.createElement("div"),name=document.createElement("span");name.textContent=person.name;
-        const flag=document.createElement("span");flag.className="am-absence-status";flag.dataset.identity=person.identity;bar.append(name);
-        tile.replaceChildren(initials,flag,bar);
-      }
-      refreshAbsentStatus();
-    }
+    renderPresenceStrip(connectedIds);
     for(const tile of previous){for(const node of tile.querySelectorAll("video,audio"))node.mediaTrack.detach(node);tile.remove()}
     const tileCount=grid.querySelectorAll("article:not(.share)").length;grid.dataset.count=String(tileCount);
     grid.dataset.columns=String(tileCount<=1?1:tileCount<=4?2:tileCount<=9?3:4);voiceFrame();
@@ -910,12 +934,50 @@ async function open({meeting,visio,serverNow,record},account){
     if(presenceState==="pending")return "Vérification…";
     return presence.get(id)?.seen===false?"Absent":"Non confirmé";
   }
-  function refreshAbsentStatus(){
-    for(const flag of grid.querySelectorAll(".am-absence-status")){
-      const label=awayLabel(flag.dataset.identity);
-      if(flag.textContent!==label){flag.textContent=label;flag.dataset.state=label==="Absent"?"absent":"other";}
-    }
+  let presenceStripSignature="",presenceDetailId="";
+  function absentPeople(connectedIds){
+    if(!roster)return [];
+    const live=connectedIds||new Set([local,...room.remoteParticipants.values()].map(p=>p.identity));
+    return roster.filter(person=>!live.has(person.identity));
   }
+  function lateLabel(){
+    const minutes=Math.floor((serverTime()-Number(meeting.start))/60000);
+    return minutes>0?"+"+minutes+" min":"";
+  }
+  function renderPresenceStrip(connectedIds){
+    const strip=q("#am-presence");if(!strip)return;
+    const absent=absentPeople(connectedIds);
+    const presentCount=room.remoteParticipants.size+1;
+    strip.hidden=!roster||!absent.length;
+    if(strip.hidden){presenceStripSignature="";strip.replaceChildren();return;}
+    const signature=JSON.stringify([presentCount,absent.map(p=>[p.identity,p.name,awayLabel(p.identity),lateLabel()]),presenceDetailId]);
+    if(signature===presenceStripSignature)return;
+    presenceStripSignature=signature;
+    const summary=document.createElement("span");summary.className="am-presence-summary";
+    summary.textContent=presentCount+" présent"+(presentCount>1?"s":"")+" · "+absent.length+" absent"+(absent.length>1?"s":"");
+    const nodes=[summary];
+    for(const person of absent){
+      const label=awayLabel(person.identity),late=label==="Absent"?lateLabel():"";
+      const chip=document.createElement("button");chip.type="button";chip.className="am-absent-chip";
+      chip.dataset.identity=person.identity;chip.setAttribute("aria-expanded",String(presenceDetailId===person.identity));
+      chip.setAttribute("aria-label",person.name+" · "+label+(late?" · retard "+late:""));
+      const face=document.createElement("span");face.className="am-chip-face";face.setAttribute("aria-hidden","true");
+      setParticipantFace(face,person.identity,person.name);
+      const name=document.createElement("span");name.className="am-chip-name";name.textContent=person.name;
+      const state=document.createElement("span");state.className="am-chip-state";state.textContent=label;
+      chip.append(face,name,state);
+      if(late){const lateEl=document.createElement("span");lateEl.className="am-chip-late";lateEl.textContent=late;chip.append(lateEl);}
+      chip.onclick=()=>{presenceDetailId=presenceDetailId===person.identity?"":person.identity;presenceStripSignature="";renderPresenceStrip();};
+      nodes.push(chip);
+      if(presenceDetailId===person.identity){
+        const detail=document.createElement("span");detail.className="am-presence-detail";detail.setAttribute("role","status");
+        detail.textContent=person.name+" n’est pas connecté"+(late?" · retard "+late+" depuis le début":"")+".";
+        nodes.push(detail);
+      }
+    }
+    strip.replaceChildren(...nodes);
+  }
+  function refreshAbsentStatus(){renderPresenceStrip();}
   function renderPresence(target){
     const live=new Map([local,...room.remoteParticipants.values()].map(p=>[p.identity,p]));
     const clock=new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
@@ -942,9 +1004,10 @@ async function open({meeting,visio,serverNow,record},account){
     if(target.textContent!==value)target.textContent=value;
   }
   function message(name,value){
+    const stick=log.scrollHeight-log.scrollTop-log.clientHeight<80||name==="Vous";
     const p=document.createElement("p");p.textContent=name+" · "+value;log.append(p);
     if(log.children.length>100)log.firstChild.remove();
-    log.scrollTop=log.scrollHeight;
+    if(stick)log.scrollTop=log.scrollHeight;
     if(panel.hidden){q("#chat").dataset.unread="true";command("chat","chat","Discussion •");}
   }
   const send=data=>local.publishData(new TextEncoder().encode(JSON.stringify(data)),{reliable:true,topic:"af-visio"});
@@ -1055,7 +1118,7 @@ async function open({meeting,visio,serverNow,record},account){
   });
   button(q("#hand"),async()=>{const hand=!hands.has(local.identity);await send({hand});hand?hands.add(local.identity):hands.delete(local.identity);draw();if(hand)animateHand(local);else cancelHand(local)});
   function keyboardLayout(){
-    const vv=window.visualViewport;const typing=!!vv&&!panel.hidden&&root.activeElement===q("aside input")&&vv.height<innerHeight-70&&innerWidth<=680;
+    const vv=window.visualViewport;const typing=!!vv&&!panel.hidden&&root.activeElement===q("aside input")&&vv.height<innerHeight-70;
     root.host.toggleAttribute("data-am-typing",typing);
     if(typing){dialog.style.height=vv.height+"px";root.host.style.height=vv.height+"px";}
     else{dialog.style.height="100dvh";root.host.style.height="";}
@@ -1104,13 +1167,13 @@ async function open({meeting,visio,serverNow,record},account){
     root.append(box);
     box.innerHTML=`
     <style>
-    #am-tools{min-width:36px;min-height:36px;padding:4px;background:transparent;color:inherit;box-shadow:none}
+    #am-tools{min-width:44px;min-height:44px;padding:4px;background:transparent;color:inherit;box-shadow:none}
     @media(max-width:540px){header #count,header strong{display:none!important}}
     @media(max-width:360px){header #time{display:none!important}}
-    #am-desk{position:absolute;inset:calc(65px + env(safe-area-inset-top)) 10px auto auto;z-index:5000;width:min(385px,calc(100% - 20px));max-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:#f8fcfa;color:#133f33;border:1px solid #749b8b55;box-shadow:0 12px 45px #001c2033;border-radius:20px;padding:0 16px 16px;font:14px/1.5 system-ui;overflow-wrap:anywhere}
+    #am-desk{position:absolute;inset:calc(65px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) auto auto;z-index:5000;width:min(385px,calc(100% - 20px));max-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:#f8fcfa;color:#133f33;border:1px solid #749b8b55;box-shadow:0 12px 45px #001c2033;border-radius:20px;padding:0 16px 16px;font:14px/1.5 system-ui;overflow-wrap:anywhere}
     :host([data-am-theme="dark"]) #am-desk{background:#122d29;color:#effff9}
     #am-desk .top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:inherit;padding:10px 0;z-index:1}
-    #am-desk button,#am-desk select,#am-desk textarea,#am-desk input:not([type=checkbox]){background:#e2f1e9;color:#103e34;border:1px solid #719a8b55;min-height:42px;border-radius:11px;padding:8px 11px;font:500 16px system-ui;max-width:100%;margin:4px 2px;box-shadow:none}
+    #am-desk button,#am-desk select,#am-desk textarea,#am-desk input:not([type=checkbox]){background:#e2f1e9;color:#103e34;border:1px solid #719a8b55;min-height:44px;border-radius:11px;padding:8px 11px;font:500 16px system-ui;max-width:100%;margin:4px 2px;box-shadow:none}
     #am-desk :is(textarea,select){width:98%}#am-desk summary{font-weight:650;cursor:pointer;padding:13px 0}
     #am-desk details{border-top:1px solid #78968555;padding-bottom:5px}
     #am-desk label{display:block;margin:7px 0}#am-desk input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
@@ -1176,13 +1239,18 @@ async function open({meeting,visio,serverNow,record},account){
     box.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();show(false)}};
     get("audio").parentElement.hidden=!canShare;
     get("audio").onchange=e=>{shareAudio=e.target.checked};
-    get("full").hidden=!root.host.requestFullscreen||!document.fullscreenEnabled;
+    const canFullscreen=!!(root.host.requestFullscreen&&document.fullscreenEnabled);
+    get("full").hidden=!canFullscreen;
     bind("full",()=>document.fullscreenElement?document.exitFullscreen():root.host.requestFullscreen());
-    get("pip").hidden=!document.pictureInPictureEnabled||meeting.mode==="audio";
-    bind("pip",()=>{
+    const pipVideo=()=>q("article.share.am-share-primary video")||q("article.share video")||q("article[data-pinned] video")||[...root.querySelectorAll("article:not(.share) video")].find(v=>v.muted===false)||q("article video");
+    get("pip").hidden=meeting.mode==="audio"||!(document.pictureInPictureEnabled||HTMLVideoElement.prototype.webkitSetPresentationMode);
+    bind("pip",async()=>{
       if(document.pictureInPictureElement)return document.exitPictureInPicture();
-      const v=q("article.share video")||q("article[data-pinned] video")||q("article video");
-      return v?v.requestPictureInPicture():feedback("Aucune vidéo active.");
+      const v=pipVideo();if(!v)return feedback("Aucune vidéo active.");
+      if(v.requestPictureInPicture&&document.pictureInPictureEnabled)return v.requestPictureInPicture();
+      if(v.webkitSetPresentationMode){v.webkitSetPresentationMode("picture-in-picture");return;}
+      if(v.webkitEnterFullscreen){v.webkitEnterFullscreen();return;}
+      feedback("Vidéo flottante indisponible dans ce navigateur.");
     });
     bind("detect",async()=>{
       const devices=await navigator.mediaDevices.enumerateDevices(),list=get("devices");list.replaceChildren();
@@ -1519,7 +1587,7 @@ async function open({meeting,visio,serverNow,record},account){
       <button id="am-transcript-save">Exporter la transcription reçue</button>`;
     recPanel.after(subtitles);
     const caption=document.createElement("div");
-    caption.style.cssText="position:absolute;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:28%;overflow:auto;overflow-wrap:anywhere;pointer-events:none;background:#071711ef;color:white;font:600 17px/1.45 system-ui;padding:8px 14px;border-radius:10px;z-index:90";
+    caption.style.cssText="position:absolute;bottom:calc(124px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:28%;overflow:auto;overflow-wrap:anywhere;pointer-events:none;background:#071711ef;color:white;font:600 17px/1.45 system-ui;padding:8px 14px;border-radius:10px;z-index:90";
     caption.setAttribute("role","status");caption.hidden=true;root.append(caption);
     const listen=get("listen"),lang=get("lang"),speechInfo=get("speech-info"),install=get("install");
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;

@@ -6,7 +6,8 @@ const crypto=require("node:crypto");
 const root=path.resolve(__dirname,"..");
 const files=Object.freeze([
  "market.js","afriflow-profile.js","afriflow-admin-market.css","afriflow-admin-market.js",
- "afriflow-admin-profile.css","afriflow-admin-profile.js"
+ "afriflow-admin-profile.css","afriflow-admin-profile.js",
+ "modules/collaboration/meetings.js","modules/collaboration/attendance.css"
 ]);
 const version=bytes=>crypto.createHash("sha256").update(bytes).digest("hex").slice(0,16);
 function references(file){

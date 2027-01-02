@@ -41,7 +41,7 @@ test('Teams stays in AfriFlow for check-in and navigates only after server confi
  assert.ok(entry>=0&&end>entry);
  const join=meetings.slice(entry,end);
  const screen=join.indexOf('screen=pointageScreen(account)');
- const checkin=join.indexOf('var result=await mark(id,options.source||"home")');
+ const checkin=join.indexOf('var result=await Promise.race([mark(id,options.source||"home")');
  const validation=join.indexOf('if(!okUrl(target,mode))');
  const navigation=join.indexOf('window.location.assign(target)');
  assert.ok(screen>=0&&checkin>screen&&validation>checkin&&navigation>validation);
@@ -53,7 +53,7 @@ test('Teams stays in AfriFlow for check-in and navigates only after server confi
 // Windows app: no popup is required, and access is granted only after check-in.
 test('Native Teams launch waits for check-in and personal attendance includes administrators',()=>{
  const entry=meetings.indexOf('async function joinMeeting(id,options)');
- const checkin=meetings.indexOf('var result=await mark(id,options.source||"home")',entry);
+ const checkin=meetings.indexOf('var result=await Promise.race([mark(id,options.source||"home")',entry);
  const native=meetings.indexOf('if(nativeOpen&&mode==="teams"){',checkin);
  const launch=meetings.indexOf('await window.AfriFlowNative.openTeams(target)',native);
  assert.ok(entry>=0&&checkin>entry&&native>checkin&&launch>native);
