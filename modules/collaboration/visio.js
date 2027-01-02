@@ -518,10 +518,19 @@ async function open({meeting,visio,serverNow,record},account){
   button:focus-visible,input:focus-visible{outline:3px solid #b45309;outline-offset:2px}
   #poll button.am-poll-primary{background:#14532d;color:#fff;border-color:#14532d}
   #leave{background:#9b2226;color:#fff;border-color:#9b2226}
+  #am-presenter{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;flex-wrap:wrap;padding:7px;border:1px solid var(--am-glass-rim);border-radius:16px;background:var(--am-glass-fill);color:var(--am-ink)}
+  #am-presenter[hidden],#am-present-sheet[hidden]{display:none!important}
+  #am-presenter b{font-size:13px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #am-presenter button,#am-present-sheet button{min-height:44px}
+  #am-present-sheet{position:fixed;inset:0;z-index:50;display:grid;place-items:end center;padding:12px;background:#07120d99}
+  .am-present-card{width:min(520px,100%);max-height:88dvh;overflow:auto;padding:16px;border-radius:22px;background:var(--am-glass-fill);color:var(--am-ink);box-shadow:0 18px 50px #0008}
+  .am-present-card h2{margin:0 0 6px;font-size:20px}.am-present-card p{margin:0 0 12px;line-height:1.45}
+  .am-present-options{display:grid;gap:8px}.am-present-options button{text-align:left;padding:12px 14px}
+  .am-present-options small{display:block;margin-top:2px;opacity:.78;font-weight:500}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
-  <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat" aria-controls="am-chat-panel" aria-expanded="false">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
+  <output role="status">Connexion…</output><button type="button" id="am-render-retry" hidden>Réessayer l’affichage</button><div id="am-reactions" role="group" aria-label="Réactions" hidden></div><div id="am-reaction-layer" aria-hidden="true"></div><div id="am-presenter" hidden><b id="am-presenter-label"></b><button type="button" id="am-present-prev">Précédent</button><button type="button" id="am-present-toggle">Pause</button><button type="button" id="am-present-next">Suivant</button></div><div id="am-present-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="am-present-title"><div class="am-present-card"><h2 id="am-present-title">Présenter dans AfriMeet</h2><p id="am-present-note"></p><div class="am-present-options"><button type="button" data-present="view">Vue AfriFlow actuelle<small>Aperçu de cette page AfriFlow, actualisé pendant la présentation. Ce n’est pas tout l’écran du téléphone.</small></button><button type="button" data-present="image">Image ou capture<small>Photo, capture d’écran ou illustration en plein cadre.</small></button><button type="button" data-present="video">Vidéo<small>Vidéo du téléphone, sans le son du fichier.</small></button><button type="button" data-present="document">PDF ou texte<small>Document page par page, avec précédent et suivant.</small></button><button type="button" data-present="cancel">Annuler</button></div></div></div><footer><button id="mic">Micro</button><button id="camera">Caméra</button><button id="share">Partager l’écran</button><button id="hand">Lever la main</button><button id="chat" aria-controls="am-chat-panel" aria-expanded="false">Discussion</button><button id="reaction" aria-expanded="false" aria-controls="am-reactions">😊 Réactions</button><button id="vote" hidden>Sondage</button><button id="sound" hidden>Activer le son</button></footer></main>`;
   const q=s=>root.querySelector(s), grid=q("section"),status=q("output"),panel=q("aside"),log=q('[role="log"]');
   const meetingThemeKey="afriflow_meet_theme_v2:"+String(record?.userId||account);
   let themeChoice=document.documentElement.dataset.theme==="dark"?"dark":"light";
@@ -544,8 +553,8 @@ async function open({meeting,visio,serverNow,record},account){
   const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const canShareImage=meeting.mode!=="audio"&&!!HTMLCanvasElement.prototype.captureStream;
   const shareUnavailable=appleMobile
-    ?"iOS bloque le partage de tout l’écran dans ce navigateur. Choisissez une image ou une capture à présenter, ou ouvrez AfriMeet dans Safari sur iOS/iPadOS 27 ou ultérieur pour partager l’écran."
-    :"Le partage d’écran n’est pas disponible dans ce navigateur. Choisissez une image à présenter ou utilisez un navigateur compatible et à jour.";
+    ?"iOS bloque le partage de tout l’écran dans ce navigateur. Présentez la vue AfriFlow, une image, une vidéo ou un document, ou ouvrez AfriMeet dans Safari sur iOS/iPadOS 27 ou ultérieur pour partager tout l’écran."
+    :"Le partage d’écran n’est pas disponible dans ce navigateur. Présentez la vue AfriFlow, une image, une vidéo ou un document, ou utilisez un navigateur compatible et à jour.";
   q("#share").hidden=meeting.mode==="audio";
   q("#share").setAttribute("aria-disabled",String(!canShare&&!canShareImage));
   if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
@@ -814,7 +823,7 @@ async function open({meeting,visio,serverNow,record},account){
     command("camera",local.isCameraEnabled?"camera":"cameraOff",local.isCameraEnabled?"Couper la caméra":"Activer la caméra");
     const handRaised=hands.has(local.identity);
     command("hand",handRaised?"handDown":"hand",handRaised?"Baisser la main":"Lever la main");
-    command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":canShare?"Partager l’écran":"Partager une image");
+    command("share",local.isScreenShareEnabled?"shareOff":"share",local.isScreenShareEnabled?"Arrêter le partage":canShare?"Partager l’écran":"Présenter un contenu");
     if(!canShare&&meeting.mode!=="audio")q("#share").title=shareUnavailable;
     command("chat","chat",q("#chat").dataset.unread==="true"&&panel.hidden?"Discussion •":"Discussion");
     command("reaction","reaction","Réactions");
@@ -1157,8 +1166,15 @@ async function open({meeting,visio,serverNow,record},account){
   button(q("#sound"),()=>room.startAudio());
   button(q("#mic"),()=>local.setMicrophoneEnabled(!local.isMicrophoneEnabled));
   button(q("#camera"),()=>local.setCameraEnabled(!local.isCameraEnabled));
-  let imageShareTimer=null,imageShareURL="";
-  function clearImageShare(){clearInterval(imageShareTimer);imageShareTimer=null;if(imageShareURL)URL.revokeObjectURL(imageShareURL);imageShareURL="";}
+  let imageShareTimer=null,presentationURLs=[],presentationVideo=null,presentationPdf=null,presentationControls=null;
+  function clearImageShare(){
+    clearInterval(imageShareTimer);imageShareTimer=null;presentationControls=null;
+    if(presentationVideo){try{presentationVideo.pause();presentationVideo.removeAttribute("src");presentationVideo.load();}catch{}presentationVideo=null;}
+    if(presentationPdf){try{presentationPdf.destroy?.();}catch{}presentationPdf=null;}
+    for(const url of presentationURLs)URL.revokeObjectURL(url);presentationURLs=[];
+    const bar=q("#am-presenter");if(bar)bar.hidden=true;
+    const sheet=q("#am-present-sheet");if(sheet)sheet.hidden=true;
+  }
   async function stopShare(){
     clearImageShare();
     const publication=local.getTrackPublication?.(Track.Source.ScreenShare);
@@ -1172,27 +1188,218 @@ async function open({meeting,visio,serverNow,record},account){
     await local.publishTrack(track,{source:Track.Source.ScreenShare,simulcast:false,videoEncoding:{maxBitrate:3000000,maxFramerate:30}});
     syncShareIndicator();draw();
   }
-  function shareImage(){
-    status.textContent=shareUnavailable;
-    const input=document.createElement("input");input.type="file";input.accept="image/*";input.setAttribute("aria-label","Choisir une image à partager");
+  function presentationCanvas(){
+    const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
+    return {canvas,pen:canvas.getContext("2d")};
+  }
+  function paintFitted(pen,source,width,height){
+    pen.fillStyle="#10251f";pen.fillRect(0,0,1280,720);
+    if(!width||!height)return;
+    const scale=Math.min(1280/width,720/height);
+    pen.drawImage(source,(1280-width*scale)/2,(720-height*scale)/2,width*scale,height*scale);
+  }
+  async function startPresentation(label,paint,fps=5,controls=null){
+    const {canvas,pen}=presentationCanvas();
+    await paint(pen,canvas);
+    // A tainted canvas cannot be published; fail honestly before joining as a share.
+    canvas.toDataURL("image/png");
+    imageShareTimer=setInterval(()=>{Promise.resolve(paint(pen,canvas)).catch(()=>{});},Math.max(66,Math.round(1000/fps)));
+    presentationControls=controls;
+    const bar=q("#am-presenter");q("#am-presenter-label").textContent=label;bar.hidden=!controls;
+    if(controls)controls.refresh?.();
+    try{await publishScreenTrack(canvas.captureStream(fps).getVideoTracks()[0]);}
+    catch(error){clearImageShare();throw error;}
+  }
+  function presenterButton(id,action){
+    q(id).onclick=async()=>{try{await presentationControls?.[action]?.();presentationControls?.refresh?.();}catch{status.textContent="Action de présentation impossible.";}};
+  }
+  presenterButton("#am-present-prev","prev");presenterButton("#am-present-next","next");presenterButton("#am-present-toggle","toggle");
+  function setPresenterButtons(prev,next,toggle){
+    q("#am-present-prev").textContent=prev||"Précédent";q("#am-present-next").textContent=next||"Suivant";
+    q("#am-present-toggle").textContent=toggle||"Pause";q("#am-present-toggle").hidden=!toggle;
+  }
+  async function presentImage(file){
+    const url=URL.createObjectURL(file);presentationURLs.push(url);
+    const img=new Image();img.src=url;await img.decode();
+    await startPresentation(file.name,pen=>paintFitted(pen,img,img.naturalWidth,img.naturalHeight),5);
+    status.textContent="Image présentée en plein cadre. Ce n’est pas le partage de tout l’écran iOS.";
+  }
+  async function presentVideo(file){
+    const url=URL.createObjectURL(file);presentationURLs.push(url);
+    const video=document.createElement("video");presentationVideo=video;
+    video.src=url;video.muted=true;video.playsInline=true;video.loop=true;video.preload="auto";
+    await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("video"));});
+    await video.play();
+    const controls={
+      prev:()=>{video.currentTime=Math.max(0,video.currentTime-10);},
+      next:()=>{video.currentTime=Math.min(video.duration||0,video.currentTime+10);},
+      toggle:()=>video.paused?video.play():video.pause(),
+      refresh:()=>setPresenterButtons("−10 s","+10 s",video.paused?"Lire":"Pause")
+    };
+    await startPresentation(file.name,pen=>paintFitted(pen,video,video.videoWidth,video.videoHeight),15,controls);
+    status.textContent="Vidéo présentée sans le son du fichier. Utilisez Pause, −10 s et +10 s sous la scène.";
+  }
+  async function loadPdfLibrary(){
+    if(window.pdfjsLib)return window.pdfjsLib;
+    const main="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+    const worker="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      try{window.afPin?.(script,main);}catch{}
+      script.src=main;script.onload=resolve;script.onerror=reject;document.head.append(script);
+    });
+    const response=await fetch(worker,{integrity:window.afIntegrity?.(worker)});
+    if(!response.ok)throw new Error("pdf-worker");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([await response.text()],{type:"text/javascript"}));
+    return window.pdfjsLib;
+  }
+  async function presentPdf(file){
+    const lib=await loadPdfLibrary();
+    const pdf=await lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+    presentationPdf=pdf;
+    let pageNumber=1,rendered=null,rendering=null;
+    async function render(){
+      if(rendering)return rendering;
+      rendering=(async()=>{
+        const page=await pdf.getPage(pageNumber);
+        const base=page.getViewport({scale:1});
+        const scale=Math.min(1280/base.width,720/base.height)*1.5;
+        const viewport=page.getViewport({scale});
+        const canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;
+        await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+        rendered=canvas;
+      })().finally(()=>{rendering=null;});
+      return rendering;
+    }
+    await render();
+    const controls={
+      prev:async()=>{if(pageNumber>1){pageNumber--;await render();}},
+      next:async()=>{if(pageNumber<pdf.numPages){pageNumber++;await render();}},
+      refresh:()=>setPresenterButtons("Page précédente","Page suivante",null)
+    };
+    await startPresentation(file.name+" · page 1/"+pdf.numPages,pen=>{
+      paintFitted(pen,rendered,rendered.width,rendered.height);
+      q("#am-presenter-label").textContent=file.name+" · page "+pageNumber+"/"+pdf.numPages;
+    },5,controls);
+    status.textContent="PDF présenté page par page. Utilisez Page précédente et Page suivante sous la scène.";
+  }
+  async function presentText(file){
+    const text=await file.text();
+    const lines=[];
+    for(const raw of text.replace(/\r/g,"").split("\n")){
+      let line=raw;
+      while(line.length>92){lines.push(line.slice(0,92));line=line.slice(92);}
+      lines.push(line);
+    }
+    const perPage=24,pages=Math.max(1,Math.ceil(lines.length/perPage));let page=0;
+    const controls={
+      prev:()=>{page=Math.max(0,page-1);},
+      next:()=>{page=Math.min(pages-1,page+1);},
+      refresh:()=>setPresenterButtons("Page précédente","Page suivante",null)
+    };
+    await startPresentation(file.name,pen=>{
+      pen.fillStyle="#fffaf0";pen.fillRect(0,0,1280,720);pen.fillStyle="#173326";
+      pen.font="600 27px system-ui,sans-serif";pen.fillText(file.name,54,52);
+      pen.font="24px ui-monospace,monospace";
+      lines.slice(page*perPage,(page+1)*perPage).forEach((line,index)=>pen.fillText(line,54,102+index*25));
+      q("#am-presenter-label").textContent=file.name+" · page "+(page+1)+"/"+pages;
+    },5,controls);
+    status.textContent="Texte présenté page par page.";
+  }
+  function choosePresentationFile(kind){
+    const input=document.createElement("input");input.type="file";
+    input.accept=kind==="image"?"image/*":kind==="video"?"video/*":"application/pdf,text/plain,.pdf,.txt,.md";
+    input.setAttribute("aria-label","Choisir le contenu à présenter");
     input.onchange=async()=>{
       const file=input.files?.[0];if(!file)return;
+      const limit=kind==="video"?150*1024*1024:60*1024*1024;
+      if(file.size>limit){status.textContent="Fichier trop lourd pour être présenté depuis ce téléphone.";return;}
+      status.textContent="Préparation de la présentation…";
       try{
-        const url=URL.createObjectURL(file);imageShareURL=url;
-        const img=new Image();img.src=url;await img.decode();
-        const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
-        const pen=canvas.getContext("2d"),scale=Math.min(canvas.width/img.naturalWidth,canvas.height/img.naturalHeight);
-        const paint=()=>{pen.fillStyle="#10251f";pen.fillRect(0,0,canvas.width,canvas.height);pen.drawImage(img,(canvas.width-img.naturalWidth*scale)/2,(canvas.height-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);};
-        paint();imageShareTimer=setInterval(paint,1000);
-        await publishScreenTrack(canvas.captureStream(5).getVideoTracks()[0]);
-        status.textContent="Image partagée. Sur cet iPhone, iOS ne permet pas ici le partage de tout l’écran.";
-      }catch(error){clearImageShare();status.textContent="Impossible de partager cette image ("+(error?.name||"erreur")+"). Essayez une capture PNG ou JPEG.";draw();}
+        if(kind==="image")await presentImage(file);
+        else if(kind==="video")await presentVideo(file);
+        else if(file.type==="application/pdf"||/\.pdf$/i.test(file.name))await presentPdf(file);
+        else await presentText(file);
+      }catch(error){
+        clearImageShare();
+        status.textContent="Impossible de présenter ce fichier ("+(error?.name||"erreur")+"). Essayez une image, une vidéo MP4, un PDF ou un texte.";
+        draw();
+      }
     };
     input.click();
   }
+  async function snapshotAfriFlow(){
+    const width=Math.max(320,innerWidth),height=Math.max(320,innerHeight);
+    const clone=document.body.cloneNode(true);
+    const originals=[document.body,...document.body.querySelectorAll("*")];
+    const copies=[clone,...clone.querySelectorAll("*")];
+    const properties=["display","position","top","right","bottom","left","width","height","min-width","min-height","max-width","max-height","margin","padding","box-sizing","overflow","color","background-color","background-image","font-family","font-size","font-weight","line-height","text-align","border","border-radius","opacity","visibility","transform","flex","flex-direction","align-items","justify-content","gap","grid-template-columns","grid-template-rows","object-fit","white-space"];
+    for(let index=0;index<Math.min(originals.length,copies.length,1600);index++){
+      const original=originals[index],copy=copies[index];
+      if(!(original instanceof Element)||!(copy instanceof Element))continue;
+      const computed=getComputedStyle(original);let css="";
+      for(const property of properties){
+        const value=computed.getPropertyValue(property);
+        if(value&&!/url\(https?:/i.test(value))css+=property+":"+value+";";
+      }
+      copy.setAttribute("style",css);copy.removeAttribute("class");copy.removeAttribute("id");
+    }
+    clone.querySelectorAll("dialog,script,iframe,object,embed,video,audio,canvas,link,meta").forEach(node=>node.remove());
+    clone.querySelectorAll("img").forEach(img=>{
+      const src=img.getAttribute("src")||"";
+      if(!src.startsWith("data:image/"))img.replaceWith(document.createTextNode(img.alt||""));
+    });
+    clone.setAttribute("style","margin:0;width:"+width+"px;height:"+height+"px;overflow:hidden;background:"+getComputedStyle(document.body).backgroundColor);
+    const wrapper=document.createElement("div");
+    wrapper.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+    wrapper.setAttribute("style","width:"+width+"px;height:"+height+"px;overflow:hidden");
+    const shifted=document.createElement("div");
+    shifted.setAttribute("style","transform:translate("+(-scrollX)+"px,"+(-scrollY)+"px);transform-origin:0 0");
+    shifted.append(clone);wrapper.append(shifted);
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(wrapper)+"</foreignObject></svg>";
+    const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    try{
+      const img=new Image();img.src=url;await img.decode();
+      return img;
+    }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  }
+  async function presentAfriFlowView(){
+    status.textContent="Préparation de la vue AfriFlow…";
+    let snapshot=await snapshotAfriFlow(),refreshing=false;
+    const refresh=async()=>{if(refreshing)return;refreshing=true;try{snapshot=await snapshotAfriFlow();}finally{refreshing=false;}};
+    const controls={prev:refresh,next:refresh,toggle:refresh,refresh:()=>setPresenterButtons("Actualiser","Actualiser","Actualiser")};
+    let ticks=0;
+    await startPresentation("Vue AfriFlow actuelle",pen=>{
+      paintFitted(pen,snapshot,snapshot.naturalWidth,snapshot.naturalHeight);
+      if(++ticks%8===0)refresh().catch(()=>{});
+    },2,controls);
+    status.textContent="Vue AfriFlow présentée et actualisée toutes les 4 secondes. Ce n’est pas tout l’écran du téléphone : les autres applications restent privées.";
+  }
+  function openPresentationSheet(){
+    const sheet=q("#am-present-sheet");
+    q("#am-present-note").textContent=shareUnavailable;
+    sheet.hidden=false;
+    sheet.querySelector("[data-present='view']")?.focus();
+  }
+  q("#am-present-sheet").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-present]");if(!button)return;
+    q("#am-present-sheet").hidden=true;
+    const kind=button.dataset.present;
+    if(kind==="cancel"){q("#share").focus();return;}
+    if(kind==="view"){
+      try{await presentAfriFlowView();}
+      catch(error){
+        clearImageShare();
+        status.textContent="La vue AfriFlow n’a pas pu être capturée dans ce navigateur ("+(error?.name||"erreur")+"). Présentez une image, une vidéo ou un document.";
+        openPresentationSheet();
+      }
+      return;
+    }
+    choosePresentationFile(kind);
+  });
   button(q("#share"),async()=>{
     if(local.isScreenShareEnabled){await stopShare();return;}
-    if(!canShare){if(canShareImage)shareImage();else status.textContent=shareUnavailable;return;}
+    if(!canShare){if(canShareImage)openPresentationSheet();else status.textContent=shareUnavailable;return;}
     try{
       if(appleMobile){
         // iOS Safari 27 rejects some desktop capture constraints (notably
@@ -1206,8 +1413,8 @@ async function open({meeting,visio,serverNow,record},account){
       syncShareIndicator();if(!local.isScreenShareEnabled)endShareIndicator();draw();
     }catch(error){
       if(!local.isScreenShareEnabled)endShareIndicator();
-      if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent=appleMobile?"Partage refusé par iOS. Réessayez dans Safari à jour, ou touchez de nouveau pour présenter une image.":"Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
-      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError"||error?.name==="DeviceUnsupportedError"){if(canShareImage)shareImage();else status.textContent=shareUnavailable;}
+      if(error?.name==="NotAllowedError"||error?.name==="AbortError")status.textContent=appleMobile?"Partage refusé par iOS. Réessayez dans Safari à jour, ou touchez de nouveau pour présenter un contenu.":"Partage annulé ou non autorisé. Choisissez une fenêtre ou un écran dans le sélecteur.";
+      else if(error?.name==="NotSupportedError"||error?.name==="NotFoundError"||error?.name==="DeviceUnsupportedError"){if(canShareImage)openPresentationSheet();else status.textContent=shareUnavailable;}
       else status.textContent="Impossible de démarrer le partage d’écran ("+(error?.name||"erreur")+"). Vérifiez les autorisations système et navigateur.";
       draw();
     }
