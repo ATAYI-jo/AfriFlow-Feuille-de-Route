@@ -13,30 +13,31 @@
     /* Contraste forcé : jour encre très foncée sur fond clair (jamais
        blanc sur clair), nuit encre blanche sur fond foncé. !important
        car le thème global peignait l'icône en blanc en plein jour. */
-    "#afEyeBtn{--af-eye-lid:#e9f6e6;width:44px;height:44px;min-width:44px;border-radius:50%;border:1.5px solid rgba(11,36,23,.55);",
+    "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1.5px solid rgba(11,36,23,.55);",
     "background:#f2faef!important;color:#0b2417!important;display:inline-flex;align-items:center;justify-content:center;",
     "cursor:pointer;touch-action:manipulation;padding:0;",
     "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(16,37,28,.28)}",
-    "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{--af-eye-lid:#123626;background:#0d2b1e!important;color:#fff!important;border-color:rgba(255,255,255,.55)}",
-    "#afEyeBtn svg{width:28px;height:28px;pointer-events:none;overflow:visible;color:inherit}",
-    "#afEyeBtn svg .af-eye-stroke{stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
-    "#afEyeBtn svg .af-eye-iris{stroke:currentColor;fill:currentColor;fill-opacity:.18;stroke-width:1.9}",
+    "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{background:#0d2b1e!important;color:#fff!important;border-color:rgba(255,255,255,.55)}",
+    "#afEyeBtn svg{width:20px;height:20px;pointer-events:none;overflow:visible;color:inherit}",
+    /* Même trait fin que les icônes soleil/lune voisines, œil entier :
+       même taille 20px, même trait 1.75, bouts
+       arrondis. Dessin d'Ayikoe : ouvert = amande + iris + 3 petits
+       cils du haut vers le haut ; fermé = simple courbure vers le bas
+       + 3 cils vers le bas. Même œil, seul le cil/courbure change. */
+    "#afEyeBtn svg .af-eye-stroke{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}",
+    "#afEyeBtn svg .af-eye-iris{stroke:currentColor;fill:currentColor;fill-opacity:.18;stroke-width:1.75}",
     "#afEyeBtn svg .af-eye-pupil{fill:currentColor;stroke:none}",
-    /* Paupière + cils : la paupière descend et couvre l'œil vers le bas,
-       cils attachés à son bord, pointant vers le bas. Ouvert : paupière
-       relevée hors de l'œil. Fermé (non-admin ou clignement) : paupière
-       baissée, courbe fermée et cils bien lisibles, pas un simple trait. */
-    /* Ouvert : paupière relevée mais cils du haut bien visibles, pendant
-       au-dessus de l'œil. Clignement/fermé : tout descend couvrir l'œil. */
-    ".af-eye-lid{transform:translateY(-11px);animation:afEyeBlink 4.8s ease-in-out infinite}",
-    ".af-eye-lid-fill{fill:var(--af-eye-lid);stroke:none}",
-    "#afEyeBtn svg .af-eye-lashes{stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}",
-    "#afEyeBtn svg .af-eye-lid-edge{stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}",
-    "@keyframes afEyeBlink{0%,90%,100%{transform:translateY(-11px)}94%{transform:translateY(0)}97%{transform:translateY(-11px)}}",
-    "#afEyeBtn.af-eye-blinking .af-eye-lid{animation:afEyeBlinkOnce .42s ease-in-out}",
-    "@keyframes afEyeBlinkOnce{0%,100%{transform:translateY(-11px)}45%,60%{transform:translateY(0)}}",
-    "#afEyeBtn.af-eye-closed .af-eye-lid{animation:none;transform:translateY(0)}",
-    "@media (prefers-reduced-motion:reduce){.af-eye-lid,#afEyeBtn.af-eye-blinking .af-eye-lid{animation:none}#afEyeBtn.af-eye-closed .af-eye-lid{transform:translateY(0)}}",
+    ".af-eye-open{opacity:1;animation:afEyeOpenBlink 4.8s ease-in-out infinite}",
+    ".af-eye-shut{opacity:0;animation:afEyeShutBlink 4.8s ease-in-out infinite}",
+    "@keyframes afEyeOpenBlink{0%,90%,100%{opacity:1}93%,96%{opacity:0}}",
+    "@keyframes afEyeShutBlink{0%,90%,100%{opacity:0}93%,96%{opacity:1}}",
+    "#afEyeBtn.af-eye-blinking .af-eye-open{animation:afEyeOpenOnce .42s ease-in-out}",
+    "#afEyeBtn.af-eye-blinking .af-eye-shut{animation:afEyeShutOnce .42s ease-in-out}",
+    "@keyframes afEyeOpenOnce{0%,100%{opacity:1}45%,60%{opacity:0}}",
+    "@keyframes afEyeShutOnce{0%,100%{opacity:0}45%,60%{opacity:1}}",
+    "#afEyeBtn.af-eye-closed .af-eye-open{animation:none;opacity:0}",
+    "#afEyeBtn.af-eye-closed .af-eye-shut{animation:none;opacity:1}",
+    "@media (prefers-reduced-motion:reduce){.af-eye-open,.af-eye-shut,#afEyeBtn.af-eye-blinking .af-eye-open,#afEyeBtn.af-eye-blinking .af-eye-shut{animation:none}.af-eye-shut{opacity:0}#afEyeBtn.af-eye-closed .af-eye-open{opacity:0}#afEyeBtn.af-eye-closed .af-eye-shut{opacity:1}}",
     "#afEyeBtn:focus-visible{outline:3px solid #f7a102;outline-offset:2px}",
     "#afEyeDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(82dvh,760px);",
     "background:#f4fbf2;color:#10251c;box-shadow:0 24px 70px rgba(0,0,0,.45)}",
@@ -249,26 +250,23 @@
     btn.id = "afEyeBtn"; btn.type = "button";
     btn.setAttribute("aria-label", "Historique des connexions");
     btn.title = "Historique des connexions";
-    /* Œil ouvert : amande + iris. Paupière (groupe .af-eye-lid, découpée
-       par l'amande) : surface qui descend couvrir l'œil, bord courbé
-       vers le bas et 5 cils pointant vers le bas, attachés au bord. */
+    /* Dessin d'Ayikoe : ouvert amande+iris+3 cils haut vers le haut,
+       fermé courbure vers le bas + 3 cils vers le bas. */
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-      '<defs><clipPath id="afEyeClip"><path d="M1.8 12C6 5 18 5 22.2 12C18 19 6 19 1.8 12Z"/></clipPath></defs>' +
-      '<path class="af-eye-stroke" d="M1.8 12C6 5 18 5 22.2 12C18 19 6 19 1.8 12Z"/>' +
-      '<circle class="af-eye-iris" cx="12" cy="12" r="3.4"/>' +
-      '<circle class="af-eye-pupil" cx="12" cy="12" r="1.35"/>' +
-      /* Seule la surface de la paupière est découpée par l'amande ;
-         bord et cils restent libres pour se sentir, même œil ouvert. */
-      '<g class="af-eye-lid">' +
-      '<path class="af-eye-lid-fill" clip-path="url(#afEyeClip)" d="M0 0H24V8.2Q12 17.2 0 8.2Z"/>' +
-      /* Œil fermé courbé vers le bas, cils courbés vers le bas */
-      '<path class="af-eye-lid-edge" d="M1.8 9Q12 17.6 22.2 9"/>' +
-      '<path class="af-eye-lashes" d="M4.2 10.7Q2.9 13 2.4 15.2M6.8 12.3Q5.7 15 5.2 17.2M9.4 13.4Q8.7 16.2 8.5 18.4M12 13.9Q12 16.8 12 19.2M14.6 13.4Q15.3 16.2 15.5 18.4M17.2 12.3Q18.3 15 18.8 17.2M19.8 10.7Q21.1 13 21.6 15.2"/>' +
+      '<g class="af-eye-open">' +
+      '<path class="af-eye-stroke" d="M2.2 13.5C6.5 7.5 17.5 7.5 21.8 13.5C17.5 19 6.5 19 2.2 13.5Z"/>' +
+      '<circle class="af-eye-iris" cx="12" cy="13.3" r="3.1"/>' +
+      '<circle class="af-eye-pupil" cx="12" cy="13.3" r="1.25"/>' +
+      '<path class="af-eye-stroke" d="M7.6 8.6L6.6 5.4M12 7.6V4.4M16.4 8.6L17.4 5.4"/>' +
+      '</g>' +
+      '<g class="af-eye-shut">' +
+      '<path class="af-eye-stroke" d="M2.8 10.5Q12 18.5 21.2 10.5"/>' +
+      '<path class="af-eye-stroke" d="M7.4 13.9L6.5 16.9M12 14.5V17.7M16.6 13.9L17.5 16.9"/>' +
       '</g></svg>';
     btn.addEventListener("click", function () {
       if (!isAdmin()) {
         /* Non-admin : l'animation s'arrête pour lui, l'œil se ferme
-           (paupière + cils du haut courbés vers le bas) et le message
+           (courbure vers le bas + 3 cils vers le bas) et le message
            sort. À la fermeture du message, le clignement reprend. */
         btn.classList.remove("af-eye-blinking");
         btn.classList.add("af-eye-closed");
