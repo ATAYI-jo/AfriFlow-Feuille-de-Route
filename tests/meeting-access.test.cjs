@@ -290,7 +290,7 @@ test('an unrecognized tap falls back to preview without checking in',async()=>{
 test('home counts down to the start, then allows joining until the end', async () => {
   const options={now:NOW-3661000},h=harness(options);
   await h.refresh();
-  for(const id of [0,1,2])assert.match(h.card.innerHTML,new RegExp('id="mtDigit'+id+'">01'));
+  for(const id of [0,1,2])assert.match(h.card.innerHTML,new RegExp('data-mt-digit="'+id+'">01'));
   assert.doesNotMatch(h.card.innerHTML,/meetGo|Rejoindre/);
   options.now=NOW;h.draw();
   assert.match(h.card.innerHTML,/id="meetGo"/);

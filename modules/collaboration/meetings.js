@@ -72,16 +72,21 @@ async function load(){
     if(email!==me()||sequence!==loadSequence)return;
     if(a.error)throw a.error;
     cfg=a.data&&a.data.value||{link:"",censeurs:[]};cfg.censeurs=(cfg.censeurs||[]).map(function(x){return String(x).toLowerCase()});cfgFor=email;syncAdminConfig();
-    var responses=await Promise.all([
+    // Meetings (and their countdown) must stay visible for every invitee even
+    // when attendance/pointage reads are refused for their role: only the
+    // meetings read is essential, the rest degrades to "unavailable".
+    var responses=await Promise.allSettled([
       readMeetings(),
       readPointages(isCens()?ATT+"m%":ATT+"m%:"+email),
       window.AfriAttendance.load()
     ]);
     if(email!==me()||sequence!==loadSequence)return;
-    if(responses[0].error)throw responses[0].error;
-    var nextAtts={};responses[1].forEach(function(x){nextAtts[x.key]=x.value});
-    meets=responses[0].map(function(x){return x.value}).filter(function(v){return v&&v.start&&visibleMeeting(v)}).sort(function(x,y){return x.start-y.start});
-    atts=nextAtts;attendanceData=responses[2];loadError="";loadingMeetings=false;
+    if(responses[0].status!=="fulfilled")throw responses[0].reason;
+    if(responses[0].value.error)throw responses[0].value.error;
+    var nextAtts={};if(responses[1].status==="fulfilled")responses[1].value.forEach(function(x){nextAtts[x.key]=x.value});
+    meets=responses[0].value.map(function(x){return x.value}).filter(function(v){return v&&v.start&&visibleMeeting(v)}).sort(function(x,y){return x.start-y.start});
+    atts=nextAtts;attendanceData=responses[2].status==="fulfilled"?responses[2].value:null;
+    loadError=(responses[1].status!=="fulfilled"||responses[2].status!=="fulfilled")?"Présences indisponibles pour le moment.":"";loadingMeetings=false;
   }catch(error){
     if(email===me()&&sequence===loadSequence){loadError="Les réunions et présences ne peuvent pas être vérifiées pour le moment. Actualisez pour réessayer.";loadingMeetings=false;drawCard();}
     throw error;
@@ -179,20 +184,22 @@ function countdownValues(start){
 }
 function countdownMarkup(start){
   var labels=start-Date.now()>=86400000?["jours","heures","minutes"]:["heures","minutes","secondes"];
-  return '<span class="mt-countdown" role="timer" aria-label="Temps avant la réunion">'+countdownValues(start).map(function(value,i){
-    return '<span class="mt-unit"><strong id="mtDigit'+i+'">'+value+'</strong><small>'+labels[i]+'</small></span>';
+  return '<span class="mt-countdown" role="timer" aria-label="Temps avant la réunion" data-countdown-start="'+start+'">'+countdownValues(start).map(function(value,i){
+    return '<span class="mt-unit"><strong data-mt-digit="'+i+'">'+value+'</strong><small>'+labels[i]+'</small></span>';
   }).join("")+'</span>';
 }
 function tickCard(){
-  if(!cardDeadline||document.hidden)return;
-  if(!me()||Date.now()>=cardDeadline){drawCard();return;}
-  if(!countdownStart)return;
-  countdownValues(countdownStart).forEach(function(value,i){
-    var digit=$("mtDigit"+i);
-    if(!digit||digit.textContent===value)return;
-    digit.textContent=value;
-    if(digit.animate&&window.matchMedia&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      digit.animate([{opacity:.55,transform:"translateY(-3px)"},{opacity:1,transform:"translateY(0)"}],{duration:200,easing:"ease-out"});
+  if(document.hidden)return;
+  if(cardDeadline&&(!me()||Date.now()>=cardDeadline)){drawCard();}
+  document.querySelectorAll("[data-countdown-start]").forEach(function(node){
+    var start=Number(node.dataset.countdownStart);if(!start)return;
+    countdownValues(start).forEach(function(value,i){
+      var digit=node.querySelector('[data-mt-digit="'+i+'"]');
+      if(!digit||digit.textContent===value)return;
+      digit.textContent=value;
+      if(digit.animate&&window.matchMedia&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        digit.animate([{opacity:.55,transform:"translateY(-3px)"},{opacity:1,transform:"translateY(0)"}],{duration:200,easing:"ease-out"});
+    });
   });
 }
 // Switch fabrics on the opacity animation's iteration boundary, when it is invisible.
@@ -208,8 +215,9 @@ function bindCardPagne(host){
 function drawCard(){
   var host=$("meetCard");
   if(!host){
-    var br=document.querySelector("#view-home .brand");if(!br)return;
-    host=document.createElement("div");host.id="meetCard";br.after(host);
+    host=document.createElement("div");host.id="meetCard";
+    var br=document.querySelector("#view-home .brand"),home=$("view-home");
+    if(br)br.after(host);else if(home)home.prepend(host);else return;
   }
   cardDeadline=0;countdownStart=0;
   if(!me()){host.innerHTML="";return}
@@ -537,6 +545,7 @@ async function render(supportEmail){
     var c={present:0,late:0,excused:0,absent:0,wait:0};rows.forEach(function(r){var category=r.s.unavailable?"wait":r.s.category||"wait";c[category]=(c[category]||0)+1;});
     var summary=[[c.present,"ok",c.present>1?"présents":"présent"],[c.late,"late",c.late>1?"retards":"retard"],[c.excused,"ok",c.excused>1?"excusés":"excusé"],[c.absent,"abs",c.absent>1?"absents":"absent"],[c.wait,"wait","en attente"]].filter(function(x){return x[0]>0}).map(function(x){return '<span class="mt-pill mt-'+x[1]+'">'+x[0]+' '+x[2]+'</span>'}).join("");
     return '<details class="mt-m"><summary><b>'+esc(m.title)+'</b><small>'+esc(modes[m.mode]||modes.teams)+' · '+fdt(m.start)+' · '+esc(durationLabel(m))+'</small>'
+     +(Number(m.start)>Date.now()?countdownMarkup(Number(m.start)):'')
      +'<span class="mt-sum">'+summary+'</span></summary>'
      +'<div class="mt-body"><p class="af-att-note">Tolérance : '+(Number.isFinite(Number(m.grace))?Number(m.grace):5)+' min · Horaires locaux : '+esc(zone)+'. Les statuts tiennent compte du pointage et des décisions du censeur.</p>'
      +(!Array.isArray(m.invitees)?'<p class="af-att-note">Liste des invités non conservée pour cette ancienne réunion. Seuls les pointages et dossiers connus sont affichés.</p>':'')

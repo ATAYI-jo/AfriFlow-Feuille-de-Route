@@ -68,3 +68,10 @@ assert.match(visio,/presentPdf/);
 assert.match(visio,/presentText/);
 assert.match(visio,/foreignObject/);
 assert.match(visio,/canvas\.captureStream\(fps\)/);
+// Countdown stays visible for invitees: meetings read is decoupled from
+// attendance/pointage failures, countdown ticks in card and list alike.
+assert.match(meetings,/Promise\.allSettled\(\[\s*readMeetings\(\)/);
+assert.match(meetings,/data-countdown-start/);
+assert.match(meetings,/querySelectorAll\("\[data-countdown-start\]"\)/);
+assert.match(meetings,/Number\(m\.start\)>Date\.now\(\)\?countdownMarkup/);
+assert.doesNotMatch(meetings,/id="mtDigit/);
