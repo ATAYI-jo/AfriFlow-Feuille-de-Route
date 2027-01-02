@@ -952,13 +952,22 @@
       "Aucune convocation ni aucun vote n’est ouvert pour le moment.",
       ["La date, le lieu ou le lien de l’assemblée ;", "L’ordre du jour et les documents associés ;",
        "Ton vote et le résultat une fois le scrutin clos."]);
-    if (id === "documents" && !isAdmin()) return '<section class="afv2-card2">' + headHTML("Documents officiels",
-        "Les documents officiels de la société sont consultables par les administrateurs. Ton attestation personnelle reste disponible dans Gouvernance.") +
-      emptyHTML("Accès réservé aux administrateurs",
-        "La recherche Dropbox (statuts, pacte, procès-verbaux, règlement, rapports) n’est pas ouverte aux comptes membres.",
+    if (id === "documents" && !isAdmin() && memberMode() !== "shareholder_approved") return '<section class="afv2-card2">' + headHTML("Documents partagés",
+        "Les documents partagés sont réservés aux associés approuvés. Ton attestation personnelle reste disponible dans Gouvernance.") +
+      emptyHTML("Accès réservé aux associés approuvés",
+        "Seuls les documents qu’un administrateur partage explicitement sont visibles par les associés.",
         ["Ton attestation QR personnelle ;", "Ta carte de membre ;", "Tes informations privées."]) + '</section>';
+    if (id === "documents" && !isAdmin()) return '<section class="afv2-card2">' + headHTML("Documents partagés",
+        "Documents qu’un administrateur a explicitement partagés avec tous les associés approuvés. Voir ouvre un aperçu, Télécharger est séparé.") +
+      '<form class="afv-docsearch" data-afv-docsearch>' +
+      '<input type="search" name="q" placeholder="Rechercher dans les documents partagés…" aria-label="Rechercher dans les documents partagés" minlength="2">' +
+      '<select name="type" aria-label="Type de document">' +
+      [["","Tous types"],["statuts","Statuts"],["pacte","Pacte"],["pv","Procès-verbaux"],["reglement","Règlement"],["rapports","Rapports"],["autres","Autres"]]
+        .map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join("") + '</select>' +
+      '<button type="submit" class="primary" style="background:#0b5d3b;color:#fff;border:2px solid #0b5d3b;font-weight:800;min-height:48px;padding:0 22px;border-radius:14px">Rechercher</button></form>' +
+      '<div class="afv-docresults" data-afv-docresults><p class="afv2-desc">Chargement des documents partagés…</p></div></section>';
     if (id === "documents") return '<section class="afv2-card2">' + headHTML("Documents officiels",
-        "Recherche automatique dans la Dropbox AfriFlow (administrateurs uniquement) : statuts, pacte, procès-verbaux, règlement, rapports. Voir ouvre un aperçu, Télécharger est séparé.") +
+        "Recherche automatique dans la Dropbox AfriFlow (administrateurs uniquement) : statuts, pacte, procès-verbaux, règlement, rapports. « Partager aux associés » rend un document visible par tous les associés approuvés, un par un, jamais automatiquement ; les documents sensibles (statuts, passeports, CNIB, CV, signatures) ne sont pas partageables.") +
       '<form class="afv-docsearch" data-afv-docsearch>' +
       '<input type="search" name="q" placeholder="Rechercher dans les documents… (ex. statuts, capital, assemblée)" aria-label="Rechercher dans les documents Dropbox" minlength="2">' +
       '<select name="type" aria-label="Type de document">' +
@@ -1015,7 +1024,7 @@
     main.querySelectorAll(".afv2-panel").forEach(function (p) {
       p.hidden = p.dataset.afvPanel !== id;
     });
-    if (id === "documents" && isAdmin()) loadOfficialDocuments(main);
+    if (id === "documents" && (isAdmin() || memberMode() === "shareholder_approved")) loadOfficialDocuments(main);
   }
 
   function identityErrorCode(r) {
@@ -1856,26 +1865,33 @@
   var docResults=[], docLoaded=false, docLoading=false;
   function renderDocs(box,type,q){
     var list=docResults.filter(function(x){return (!type||x.type===type)&&(!q||(x.name+" "+x.path).toLowerCase().indexOf(q.toLowerCase())>=0)});
-    if(!list.length){box.innerHTML='<p class="afv2-desc">Aucun document trouvé'+(q?' pour « '+escH(q)+' »':'')+(type?' dans ce type':'')+'.</p>';return}
-    box.innerHTML='<p class="afv2-desc">'+list.length+' document(s) Dropbox</p>'+list.map(function(x){
+    if(!list.length){box.innerHTML='<p class="afv2-desc">'+(isAdmin()?'Aucun document trouvé'+(q?' pour « '+escH(q)+' »':'')+(type?' dans ce type':'')+'.':'Aucun document partagé pour le moment. Un administrateur doit partager un document pour qu’il apparaisse ici.')+'</p>';return}
+    box.innerHTML='<p class="afv2-desc">'+list.length+(isAdmin()?' document(s) Dropbox':' document(s) partagé(s) aux associés')+'</p>'+list.map(function(x){
       var i=docResults.indexOf(x);
-      return '<div class="afv2-row"><span class="r-main"><b>'+escH(x.name)+'</b><small>'+escH(x.path)+'</small></span>'+
+      var shareBtn="";
+      if(isAdmin()){
+        if(x.sensitive)shareBtn='<button type="button" disabled title="Document sensible : partage bloqué">Sensible — non partageable</button>';
+        else if(x.shared)shareBtn='<button type="button" data-afv-docshare="'+i+'" style="background:#0b5d3b;color:#fff;font-weight:800">Partagé aux associés — Retirer</button>';
+        else shareBtn='<button type="button" data-afv-docshare="'+i+'">Partager aux associés</button>';
+      }
+      return '<div class="afv2-row"><span class="r-main"><b>'+escH(x.name)+'</b><small>'+escH(x.path)+(x.shared?' · Partagé aux associés':'')+'</small></span>'+
       '<button type="button" data-afv-docview="'+i+'">Voir</button>'+
-      '<button type="button" data-afv-docdl="'+i+'">Télécharger</button></div>'}).join("");
+      '<button type="button" data-afv-docdl="'+i+'">Télécharger</button>'+shareBtn+'</div>'}).join("");
   }
   function loadOfficialDocuments(main){
     var box=(main||document).querySelector("[data-afv-docresults]"); if(!box||docLoading)return;
     if(docLoaded){renderDocs(box,"","");return}
     if(!window.__sb){box.innerHTML='<p class="afv2-desc">Session indisponible, recharge la page.</p>';return}
-    docLoading=true; box.innerHTML='<p class="afv2-desc">Chargement automatique des documents Dropbox…</p>';
-    window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:"list"}}).then(function(r){
+    docLoading=true; box.innerHTML='<p class="afv2-desc">'+(isAdmin()?'Chargement automatique des documents Dropbox…':'Chargement des documents partagés…')+'</p>';
+    window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:isAdmin()?"list":"shared_list"}}).then(function(r){
       docLoading=false;
-      if(r.error||!r.data||r.data.error){box.innerHTML='<p class="afv2-desc">Liste Dropbox indisponible : redéploie la fonction afriflow-dropbox-admin, puis recharge.</p>';return}
+      if(r.error||!r.data||r.data.error){box.innerHTML='<p class="afv2-desc">Documents indisponibles : fonction afriflow-dropbox-admin à redéployer (et table des documents partagés à créer), puis recharge.</p>';return}
       docResults=r.data.results||[]; docLoaded=true; renderDocs(box,"","");
+      if(isAdmin()&&r.data.sharedKnown===false)box.insertAdjacentHTML("afterbegin",'<p class="afv2-desc">Partage indisponible : la table des documents partagés n’est pas encore créée dans Supabase.</p>');
     }).catch(function(){docLoading=false;box.innerHTML='<p class="afv2-desc">Liste Dropbox indisponible pour le moment.</p>'});
   }
   document.addEventListener("submit",function(e){
-    var f=e.target.closest&&e.target.closest("[data-afv-docsearch]"); if(!f||!isAdmin())return;
+    var f=e.target.closest&&e.target.closest("[data-afv-docsearch]"); if(!f||!(isAdmin()||memberMode()==="shareholder_approved"))return;
     e.preventDefault();
     var q=f.q.value.trim(), type=f.type.value, box=f.parentElement.querySelector("[data-afv-docresults]");
     if(!docLoaded){loadOfficialDocuments(f.parentElement);return}
@@ -1883,8 +1899,30 @@
   });
   function fetchDoc(i){return window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:"preview",path:docResults[i].path}})}
   document.addEventListener("click",function(e){
+    var sh=e.target.closest&&e.target.closest("[data-afv-docshare]");
+    if(sh&&isAdmin()){
+      var si=Number(sh.dataset.afvDocshare), doc=docResults[si]; if(!doc||sh.disabled)return;
+      var msg=doc.shared
+        ?"Retirer « "+doc.name+" » des documents partagés ? Les associés approuvés ne le verront plus."
+        :"Partager « "+doc.name+" » avec tous les associés approuvés ? Ils pourront le voir et le télécharger.";
+      if(!window.confirm(msg))return;
+      sh.disabled=true; sh.textContent=doc.shared?"Retrait…":"Partage…";
+      window.__sb.functions.invoke("afriflow-dropbox-admin",{body:{action:doc.shared?"unshare":"share",path:doc.path}}).then(function(r){
+        if(r.error||!r.data||r.data.error){
+          sh.disabled=false;
+          var code=(r.data&&r.data.error)||"";
+          if(window.toast)toast(code==="sensitive_blocked"?"Document sensible : partage bloqué.":code==="shared_unavailable"?"Partage indisponible : table des documents partagés à créer dans Supabase.":"Partage impossible pour le moment.");
+          var box0=document.querySelector("[data-afv-docresults]"); if(box0)renderDocs(box0,"","");
+          return;
+        }
+        doc.shared=Boolean(r.data.shared);
+        if(window.toast)toast(doc.shared?"Document partagé aux associés approuvés.":"Document retiré des partagés.");
+        var box=document.querySelector("[data-afv-docresults]"); if(box)renderDocs(box,"","");
+      }).catch(function(){sh.disabled=false;if(window.toast)toast("Partage impossible pour le moment.")});
+      return;
+    }
     var v=e.target.closest&&e.target.closest("[data-afv-docview]"), d=e.target.closest&&e.target.closest("[data-afv-docdl]");
-    if((!v&&!d)||!isAdmin())return;
+    if((!v&&!d)||!(isAdmin()||memberMode()==="shareholder_approved"))return;
     var i=Number((v||d).dataset.afvDocview||(v||d).dataset.afvDocdl);
     fetchDoc(i).then(function(r){
       if(r.error||!r.data||r.data.error){if(window.toast)toast("Document indisponible : fonction Supabase à déployer.");return}

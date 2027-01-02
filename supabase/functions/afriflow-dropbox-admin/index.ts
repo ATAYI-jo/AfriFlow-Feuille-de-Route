@@ -88,6 +88,18 @@ function docType(path:string){const x=path.toLowerCase();
   if(/rapport|compte rendu|tr[eé]sorerie|[eé]tat financier/.test(x))return "rapports";
   return "autres"}
 function b64(bytes:Uint8Array){let o="";for(let i=0;i<bytes.length;i+=32768)o+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(o)}
+/* Documents partagés aux associés (2027-01-02) : un administrateur marque
+   explicitement chaque document visible par les associés approuvés.
+   Jamais de partage automatique, et les documents sensibles ci-dessous
+   sont bloqués au partage même pour un administrateur (statuts avec
+   passeports/CNIB, pièces d'identité, CV, signatures, secrets). */
+function isSensitive(path:string){const x=path.toLowerCase();
+  return /statut|passeport|passport|\bcnib\b|\bcni\b|pi[eè]ce d.identit|carte d.identit|\bcv\b|curriculum|signature|tampon|mot de passe|password|secret|cl[eé] priv/.test(x)}
+async function sharedRows(supabase:any){
+  const {data,error}=await supabase.from("afriflow_shared_documents").select("path,name,size,modified,shared_at").order("shared_at",{ascending:false});
+  if(error)return null;
+  return data||[];
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors(req)});
  if(req.method!=="POST")return out(req,{error:"Méthode interdite"},405);
@@ -99,13 +111,27 @@ Deno.serve(async(req:Request)=>{
   if(error||!user?.email||!user.email_confirmed_at)return out(req,{error:"Session invalide"},401);
   if (needsSecondFactor(user.factors, jwt)) return out(req,{error:"Double authentification requise"},403);
   const email=user.email.toLowerCase();
-  const check=await supabase.from("afriflow_admins").select("email").eq("email",email).maybeSingle();
-  if(check.error||!check.data)return out(req,{error:"Accès réservé à l'administrateur"},403);
   const body=await req.json();
   const action=String(body.action||"status");
+  const check=await supabase.from("afriflow_admins").select("email").eq("email",email).maybeSingle();
+  const isAdmin=!check.error&&Boolean(check.data);
+  /* Associé approuvé : seul rôle non-admin admis, et seulement pour lire
+     les documents explicitement partagés (shared_list + preview partagé). */
+  let isShareholder=false;
+  if(!isAdmin){
+    const prof=await supabase.from("afriflow_market_profiles").select("access_mode").eq("user_id",user.id).maybeSingle();
+    isShareholder=!prof.error&&prof.data?.access_mode==="shareholder_approved";
+  }
+  const memberAction=action==="shared_list"||action==="preview";
+  if(!isAdmin&&!(isShareholder&&memberAction))return out(req,{error:isShareholder?"Action réservée à l'administrateur":"Accès réservé aux administrateurs et associés approuvés"},403);
   const appKey=Deno.env.get("DROPBOX_APP_KEY")||"",refresh=Deno.env.get("DROPBOX_REFRESH_TOKEN")||"";
   if(action==="status")return out(req,{connected:Boolean(appKey&&refresh),mode:"server",root:root||"/"});
-  if(action!=="upload"&&action!=="registry"&&action!=="search"&&action!=="preview"&&action!=="list")return out(req,{error:"Action non reconnue"},400);
+  if(action==="shared_list"){
+    const rows=await sharedRows(supabase);
+    if(rows===null)return out(req,{error:"shared_unavailable"},503);
+    return out(req,{success:true,count:rows.length,results:rows.map((r:any)=>({name:r.name,path:r.path,size:r.size||0,modified:r.modified||null,type:docType(r.path),shared:true,sharedAt:r.shared_at}))});
+  }
+  if(action!=="upload"&&action!=="registry"&&action!=="search"&&action!=="preview"&&action!=="list"&&action!=="share"&&action!=="unshare")return out(req,{error:"Action non reconnue"},400);
   if(!appKey||!refresh)return out(req,{error:"Connexion Dropbox serveur non configurée"},503);
   const params0=new URLSearchParams({grant_type:"refresh_token",refresh_token:refresh,client_id:appKey});
   const secret0=Deno.env.get("DROPBOX_APP_SECRET");if(secret0)params0.set("client_secret",secret0);
@@ -126,11 +152,39 @@ Deno.serve(async(req:Request)=>{
     registryCache={at:Date.now(),data};
     return out(req,data);
   }
-  if(action==="search"||action==="preview"||action==="list"){
+  if(action==="search"||action==="preview"||action==="list"||action==="share"||action==="unshare"){
     const base=(root&&root!=="/"?root:"/AfriFlow").replace(/\/+$/,"");
+    if(action==="share"||action==="unshare"){
+      const path=safePath(body.path);
+      if(!path.toLowerCase().startsWith(base.toLowerCase()+"/"))return out(req,{error:"Chemin hors du dossier autorisé"},403);
+      if(action==="unshare"){
+        const {error}=await supabase.from("afriflow_shared_documents").delete().ilike("path",path);
+        if(error)return out(req,{error:"shared_unavailable"},503);
+        return out(req,{success:true,path,shared:false});
+      }
+      if(isSensitive(path))return out(req,{error:"sensitive_blocked"},403);
+      const mr=await fetch("https://api.dropboxapi.com/2/files/get_metadata",{method:"POST",headers:{Authorization:"Bearer "+token0.access_token,"Content-Type":"application/json"},body:JSON.stringify({path,include_deleted:false})});
+      const mj=await mr.json();
+      if(!mr.ok||mj[".tag"]!=="file")return out(req,{error:"Document Dropbox introuvable"},404);
+      const canonical=mj.path_display||path;
+      if(isSensitive(canonical))return out(req,{error:"sensitive_blocked"},403);
+      const {error}=await supabase.from("afriflow_shared_documents").upsert(
+        {path:canonical,name:mj.name||canonical.split("/").pop(),size:mj.size||0,modified:mj.server_modified||null,shared_by:email,shared_at:new Date().toISOString()},
+        {onConflict:"path"});
+      if(error)return out(req,{error:"shared_unavailable"},503);
+      return out(req,{success:true,path:canonical,shared:true});
+    }
     if(action==="preview"){
       const path=safePath(body.path);
       if(!path.toLowerCase().startsWith(base.toLowerCase()+"/"))return out(req,{error:"Chemin hors du dossier autorisé"},403);
+      if(!isAdmin){
+        /* Associé approuvé : uniquement un document explicitement partagé,
+           revérifié à chaque accès (retrait = accès coupé immédiatement). */
+        const rows=await sharedRows(supabase);
+        if(rows===null)return out(req,{error:"shared_unavailable"},503);
+        if(!rows.some((r:any)=>String(r.path).toLowerCase()===path.toLowerCase()))
+          return out(req,{error:"Document non partagé aux associés"},403);
+      }
       const bytes=await dropboxDownload(token0.access_token,path);
       if(bytes.byteLength>8*1024*1024)return out(req,{error:"Document trop volumineux pour l'aperçu (8 Mo max), utilisez Télécharger"},413);
       const ext=(path.split(".").pop()||"").toLowerCase();
@@ -149,9 +203,11 @@ Deno.serve(async(req:Request)=>{
         const lj=await lr.json(); if(!lr.ok)return out(req,{error:"Liste Dropbox refusée ("+lr.status+")"},502);
         entries=entries.concat(lj.entries||[]); if(!lj.has_more)break; cursor=lj.cursor||"";
       }
-      const results=entries.filter((m:any)=>m[".tag"]==="file").map((m:any)=>({name:m.name,path:m.path_display||m.path_lower,size:m.size||0,modified:m.server_modified||null,type:docType(m.path_display||m.name||"")}))
+      const rows=await sharedRows(supabase);
+      const sharedSet=new Set((rows||[]).map((r:any)=>String(r.path).toLowerCase()));
+      const results=entries.filter((m:any)=>m[".tag"]==="file").map((m:any)=>{const p=m.path_display||m.path_lower;return {name:m.name,path:p,size:m.size||0,modified:m.server_modified||null,type:docType(p||m.name||""),shared:sharedSet.has(String(p).toLowerCase()),sensitive:isSensitive(p||"")}})
         .sort((a:any,b:any)=>String(b.modified||"").localeCompare(String(a.modified||""))).slice(0,300);
-      return out(req,{success:true,count:results.length,results,listedAt:new Date().toISOString()});
+      return out(req,{success:true,count:results.length,results,sharedKnown:rows!==null,listedAt:new Date().toISOString()});
     }
     const query=String(body.query||"").trim().slice(0,120);
     if(query.length<2)return out(req,{error:"Recherche trop courte (2 caractères minimum)"},400);
