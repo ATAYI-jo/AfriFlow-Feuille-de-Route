@@ -1,3 +1,6 @@
+-- NOTE: there is NO public.afriflow_meetings table. Meetings live in
+-- public.afriflow_state as rows with key like 'meet:<id>' (value jsonb).
+-- Only afriflow_meeting_media_events exists as a meeting-specific table.
 -- Approved members (collaborator / shareholder_approved) always see scheduled
 -- meetings and their countdown, even when the frozen invitee list holds a
 -- different address than the signed-in account (professional mailbox vs
