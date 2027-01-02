@@ -8,3 +8,10 @@ assert(js.includes('invoke("afriflow-private-identity", { body: { action: "impor
 assert(js.includes('associés lus') && js.includes('sans correspondance unique'), 'compteurs affichés');
 assert(!js.includes('r.data.unmatched.join'), 'aucun nom/valeur sensible affiché');
 console.log('profile-import-identity ok');
+assert(js.includes('Import échoué : ') && js.includes('dropbox_auth') && js.includes('identity_key_not_configured'), 'message erreur precis par code');
+const fn = fs.readFileSync(__dirname + '/../supabase/functions/afriflow-private-identity/index.ts', 'utf8');
+assert(fn.includes('x-client-info'), 'CORS x-client-info pour functions.invoke');
+assert(fn.includes('if (secret) params.set("client_secret", secret)'), 'client_secret seulement si configure');
+assert(fn.includes('rootRaw !== "/"'), 'racine Dropbox normalisee comme dropbox-admin');
+assert(fn.includes('statuts_parse_empty') && fn.includes('dropbox_download_'), 'codes erreur precis serveur');
+console.log('profile-import-fix ok');

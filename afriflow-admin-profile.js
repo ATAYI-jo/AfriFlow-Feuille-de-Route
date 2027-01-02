@@ -1021,9 +1021,16 @@
     btn.disabled = true; btn.textContent = "Import en cours…";
     if (out) out.textContent = "Import sécurisé en cours depuis les statuts…";
     try {
-      if (!window.__sb?.functions?.invoke) throw Error("Connexion indisponible");
+      if (!window.__sb?.functions?.invoke) throw Error("no_client");
       var r = await window.__sb.functions.invoke("afriflow-private-identity", { body: { action: "import_statuts" } });
-      if (r.error || !r.data || r.data.error) throw Error("Import indisponible");
+      if (r.error || !r.data || r.data.error) {
+        var code = (r.data && r.data.error) || "";
+        if (!code && r.error && r.error.context && r.error.context.clone) {
+          try { code = ((await r.error.context.clone().json()) || {}).error || ""; } catch (e2) {}
+        }
+        if (!code && r.error && /fetch|network/i.test(String(r.error.message || ""))) code = "network";
+        throw Error(code || "unknown");
+      }
       var n = function (v) { var x = Number(v); return Number.isFinite(x) ? x : 0; };
       var unmatched = Array.isArray(r.data.unmatched) ? r.data.unmatched.length : n(r.data.unmatched);
       if (out) out.textContent = "Import terminé : " + n(r.data.parsed) + " associés lus, " +
@@ -1032,7 +1039,26 @@
         "Chacun verra ses informations dans Profil → Mes informations.";
       btn.textContent = "Importer naissance/passeports";
     } catch (e) {
-      if (out) out.textContent = "Import indisponible pour le moment. Vérifie que tu es bien connecté en administrateur, puis réessaie.";
+      var code = String((e && e.message) || "unknown");
+      var reasons = {
+        unauthorized: "session expirée : reconnecte-toi en administrateur puis réessaie",
+        forbidden: "ton compte n’est pas reconnu administrateur par le serveur",
+        identity_key_not_configured: "clé de chiffrement serveur non configurée (secret AFRIFLOW_IDENTITY_KEY)",
+        dropbox_not_configured: "secrets Dropbox serveur manquants",
+        dropbox_auth: "connexion Dropbox serveur refusée : reconnexion administrateur Dropbox nécessaire",
+        statuts_parse: "PDF des statuts illisible côté serveur",
+        statuts_parse_empty: "aucun associé lu dans le PDF des statuts (format à vérifier)",
+        statuts_unavailable: "statuts inaccessibles côté serveur (ancienne fonction : redéploiement requis)",
+        db_profiles: "lecture des profils impossible côté serveur",
+        network: "fonction serveur injoignable depuis le navigateur (réseau ou redéploiement requis)",
+        no_client: "connexion AfriFlow indisponible sur cette page",
+        server_error: "erreur interne de la fonction serveur",
+        unknown: "erreur inconnue"
+      };
+      var reason = reasons[code] || (/^dropbox_download_/.test(code)
+        ? "fichier des statuts introuvable dans Dropbox (" + code.replace("dropbox_download_", "HTTP ") + ")"
+        : reasons.unknown);
+      if (out) out.textContent = "Import échoué : " + reason + ". [code: " + code + "] Aucune valeur sensible n’est affichée.";
       btn.textContent = "Réessayer l’import naissance/passeports";
     } finally {
       btn.disabled = false;

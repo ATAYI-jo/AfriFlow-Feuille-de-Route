@@ -6,13 +6,22 @@ import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 const unb64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const originSet = new Set(["https://afriflow.pages.dev", "https://atayi-jo.github.io"]);
+let reqOrigin = "https://afriflow.pages.dev";
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: {
     "Content-Type": "application/json", "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
-    "Access-Control-Allow-Origin": "https://afriflow.pages.dev",
-    "Access-Control-Allow-Headers": "authorization,apikey,content-type",
+    "Access-Control-Allow-Origin": originSet.has(reqOrigin) ? reqOrigin : "https://afriflow.pages.dev",
+    "Vary": "Origin",
+    // x-client-info is sent by supabase-js functions.invoke; without it the
+    // browser preflight fails and the call never reaches this function.
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS" } });
+}
+class CodedError extends Error {
+  code: string; status: number;
+  constructor(code: string, status = 502) { super(code); this.code = code; this.status = status; }
 }
 async function key() {
   const raw = Deno.env.get("AFRIFLOW_IDENTITY_KEY") || "";
@@ -48,24 +57,35 @@ const normName = (x: unknown) => String(x || "").normalize("NFD")
   .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
 const nameWords = (x: unknown) => new Set(normName(x).split(" ").filter(w => w.length > 2));
 async function dropboxToken() {
+  const appKey = Deno.env.get("DROPBOX_APP_KEY") || "";
+  const refresh = Deno.env.get("DROPBOX_REFRESH_TOKEN") || "";
+  if (!appKey || !refresh) throw new CodedError("dropbox_not_configured", 503);
+  const params = new URLSearchParams({ grant_type: "refresh_token",
+    refresh_token: refresh, client_id: appKey });
+  // Only send client_secret when configured (same as afriflow-dropbox-admin):
+  // an empty secret makes Dropbox reject the token request.
+  const secret = Deno.env.get("DROPBOX_APP_SECRET");
+  if (secret) params.set("client_secret", secret);
   const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "refresh_token",
-      refresh_token: Deno.env.get("DROPBOX_REFRESH_TOKEN") || "",
-      client_id: Deno.env.get("DROPBOX_APP_KEY") || "",
-      client_secret: Deno.env.get("DROPBOX_APP_SECRET") || "" }) });
-  if (!r.ok) throw new Error("dropbox_auth");
-  return (await r.json()).access_token as string;
+    headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || !data.access_token) throw new CodedError("dropbox_auth", 502);
+  return data.access_token as string;
 }
 async function statutsRecords() {
-  const root = (Deno.env.get("DROPBOX_ROOT") || "/AfriFlow").replace(/\/$/, "");
+  // Same root normalization as afriflow-dropbox-admin: unset or "/" means /AfriFlow.
+  const rootRaw = (Deno.env.get("DROPBOX_ROOT") || "").replace(/\/+$/, "");
+  const root = rootRaw && rootRaw !== "/" ? rootRaw : "/AfriFlow";
   const token = await dropboxToken();
   const r = await fetch("https://content.dropboxapi.com/2/files/download", { method: "POST",
     headers: { Authorization: "Bearer " + token,
       "Dropbox-API-Arg": JSON.stringify({ path: root + "/Messagerie/SENI Yizoumi/1_Statuts_AFRILOV_1.pdf" }) } });
-  if (!r.ok) throw new Error("dropbox_download");
-  const pdf = await getDocumentProxy(new Uint8Array(await r.arrayBuffer()));
-  const { text } = await extractText(pdf, { mergePages: true });
+  if (!r.ok) throw new CodedError("dropbox_download_" + r.status, 502);
+  let text: string;
+  try {
+    const pdf = await getDocumentProxy(new Uint8Array(await r.arrayBuffer()));
+    text = (await extractText(pdf, { mergePages: true })).text;
+  } catch { throw new CodedError("statuts_parse", 502); }
   const flat = String(text).replace(/\s+/g, " ");
   const re = /(?:Monsieur|Madame)\s+(.+?),\s+demeurant.*?n[ée]e?\s+le\s+(\d{2})\/(\d{2})\/(\d{4}).*?titulaire\s+(?:du\s+)?(?:passeport|de la CNIB)\s+N°\s*([A-Za-z0-9]+)/g;
   const out: { name: string; birth_date: string; passport: string }[] = [];
@@ -77,6 +97,16 @@ async function statutsRecords() {
 }
 
 Deno.serve(async req => {
+  reqOrigin = req.headers.get("origin") || reqOrigin;
+  try { return await handle(req); }
+  catch (e) {
+    if (e instanceof CodedError) return reply({ error: e.code }, e.status);
+    console.error("private-identity failed:", (e as Error)?.name || "error");
+    return reply({ error: "server_error" }, 500);
+  }
+});
+
+async function handle(req: Request) {
   if (req.method === "OPTIONS") return reply({});
   if (req.method !== "POST") return reply({ error: "method" }, 405);
   const url = Deno.env.get("SUPABASE_URL")!, anon = Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -135,11 +165,11 @@ Deno.serve(async req => {
 
   if (body.action === "import_statuts") {
     if (!admin) return reply({ error: "forbidden" }, 403);
-    let records;
-    try { records = await statutsRecords(); }
-    catch { return reply({ error: "statuts_unavailable" }, 502); }
-    const { data: profiles } = await service.from("afriflow_profiles")
+    const records = await statutsRecords(); // CodedError codes pass through
+    if (!records.length) return reply({ error: "statuts_parse_empty", parsed: 0 }, 502);
+    const { data: profiles, error: profilesErr } = await service.from("afriflow_profiles")
       .select("user_id,first_name,last_name,birth_date");
+    if (profilesErr) return reply({ error: "db_profiles" }, 502);
     let imported = 0, skipped = 0, conflicts = 0;
     const unmatched: string[] = [];
     for (const rec of records) {
@@ -171,4 +201,4 @@ Deno.serve(async req => {
     return reply({ parsed: records.length, imported, skipped, conflicts, unmatched });
   }
   return reply({ error: "action" }, 400);
-});
+}
