@@ -2585,12 +2585,22 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
     var name=deviceCountry();if(!name)return "";
     return '<span class="afm-account-country"><span class="afm-account-country-logo" data-account-country-logo aria-hidden="true"></span><span>'+esc('AfriFlow '+name)+'</span></span>';
   }
+  function accountIdentityEmail(fallback){
+    var candidates=[];
+    try{candidates.push(window.AfriProfessionalIdentity?.email(),window.AfriProfessionalIdentity?.reservation?.()?.address);}catch(e){}
+    for(var i=0;i<candidates.length;i++){
+      var candidate=String(candidates[i]||"").trim().toLowerCase();
+      if(/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow\.cc\.cd$/.test(candidate))return candidate;
+    }
+    return fallback;
+  }
   function accountCardHtml(){
     var email=String(window.loggedUserEmail||"").trim().toLowerCase();
+    var identityEmail=accountIdentityEmail(email);
     var name=accountDisplayName(email);
     return '<div class="afm-mobile-account-card afm-account-rich" data-account-owner="'+esc(email)+'">'+
       '<div class="afm-account-identity">'+accountAvatarHtml(name,email)+
-      '<div class="afm-account-who"><h4 data-account-name>'+esc(name)+'</h4><p data-account-email>'+esc(email)+'</p>'+
+      '<div class="afm-account-who"><h4 data-account-name>'+esc(name)+'</h4><p data-account-email>'+esc(identityEmail)+'</p>'+
       '<span class="afm-account-role">'+esc(accountRoleLabel())+'</span></div></div>'+
       '<dl class="afm-account-facts">'+
       (accountCountryHtml()?'<div class="afm-account-country-row"><dd>'+accountCountryHtml()+'</dd></div>':'')+
@@ -2615,10 +2625,14 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
     try{
       var rows=await Promise.all([
         client.from("afriflow_profiles").select("first_name,last_name,address,city,country").eq("user_id",id).maybeSingle(),
-        client.from("afriflow_member_directory").select("display_name,first_name,last_name,avatar_kind,avatar_value,city,country").eq("user_id",id).maybeSingle()
+        client.from("afriflow_active_member_directory").select("display_name,first_name,last_name,avatar_kind,avatar_value,city,country,professional_email,identity_email").eq("user_id",id).maybeSingle()
       ]);
+      if(rows[1].error)rows[1]=await client.from("afriflow_member_directory").select("display_name,first_name,last_name,avatar_kind,avatar_value,city,country").eq("user_id",id).maybeSingle();
       if(run!==accountIdentityRun||!card.isConnected||card.dataset.accountOwner!==email||email!==String(window.loggedUserEmail||"").toLowerCase())return;
       var profile=!rows[0].error&&rows[0].data||{},directory=!rows[1].error&&rows[1].data||{};
+      var directoryIdentity=[directory.professional_email,directory.identity_email].map(function(v){return String(v||"").trim().toLowerCase();}).find(function(v){return /^[a-z0-9]+([.-][a-z0-9]+)*@afriflow\.cc\.cd$/.test(v);});
+      var identityEmail=accountIdentityEmail(directoryIdentity||email);
+      var emailEl=card.querySelector("[data-account-email]");if(emailEl)emailEl.textContent=identityEmail;
       var name=[profile.first_name||directory.first_name,profile.last_name||directory.last_name].filter(Boolean).join(" ").trim()||String(directory.display_name||"").trim();
       if(name&&!/^(administrateur|administrator|membre|member)$/i.test(name)){
         var nameEl=card.querySelector("[data-account-name]");if(nameEl)nameEl.textContent=name;

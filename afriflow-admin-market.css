@@ -2647,5 +2647,5 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
  .afm-customer-panel .afm-account-guest button{grid-column:auto;width:100%;min-height:44px}
 }
 .afm-account-country{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;text-align:center;font-weight:700}
-.afm-account-country-logo{flex:0 0 auto;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;margin:0 auto}.afm-account-country-logo svg{width:40px;height:40px;display:block;margin:0 auto}
+.afm-account-country-logo{flex:0 0 auto;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;margin:0 auto}.afm-account-country-logo svg{width:48px;height:48px;display:block;margin:0 auto}.afm-account-country-logo svg path{stroke-width:2.1}
 .afm-account-facts>div.afm-account-country-row{grid-template-columns:1fr}
