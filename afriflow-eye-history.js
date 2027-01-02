@@ -10,10 +10,11 @@
   var CSS = [
     /* .af-home-tools est en pointer-events:none : réactiver le bouton,
        sinon le clic traverse et rien ne s'ouvre. */
-    "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);",
-    "background:rgba(16,55,38,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;",
+    "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid rgba(16,37,28,.35);",
+    "background:rgba(244,251,242,.92);color:#10251c;display:inline-flex;align-items:center;justify-content:center;",
     "cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:manipulation;padding:0;",
-    "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent}",
+    "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(16,37,28,.22)}",
+    "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{background:rgba(13,43,30,.88);color:#fff;border-color:rgba(255,255,255,.45)}",
     "#afEyeBtn svg{width:24px;height:24px;pointer-events:none;overflow:visible}",
     /* Clignement naturel : paupière qui se ferme puis s'ouvre, en douceur. */
     ".af-eye-look{transform-box:fill-box;transform-origin:center;animation:afEyeBlink 4.8s ease-in-out infinite}",
