@@ -2646,3 +2646,6 @@ body.afv-night #side #sideClose[aria-current="page"],:root[data-theme="dark"] #s
  .afm-account-orders{width:100%;min-height:44px;margin-top:8px}
  .afm-customer-panel .afm-account-guest button{grid-column:auto;width:100%;min-height:44px}
 }
+.afm-account-country{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.afm-account-country-logo{flex:0 0 auto;width:34px;height:34px;display:inline-flex}.afm-account-country-logo svg{width:34px;height:34px;display:block}
+.afm-account-facts>div.afm-account-country-row{grid-template-columns:1fr}
