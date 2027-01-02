@@ -549,6 +549,15 @@ async function open({meeting,visio,serverNow,record},account){
   :host([data-am-theme="dark"]) .am-presence-detail{background:#17352a;color:#f4faf5}
   :host([data-am-theme="dark"]) .am-presence-detail .am-detail-text,:host([data-am-theme="dark"]) .am-presence-detail b{color:#f4faf5;background:transparent}
   :host([data-am-theme="dark"]) .am-presence-detail button{background:#ffffff;color:#10251c;border:1px solid #ffffff}
+
+  /* Presence strip must never overflow its card on phones (Masquer cut off). */
+  #am-presence{overflow:hidden;max-width:100%;box-sizing:border-box}
+  .am-presence-row{width:100%;max-width:100%;box-sizing:border-box}
+  .am-absent-chip{width:100%;max-width:100%;box-sizing:border-box;flex-wrap:wrap;row-gap:4px}
+  .am-absent-chip .am-chip-name{flex:1 1 90px;min-width:0;max-width:none}
+  .am-absent-chip .am-chip-state,.am-absent-chip .am-chip-late,.am-absent-chip .am-chip-more{flex:none}
+  .am-presence-detail{max-width:100%;box-sizing:border-box;flex-wrap:wrap}
+  .am-presence-detail .am-detail-text{min-width:min(220px,100%)}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
