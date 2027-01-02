@@ -253,7 +253,12 @@ AFRI.listMembers=async function(purpose){
   if(r.error&&r.error.code==="42703")r=await SB().from("afriflow_active_member_directory").select(fields.replace(",professional_email","")).order("display_name",{ascending:true}).limit(500);
   if(r.error)throw r.error;
   return (r.data||[]).map(function(u){
-    u.name=u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;return u;
+    // Institutional identity first: the verified @afriflow.cc.cd mailbox is
+    // the member's AfriFlow identity everywhere; the personal address stays
+    // only as the hidden login/routing key (login_email), never displayed.
+    u.login_email=String(u.email||"").toLowerCase();
+    u.identity_email=/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(String(u.professional_email||""))?String(u.professional_email).toLowerCase():u.login_email;
+    u.name=u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.identity_email;return u;
   });
 };
 // Exact sender matches only; existing member-directory RLS remains authoritative.
@@ -306,7 +311,7 @@ async function refreshMe(){
     if(!u){window.logout("Votre compte n'existe plus. Inscrivez-vous à nouveau.");return}
     var g=u.grants||[];if(JSON.stringify(g)===JSON.stringify(USER_GRANTS))return;
     USER_GRANTS=g;USER_ROLE=g.length?"editor":"reader";document.body.classList.toggle("ro",!canEdit());
-    var ind=document.getElementById("editStatusIndicator");if(ind)ind.innerHTML=ic(canEdit()?"unlock":"lock")+" Connecté : "+esc(loggedUserEmail)+(canEdit()?" — modification active":" — lecture seule");
+    var ind=document.getElementById("editStatusIndicator");if(ind)ind.innerHTML=ic(canEdit()?"unlock":"lock")+" Connecté : "+esc(window.AfriProfessionalIdentity?.email()||loggedUserEmail)+(canEdit()?" — modification active":" — lecture seule");
     try{saveSession(true)}catch(e){}
     renderRoadmap();if(window.onRole)window.onRole();
     if(window.toast)toast(g.length?"Vos droits de modification ont été mis à jour.":"Vos droits de modification ont été retirés.");

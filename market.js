@@ -2581,10 +2581,11 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
   }
   function accountCardHtml(){
     var email=String(window.loggedUserEmail||"").trim().toLowerCase();
+    var identityEmail=String(window.AfriProfessionalIdentity?.email()||"").trim().toLowerCase()||email;
     var name=accountDisplayName(email);
     return '<div class="afm-mobile-account-card afm-account-rich" data-account-owner="'+esc(email)+'">'+
       '<div class="afm-account-identity">'+accountAvatarHtml(name,email)+
-      '<div class="afm-account-who"><h4 data-account-name>'+esc(name)+'</h4><p data-account-email>'+esc(email)+'</p>'+
+      '<div class="afm-account-who"><h4 data-account-name>'+esc(name)+'</h4><p data-account-email>'+esc(identityEmail)+'</p>'+
       '<span class="afm-account-role">'+esc(accountRoleLabel())+'</span></div></div>'+
       '<dl class="afm-account-facts">'+
       '<div><dt>'+mt("Localisation de l’appareil","Device location")+'</dt><dd data-account-location>'+esc(accountNavigationHint())+'</dd></div>'+

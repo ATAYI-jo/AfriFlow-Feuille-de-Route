@@ -34,13 +34,15 @@ function inviteeAvatar(u){
   return '<span aria-hidden="true" style="'+style+';display:grid;place-items:center;color:#193d2b;font-weight:650">'+esc(letters)+'</span>';
 }
 function inviteeCard(u){
-  var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||u.email;
+  var identity=String(u.identity_email||u.professional_email||u.email||"").toLowerCase();
+  var name=u.name||u.display_name||[u.first_name,u.last_name].filter(Boolean).join(" ")||identity;
   var role=[u.job_title,u.department].filter(Boolean).join(" · ")||"Poste non renseigné";
   return '<label style="display:flex;align-items:center;gap:11px;padding:12px;border:1px solid rgba(20,75,51,.2);border-radius:14px;background:var(--card,rgba(255,255,255,.76));color:var(--ink,#193d2b);min-width:0;cursor:pointer">'
-    +'<input type="checkbox" data-cs-invite="'+esc(String(u.email).toLowerCase())+'" style="width:18px;height:18px;flex:none;accent-color:#14633f">'
+    +'<input type="checkbox" data-cs-invite="'+esc(identity)+'" style="width:18px;height:18px;flex:none;accent-color:#14633f">'
     +inviteeAvatar(u)
     +'<span style="min-width:0;display:flex;flex-direction:column;gap:3px"><strong style="font-size:.91rem;overflow-wrap:anywhere;color:inherit">'+esc(name)+'</strong>'
-    +'<small style="font-size:.79rem;color:var(--muted,#456152);overflow-wrap:anywhere">'+esc(role)+'</small></span></label>';
+    +'<small style="font-size:.79rem;color:var(--muted,#456152);overflow-wrap:anywhere">'+esc(role)+'</small>'
+    +'<small style="font-size:.79rem;color:var(--muted,#456152);overflow-wrap:anywhere">'+esc(identity)+'</small></span></label>';
 }
 function toast(m){(window.toast||alert)(m)}
 var modes={visio:"AfriMeet",audio:"AfriMeet Audio",teams:"Microsoft Teams",meet:"Google Meet",zoom:"Zoom",onsite:"Présentiel"};
@@ -521,7 +523,7 @@ async function render(supportEmail){
     memberLoadError="Impossible de vérifier les comptes inscrits. Actualisez avant de programmer une réunion.";
   }
   if(!active||generation!==pageGeneration||email!==me()||!isCens())return;
-  roster=memberLoadError?[]:U.map(function(u){return String(u.email||"").trim().toLowerCase()}).filter(Boolean);
+  roster=memberLoadError?[]:U.map(function(u){return String(u.identity_email||u.professional_email||u.email||"").trim().toLowerCase()}).filter(Boolean);
   var zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"fuseau de votre appareil";
   var d=suggestedMeetingStart(Date.now()),dd=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
   var startHour=pad(d.getHours())+":"+pad(d.getMinutes());
@@ -541,7 +543,7 @@ async function render(supportEmail){
    +'<p class="af-att-note">Fuseau de votre appareil : <b>'+esc(zone)+'</b>. Saisissez votre heure locale ; chaque participant verra l’horaire dans son propre fuseau. Le pointage ouvre 15 min avant la réunion.</p></div>';
   var L=meets.slice().sort(function(a,b){return b.start-a.start});
   h+='<h3 style="color:var(--green)">Réunions et présences</h3>'+(L.length?L.map(function(m){
-    var emails={},names={};U.forEach(function(u){if(u&&u.email)names[String(u.email).toLowerCase()]=u.name||u.display_name||""});
+    var emails={},names={};U.forEach(function(u){if(u&&u.email){names[String(u.email).toLowerCase()]=u.name||u.display_name||"";var idn=String(u.identity_email||u.professional_email||"").toLowerCase();if(idn)names[idn]=u.name||u.display_name||""}});
     // New meetings freeze their roster. A historical meeting with no roster
     // cannot retrospectively assign today's members to that old meeting.
     if(Array.isArray(m.invitees))m.invitees.forEach(function(em){em=String(em).toLowerCase();emails[em]=names[em]||"";});

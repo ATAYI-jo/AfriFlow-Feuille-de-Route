@@ -1,0 +1,12 @@
+const fs=require('fs'),assert=require('assert');
+const acct=fs.readFileSync('modules/auth/account-management.js','utf8');
+const meet=fs.readFileSync('modules/collaboration/meetings.js','utf8');
+const prof=fs.readFileSync('afriflow-profile.js','utf8');
+const market=fs.readFileSync('market.js','utf8');
+assert(acct.includes('u.identity_email=')&&acct.includes('u.login_email='));
+assert(acct.includes('AfriProfessionalIdentity?.email()||loggedUserEmail'));
+assert(meet.includes('data-cs-invite="\'+"esc(identity)')||meet.includes('esc(identity)'));
+assert(meet.includes('u.identity_email||u.professional_email||u.email'));
+assert(prof.includes('m.identity_email'));
+assert(market.includes('identityEmail'));
+console.log('institutional-identity ok');
