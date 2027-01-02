@@ -567,6 +567,10 @@ function settle(run,allowed){
  const request=pending;pending=null;if(allowed){checkedOwner=request.account;checkedSb=request.sb;}remove();request.resolve(allowed);
 }
 function current(run,account,sb){return pending?.run===run&&run===generation&&account===owner()&&window.__sb===sb&&eligible();}
+// The opening video must never be interrupted: verification runs silently
+// behind it and any professional-address screen waits for its end.
+function introPlaying(){const intro=document.getElementById("intro");return !!(intro&&!intro.classList.contains("out")&&!document.documentElement.classList.contains("no-intro")&&!document.documentElement.classList.contains("af-intro-finished")&&getComputedStyle(intro).display!=="none");}
+function afterIntro(){return new Promise(resolve=>{let poll;const done=()=>{clearInterval(poll);window.removeEventListener("afriflow:intro-finish",done);resolve();};if(!introPlaying()){resolve();return;}poll=setInterval(()=>{if(!introPlaying())done();},250);window.addEventListener("afriflow:intro-finish",done);});}
 function validPrefix(value){return /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(value)&&value.length>=3&&value.length<=40;}
 function institutional(value){return typeof value==="string"&&/^[a-z0-9]+([.-][a-z0-9]+)*@afriflow[.]cc[.]cd$/.test(value);}
 function applyPrimary(account,address){
@@ -679,9 +683,10 @@ function renderCheck(request,failed){
 }
 async function check(request){
  const {account,run,sb}=request;if(request.checking||!current(run,account,sb))return;
- request.checking=true;let timer;
+ request.checking=true;request.decided=false;let timer;
+ const introGate=afterIntro();
+ introGate.then(()=>{if(request.checking&&!request.decided&&current(run,account,sb)&&!dialog)renderCheck(request,false);});
  try{
-  renderCheck(request,false);
   if(!sb?.rpc)throw new Error("Unavailable");
   const operation=sb.rpc("af_professional_onboarding_status");
   const r=window.setTimeout?await Promise.race([operation,new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error("Timeout")),15000);})]):await operation;
@@ -690,17 +695,17 @@ async function check(request){
   // Rule (Ayikoe): an existing professional address opens the member space,
   // even before it is linked to Lark. Only having no address blocks entry.
   if(r.data.existingPrefix&&validPrefix(r.data.existingPrefix)){applyPrimary(account,r.data.existingPrefix+"@afriflow.cc.cd");settle(run,true);return;}
-  if(r.data.required&&r.data.memberConfirmationRequired===true){render(r.data,account,run,sb);return;}
+  if(r.data.required&&r.data.memberConfirmationRequired===true){request.decided=true;await introGate;if(current(run,account,sb))render(r.data,account,run,sb);return;}
   if(r.data.prefix&&validPrefix(r.data.prefix)){
    rememberReservation(account,r.data.prefix,r.data.status);
    if(r.data.status==="pending")startProvision(account,sb,r.data.memberConfirmed);
-   if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur.");
+   if(["destination_changed","mailbox_unverified"].includes(r.data.status)&&window.toast)introGate.then(()=>window.toast(r.data.status==="destination_changed"?"Adresse de connexion modifiée : faites vérifier votre demande professionnelle par l’administrateur.":"Boîte professionnelle à vérifier par l’administrateur."));
    settle(run,true);return;
   }
   if(!r.data.required&&window.USER_ROLE==="admin"){settle(run,true);return;}
-  // No professional address yet: activation screen, no entry.
-  render(r.data,account,run,sb);
- }catch{if(current(run,account,sb)){if(window.USER_ROLE==="admin")settle(run,true);else renderCheck(request,true);}}
+  // No professional address yet: activation screen, no entry (after intro).
+  request.decided=true;await introGate;if(current(run,account,sb))render(r.data,account,run,sb);
+ }catch{if(current(run,account,sb)){if(window.USER_ROLE==="admin")settle(run,true);else{request.decided=true;await introGate;if(current(run,account,sb))renderCheck(request,true);}}}
  finally{if(timer)window.clearTimeout(timer);request.checking=false;}
 }
 function inspect(){

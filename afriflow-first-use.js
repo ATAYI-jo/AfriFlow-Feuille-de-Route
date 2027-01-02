@@ -3,7 +3,7 @@
    A previous Supabase profile choice must never skip approval on a new installation. */
 (function(){
   'use strict';
-  var VERSION='2026-11-v1', modal=null, showingFor='', timer=null;
+  var VERSION='2026-11-v1', modal=null, showingFor='', timer=null, waitingIntro=false;
   function getAccount(){return String(window.loggedUserEmail||'').trim().toLowerCase()}
   function installationContext(){
     // The browser and an installed PWA may share origin storage on some platforms.
@@ -101,6 +101,12 @@
       return;
     }
     if(showingFor===email)return;
+    // Never interrupt the opening video: wait for its end, then recheck.
+    var intro=document.getElementById('intro');
+    if(intro&&!intro.classList.contains('out')&&!document.documentElement.classList.contains('no-intro')&&!document.documentElement.classList.contains('af-intro-finished')&&getComputedStyle(intro).display!=='none'){
+      if(!waitingIntro){waitingIntro=true;window.addEventListener('afriflow:intro-finish',function(){waitingIntro=false;check();},{once:true});}
+      return;
+    }
     create();
     showingFor=email;
     modal.querySelector('#af-terms-agree').checked=false;
