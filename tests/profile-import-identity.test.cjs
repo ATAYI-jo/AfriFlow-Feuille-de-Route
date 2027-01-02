@@ -17,6 +17,11 @@ assert(fn.includes('statuts_parse_empty') && fn.includes('dropbox_download_'), '
 console.log('profile-import-fix ok');
 // Manual pairing (admin only): unmatched names shown, never birth/passport.
 assert(js.includes('Afficher les non appariés') && js.includes('data-afv-match-statuts'), 'bouton analyse non apparies');
+// The button and the unmatched list container must be RENDERED in the
+// Gouvernance card, not only handled: a handler without markup is invisible.
+const card = js.slice(js.indexOf('Identités privées des associés'), js.indexOf('formalCard("Assemblées et votes"'));
+assert(card.includes('data-afv-match-statuts>Afficher les non appariés</button>'), 'bouton non apparies rendu dans la carte');
+assert(card.includes('data-afv-unmatched'), 'zone liste non apparies rendue dans la carte');
 assert(js.includes('action: dryRun ? "match_statuts" : "import_statuts"'), 'analyse sans import');
 assert(js.includes('import_statuts_manual') && js.includes('Apparier et importer'), 'appariement manuel');
 assert(js.includes('renderUnmatched') && js.includes('esc(name)'), 'noms non apparies echappes, admin seulement');

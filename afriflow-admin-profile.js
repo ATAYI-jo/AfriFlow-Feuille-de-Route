@@ -942,8 +942,10 @@
       ? '<section class="afv2-card2" aria-label="Import des identités privées">' +
         headHTML("Identités privées des associés",
           "Administrateur uniquement : importe, depuis les statuts, la date de naissance et le passeport de chaque associé dans son propre dossier privé. Aucune valeur n’est affichée ici, seulement les compteurs.") +
-        '<div data-afv-import-identity><button type="button" class="primary" data-afv-import-statuts>Importer naissance/passeports</button>' +
-        '<p class="afv2-desc" data-afv-import-result aria-live="polite">Utilise ta session administrateur déjà connectée. Les comptes sans correspondance unique sont ignorés, jamais devinés.</p></div></section>'
+        '<div data-afv-import-identity><button type="button" class="primary" data-afv-import-statuts>Importer naissance/passeports</button> ' +
+        '<button type="button" class="primary" data-afv-match-statuts>Afficher les non appariés</button>' +
+        '<p class="afv2-desc" data-afv-import-result aria-live="polite">Utilise ta session administrateur déjà connectée. Les comptes sans correspondance unique sont ignorés, jamais devinés. « Afficher les non appariés » liste les noms restants pour les apparier manuellement, sans rien importer.</p>' +
+        '<div data-afv-unmatched></div></div></section>'
       : "") + formalCard("Assemblées et votes",
       "Convocations aux assemblées, documents à lire avant le vote, et résultats.",
       "Aucune assemblée convoquée",
