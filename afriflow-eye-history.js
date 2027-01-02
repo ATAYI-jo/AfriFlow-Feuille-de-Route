@@ -216,16 +216,37 @@
       .sort(function (a, b) { return new Date(b.lastSeen) - new Date(a.lastSeen); });
   }
 
-  async function load() {
+  var autoTimer = null, loading = false;
+  function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+  function startAuto() {
+    stopAuto();
+    /* Statuts vivants : tant que le panneau est ouvert et visible,
+       recharger toutes les 30 s (sans effacer la liste ni la recherche). */
+    autoTimer = setInterval(function () {
+      if (!dialog || !dialog.open) { stopAuto(); return; }
+      if (!document.hidden) load(true);
+    }, 30000);
+  }
+
+  async function load(silent) {
+    if (loading) return;
+    loading = true;
+    try { await loadInner(silent); } finally { loading = false; }
+  }
+
+  async function loadInner(silent) {
     if (!isAdmin()) {
+      stopAuto();
       statusBox.textContent = "Seuls les administrateurs peuvent visualiser les historiques.";
       if (toolsBox) toolsBox.style.display = "none";
       listBox.textContent = "";
       return;
     }
     if (toolsBox) toolsBox.style.display = "";
-    statusBox.textContent = "Chargement de l’historique…";
-    listBox.textContent = "";
+    if (!silent) {
+      statusBox.textContent = "Chargement de l’historique…";
+      listBox.textContent = "";
+    }
     var sb = window.__sb;
     if (!sb) { statusBox.textContent = "Connexion AfriFlow indisponible pour le moment."; return; }
     try {
@@ -262,7 +283,7 @@
       }
       statusBox.textContent = rows.length
         ? rows.length + (rows.length > 1 ? " personnes déjà connectées" : " personne déjà connectée") +
-          " · signaux des 90 derniers jours"
+          " · signaux des 90 derniers jours · actualisé automatiquement"
         : "";
       render();
     } catch (e) {
@@ -299,7 +320,7 @@
     dialog.addEventListener("click", function (e) {
       if (e.target === dialog) { try { dialog.close(); } catch (err) { dialog.removeAttribute("open"); } resumeBlink(); }
     });
-    dialog.addEventListener("close", resumeBlink);
+    dialog.addEventListener("close", function () { stopAuto(); resumeBlink(); });
     document.body.appendChild(dialog);
   }
 
@@ -346,6 +367,7 @@
         dialog.setAttribute("open", "");
       }
       load();
+      startAuto();
     });
     tools.appendChild(btn);
     eyeBtn = btn;
