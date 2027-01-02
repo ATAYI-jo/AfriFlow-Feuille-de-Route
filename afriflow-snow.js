@@ -769,7 +769,15 @@
   // Observe native gestures without taking pointer capture or changing touch-action.
   // Touch events keep reporting the stroke after a browser takes over a pan.
   let stroke=null, hover=null, release=null, loose=null, lastTap=null;
-  function resetSweep() { stroke=hover=release=null; }
+  // Scroll natif d'abord : touchmove passif par défaut (le navigateur n'attend
+  // pas le JS pour défiler). Le mode bloquant n'est armé que pendant le
+  // déplacement effectif d'une boule saisie.
+  let ballArmed=false;
+  function ballMove(e){directMove(e);}
+  function passiveMove(e){e.__afPassive=true;directMove(e);}
+  function armBall(on){if(on===ballArmed)return;ballArmed=on;
+    window[on?'addEventListener':'removeEventListener']('touchmove',ballMove,{capture:true,passive:false});}
+  function resetSweep() { stroke=hover=release=null; armBall(false); }
   function sweepLine(a,b) {
     const dx=b.x-a.x,dy=b.y-a.y;
     const steps=min(120,max(1,Math.ceil(Math.hypot(dx,dy)/12)));
@@ -779,6 +787,7 @@
     return hit;
   }
   function directMove(e) {
+    if(e.type==='touchmove' && ballArmed && e.__afPassive) return;
     if(e.target.closest?.('#afCookieShortcut, #afCookieSettings')){resetSweep();return;}
     if(e.target.closest?.('[data-af-snow-motion]'))return;
     if(introOn || drawerOpen || dialog.open || !canvas.isConnected || (e.target===host && !stroke)) { resetSweep(); return; }
@@ -802,6 +811,7 @@
         Math.hypot(p.x-loose.x,p.y-loose.y)<55 ? loose.mass : 0;
       loose=null;
       if(ball){ball.vx=ball.vy=0;delete ball.releaseX;ball.tx=ball.x;ball.ty=ball.y;}
+      if(touch && ball) armBall(true);
       stroke={start:p,last:p,touch,ball,stackIndex,stack,
         mass,button:e.target.closest?.('button,a[href],[role=button]')};
       return;
@@ -820,7 +830,7 @@
     if(stroke.active && stroke.ball && e.type==='touchmove' && e.cancelable) e.preventDefault();
     const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
-      if(touch && dy>dx && !stroke.ball) {stroke=null;return;}
+      if(touch && dy>dx*1.25 && stroke.stackIndex<0) {stroke=null;armBall(false);return;}
       stroke.active=true;
       if(stroke.stackIndex>=0) detachStack(stroke.stack,stroke.stackIndex);
     }
@@ -854,7 +864,7 @@
       if(stroke.hit && stroke.button &&
          Math.hypot(p.x-stroke.start.x,p.y-stroke.start.y)>=28)
         release={button:stroke.button,time:performance.now()};
-      stroke=null;
+      stroke=null;armBall(false);
     }
   }
   function afterDrag(e) {
@@ -882,19 +892,17 @@
       return;
     }
     if (bottomTouch===null) return;
-    if (e.type==='touchmove') {
-      for (const t of e.changedTouches)
-        if (t.identifier===bottomTouch && e.cancelable) e.preventDefault();
-    } else bottomTouch=null;
+    if (e.type!=='touchmove') bottomTouch=null;
   }
   const gestures=['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend'];
   function directEvents(enabled) {
     resetSweep();
     const method=enabled?'addEventListener':'removeEventListener';
     for(const name of gestures)
-      window[method](name,directMove,{capture:true,passive:name!=='touchmove'});
+      window[method](name,name==='touchmove'?passiveMove:directMove,{capture:true,passive:true});
     for(const name of ['touchstart','touchmove','touchend','touchcancel'])
-      window[method](name,bottomGuard,{capture:true,passive:false});
+      window[method](name,bottomGuard,{capture:true,passive:true});
+    if(!enabled) armBall(false);
     for(const name of ['touchcancel','blur']) window[method](name,resetSweep);
     window[method]('pointercancel',cancelPointer,true);
     window[method]('click',afterDrag,true);

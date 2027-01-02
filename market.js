@@ -2523,6 +2523,8 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
       '<nav class="afm-foot-social" aria-label="'+mt("Réseaux sociaux AfriFlow","AfriFlow social media")+'"><a href="https://www.facebook.com/profile.php?id=61597298624718" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur Facebook" title="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.25 0-1.64.78-1.64 1.58V12h2.79l-.45 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg></a><a href="https://www.linkedin.com/company/afriflow/" target="_blank" rel="noopener noreferrer" aria-label="AfriFlow sur LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 7.6a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.55 9h3.3v11.4h-3.3V9Zm5.55 0h3.16v1.56h.05A3.47 3.47 0 0 1 15.43 8.8c3.34 0 3.97 2.2 3.97 5.06v6.54h-3.3v-5.8c0-1.38-.03-3.16-1.93-3.16-1.94 0-2.24 1.51-2.24 3.06v5.9H9.1V9Z"/></svg></a></nav>'+
       '<nav class="afm-foot-links" aria-label="'+mt("Découvrir AfriFlow","Discover AfriFlow")+'"><a href="#afm-regards">'+mt("Regards d’Afrique","Across Africa")+'</a><a href="#afm-commander">'+mt("Commander, c’est simple","How to order")+'</a><a href="#afm-confiance">'+mt("Acheter en confiance","Buy with confidence")+'</a></nav>'+
       '<nav class="afm-foot-links afm-foot-legal" aria-label="'+mt("Aide et informations","Help and information")+'"><a href="mailto:afriflow.info@gmail.com">Contact AfriFlow</a><a href="#cookies" data-af-cookies>'+mt("Gérer mes cookies","Cookie settings")+'</a></nav>'+
+      '<div class="afm-foot-trust"><span>'+mt("Paiement à la livraison","Cash on delivery")+'</span><span>'+mt("Produits africains authentiques","Authentic African products")+'</span><span>'+mt("Réponse par e-mail","Email support")+'</span></div>'+
+      '<button type="button" class="afm-foot-top" data-afm-top aria-label="'+mt("Retour en haut de page","Back to top")+'">↑ '+mt("Retour en haut","Back to top")+'</button>'+
       '<p class="afm-foot-copy">Copyright © AfriFlow 2027 · '+mt("Du territoire africain vers le monde.","From Africa to the world.")+'</p></footer>';
   }
   var mobileStoreView="home";
@@ -2786,6 +2788,7 @@ dialog p,dialog small,dialog label{color:#142c24;font-weight:500}dialog small,di
     root.querySelectorAll("[data-mobile-remove]").forEach(function(b){b.onclick=function(){
       state.cart=state.cart.filter(function(row){return row.id!==b.dataset.mobileRemove;});persistShop();openMobileStore("cart");
     };});
+    root.querySelector('[data-afm-top]')?.addEventListener('click',function(){var sc=root.closest('.afm-public-shell,.afm-sourcing')||root;sc.scrollTo({top:0,behavior:'smooth'});window.scrollTo({top:0,behavior:'smooth'});});
     root.querySelectorAll("[data-afm-theme],[data-pub-lang]").forEach(function(b){b.onclick=function(){
       var theme=b.dataset.afmTheme,lang=b.dataset.pubLang;
       try{privacy.set(theme?"af_market_theme":"af_market_lang",theme||lang);}catch(_){}
@@ -3558,7 +3561,7 @@ scan();
   const BLOCK="dialog[open], #afModal, #auth-screen:not(.off), #afPwaHelp:not([hidden]), #xm.on, #customizer-modal.on, .afm-pay:not([hidden]), .afm-draft-panel, .af-partner-landing, #afMobileStoreTitle, #afm-mobile-panel:not([hidden])";
   const INTERACTIVE="input, select, textarea, button, a, label, [contenteditable]:not([contenteditable=false]), form, .afm-cats, #afMarketCategories, .afm-customer-dock, .afm-bottom, .map-panel, #flowMap";
   const HOME_BLOCK="#side.on,#scrim.on,#profilePanel.open,#profilePanel[aria-hidden=false],#aiBox,#af-meet-call,#mPreview,#msgBox,#afRoleChooser,#afDownloadPanel:not([hidden]),.af-modal";
-  const THRESHOLD=92;
+  const THRESHOLD=64;
   let gesture=null, indicator=null, reloading=false, reloadTimer=null;
 
   function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");}
@@ -3582,13 +3585,13 @@ scan();
     if(root.matches(".afm-sourcing")&&!root.matches(".afm-public-shell")&&Array.from(root.querySelectorAll(".afm-cart .afm-count")).some(n=>Number(n.textContent)>0))return true;
     return false;
   }
-  function scrollAtTop(target,root){
+  function scrollAtTop(target,root,light){
     if(!target?.isConnected||!root.contains(target))return false;
     if(!root.matches("body > .afm.afm-sourcing")&&Math.max(0,window.scrollY||0,document.scrollingElement?.scrollTop||0)>1)return false;
     for(let n=target;n&&n!==document.body;n=n.parentElement){
       if(n.scrollTop>1)return false;
-      if(n!==root&&n.scrollHeight>n.clientHeight+2&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
-      if(n!==root&&n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;
+      if(!light&&n!==root&&n.scrollHeight>n.clientHeight+2&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
+      if(!light&&n!==root&&n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return false;
     }
     return root.scrollTop<=1;
   }
@@ -3636,13 +3639,13 @@ scan();
   }
   function move(e){
     const g=gesture;
-    if(!g||e.touches.length!==1||blocked(g.root)||!scrollAtTop(g.target,g.root)){reset();return;}
+    if(!g||e.touches.length!==1||reloading||!scrollAtTop(g.target,g.root,true)){reset();return;}
     const t=e.touches[0];
     if(t.identifier!==g.id){reset();return;}
     const dy=t.clientY-g.y,dx=Math.abs(t.clientX-g.x);
     if(!g.claimed){
       if(dy < -5||dx>10&&dx>Math.max(0,dy)*1.15){reset();return;}
-      if(dy<6||dy<dx*1.35)return;
+      if(dy<10||dy<dx*1.35)return;
       if(!e.cancelable){reset();return;}
       g.claimed=true;
     }
@@ -3654,7 +3657,7 @@ scan();
   function end(e){
     const g=gesture;
     if(!g)return;
-    if(!g.claimed||!g.ready||e.touches.length||!Array.from(e.changedTouches).some(t=>t.identifier===g.id&&t.clientY-g.y>=THRESHOLD)||blocked(g.root)||!scrollAtTop(g.target,g.root)){reset();return;}
+    if(!g.claimed||!g.ready||e.touches.length||!Array.from(e.changedTouches).some(t=>t.identifier===g.id&&t.clientY-g.y>=THRESHOLD)||!scrollAtTop(g.target,g.root,true)){reset();return;}
     if(e.cancelable)e.preventDefault();
     detachMove();gesture=null;reloading=true;show(g.root,THRESHOLD,"refresh");
     // Give the indicator one paint; preserve normal navigation/auth restoration on reload.

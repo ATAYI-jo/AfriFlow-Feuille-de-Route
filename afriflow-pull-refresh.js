@@ -7,7 +7,7 @@
   "use strict";
   if (typeof window.matchMedia !== "function" || typeof document.addEventListener !== "function") return;
   var coarse = window.matchMedia("(pointer: coarse)");
-  var THRESHOLD = 92;
+  var THRESHOLD = 64;
   // Zones déjà couvertes par le geste de market.js.
   var OWNED = "#market-view .afm-public-shell, body > .afm.afm-sourcing, #view-home";
   // Ne jamais recharger par-dessus : appel AfriMeet (dialogue plein écran),
@@ -89,13 +89,13 @@
   function move(e) {
     var g = gesture;
     if (!g) return;
-    if (e.touches.length !== 1 || blocked() || !atTop(g.target)) { reset(); return; }
+    if (e.touches.length !== 1 || reloading || !atTop(g.target)) { reset(); return; }
     var t = e.touches[0];
     if (t.identifier !== g.id) { reset(); return; }
     var dy = t.clientY - g.y, dx = Math.abs(t.clientX - g.x);
     if (!g.claimed) {
       if (dy < -5 || (dx > 10 && dx > Math.max(0, dy) * 1.15)) { reset(); return; }
-      if (dy < 8 || dy < dx * 1.35) return;
+      if (dy < 10 || dy < dx * 1.35) return;
       if (!e.cancelable) { reset(); return; }
       g.claimed = true;
     }
@@ -110,7 +110,7 @@
     var released = Array.prototype.some.call(e.changedTouches, function (t) {
       return t.identifier === g.id && t.clientY - g.y >= THRESHOLD;
     });
-    if (!g.claimed || !g.ready || e.touches.length || !released || blocked() || !atTop(g.target)) {
+    if (!g.claimed || !g.ready || e.touches.length || !released || !atTop(g.target)) {
       if (g.claimed) suppressClick();
       reset(); return;
     }
