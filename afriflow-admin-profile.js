@@ -225,7 +225,7 @@
       pct:row.shares / row.total_shares * 100, sourceDate:row.source_date};
   }
   function myParts() {
-    var e = matchLive(LIVE.parts);
+    var e = matchLive((LIVE.parts||[]).filter(function(r){return !r.uncertain;}));
     if (!e || !Number.isSafeInteger(e.parts) || e.parts < 0 || !Number.isSafeInteger(e.amount) || e.amount < 0 ||
         !LIVE.totalParts || e.parts > LIVE.totalParts) return privateStatement();
     return {parts:e.parts, amount:e.amount,totalParts:LIVE.totalParts,totalAmount:LIVE.totalAmount,pct:e.parts / LIVE.totalParts * 100};

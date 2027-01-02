@@ -56,7 +56,7 @@ function parseParts(bytes:Uint8Array){
   const strings=[...(ss.match(/<si>[\s\S]*?<\/si>/g)||[])].map(x=>xmlText(x));
   const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k))||"";
   const sheet=sheetName?strFromU8(files[sheetName]):"";
-  const out:{name:string,parts:number,amount:number}[]=[];
+  const out:{name:string,parts:number,amount:number,uncertain?:boolean}[]=[];
   for(const row of sheet.match(/<row[^>]*>[\s\S]*?<\/row>/g)||[]){
     const cells:Record<string,string>={};
     for(const c of row.matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
@@ -68,7 +68,7 @@ function parseParts(bytes:Uint8Array){
     if(!name||!/part/i.test(partsText))continue;
     const parts=[...partsText.matchAll(/(\d+)\s*parts?/gi)].reduce((a,m)=>a+Number(m[1]),0);
     const amount=Number(String(cells.D||"").replace(/[^\d]/g,""))||0;
-    if(parts>0)out.push({name,parts,amount});
+    if(parts>0)out.push({name,parts,amount,uncertain:/\(/.test(partsText)||/\(/.test(name)});
   }
   return out;
 }
