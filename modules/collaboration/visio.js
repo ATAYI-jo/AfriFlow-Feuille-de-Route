@@ -592,12 +592,9 @@ async function open({meeting,visio,serverNow,record},account){
   .am-presence-row{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;gap:6px;align-items:center;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;padding:2px}
   .am-presence-row::-webkit-scrollbar{display:none}
   .am-presence-summary{flex:none;white-space:nowrap;font-size:12px}
-  .am-absent-chip{display:flex;flex:none;width:auto;max-width:230px;min-height:44px;flex-wrap:nowrap;align-items:center;gap:6px;border-radius:999px;padding:4px 9px 4px 4px;scroll-snap-align:start}
+  .am-absent-chip{display:flex;flex:none;width:auto;max-width:150px;min-height:44px;flex-wrap:nowrap;align-items:center;gap:6px;border-radius:999px;padding:4px 10px 4px 4px;scroll-snap-align:start;overflow:hidden}
   #am-presence .am-chip-face{flex:none;width:32px;height:32px}
-  .am-absent-chip .am-chip-name{flex:none;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.1}
-  .am-absent-chip .am-chip-state{flex:none;font-size:10px;padding:2px 6px}
-  .am-absent-chip .am-chip-late{flex:none;font-size:11px}
-  .am-absent-chip .am-chip-more{flex:none;font-size:11px;padding:2px 7px;white-space:nowrap}
+  .am-absent-chip .am-chip-name{flex:none;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.1}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
@@ -1081,7 +1078,7 @@ async function open({meeting,visio,serverNow,record},account){
     if(signature===presenceStripSignature)return;
     presenceStripSignature=signature;
     const summary=document.createElement("span");summary.className="am-presence-summary";
-    summary.textContent=presentCount+" présent"+(presentCount>1?"s":"")+" · "+absent.length+" absent"+(absent.length>1?"s":"")+" · touchez un absent";
+    summary.textContent=presentCount+" présent"+(presentCount>1?"s":"")+" · "+absent.length+" absent"+(absent.length>1?"s":"");
     const prevScroll=strip.querySelector(".am-presence-row")?.scrollLeft||0;
     const row=document.createElement("div");row.className="am-presence-row";row.setAttribute("aria-label","Absents, faites défiler horizontalement");row.append(summary);
     let detail=null;
@@ -1093,12 +1090,11 @@ async function open({meeting,visio,serverNow,record},account){
       chip.setAttribute("aria-label","Voir le détail de "+person.name+" · "+label+(late?" · retard "+late:""));
       const face=document.createElement("span");face.className="am-chip-face";face.setAttribute("aria-hidden","true");
       setParticipantFace(face,person.identity,person.name);
-      const name=document.createElement("span");name.className="am-chip-name";name.textContent=person.name;
-      const state=document.createElement("span");state.className="am-chip-state";state.textContent=label;
-      const more=document.createElement("span");more.className="am-chip-more";more.textContent=expanded?"Masquer ▴":"Détail ▾";
-      chip.append(face,name,state);
-      if(late){const lateEl=document.createElement("span");lateEl.className="am-chip-late";lateEl.textContent=late;chip.append(lateEl);}
-      chip.append(more);
+      const name=document.createElement("span");name.className="am-chip-name";
+      // Chip = avatar + short name only; state/late/full name live in the tap detail.
+      const parts=String(person.name||"").trim().split(/\s+/);
+      name.textContent=/^\d+$/.test(parts[1]||"")?parts.slice(0,2).join(" "):(parts[0]||person.name);
+      chip.append(face,name);
       chip.onclick=()=>{presenceDetailId=expanded?"":person.identity;presenceStripSignature="";renderPresenceStrip();};
       row.append(chip);
       if(expanded){
