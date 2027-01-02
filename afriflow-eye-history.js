@@ -10,19 +10,33 @@
   var CSS = [
     /* .af-home-tools est en pointer-events:none : réactiver le bouton,
        sinon le clic traverse et rien ne s'ouvre. */
-    "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid rgba(16,37,28,.35);",
-    "background:rgba(244,251,242,.92);color:#10251c;display:inline-flex;align-items:center;justify-content:center;",
-    "cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:manipulation;padding:0;",
-    "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(16,37,28,.22)}",
-    "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{background:rgba(13,43,30,.88);color:#fff;border-color:rgba(255,255,255,.45)}",
-    "#afEyeBtn svg{width:24px;height:24px;pointer-events:none;overflow:visible}",
-    /* Clignement naturel : paupière qui se ferme puis s'ouvre, en douceur. */
-    ".af-eye-look{transform-box:fill-box;transform-origin:center;animation:afEyeBlink 4.8s ease-in-out infinite}",
-    "@keyframes afEyeBlink{0%,91%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}97.5%{transform:scaleY(1)}}",
-    "#afEyeBtn.af-eye-blinking .af-eye-look{animation:afEyeBlinkOnce .38s ease-in-out}",
-    "@keyframes afEyeBlinkOnce{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}",
-    "#afEyeBtn.af-eye-closed .af-eye-look{animation:none;transform:scaleY(.08)}",
-    "@media (prefers-reduced-motion:reduce){.af-eye-look,#afEyeBtn.af-eye-blinking .af-eye-look{animation:none}}",
+    /* Contraste forcé : jour encre très foncée sur fond clair (jamais
+       blanc sur clair), nuit encre blanche sur fond foncé. !important
+       car le thème global peignait l'icône en blanc en plein jour. */
+    "#afEyeBtn{--af-eye-lid:#e9f6e6;width:44px;height:44px;min-width:44px;border-radius:50%;border:1.5px solid rgba(11,36,23,.55);",
+    "background:#f2faef!important;color:#0b2417!important;display:inline-flex;align-items:center;justify-content:center;",
+    "cursor:pointer;touch-action:manipulation;padding:0;",
+    "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 16px rgba(16,37,28,.28)}",
+    "html[data-theme='dark'] #afEyeBtn,body.afv-night #afEyeBtn{--af-eye-lid:#123626;background:#0d2b1e!important;color:#fff!important;border-color:rgba(255,255,255,.55)}",
+    "#afEyeBtn svg{width:28px;height:28px;pointer-events:none;overflow:visible;color:inherit}",
+    "#afEyeBtn svg .af-eye-stroke{stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
+    "#afEyeBtn svg .af-eye-iris{stroke:currentColor;fill:currentColor;fill-opacity:.18;stroke-width:1.9}",
+    "#afEyeBtn svg .af-eye-pupil{fill:currentColor;stroke:none}",
+    /* Paupière + cils : la paupière descend et couvre l'œil vers le bas,
+       cils attachés à son bord, pointant vers le bas. Ouvert : paupière
+       relevée hors de l'œil. Fermé (non-admin ou clignement) : paupière
+       baissée, courbe fermée et cils bien lisibles, pas un simple trait. */
+    /* Ouvert : paupière relevée mais cils du haut bien visibles, pendant
+       au-dessus de l'œil. Clignement/fermé : tout descend couvrir l'œil. */
+    ".af-eye-lid{transform:translateY(-11px);animation:afEyeBlink 4.8s ease-in-out infinite}",
+    ".af-eye-lid-fill{fill:var(--af-eye-lid);stroke:none}",
+    "#afEyeBtn svg .af-eye-lashes{stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}",
+    "#afEyeBtn svg .af-eye-lid-edge{stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}",
+    "@keyframes afEyeBlink{0%,90%,100%{transform:translateY(-11px)}94%{transform:translateY(0)}97%{transform:translateY(-11px)}}",
+    "#afEyeBtn.af-eye-blinking .af-eye-lid{animation:afEyeBlinkOnce .42s ease-in-out}",
+    "@keyframes afEyeBlinkOnce{0%,100%{transform:translateY(-11px)}45%,60%{transform:translateY(0)}}",
+    "#afEyeBtn.af-eye-closed .af-eye-lid{animation:none;transform:translateY(0)}",
+    "@media (prefers-reduced-motion:reduce){.af-eye-lid,#afEyeBtn.af-eye-blinking .af-eye-lid{animation:none}#afEyeBtn.af-eye-closed .af-eye-lid{transform:translateY(0)}}",
     "#afEyeBtn:focus-visible{outline:3px solid #f7a102;outline-offset:2px}",
     "#afEyeDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(82dvh,760px);",
     "background:#f4fbf2;color:#10251c;box-shadow:0 24px 70px rgba(0,0,0,.45)}",
@@ -78,10 +92,15 @@
   function isAdmin() { return window.USER_ROLE === "admin"; }
   function applyEyeState() {
     if (!eyeBtn) return;
-    eyeBtn.classList.toggle("af-eye-closed", !isAdmin());
+    /* Animation identique pour tout le monde : admin et non-admin
+       clignent pareil. L'œil ne se ferme que si un non-admin clique
+       (voir le clic), le temps du message. */
     eyeBtn.setAttribute("aria-label", isAdmin()
       ? "Historique des connexions"
       : "Historique des connexions réservé aux administrateurs");
+  }
+  function resumeBlink() {
+    if (eyeBtn) eyeBtn.classList.remove("af-eye-closed");
   }
 
   function render() {
@@ -198,7 +217,7 @@
     head.appendChild(el("h2", null, "Historique des connexions"));
     var close = el("button", "af-eye-close", "×");
     close.type = "button"; close.setAttribute("aria-label", "Fermer");
-    close.addEventListener("click", function () { try { dialog.close(); } catch (e) { dialog.removeAttribute("open"); } });
+    close.addEventListener("click", function () { try { dialog.close(); } catch (e) { dialog.removeAttribute("open"); } resumeBlink(); });
     head.appendChild(close);
     dialog.appendChild(head);
     statusBox = el("div", "af-eye-sub", "");
@@ -216,8 +235,9 @@
     listBox = el("div", "af-eye-list");
     dialog.appendChild(listBox);
     dialog.addEventListener("click", function (e) {
-      if (e.target === dialog) { try { dialog.close(); } catch (err) { dialog.removeAttribute("open"); } }
+      if (e.target === dialog) { try { dialog.close(); } catch (err) { dialog.removeAttribute("open"); } resumeBlink(); }
     });
+    dialog.addEventListener("close", resumeBlink);
     document.body.appendChild(dialog);
   }
 
@@ -229,18 +249,37 @@
     btn.id = "afEyeBtn"; btn.type = "button";
     btn.setAttribute("aria-label", "Historique des connexions");
     btn.title = "Historique des connexions";
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<g class="af-eye-look">' +
-      '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
-      '<circle cx="12" cy="12" r="3.2"/></g></svg>';
+    /* Œil ouvert : amande + iris. Paupière (groupe .af-eye-lid, découpée
+       par l'amande) : surface qui descend couvrir l'œil, bord courbé
+       vers le bas et 5 cils pointant vers le bas, attachés au bord. */
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<defs><clipPath id="afEyeClip"><path d="M1.8 12C6 5 18 5 22.2 12C18 19 6 19 1.8 12Z"/></clipPath></defs>' +
+      '<path class="af-eye-stroke" d="M1.8 12C6 5 18 5 22.2 12C18 19 6 19 1.8 12Z"/>' +
+      '<circle class="af-eye-iris" cx="12" cy="12" r="3.4"/>' +
+      '<circle class="af-eye-pupil" cx="12" cy="12" r="1.35"/>' +
+      /* Seule la surface de la paupière est découpée par l'amande ;
+         bord et cils restent libres pour se sentir, même œil ouvert. */
+      '<g class="af-eye-lid">' +
+      '<path class="af-eye-lid-fill" clip-path="url(#afEyeClip)" d="M0 0H24V8.2Q12 17.2 0 8.2Z"/>' +
+      /* Œil fermé courbé vers le bas, cils courbés vers le bas */
+      '<path class="af-eye-lid-edge" d="M1.8 9Q12 17.6 22.2 9"/>' +
+      '<path class="af-eye-lashes" d="M4.2 10.7Q2.9 13 2.4 15.2M6.8 12.3Q5.7 15 5.2 17.2M9.4 13.4Q8.7 16.2 8.5 18.4M12 13.9Q12 16.8 12 19.2M14.6 13.4Q15.3 16.2 15.5 18.4M17.2 12.3Q18.3 15 18.8 17.2M19.8 10.7Q21.1 13 21.6 15.2"/>' +
+      '</g></svg>';
     btn.addEventListener("click", function () {
-      /* Clignement au clic, puis panneau toujours visible : chargement
-         ou erreur s'affichent dedans, jamais un clic sans réponse. */
-      btn.classList.remove("af-eye-blinking");
-      void btn.offsetWidth;
-      btn.classList.add("af-eye-blinking");
-      setTimeout(function () { btn.classList.remove("af-eye-blinking"); }, 420);
+      if (!isAdmin()) {
+        /* Non-admin : l'animation s'arrête pour lui, l'œil se ferme
+           (paupière + cils du haut courbés vers le bas) et le message
+           sort. À la fermeture du message, le clignement reprend. */
+        btn.classList.remove("af-eye-blinking");
+        btn.classList.add("af-eye-closed");
+      } else {
+        /* Admin : clignement au clic, puis historique. */
+        btn.classList.remove("af-eye-closed");
+        btn.classList.remove("af-eye-blinking");
+        void btn.offsetWidth;
+        btn.classList.add("af-eye-blinking");
+        setTimeout(function () { btn.classList.remove("af-eye-blinking"); }, 480);
+      }
       if (!dialog) buildDialog();
       try {
         if (!dialog.open && typeof dialog.showModal === "function") dialog.showModal();
