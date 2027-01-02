@@ -13,6 +13,14 @@ assert.match(visio,/am-absent-chip/);
 assert.match(visio,/am-presence-row/);
 assert.match(visio,/touchez un absent/);
 assert.match(visio,/Détail ▾/);
+// Photo 08:19: two-row chip grid, round avatar restored, full name wraps,
+// Masquer on its own visible row, compact detail, single tile keeps ratio.
+assert.match(visio,/\.am-absent-chip\{display:grid;grid-template-columns:40px minmax\(0,1fr\) auto/);
+assert.match(visio,/#am-presence \.am-chip-face\{grid-row:1\/3;width:40px;height:40px;border-radius:50%/);
+assert.match(visio,/\.am-chip-name\{grid-column:2;grid-row:1;white-space:normal/);
+assert.match(visio,/\.am-chip-more\{grid-column:3;grid-row:2/);
+assert.match(visio,/\.am-presence-row\{overflow:visible\}/);
+assert.match(visio,/section\[data-columns="1"\]\{grid-auto-rows:auto;align-content:start\}/);
 assert.match(visio,/strip\.replaceChildren\(row,\.\.\.\(detail\?\[detail\]:\[\]\)\)/);
 assert.match(visio,/detail\.scrollIntoView/);
 // Contrast pass: near-solid text surfaces, deep ink in light theme,

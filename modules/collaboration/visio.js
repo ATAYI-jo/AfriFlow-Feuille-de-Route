@@ -558,6 +558,29 @@ async function open({meeting,visio,serverNow,record},account){
   .am-absent-chip .am-chip-state,.am-absent-chip .am-chip-late,.am-absent-chip .am-chip-more{flex:none}
   .am-presence-detail{max-width:100%;box-sizing:border-box;flex-wrap:wrap}
   .am-presence-detail .am-detail-text{min-width:min(220px,100%)}
+
+  /* Photo 08:19: Masquer wrapped onto a second line that overflow-y:hidden
+     clipped, the generic span rule squared the round avatar, and the long
+     name was truncated. Chip becomes a two-row grid: round face spanning
+     both rows, full name wrapping, state top-right, late + Masquer/Détail
+     fully visible on the second row. */
+  .am-presence-row{overflow:visible}
+  .am-absent-chip{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:9px;row-gap:3px;align-items:center;border-radius:18px;padding:7px 11px 7px 7px;min-height:58px}
+  #am-presence .am-chip-face{grid-row:1/3;width:40px;height:40px;border-radius:50%;overflow:hidden}
+  #am-presence .am-chip-face img{border-radius:50%;object-position:50% 22%}
+  .am-absent-chip .am-chip-name{grid-column:2;grid-row:1;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.18;font-size:14px;overflow-wrap:anywhere}
+  .am-absent-chip .am-chip-state{grid-column:3;grid-row:1;justify-self:end}
+  .am-absent-chip .am-chip-late{grid-column:2;grid-row:2}
+  .am-absent-chip .am-chip-more{grid-column:3;grid-row:2;justify-self:end;white-space:nowrap}
+  /* Compact detail: same words, far less screen height. */
+  .am-presence-detail{margin-top:6px;padding:9px 11px;font-size:14px;line-height:1.35}
+  .am-presence-detail b{font-size:14.5px}
+  .am-presence-detail button{min-height:40px;padding:7px 15px}
+  /* Single tile must keep its ratio instead of stretching full height,
+     and its avatar sits centred, not small near the top. */
+  section[data-columns="1"]{grid-auto-rows:auto;align-content:start}
+  section[data-columns="1"] article{aspect-ratio:4/5;max-height:100%}
+  article:not(.am-absent):not(:has(video)) .initials{width:76px;height:76px;top:50%}
   </style>
   <main><header><picture class="am-globe"><source media="(prefers-reduced-motion:no-preference)" srcset="./afriflow-accueil-anime.webp?v=pause3"><img src="./logo.svg?v=2" alt=""></picture><b class="am-name" aria-label="AfriMeet by AfriFlow">Afri<i>Meet</i><small>by AfriFlow</small></b><strong></strong><small id="count"></small><small id="time"></small><small id="am-share-live" role="status" hidden>● Partage d’écran actif</small><button type="button" id="am-theme-toggle" aria-label="Changer le thème"></button><button id="leave">Quitter</button></header>
   <div id="am-presence" role="region" aria-label="Présences et absences" hidden></div><div class="am-stage"><section aria-label="Participants connectés"></section><aside id="am-chat-panel" hidden><div class="am-chat-title"><b>Discussion</b><button id="am-chat-close" type="button" aria-label="Fermer la discussion">×</button></div><div role="log"></div><form><input aria-label="Message" maxlength="500" required placeholder="Écrire au groupe"><button>Envoyer</button></form></aside></div><div id="poll" hidden aria-live="polite"></div>
