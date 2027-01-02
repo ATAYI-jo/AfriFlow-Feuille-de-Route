@@ -106,17 +106,63 @@
   var dialog = null, listBox = null, statusBox = null, searchBox = null, rows = [];
   var eyeBtn = null, toolsBox = null;
   function isAdmin() { return window.USER_ROLE === "admin"; }
+  /* Fermeture définitive non-admin (demande Ayikoe) : dès le premier
+     clic sur l'historique, l'œil se ferme pour lui et ne se rouvre
+     plus — ni après la croix, ni en ressortant, ni après rechargement.
+     Persisté par compte (e-mail connecté) sur l'appareil ; repli
+     appareil si l'e-mail n'est pas encore connu au clic. */
+  function eyeClosedKey() {
+    var email = String(window.loggedUserEmail || "").trim().toLowerCase();
+    return "af_eye_closed_forever:" + (email || "appareil");
+  }
+  function eyeClosedForever() {
+    try {
+      if (localStorage.getItem(eyeClosedKey()) === "1") return true;
+      /* Clic fait avant que l'e-mail soit connu : le repli appareil
+         vaut pour ce compte une fois l'e-mail arrivé. */
+      if (window.loggedUserEmail &&
+          localStorage.getItem("af_eye_closed_forever:appareil") === "1") {
+        /* Rattacher au compte et effacer le repli, pour ne pas
+           fermer l'œil d'un autre compte sur le même appareil. */
+        localStorage.setItem(eyeClosedKey(), "1");
+        localStorage.removeItem("af_eye_closed_forever:appareil");
+        return true;
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+  function closeEyeForever() {
+    try { localStorage.setItem(eyeClosedKey(), "1"); } catch (e) {}
+    if (eyeBtn) {
+      eyeBtn.classList.remove("af-eye-blinking");
+      eyeBtn.classList.add("af-eye-closed");
+    }
+  }
   function applyEyeState() {
     if (!eyeBtn) return;
-    /* Animation identique pour tout le monde : admin et non-admin
-       clignent pareil. L'œil ne se ferme que si un non-admin clique
-       (voir le clic), le temps du message. */
+    /* Animation identique pour tout le monde au départ. Admin :
+       inchangé, cligne toujours. Non-admin ayant déjà cliqué une
+       fois : œil fermé définitivement, plus aucune animation. */
+    if (!isAdmin() && eyeClosedForever()) {
+      eyeBtn.classList.remove("af-eye-blinking");
+      eyeBtn.classList.add("af-eye-closed");
+    } else if (isAdmin()) {
+      eyeBtn.classList.remove("af-eye-closed");
+    }
     eyeBtn.setAttribute("aria-label", isAdmin()
       ? "Historique des connexions"
       : "Historique des connexions réservé aux administrateurs");
   }
   function resumeBlink() {
-    if (eyeBtn) eyeBtn.classList.remove("af-eye-closed");
+    /* Fermer le panneau (croix, extérieur) ne rouvre plus l'œil
+       d'un non-admin ayant cliqué : fermeture définitive. */
+    if (!eyeBtn) return;
+    if (!isAdmin() && eyeClosedForever()) {
+      eyeBtn.classList.remove("af-eye-blinking");
+      eyeBtn.classList.add("af-eye-closed");
+      return;
+    }
+    eyeBtn.classList.remove("af-eye-closed");
   }
 
   function render() {
@@ -279,11 +325,11 @@
       '</g></svg>';
     btn.addEventListener("click", function () {
       if (!isAdmin()) {
-        /* Non-admin : l'animation s'arrête pour lui, l'œil se ferme
-           (courbure vers le bas + 3 cils vers le bas) et le message
-           sort. À la fermeture du message, le clignement reprend. */
-        btn.classList.remove("af-eye-blinking");
-        btn.classList.add("af-eye-closed");
+        /* Non-admin : l'œil se ferme définitivement pour lui
+           (courbure vers le bas + 3 cils vers le bas), le message
+           sort, et il ne se rouvrira plus, même après la croix
+           ou un rechargement. */
+        closeEyeForever();
       } else {
         /* Admin : clignement au clic, puis historique. */
         btn.classList.remove("af-eye-closed");

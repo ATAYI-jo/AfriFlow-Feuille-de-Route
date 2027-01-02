@@ -15,7 +15,7 @@ assert.doesNotMatch(eye,/stroke-width:2\.[0-9]/,'pas de trait gras');
 assert.doesNotMatch(eye,/af-eye-lid|af-eye-lashes/,'plus de frange/paupière');
 // Même animation tous, fermeture au clic non-admin + message
 assert.doesNotMatch(eye,/classList\.toggle\("af-eye-closed", !isAdmin\(\)\)/,'pas fermé permanent');
-assert.match(eye,/if \(!isAdmin\(\)\) \{[^}]*classList\.add\("af-eye-closed"\)/s,'clic non-admin ferme');
+assert.match(eye,/if \(!isAdmin\(\)\) \{[\s\S]*?closeEyeForever\(\)/,'clic non-admin ferme définitivement');
 assert.match(eye,/Seuls les administrateurs peuvent visualiser les historiques/,'message');
 assert.match(eye,/background:#f2faef!important;color:#0b2417!important/,'contraste jour');
 console.log('eye-drawing OK');
