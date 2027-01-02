@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.10";
+import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
 // Private identity vault: birth date -> owner profile field only;
 // passport -> AES-GCM ciphertext, decryptable only here for owner/admin.
 // Values are never logged and never returned except on an audited read.
@@ -40,6 +41,40 @@ const validDate = (s: unknown): s is string =>
   s <= new Date().toISOString().slice(0, 10);
 const validPassport = (s: unknown): s is string =>
   typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9 -]{4,31}$/.test(s.trim());
+
+
+const normName = (x: unknown) => String(x || "").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/saquadogo/g, "saouadogo")
+  .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+const nameWords = (x: unknown) => new Set(normName(x).split(" ").filter(w => w.length > 2));
+async function dropboxToken() {
+  const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token",
+      refresh_token: Deno.env.get("DROPBOX_REFRESH_TOKEN") || "",
+      client_id: Deno.env.get("DROPBOX_APP_KEY") || "",
+      client_secret: Deno.env.get("DROPBOX_APP_SECRET") || "" }) });
+  if (!r.ok) throw new Error("dropbox_auth");
+  return (await r.json()).access_token as string;
+}
+async function statutsRecords() {
+  const root = (Deno.env.get("DROPBOX_ROOT") || "/AfriFlow").replace(/\/$/, "");
+  const token = await dropboxToken();
+  const r = await fetch("https://content.dropboxapi.com/2/files/download", { method: "POST",
+    headers: { Authorization: "Bearer " + token,
+      "Dropbox-API-Arg": JSON.stringify({ path: root + "/Messagerie/SENI Yizoumi/1_Statuts_AFRILOV_1.pdf" }) } });
+  if (!r.ok) throw new Error("dropbox_download");
+  const pdf = await getDocumentProxy(new Uint8Array(await r.arrayBuffer()));
+  const { text } = await extractText(pdf, { mergePages: true });
+  const flat = String(text).replace(/\s+/g, " ");
+  const re = /(?:Monsieur|Madame)\s+(.+?),\s+demeurant.*?n[ée]e?\s+le\s+(\d{2})\/(\d{2})\/(\d{4}).*?titulaire\s+(?:du\s+)?(?:passeport|de la CNIB)\s+N°\s*([A-Za-z0-9]+)/g;
+  const out: { name: string; birth_date: string; passport: string }[] = [];
+  for (const m of flat.matchAll(re)) {
+    if (m[1].length > 60) continue;
+    out.push({ name: m[1].trim(), birth_date: `${m[4]}-${m[3]}-${m[2]}`, passport: m[5] });
+  }
+  return out;
+}
 
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return reply({});
@@ -96,6 +131,44 @@ Deno.serve(async req => {
       imported++;
     }
     return reply({ imported, skipped, conflicts });
+  }
+
+  if (body.action === "import_statuts") {
+    if (!admin) return reply({ error: "forbidden" }, 403);
+    let records;
+    try { records = await statutsRecords(); }
+    catch { return reply({ error: "statuts_unavailable" }, 502); }
+    const { data: profiles } = await service.from("afriflow_profiles")
+      .select("user_id,first_name,last_name,birth_date");
+    let imported = 0, skipped = 0, conflicts = 0;
+    const unmatched: string[] = [];
+    for (const rec of records) {
+      const words = nameWords(rec.name);
+      const candidates = (profiles || []).filter((pr: Record<string, unknown>) => {
+        const cand = nameWords(`${pr.last_name || ""} ${pr.first_name || ""}`);
+        return cand.size >= 2 && ([...cand].every(w => words.has(w)) ||
+          [...words].every(w => cand.has(w)));
+      });
+      if (candidates.length !== 1 || !validDate(rec.birth_date) || !validPassport(rec.passport)) {
+        skipped++; unmatched.push(rec.name); continue;
+      }
+      const profile = candidates[0];
+      if (profile.birth_date && profile.birth_date !== rec.birth_date) {
+        conflicts++; unmatched.push(rec.name); continue;
+      }
+      const sealed = await seal(profile.user_id, rec.passport.trim().toUpperCase());
+      const { error } = await service.from("afriflow_private_identity").upsert(
+        { owner_id: profile.user_id, ...sealed, key_version: 1, source: "statuts",
+          updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: "owner_id" });
+      if (error) { skipped++; unmatched.push(rec.name); continue; }
+      if (!profile.birth_date)
+        await service.from("afriflow_profiles").update({ birth_date: rec.birth_date })
+          .eq("user_id", profile.user_id);
+      await service.from("afriflow_private_identity_audit").insert(
+        { owner_id: profile.user_id, actor_id: user.id, action: "import" });
+      imported++;
+    }
+    return reply({ parsed: records.length, imported, skipped, conflicts, unmatched });
   }
   return reply({ error: "action" }, 400);
 });

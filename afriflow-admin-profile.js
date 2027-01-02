@@ -185,7 +185,7 @@
     return LIVE.owner && LIVE.owner === portraitOwner() && LIVE.name ? LIVE.name : cardIdentity.owner===portraitOwner()&&cardIdentity.name?cardIdentity.name:memberName();
   }
   function normName(x) {
-    return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    return String(x || "").replace(/saquadogo/gi,"saouadogo").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
   }
   function nameWords(x) {
@@ -688,7 +688,7 @@
     return '<div class="afv2-tiles" aria-label="Ma participation en un coup d’œil">' +
       '<div class="afv2-tile hero"><span class="t-label">Mes parts</span><span class="t-value">' +
       (mine ? mine.parts : "—") + '</span><span class="t-sub">' +
-      (mine ? "<b>" + fmtPct(mine.pct) + "&nbsp;%</b> du capital<br>" + fmtFCFA(mine.amount) + " FCFA souscrits"
+      (mine ? "parts libérées sur <b>17 souscrites</b><br>Reste à libérer : <b>" + Math.max(0,17-mine.parts) + "</b> · " + fmtFCFA(mine.amount) + " FCFA libérés"
             : (registryIsReady() ? "Participation non retrouvée" : "Registre indisponible")) + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Statut</span>' +
       '<span class="t-value"><span class="afv2-dot"></span>Approuvé</span>' +
@@ -696,7 +696,7 @@
       '<div class="afv2-tile"><span class="t-label">Capital total</span>' +
       '<span class="t-value">' + (capital ? capital.totalParts + ' parts' : '—') + '</span>' +
       '<span class="t-sub">' + (capital
-        ? fmtFCFA(capital.totalAmount) + ' FCFA souscrits. ' + statementLabel(capital.sourceDate) + '.'
+        ? fmtFCFA(capital.totalAmount) + ' FCFA libérés (170 parts souscrites au total). ' + statementLabel(capital.sourceDate) + '.'
         : 'Chiffres disponibles après consultation du registre privé.') + '</span></div>' +
       '<div class="afv2-tile"><span class="t-label">Prochain dividende · Assemblée</span>' +
       '<span class="t-value long"><span class="afv2-dot amber"></span>En formalisation</span>' +
@@ -739,10 +739,12 @@
       (mine
         ? '<div class="afv2-big"><span class="n">' + mine.parts + '</span><span class="pct">parts · ' + fmtPct(mine.pct) + '&nbsp;% du capital</span></div>' +
           '<div class="afv2-bar" role="img" aria-label="' + fmtPct(mine.pct) + ' pour cent du capital"><i style="width:' + mine.pct.toFixed(1) + '%"></i></div>' +
-          '<p class="afv2-desc">' + statementLabel(mine.sourceDate) + ' : ' + mine.totalParts + ' parts, soit ' + fmtFCFA(mine.totalAmount) + ' FCFA souscrits.</p>' +
-          '<dl class="afv2-dl"><div><dt>Nombre de parts</dt><dd>' + mine.parts + ' parts</dd></div>' +
-          '<div><dt>Part du capital</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
-          '<div><dt>Montant souscrit</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
+          '<p class="afv2-desc">' + statementLabel(mine.sourceDate) + ' : ' + mine.totalParts + ' parts libérées au total, soit ' + fmtFCFA(mine.totalAmount) + ' FCFA libérés. Source provisoire : état financier Dropbox (37 parts libérées) ; souscription selon le règlement : 17 parts par associé, 170 au total. À confirmer tant que statuts et règlement ne sont pas harmonisés.</p>' +
+          '<dl class="afv2-dl"><div><dt>Parts souscrites</dt><dd>17 parts</dd></div>' +
+          '<div><dt>Parts libérées</dt><dd>' + mine.parts + ' parts</dd></div>' +
+          '<div><dt>Reste à libérer</dt><dd>' + Math.max(0,17-mine.parts) + ' parts</dd></div>' +
+          '<div><dt>Part des parts libérées</dt><dd>' + fmtPct(mine.pct) + '&nbsp;%</dd></div>' +
+          '<div><dt>Montant libéré</dt><dd>' + fmtFCFA(mine.amount) + ' FCFA</dd></div>' +
           '<div><dt>Statut</dt><dd>Administrateur approuvé</dd></div></dl>'
         : emptyHTML(registryIsReady() ? "Participation non retrouvée" : "Registre indisponible",
             registryIsReady() ? "Aucune ligne du registre n’a pu être rattachée sans ambiguïté à votre profil."
