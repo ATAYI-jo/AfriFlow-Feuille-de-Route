@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const r=path.join(__dirname,'..');
+const snow=fs.readFileSync(path.join(r,'afriflow-snow.js'),'utf8');
+const eye=fs.readFileSync(path.join(r,'afriflow-eye-history.js'),'utf8');
+const idx=fs.readFileSync(path.join(r,'index.html'),'utf8');
+new Function(snow);new Function(eye);
+assert.match(snow,/Défilement vertical franc/);
+assert.match(idx,/#view-home\{touch-action:pan-y/);
+assert.match(eye,/left:50%;top:50%;transform:translate\(-50%,-50%\)/,'panneau centré');
+assert.match(eye,/af-eye-closed \.af-eye-look\{animation:none;transform:scaleY\(\.08\)\}/,'non-admin œil fermé permanent');
+assert.match(eye,/Seuls les administrateurs peuvent visualiser les historiques\./);
+assert.match(eye,/if \(!isAdmin\(\)\) \{[\s\S]*?return;\s*\}/,'non-admin: aucun appel historique');
+console.log('home-scroll-eye-admin OK');

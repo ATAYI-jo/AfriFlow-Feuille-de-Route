@@ -827,10 +827,17 @@
       return;
     }
     if(touch!==stroke.touch) return;
-    if(stroke.active && stroke.ball && e.type==='touchmove' && e.cancelable) e.preventDefault();
     const dx=Math.abs(p.x-stroke.start.x),dy=Math.abs(p.y-stroke.start.y);
     if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
       if(touch && dy>dx*1.25 && stroke.stackIndex<0) {stroke=null;armBall(false);return;}
+    }
+    // Défilement vertical franc : toujours prioritaire sur la neige,
+    // même parti sur une boule libre ou après un début horizontal.
+    if(touch && stroke.stackIndex<0 && dy>14 && dy>dx*1.25) {
+      if(stroke.ball){stroke.ball.releaseX=stroke.ball.tx;stroke.ball.vx=stroke.ball.vy=0;}
+      stroke=null;armBall(false);return;
+    }
+    if(!stroke.active && max(dx,dy)>=(touch?6:4)) {
       stroke.active=true;
       if(stroke.stackIndex>=0) detachStack(stroke.stack,stroke.stackIndex);
     }

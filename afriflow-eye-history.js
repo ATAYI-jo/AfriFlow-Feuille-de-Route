@@ -20,11 +20,12 @@
     "@keyframes afEyeBlink{0%,91%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}97.5%{transform:scaleY(1)}}",
     "#afEyeBtn.af-eye-blinking .af-eye-look{animation:afEyeBlinkOnce .38s ease-in-out}",
     "@keyframes afEyeBlinkOnce{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}",
+    "#afEyeBtn.af-eye-closed .af-eye-look{animation:none;transform:scaleY(.08)}",
     "@media (prefers-reduced-motion:reduce){.af-eye-look,#afEyeBtn.af-eye-blinking .af-eye-look{animation:none}}",
     "#afEyeBtn:focus-visible{outline:3px solid #f7a102;outline-offset:2px}",
     "#afEyeDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(82dvh,760px);",
     "background:#f4fbf2;color:#10251c;box-shadow:0 24px 70px rgba(0,0,0,.45)}",
-    "#afEyeDialog[open]{display:block;position:fixed;inset:0;margin:auto;height:fit-content;z-index:100001}",
+    "#afEyeDialog[open]{display:block;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;height:fit-content;z-index:100001}",
     "#afEyeDialog::backdrop{background:rgba(4,26,17,.55);backdrop-filter:blur(3px)}",
     "html[data-theme='dark'] #afEyeDialog,body.afv-night #afEyeDialog{background:#0d2b1e;color:#f2fff5}",
     ".af-eye-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}",
@@ -72,6 +73,15 @@
   }
 
   var dialog = null, listBox = null, statusBox = null, searchBox = null, rows = [];
+  var eyeBtn = null, toolsBox = null;
+  function isAdmin() { return window.USER_ROLE === "admin"; }
+  function applyEyeState() {
+    if (!eyeBtn) return;
+    eyeBtn.classList.toggle("af-eye-closed", !isAdmin());
+    eyeBtn.setAttribute("aria-label", isAdmin()
+      ? "Historique des connexions"
+      : "Historique des connexions réservé aux administrateurs");
+  }
 
   function render() {
     var q = (searchBox.value || "").trim().toLowerCase();
@@ -125,6 +135,13 @@
   }
 
   async function load() {
+    if (!isAdmin()) {
+      statusBox.textContent = "Seuls les administrateurs peuvent visualiser les historiques.";
+      if (toolsBox) toolsBox.style.display = "none";
+      listBox.textContent = "";
+      return;
+    }
+    if (toolsBox) toolsBox.style.display = "";
     statusBox.textContent = "Chargement de l’historique…";
     listBox.textContent = "";
     var sb = window.__sb;
@@ -185,7 +202,7 @@
     dialog.appendChild(head);
     statusBox = el("div", "af-eye-sub", "");
     dialog.appendChild(statusBox);
-    var tools = el("div", "af-eye-tools");
+    var tools = el("div", "af-eye-tools"); toolsBox = tools;
     searchBox = el("input");
     searchBox.type = "search"; searchBox.placeholder = "Rechercher un nom";
     searchBox.setAttribute("aria-label", "Rechercher un nom");
@@ -233,6 +250,9 @@
       load();
     });
     tools.appendChild(btn);
+    eyeBtn = btn;
+    applyEyeState();
+    setInterval(applyEyeState, 1000);
     return true;
   }
 

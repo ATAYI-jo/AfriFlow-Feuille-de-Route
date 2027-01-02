@@ -3069,8 +3069,12 @@ if ('serviceWorker' in navigator) {
 #side.on ~ #afWinter{visibility:hidden!important}
 :root[style*="--af-bottom-shift"] :is(#afWinter,#aiBtn,#memberHub){translate:0 var(--af-bottom-shift,0px)}
 </style>
-<script defer src="./afriflow-snow.js?v=bf2284743550dde0"></script>
+<style>/* Accueil : défilement vertical natif prioritaire */
+#view-home{touch-action:pan-y;overscroll-behavior-y:auto}
+#view-home img{-webkit-user-drag:none}
+</style>
+<script defer src="./afriflow-snow.js?v=c3529ecac5ca68e4"></script>
 <script defer src="./afriflow-pull-refresh.js?v=4898dd2057bb663d"></script>
-<script defer src="./afriflow-eye-history.js?v=592758057b8a93e0"></script>
+<script defer src="./afriflow-eye-history.js?v=ae4a035a5bfbb92a"></script>
 </body>
 </html>
