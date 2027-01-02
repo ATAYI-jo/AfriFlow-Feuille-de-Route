@@ -244,6 +244,8 @@
     identitySig = ""; refreshIdentity();
     document.querySelectorAll("#profileMain .afv2-tiles").forEach(function (el) { el.outerHTML = tilesHTML(); });
     document.querySelectorAll('#profileMain [data-afv-panel="parts"]').forEach(function (el) { el.innerHTML = panelHTML("parts"); });
+    document.querySelectorAll('#profileMain [data-afv-panel="overview"]').forEach(function (el) { el.innerHTML = panelHTML("overview"); });
+    document.querySelectorAll('#profileMain .afv-hero').forEach(function (el) { el.outerHTML = profileHeroHTML(); });
   }
   function clearRegistry() {
     registryRun++; registryNext = 0; registryOwner = "";
@@ -776,9 +778,29 @@
       '<small>Le capital libéré n’est pas un solde : aucun solde réel n’est affiché sans source.</small></div>' +
       '</dl></section></div>';
   }
+  function chartsOrStatusHTML(mine) {
+    if (mine) return participationChartsHTML(mine);
+    var ready = registryIsReady();
+    return '<div class="afv-charts"><section class="afv-chart-card afv-chart-wide" aria-label="Graphiques de participation">' +
+      '<h4>' + icon("pie", 19) + 'Ma participation en graphiques</h4>' +
+      '<p class="afv-chart-note">' + (ready
+        ? 'Aucune ligne du registre n’a pu être rattachée sans ambiguïté à votre profil : les graphiques s’afficheront dès l’appariement confirmé. Souscription selon le règlement : 17 parts.'
+        : 'Chargement du registre des parts… Les graphiques (souscrit 17, libéré, reste à libérer) s’afficheront ici dès que le registre répond. Si ce message reste, le registre privé est indisponible pour le moment.') +
+      '</p></section></div>';
+  }
+  function profileHeroHTML() {
+    var mine = myParts(), poste = memberPoste();
+    return '<section class="afv-hero" aria-label="Mon profil AfriFlow">' +
+      '<div class="afv-hero-main"><span class="afv-hero-kicker">Profil AfriFlow · Espace actionnaire</span>' +
+      '<h2>' + esc(displayName()) + '</h2>' +
+      '<p>' + esc(poste ? poste.poste : "Membre AfriFlow") + '</p>' +
+      '<div class="afv-hero-badges"><span>Administrateur approuvé</span>' +
+      '<span>' + (mine ? mine.parts + ' parts libérées / 17 souscrites' : 'Participation en cours de chargement') + '</span></div></div>' +
+      '<svg class="afv-hero-curve" viewBox="0 0 320 120" aria-hidden="true"><path class="c1" d="M0 96 C60 92 84 44 140 52 S238 88 320 28"/><path class="c2" d="M0 108 C70 104 110 70 168 76 S262 104 320 58"/><circle cx="140" cy="52" r="5"/><circle cx="320" cy="28" r="5"/></svg></section>';
+  }
   function panelHTML(id) {
     var mine = myParts();
-    if (id === "overview") return tilesHTML() +
+    if (id === "overview") return tilesHTML() + chartsOrStatusHTML(mine) +
       '<section class="afv2-card2">' + headHTML("Ma participation AfriFlow",
         "Tout ce qui concerne ta place d’actionnaire, au même endroit, dans ton Profil uniquement.") +
       '<div class="afv2-rows">' +
@@ -885,7 +907,7 @@
     main.classList.add("afv-main");
     var shell = document.createElement("div");
     shell.className = "afv2-shell";
-    shell.innerHTML = memberCardHTML() +
+    shell.innerHTML = profileHeroHTML() + memberCardHTML() +
       '<div class="afv2-layout"><nav class="afv2-subnav" aria-label="Sections du profil">' +
       SUBS.map(function (x) {
         return '<button type="button" data-afv-sub="' + x[0] + '" aria-current="false">' +
@@ -1592,6 +1614,36 @@
       });
     }
     decorateShareholderDesign();
+    injectShareholderCharts();
+  }
+  /* Actionnaire approuvé non-admin : carte graphiques dans son Profil,
+     depuis sa seule ligne privée de participation (jamais le registre
+     complet, réservé admin). Visible dès l'ouverture du Profil. */
+  var shareholderChartsOwner = "", shareholderChartsBusy = false;
+  async function injectShareholderCharts() {
+    if (!canUseShareholderDesign() || shareholderChartsBusy) return;
+    var host = document.getElementById("profileMain");
+    if (!host) return;
+    var email = portraitOwner();
+    var existing = host.querySelector("[data-afv-shareholder-charts]");
+    if (existing && shareholderChartsOwner === email) return;
+    if (existing) existing.remove();
+    shareholderChartsBusy = true;
+    try {
+      var session = await verifiedPortraitSession();
+      if (!session || portraitOwner() !== email || !canUseShareholderDesign()) return;
+      var res = await session.client.from("afriflow_private_participation")
+        .select("shares,subscription_xof,total_shares,total_capital_xof,source_date")
+        .eq("owner_id", session.id).maybeSingle();
+      if (portraitOwner() !== email || !host.isConnected) return;
+      var mine = (!res.error && res.data) ? statementData(res.data) : null;
+      var box = document.createElement("div");
+      box.setAttribute("data-afv-shareholder-charts", "");
+      box.innerHTML = chartsOrStatusHTML(mine);
+      host.prepend(box);
+      shareholderChartsOwner = email;
+    } catch (e) { /* profil de base inchangé si lecture impossible */ }
+    finally { shareholderChartsBusy = false; }
   }
   window.addEventListener("afriflow:verified-role", refreshShareholderDesign);
   var oldShareholderLogout = window.logout;
