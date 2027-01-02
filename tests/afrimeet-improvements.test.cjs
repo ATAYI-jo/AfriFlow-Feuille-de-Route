@@ -35,6 +35,15 @@ assert.equal(version,crypto.createHash('sha256').update(visio).digest('hex').sli
 console.log('AfriMeet improvements verified.');
 // iPhone: minimal direct capture on iOS 27, image presentation fallback below it.
 assert.match(visio,/getDisplayMedia\(\{video:true\}\)/);
-assert.match(visio,/Partager une image/);
-assert.match(visio,/canvas\.captureStream\(5\)/);
+assert.match(visio,/Présenter un contenu/);
+assert.match(visio,/canvas\.captureStream\(fps\)/);
 assert.match(fs.readFileSync('_headers','utf8'),/display-capture=\(self\)/);
+// Older iOS honest presentation fallback: AfriFlow view, image, video, PDF/text.
+assert.match(visio,/Présenter un contenu/);
+assert.match(visio,/Vue AfriFlow actuelle/);
+assert.match(visio,/Ce n’est pas tout l’écran du téléphone/);
+assert.match(visio,/presentVideo/);
+assert.match(visio,/presentPdf/);
+assert.match(visio,/presentText/);
+assert.match(visio,/foreignObject/);
+assert.match(visio,/canvas\.captureStream\(fps\)/);
