@@ -55,7 +55,115 @@ const validPassport = (s: unknown): s is string =>
 const normName = (x: unknown) => String(x || "").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/saquadogo/g, "saouadogo")
   .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-const nameWords = (x: unknown) => new Set(normName(x).split(" ").filter(w => w.length > 2));
+const PARTICLES = new Set(["de", "du", "des", "la", "le", "les", "d"]);
+const nameWords = (x: unknown) => new Set(normName(x).split(" ")
+  .filter(w => w.length >= 2 && !PARTICLES.has(w)));
+// Email local part tokens (prenom.nom@...) are an identity source too, but
+// only ever used with the same uniqueness rules as a written name.
+const emailWords = (x: unknown) => nameWords(String(x || "").split("@")[0].replace(/[._-]+/g, " "));
+type Account = { user_id: string; label: string; email: string; birth_date: string | null;
+  has_identity: boolean; sources: Set<string>[] };
+function editDistance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// Tier 1: exact token-set equality with a known name source.
+// Tier 2: one side fully contained in the other, at least 2 tokens.
+// Anything weaker is only a manual suggestion, never an automatic import.
+function matchTier(words: Set<string>, acc: Account): number {
+  let best = 0;
+  for (const cand of acc.sources) {
+    if (cand.size < 2) continue;
+    const candIn = [...cand].every(w => words.has(w));
+    const wordsIn = [...words].every(w => cand.has(w));
+    if (candIn && wordsIn) return 1;
+    if (candIn || wordsIn) best = Math.max(best, 2);
+  }
+  return best;
+}
+function suggestions(words: Set<string>, accounts: Account[]) {
+  return accounts.map(acc => {
+    let score = 0;
+    for (const cand of acc.sources) for (const w of cand) {
+      if (words.has(w) && w.length >= 4) score += 2;
+      else if (w.length >= 5 && [...words].some(x => x.length >= 5 && editDistance(w, x) <= 1)) score += 1;
+    }
+    return { acc, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 5)
+    .map(x => ({ user_id: x.acc.user_id, label: x.acc.label, email: x.acc.email,
+      has_identity: x.acc.has_identity }));
+}
+async function loadAccounts(service: ReturnType<typeof createClient>): Promise<Account[]> {
+  const [{ data: profiles, error: pErr }, { data: directory }, { data: identities }] =
+    await Promise.all([
+      service.from("afriflow_profiles").select("user_id,first_name,last_name,email,birth_date"),
+      service.from("afriflow_member_directory").select("user_id,first_name,last_name,display_name,email"),
+      service.from("afriflow_private_identity").select("owner_id"),
+    ]);
+  if (pErr) throw new CodedError("db_profiles", 502);
+  const hasIdentity = new Set((identities || []).map((r: Record<string, unknown>) => String(r.owner_id)));
+  const byId = new Map<string, Account>();
+  const ensure = (id: string) => {
+    if (!byId.has(id)) byId.set(id, { user_id: id, label: "", email: "", birth_date: null,
+      has_identity: hasIdentity.has(id), sources: [] });
+    return byId.get(id)!;
+  };
+  for (const pr of profiles || []) {
+    const acc = ensure(String(pr.user_id));
+    acc.birth_date = pr.birth_date || null;
+    if (pr.email) acc.email = String(pr.email);
+    const label = `${pr.first_name || ""} ${pr.last_name || ""}`.trim();
+    if (label) { acc.label = label; acc.sources.push(nameWords(label)); }
+    if (pr.email) acc.sources.push(emailWords(pr.email));
+  }
+  for (const d of directory || []) {
+    const acc = ensure(String(d.user_id));
+    if (!acc.email && d.email) acc.email = String(d.email);
+    const label = String(d.display_name || `${d.first_name || ""} ${d.last_name || ""}`).trim();
+    if (label) { if (!acc.label) acc.label = label; acc.sources.push(nameWords(label)); }
+    const alt = `${d.first_name || ""} ${d.last_name || ""}`.trim();
+    if (alt && alt !== label) acc.sources.push(nameWords(alt));
+    if (d.email) acc.sources.push(emailWords(d.email));
+  }
+  const accounts = [...byId.values()];
+  for (const acc of accounts) if (!acc.label) acc.label = acc.email || "Compte sans nom";
+  return accounts.sort((a, b) => a.label.localeCompare(b.label, "fr"));
+}
+async function importOne(service: ReturnType<typeof createClient>, actorId: string,
+  acc: Account, rec: { birth_date: string; passport: string }, auditAction: string) {
+  if (!validDate(rec.birth_date) || !validPassport(rec.passport)) return "invalid";
+  if (acc.birth_date && acc.birth_date !== rec.birth_date) return "conflict";
+  if (acc.has_identity) {
+    // Never overwrite an existing passport with a different one.
+    const { data: row } = await service.from("afriflow_private_identity")
+      .select("passport_ciphertext,passport_iv").eq("owner_id", acc.user_id).maybeSingle();
+    if (row) {
+      let existing = "";
+      try { existing = await open(acc.user_id, row); } catch { return "conflict"; }
+      if (existing.trim().toUpperCase() !== rec.passport.trim().toUpperCase()) return "conflict";
+    }
+  }
+  const sealed = await seal(acc.user_id, rec.passport.trim().toUpperCase());
+  const { error } = await service.from("afriflow_private_identity").upsert(
+    { owner_id: acc.user_id, ...sealed, key_version: 1, source: "statuts",
+      updated_by: actorId, updated_at: new Date().toISOString() }, { onConflict: "owner_id" });
+  if (error) return "error";
+  if (!acc.birth_date)
+    await service.from("afriflow_profiles").update({ birth_date: rec.birth_date })
+      .eq("user_id", acc.user_id);
+  await service.from("afriflow_private_identity_audit").insert(
+    { owner_id: acc.user_id, actor_id: actorId, action: auditAction });
+  acc.has_identity = true;
+  if (!acc.birth_date) acc.birth_date = rec.birth_date;
+  return "imported";
+}
 async function dropboxToken() {
   const appKey = Deno.env.get("DROPBOX_APP_KEY") || "";
   const refresh = Deno.env.get("DROPBOX_REFRESH_TOKEN") || "";
@@ -163,42 +271,77 @@ async function handle(req: Request) {
     return reply({ imported, skipped, conflicts });
   }
 
-  if (body.action === "import_statuts") {
+  if (body.action === "import_statuts" || body.action === "match_statuts") {
     if (!admin) return reply({ error: "forbidden" }, 403);
+    const dryRun = body.action === "match_statuts";
     const records = await statutsRecords(); // CodedError codes pass through
     if (!records.length) return reply({ error: "statuts_parse_empty", parsed: 0 }, 502);
-    const { data: profiles, error: profilesErr } = await service.from("afriflow_profiles")
-      .select("user_id,first_name,last_name,birth_date");
-    if (profilesErr) return reply({ error: "db_profiles" }, 502);
-    let imported = 0, skipped = 0, conflicts = 0;
-    const unmatched: string[] = [];
+    const accounts = await loadAccounts(service);
+    let imported = 0, skipped = 0, conflicts = 0, matched = 0;
+    const usedOwners = new Set<string>();
+    const unmatched: { name: string; reason: string;
+      candidates: ReturnType<typeof suggestions> }[] = [];
     for (const rec of records) {
       const words = nameWords(rec.name);
-      const candidates = (profiles || []).filter((pr: Record<string, unknown>) => {
-        const cand = nameWords(`${pr.last_name || ""} ${pr.first_name || ""}`);
-        return cand.size >= 2 && ([...cand].every(w => words.has(w)) ||
-          [...words].every(w => cand.has(w)));
-      });
-      if (candidates.length !== 1 || !validDate(rec.birth_date) || !validPassport(rec.passport)) {
-        skipped++; unmatched.push(rec.name); continue;
+      const scored = accounts.map(acc => ({ acc, tier: matchTier(words, acc) }))
+        .filter(x => x.tier > 0);
+      const bestTier = scored.length ? Math.min(...scored.map(x => x.tier)) : 0;
+      const best = scored.filter(x => x.tier === bestTier);
+      if (!best.length || best.length !== 1) {
+        skipped++;
+        unmatched.push({ name: rec.name,
+          reason: best.length > 1 ? "multiple_candidates" : "no_candidate",
+          candidates: suggestions(words, accounts) });
+        continue;
       }
-      const profile = candidates[0];
-      if (profile.birth_date && profile.birth_date !== rec.birth_date) {
-        conflicts++; unmatched.push(rec.name); continue;
+      const acc = best[0].acc;
+      if (usedOwners.has(acc.user_id)) {
+        skipped++;
+        unmatched.push({ name: rec.name, reason: "multiple_candidates",
+          candidates: suggestions(words, accounts) });
+        continue;
       }
-      const sealed = await seal(profile.user_id, rec.passport.trim().toUpperCase());
-      const { error } = await service.from("afriflow_private_identity").upsert(
-        { owner_id: profile.user_id, ...sealed, key_version: 1, source: "statuts",
-          updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: "owner_id" });
-      if (error) { skipped++; unmatched.push(rec.name); continue; }
-      if (!profile.birth_date)
-        await service.from("afriflow_profiles").update({ birth_date: rec.birth_date })
-          .eq("user_id", profile.user_id);
-      await service.from("afriflow_private_identity_audit").insert(
-        { owner_id: profile.user_id, actor_id: user.id, action: "import" });
-      imported++;
+      usedOwners.add(acc.user_id);
+      matched++;
+      if (dryRun) continue;
+      const result = await importOne(service, user.id, acc, rec, "import");
+      if (result === "imported") imported++;
+      else if (result === "conflict") {
+        conflicts++;
+        unmatched.push({ name: rec.name, reason: "conflict",
+          candidates: suggestions(words, accounts) });
+      } else {
+        skipped++;
+        unmatched.push({ name: rec.name, reason: result,
+          candidates: suggestions(words, accounts) });
+      }
     }
-    return reply({ parsed: records.length, imported, skipped, conflicts, unmatched });
+    // Admin-only response: unmatched names + account labels/emails so the
+    // admin can pair manually. Never birth dates or passport values.
+    return reply({ parsed: records.length, imported, skipped, conflicts, matched,
+      unmatched,
+      accounts: accounts.map(a => ({ user_id: a.user_id, label: a.label,
+        email: a.email, has_identity: a.has_identity })) });
+  }
+
+  if (body.action === "import_statuts_manual") {
+    if (!admin) return reply({ error: "forbidden" }, 403);
+    // The client only names the statuts record and the chosen account.
+    // Birth date and passport are re-read server-side from the statuts,
+    // never accepted from the browser.
+    const wantedName = normName(body.name);
+    const ownerId = typeof body.owner_id === "string" ? body.owner_id : "";
+    if (!wantedName || !ownerId) return reply({ error: "manual_pairing" }, 400);
+    const records = await statutsRecords();
+    const rec = records.find(r => normName(r.name) === wantedName);
+    if (!rec) return reply({ error: "record_not_found" }, 404);
+    const accounts = await loadAccounts(service);
+    const acc = accounts.find(a => a.user_id === ownerId);
+    if (!acc) return reply({ error: "account_not_found" }, 404);
+    const result = await importOne(service, user.id, acc, rec, "import_manual");
+    if (result === "conflict") return reply({ error: "conflict" }, 409);
+    if (result !== "imported") return reply({ error: result }, 502);
+    return reply({ imported: 1, name: rec.name, account_label: acc.label });
   }
   return reply({ error: "action" }, 400);
 }

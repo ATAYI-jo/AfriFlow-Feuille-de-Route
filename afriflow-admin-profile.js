@@ -1014,30 +1014,107 @@
       p.hidden = p.dataset.afvPanel !== id;
     });
   }
-  async function importPrivateIdentity(btn) {
+
+  function identityErrorCode(r) {
+    var code = (r.data && r.data.error) || "";
+    return code;
+  }
+  async function invokeIdentity(body) {
+    if (!window.__sb?.functions?.invoke) throw Error("no_client");
+    var r = await window.__sb.functions.invoke("afriflow-private-identity", { body: body });
+    if (r.error || !r.data || r.data.error) {
+      var code = identityErrorCode(r);
+      if (!code && r.error && r.error.context && r.error.context.clone) {
+        try { code = ((await r.error.context.clone().json()) || {}).error || ""; } catch (e2) {}
+      }
+      if (!code && r.error && /fetch|network/i.test(String(r.error.message || ""))) code = "network";
+      throw Error(code || "unknown");
+    }
+    return r.data;
+  }
+  var UNMATCHED_REASONS = {
+    no_candidate: "aucun compte ne correspond à ce nom",
+    multiple_candidates: "plusieurs comptes possibles, choix manuel requis",
+    conflict: "conflit avec des informations déjà enregistrées, rien écrasé",
+    invalid: "date ou passeport illisible dans les statuts",
+    error: "échec d’écriture côté serveur"
+  };
+  // Admin-only manual pairing: names from the statuts + account labels.
+  // No birth date or passport value is ever rendered here.
+  function renderUnmatched(host, data) {
+    var box = host.querySelector("[data-afv-unmatched]");
+    if (!box) return;
+    var unmatched = Array.isArray(data.unmatched) ? data.unmatched : [];
+    var accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    if (!unmatched.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="afv2-desc"><strong>Non appariés (' + unmatched.length +
+      ')</strong> — choisis le bon compte pour chacun, puis « Apparier et importer ». ' +
+      'Les suggestions ne sont jamais importées automatiquement.</p>' +
+      unmatched.map(function (u, i) {
+        var name = typeof u === "string" ? u : String(u.name || "");
+        var reason = UNMATCHED_REASONS[u.reason] || "correspondance à confirmer";
+        var suggested = {};
+        (Array.isArray(u.candidates) ? u.candidates : []).forEach(function (c) { suggested[c.user_id] = true; });
+        var ordered = accounts.slice().sort(function (a, b) {
+          return (suggested[b.user_id] ? 1 : 0) - (suggested[a.user_id] ? 1 : 0);
+        });
+        var options = '<option value="">Choisir le compte…</option>' + ordered.map(function (a) {
+          var label = String(a.label || "Compte sans nom") + (a.email ? " — " + a.email : "") +
+            (suggested[a.user_id] ? " (suggestion)" : "") + (a.has_identity ? " (déjà importé)" : "");
+          return '<option value="' + esc(a.user_id) + '"' + (a.has_identity ? " disabled" : "") +
+            '>' + esc(label) + '</option>';
+        }).join("");
+        return '<div data-afv-unmatched-row style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0">' +
+          '<span style="flex:1 1 220px"><strong>' + esc(name) + '</strong><br><small>' + esc(reason) + '</small></span>' +
+          '<select data-afv-pair-account aria-label="Compte pour ' + esc(name) + '" style="flex:1 1 240px;min-height:44px">' + options + '</select>' +
+          '<button type="button" class="primary" data-afv-pair-import data-afv-pair-name="' + esc(name) +
+          '" style="min-height:44px">Apparier et importer</button>' +
+          '<span class="afv2-desc" data-afv-pair-result aria-live="polite" style="flex:1 1 100%"></span></div>';
+      }).join("");
+  }
+  async function pairImport(btn) {
+    var row = btn.closest("[data-afv-unmatched-row]");
+    if (!row || btn.disabled || !isAdmin()) return;
+    var select = row.querySelector("[data-afv-pair-account]");
+    var out = row.querySelector("[data-afv-pair-result]");
+    var ownerId = select ? select.value : "";
+    if (!ownerId) { if (out) out.textContent = "Choisis d’abord le compte correspondant."; return; }
+    btn.disabled = true; btn.textContent = "Import en cours…";
+    try {
+      var data = await invokeIdentity({ action: "import_statuts_manual",
+        name: btn.dataset.afvPairName || "", owner_id: ownerId });
+      if (out) out.textContent = "Importé dans le dossier privé de " +
+        String(data.account_label || "ce compte") + ".";
+      btn.textContent = "Importé";
+      if (select) select.disabled = true;
+    } catch (e) {
+      var code = String((e && e.message) || "unknown");
+      if (out) out.textContent = code === "conflict"
+        ? "Conflit : ce compte a déjà des informations différentes, rien n’a été écrasé."
+        : "Échec de l’appariement. [code: " + code + "]";
+      btn.disabled = false; btn.textContent = "Apparier et importer";
+    }
+  }
+  async function importPrivateIdentity(btn, dryRun) {
     var host = btn.closest("[data-afv-import-identity]");
     if (!host || btn.disabled || !isAdmin()) return;
     var out = host.querySelector("[data-afv-import-result]");
-    btn.disabled = true; btn.textContent = "Import en cours…";
-    if (out) out.textContent = "Import sécurisé en cours depuis les statuts…";
+    var originalLabel = dryRun ? "Afficher les non appariés" : "Importer naissance/passeports";
+    btn.disabled = true; btn.textContent = dryRun ? "Analyse en cours…" : "Import en cours…";
+    if (out) out.textContent = dryRun ? "Analyse des correspondances, sans rien importer…"
+      : "Import sécurisé en cours depuis les statuts…";
     try {
-      if (!window.__sb?.functions?.invoke) throw Error("no_client");
-      var r = await window.__sb.functions.invoke("afriflow-private-identity", { body: { action: "import_statuts" } });
-      if (r.error || !r.data || r.data.error) {
-        var code = (r.data && r.data.error) || "";
-        if (!code && r.error && r.error.context && r.error.context.clone) {
-          try { code = ((await r.error.context.clone().json()) || {}).error || ""; } catch (e2) {}
-        }
-        if (!code && r.error && /fetch|network/i.test(String(r.error.message || ""))) code = "network";
-        throw Error(code || "unknown");
-      }
+      var data = await invokeIdentity({ action: dryRun ? "match_statuts" : "import_statuts" });
       var n = function (v) { var x = Number(v); return Number.isFinite(x) ? x : 0; };
-      var unmatched = Array.isArray(r.data.unmatched) ? r.data.unmatched.length : n(r.data.unmatched);
-      if (out) out.textContent = "Import terminé : " + n(r.data.parsed) + " associés lus, " +
-        n(r.data.imported) + " importés, " + n(r.data.skipped) + " ignorés, " +
-        n(r.data.conflicts) + " conflits, " + unmatched + " sans correspondance unique. " +
+      var unmatched = Array.isArray(data.unmatched) ? data.unmatched.length : n(data.unmatched);
+      if (out) out.textContent = (dryRun ? "Analyse terminée : " : "Import terminé : ") +
+        n(data.parsed) + " associés lus, " +
+        (dryRun ? n(data.matched) + " correspondances uniques, " : n(data.imported) + " importés, ") +
+        n(data.skipped) + " ignorés, " + n(data.conflicts) + " conflits, " +
+        unmatched + " sans correspondance unique. " +
         "Chacun verra ses informations dans Profil → Mes informations.";
-      btn.textContent = "Importer naissance/passeports";
+      renderUnmatched(host, data);
+      btn.textContent = originalLabel;
     } catch (e) {
       var code = String((e && e.message) || "unknown");
       var reasons = {
@@ -1059,7 +1136,7 @@
         ? "fichier des statuts introuvable dans Dropbox (" + code.replace("dropbox_download_", "HTTP ") + ")"
         : reasons.unknown);
       if (out) out.textContent = "Import échoué : " + reason + ". [code: " + code + "] Aucune valeur sensible n’est affichée.";
-      btn.textContent = "Réessayer l’import naissance/passeports";
+      btn.textContent = dryRun ? "Afficher les non appariés" : "Réessayer l’import naissance/passeports";
     } finally {
       btn.disabled = false;
     }
@@ -1157,8 +1234,12 @@
     shell.addEventListener("click", function (e) {
       var reveal = e.target.closest && e.target.closest("[data-afv-reveal-identity]");
       if (reveal) { revealPrivateIdentity(reveal); return; }
+      var pairBtn = e.target.closest && e.target.closest("[data-afv-pair-import]");
+      if (pairBtn) { pairImport(pairBtn); return; }
+      var matchBtn = e.target.closest && e.target.closest("[data-afv-match-statuts]");
+      if (matchBtn) { importPrivateIdentity(matchBtn, true); return; }
       var importBtn = e.target.closest && e.target.closest("[data-afv-import-statuts]");
-      if (importBtn) { importPrivateIdentity(importBtn); return; }
+      if (importBtn) { importPrivateIdentity(importBtn, false); return; }
       var b = e.target.closest && e.target.closest("[data-afv-goto]");
       if (!b) return;
       showSub(main, b.dataset.afvGoto);
