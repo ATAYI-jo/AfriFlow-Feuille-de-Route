@@ -1,0 +1,10 @@
+const fs=require('fs'),assert=require('assert');
+const js=fs.readFileSync('afriflow-admin-profile.js','utf8');
+const ts=fs.readFileSync('supabase/functions/afriflow-dropbox-admin/index.ts','utf8');
+assert(js.includes('loadOfficialDocuments(main)'));
+assert(js.includes('action:"list"'));
+assert(js.includes('>Rechercher</button>'));
+assert(js.includes('background:#0b5d3b;color:#fff'));
+assert(!js.includes('Recherche trop courte ou session indisponible'));
+assert(ts.includes('action==="list"')&&ts.includes('list_folder'));
+console.log('documents-auto-list ok');

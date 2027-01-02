@@ -105,7 +105,7 @@ Deno.serve(async(req:Request)=>{
   const action=String(body.action||"status");
   const appKey=Deno.env.get("DROPBOX_APP_KEY")||"",refresh=Deno.env.get("DROPBOX_REFRESH_TOKEN")||"";
   if(action==="status")return out(req,{connected:Boolean(appKey&&refresh),mode:"server",root:root||"/"});
-  if(action!=="upload"&&action!=="registry"&&action!=="search"&&action!=="preview")return out(req,{error:"Action non reconnue"},400);
+  if(action!=="upload"&&action!=="registry"&&action!=="search"&&action!=="preview"&&action!=="list")return out(req,{error:"Action non reconnue"},400);
   if(!appKey||!refresh)return out(req,{error:"Connexion Dropbox serveur non configurée"},503);
   const params0=new URLSearchParams({grant_type:"refresh_token",refresh_token:refresh,client_id:appKey});
   const secret0=Deno.env.get("DROPBOX_APP_SECRET");if(secret0)params0.set("client_secret",secret0);
@@ -126,7 +126,7 @@ Deno.serve(async(req:Request)=>{
     registryCache={at:Date.now(),data};
     return out(req,data);
   }
-  if(action==="search"||action==="preview"){
+  if(action==="search"||action==="preview"||action==="list"){
     const base=(root&&root!=="/"?root:"/AfriFlow").replace(/\/+$/,"");
     if(action==="preview"){
       const path=safePath(body.path);
@@ -139,6 +139,19 @@ Deno.serve(async(req:Request)=>{
       if(ext==="docx")text=docxLines(bytes).join("\n").slice(0,60000);
       else if(["txt","csv","json"].includes(ext))text=strFromU8(bytes).slice(0,60000);
       return out(req,{success:true,name:path.split("/").pop(),path,mime:mime[ext]||"application/octet-stream",text,data:text?"":b64(bytes)});
+    }
+    if(action==="list"){
+      let entries:any[]=[],cursor="";
+      for(let page=0;page<10;page++){
+        const endpoint=cursor?"list_folder/continue":"list_folder";
+        const payload=cursor?{cursor}:{path:base,recursive:true,include_deleted:false,include_has_explicit_shared_members:false,limit:2000};
+        const lr=await fetch("https://api.dropboxapi.com/2/files/"+endpoint,{method:"POST",headers:{Authorization:"Bearer "+token0.access_token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const lj=await lr.json(); if(!lr.ok)return out(req,{error:"Liste Dropbox refusée ("+lr.status+")"},502);
+        entries=entries.concat(lj.entries||[]); if(!lj.has_more)break; cursor=lj.cursor||"";
+      }
+      const results=entries.filter((m:any)=>m[".tag"]==="file").map((m:any)=>({name:m.name,path:m.path_display||m.path_lower,size:m.size||0,modified:m.server_modified||null,type:docType(m.path_display||m.name||"")}))
+        .sort((a:any,b:any)=>String(b.modified||"").localeCompare(String(a.modified||""))).slice(0,300);
+      return out(req,{success:true,count:results.length,results,listedAt:new Date().toISOString()});
     }
     const query=String(body.query||"").trim().slice(0,120);
     if(query.length<2)return out(req,{error:"Recherche trop courte (2 caractères minimum)"},400);
