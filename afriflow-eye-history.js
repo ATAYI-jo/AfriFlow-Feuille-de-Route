@@ -8,13 +8,23 @@
   window.__afEyeHistory = true;
 
   var CSS = [
+    /* .af-home-tools est en pointer-events:none : réactiver le bouton,
+       sinon le clic traverse et rien ne s'ouvre. */
     "#afEyeBtn{width:44px;height:44px;min-width:44px;border-radius:50%;border:1px solid rgba(255,255,255,.45);",
     "background:rgba(16,55,38,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;",
-    "cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:manipulation;padding:0}",
-    "#afEyeBtn svg{width:24px;height:24px;pointer-events:none}",
+    "cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:manipulation;padding:0;",
+    "pointer-events:auto;position:relative;z-index:5;-webkit-tap-highlight-color:transparent}",
+    "#afEyeBtn svg{width:24px;height:24px;pointer-events:none;overflow:visible}",
+    /* Clignement naturel : paupière qui se ferme puis s'ouvre, en douceur. */
+    ".af-eye-look{transform-box:fill-box;transform-origin:center;animation:afEyeBlink 4.8s ease-in-out infinite}",
+    "@keyframes afEyeBlink{0%,91%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}97.5%{transform:scaleY(1)}}",
+    "#afEyeBtn.af-eye-blinking .af-eye-look{animation:afEyeBlinkOnce .38s ease-in-out}",
+    "@keyframes afEyeBlinkOnce{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}",
+    "@media (prefers-reduced-motion:reduce){.af-eye-look,#afEyeBtn.af-eye-blinking .af-eye-look{animation:none}}",
     "#afEyeBtn:focus-visible{outline:3px solid #f7a102;outline-offset:2px}",
     "#afEyeDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(82dvh,760px);",
     "background:#f4fbf2;color:#10251c;box-shadow:0 24px 70px rgba(0,0,0,.45)}",
+    "#afEyeDialog[open]{display:block;position:fixed;inset:0;margin:auto;height:fit-content;z-index:100001}",
     "#afEyeDialog::backdrop{background:rgba(4,26,17,.55);backdrop-filter:blur(3px)}",
     "html[data-theme='dark'] #afEyeDialog,body.afv-night #afEyeDialog{background:#0d2b1e;color:#f2fff5}",
     ".af-eye-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}",
@@ -126,7 +136,12 @@
         return;
       }
       var selfId = session.user.id;
-      var res = await sb.rpc("af_connection_history");
+      var res = await Promise.race([
+        sb.rpc("af_connection_history"),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error("timeout")); }, 12000);
+        })
+      ]);
       if (!res.error && Array.isArray(res.data)) {
         rows = group(res.data, {}, selfId);
       } else if (window.USER_ROLE === "admin") {
@@ -165,7 +180,7 @@
     head.appendChild(el("h2", null, "Historique des connexions"));
     var close = el("button", "af-eye-close", "×");
     close.type = "button"; close.setAttribute("aria-label", "Fermer");
-    close.addEventListener("click", function () { dialog.close(); });
+    close.addEventListener("click", function () { try { dialog.close(); } catch (e) { dialog.removeAttribute("open"); } });
     head.appendChild(close);
     dialog.appendChild(head);
     statusBox = el("div", "af-eye-sub", "");
@@ -183,7 +198,7 @@
     listBox = el("div", "af-eye-list");
     dialog.appendChild(listBox);
     dialog.addEventListener("click", function (e) {
-      if (e.target === dialog) dialog.close();
+      if (e.target === dialog) { try { dialog.close(); } catch (err) { dialog.removeAttribute("open"); } }
     });
     document.body.appendChild(dialog);
   }
@@ -198,11 +213,23 @@
     btn.title = "Historique des connexions";
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<g class="af-eye-look">' +
       '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
-      '<circle cx="12" cy="12" r="3.2"/></svg>';
+      '<circle cx="12" cy="12" r="3.2"/></g></svg>';
     btn.addEventListener("click", function () {
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
+      /* Clignement au clic, puis panneau toujours visible : chargement
+         ou erreur s'affichent dedans, jamais un clic sans réponse. */
+      btn.classList.remove("af-eye-blinking");
+      void btn.offsetWidth;
+      btn.classList.add("af-eye-blinking");
+      setTimeout(function () { btn.classList.remove("af-eye-blinking"); }, 420);
+      if (!dialog) buildDialog();
+      try {
+        if (!dialog.open && typeof dialog.showModal === "function") dialog.showModal();
+        else if (!dialog.open) dialog.setAttribute("open", "");
+      } catch (e) {
+        dialog.setAttribute("open", "");
+      }
       load();
     });
     tools.appendChild(btn);
